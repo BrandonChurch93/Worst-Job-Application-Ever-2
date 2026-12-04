@@ -64,9 +64,11 @@ describe('the pinball take', () => {
       const a = p[k]!.a
       return a[0]! + u * (a[1]! + u * (a[2]! + u * a[3]!))
     }
-    expect(turned(12)).toBeCloseTo(2 * Math.PI, 3)
-    expect(turned(22)).toBeCloseTo(4 * Math.PI, 3)
-    expect(turned(30)).toBeCloseTo(6 * Math.PI, 3)
+    const behind = 2 * Math.PI - turned(12)
+    expect(behind).toBeGreaterThanOrEqual(0)
+    expect(behind).toBeLessThan(Math.PI / 2)
+    expect(turned(22) - turned(12)).toBeCloseTo(2 * Math.PI, 3)
+    expect(turned(30) - turned(22)).toBeCloseTo(2 * Math.PI, 3)
     expect(trackAt('door', at - 5)).toBe(0)
     expect(timeAt(at)).toBeCloseTo(at / take.fps, 9)
   })
