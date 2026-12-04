@@ -1,0 +1,28 @@
+--- /tmp/out07/views.ts	2026-12-04 15:18:59.829372994 +0000
++++ src/scenes/pinball/kit/lens/views.ts	2026-12-04 15:21:36.497372994 +0000
+@@ -326,6 +326,11 @@
+   // the catch: his place is evened over so many frames either side, let in from so many frames before that reach; the move out to the place over
+   // the edge begins so many frames before the third turn's name and ends so many after the throw
+   even: 4, catch: [0, 12] as [number, number], ahead: 1,
++  // THE COME-IN (T117 G, T121 F: on the cut he was a twelfth of the height in the top left corner of a full board): on the cut the stiff pair
++  // stands so much of the way from the door toward his own evened place, lower (`first`, from that point) and with this glass, so that he is a
++  // fifth of the height near the picture's middle; it slides to the door and rises to its wide place as he runs at the door, there so many frames
++  // before the blow
++  lead: 0.7, first: [0, 1.0, 5.6] as V3, fovFirst: 42, before: 3,
+   open: 0
+ }
+ export const doorPress = (take: Take, n: number, call?: DoorCall): View => {
+@@ -343,9 +348,10 @@
+   // never goes faster than he does (a lens that waited for the throw had to overtake him, and lurched). The evened place is let in over the last
+   // frames before the throw; until then the lens stands over the door.
+   const go = c.out === false ? 0 : eased(n, c.thrown - DOORV.even - DOORV.catch[0], c.thrown - 1)
+-  const base = mix3(DOORV.door, evened(take, n, DOORV.even), go)
+-  const eye = add(base, mix3(mix3(DOORV.wide, DOORV.near, k), DOORV.out, out))
+-  const fov = mix(mix(DOORV.fovWide, DOORV.fovNear, k), DOORV.fovOut, out)
++  const come = eased(n, c.open, c.strike - DOORV.before)
++  const base = mix3(DOORV.door, evened(take, n, DOORV.even), Math.max(go, DOORV.lead * (1 - come)))
++  const eye = add(base, mix3(mix3(DOORV.first, mix3(DOORV.wide, DOORV.near, k), come), DOORV.out, out))
++  const fov = mix(mix(DOORV.fovFirst, mix(DOORV.fovWide, DOORV.fovNear, k), come), DOORV.fovOut, out)
+   // THE LOOK and the lens's place are one stiff pair: the look stays on the point the lens stands over, so the picture's upright never wheels as he
+   // passes under it, on his run in, round the door or thrown. He moves in the frame; the frame does not turn to him.
+   const across = c.turned === undefined ? 0.5 : mix(c.turned, 0.5, eased(n, c.open, c.strike))
