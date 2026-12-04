@@ -1,0 +1,37 @@
+import { it, vi } from 'vitest'
+import * as THREE from 'three'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { makeBoss } from '../src/boss/look1/index'
+import { viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+
+it('tree', () => {
+  const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const boss = makeBoss()
+  const out: string[] = []
+  for (let step = 0; stage.page.id === 'step4'; step++) {
+    const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+    setFilmFrame(fr)
+    stage.advance(1 / SCENE.fps)
+    if (fr < CUE.FALL - 2 || fr > CUE.DOWN + 10 || (fr - CUE.FALL) % 5 > 1) { if (fr > CUE.DOWN + 10) break; continue }
+    stage.frameAt(stage.time)
+    for (const own of [fr < CUE.FALL ? 12067 - (CUE.FALL - 1 - fr) : 12068 + fr - CUE.FALL]) {
+      setPlayedFrame(null, own + FIGHT_BEFORE)
+      boss.pose(viewNow()!, 0)
+      boss.object.updateMatrixWorld(true)
+      const btn = boss.object.getObjectByName('boss-button')!
+      let o: THREE.Object3D | null = btn
+      const chain: string[] = []
+      while (o) { chain.push(`${o.name || o.type}(${o.children.length})`); o = o.parent }
+      const body = btn.parent!
+      const e = body.matrixWorld.elements
+      const f2 = (n: number): string => n.toFixed(2)
+      out.push(`own ${own} pos ${f2(e[12]!)} ${f2(e[13]!)} ${f2(e[14]!)} fwd ${f2(e[0]! / 0.383)} ${f2(e[1]! / 0.383)} ${f2(e[2]! / 0.383)} up ${f2(e[8]! / 0.383)} ${f2(e[9]! / 0.383)} ${f2(e[10]! / 0.383)} rot ${f2(body.rotation.x)} ${f2(body.rotation.y)} ${f2(body.rotation.z)} parentrotz ${f2(body.parent!.rotation.z)}`)
+    }
+  }
+  setPlayedFrame(null); setFilmFrame(null)
+  console.log('TREE\n' + out.join('\n'))
+}, 600000)

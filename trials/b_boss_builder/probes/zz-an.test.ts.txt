@@ -1,0 +1,19 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { CUE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { answeredAt } from '../src/boss/film/answers'
+import { bossPlaceAt, reelAt, stateAt, hitOwn } from '../src/boss/film/act'
+import { staggerAt } from '../src/boss/film/blows-answer'
+it('an', () => {
+  const out: string[] = ['hit ' + hitOwn()]
+  setFilmFrame(CUE.FALL - 1)
+  for (const own of [11990, 11996, 11997, 12000, 12005, 12010, 12019, 12020]) {
+    setPlayedFrame(null, own + FIGHT_BEFORE)
+    const A = answeredAt(CUE.FALL - 1), at = bossPlaceAt(CUE.FALL - 1), rl = reelAt(CUE.FALL - 1), st = staggerAt(CUE.FALL - 1), s = stateAt(CUE.FALL - 1)
+    out.push(`own ${own} at ${at.x.toFixed(0)},${at.y.toFixed(0)} h ${at.heading.toFixed(2)} | an ${A ? `${A.kind} free ${A.free} x ${A.x.toFixed(1)} y ${A.y.toFixed(1)} up ${A.up.toFixed(1)} lie ${A.lie.toFixed(2)} pitch ${A.pitch.toFixed(3)} roll ${A.roll.toFixed(3)} yaw ${A.yaw.toFixed(3)} feet ${A.feet.map((f) => `${f.x.toFixed(0)},${f.y.toFixed(0)},${f.z.toFixed(0)} p${f.pull.toFixed(2)} r${(f.ride ?? 0).toFixed(2)}`).join(' ')}` : 'null'} | rl ${rl.x.toFixed(0)},${rl.y.toFixed(0)} p ${rl.pitch.toFixed(3)} d ${rl.dip.toFixed(1)} | st ${JSON.stringify(st)} | sag ${s.sag.toFixed(1)}`)
+  }
+  for (const f of [CUE.FALL, CUE.FALL + 20, CUE.DOWN, CUE.DOWN + 18]) { const at = bossPlaceAt(f), st = staggerAt(f), s = stateAt(f); out.push(`look ${f} at ${at.x.toFixed(0)},${at.y.toFixed(0)} h ${at.heading.toFixed(2)} st ${JSON.stringify(st)} sag ${s.sag.toFixed(1)}`) }
+  setPlayedFrame(null); setFilmFrame(null)
+  console.log('AN\n' + out.join('\n'))
+})

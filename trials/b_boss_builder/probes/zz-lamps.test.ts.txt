@@ -1,0 +1,13 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { CUE } from '../src/boss/film/cues'
+import * as act from '../src/boss/film/act'
+it('lamps', () => {
+  const on = (act as unknown as { lampsOn?: (a: number, b: number) => { lit: number; eye: number; sputter: number; sag: number } }).lampsOn
+  const out: string[] = []
+  for (const d of [0, 1, 2, 3, 4, 6, 8, 10, 14, 18, 24, 31, 36, 41, 49, 60, 77, 100, 142, 200, 280]) {
+    const f = CUE.FALL + d, s = on ? on(f, f) : act.stateAt(f)
+    out.push(`${d}: lit ${s.lit.toFixed(2)} eye ${s.eye.toFixed(2)} sp ${s.sputter.toFixed(2)} sag ${s.sag.toFixed(0)} dying ${act.dyingAt(f).toFixed(2)}`)
+  }
+  console.log('LAMPS ' + (on ? 'lampsOn' : 'stateAt') + '\n' + out.join('\n'))
+})

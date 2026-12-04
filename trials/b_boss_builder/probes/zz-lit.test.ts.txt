@@ -1,0 +1,82 @@
+import { it, vi } from 'vitest'
+import * as THREE from 'three'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { makeBoss } from '../src/boss/look1/index'
+import { viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { fightClock } from '../src/boss/fight/score'
+import { fightShotIn } from '../src/boss/film/shots'
+import { writeFileSync } from 'node:fs'
+
+it('lit', () => {
+  const a = Number(process.env.FROM ?? 11996), b = Number(process.env.TO ?? 12032)
+  const owns: number[] = []; for (let o = a; o <= b; o++) owns.push(o)
+  const fallOwn = fightClock(CUE.FALL)
+  const fileOf = (own: number): number => (own < fallOwn ? CUE.FALL - 1 : CUE.FALL + own - fallOwn)
+  const want = new Map<number, number[]>()
+  for (const o of owns) want.set(fileOf(o), [...(want.get(fileOf(o)) ?? []), o])
+  const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const boss = makeBoss()
+  const out: string[] = [], v = new THREE.Vector3(), seen = new Set<number>()
+  const cam = new THREE.PerspectiveCamera(25, 16 / 9, 1, 20000)
+  const box = (o: THREE.Object3D): number[] | null => {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, n = 0, sx = 0, sy = 0
+    o.traverse((q) => {
+      const me = q as THREE.Mesh
+      if (!me.isMesh || (q as THREE.InstancedMesh).isInstancedMesh) return
+      for (let p: THREE.Object3D | null = q; p; p = p.parent) if (!p.visible) return
+      const mat = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.Material
+      if (!mat || mat.blending === THREE.AdditiveBlending || (mat.transparent && mat.depthWrite === false)) return
+      const pos = me.geometry?.getAttribute('position'); if (!pos) return
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(me.matrixWorld)
+        const px = 960 + v.x, py = 540 - v.y, pz = v.z; n++; sx += px; sy += py
+        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz)
+        v.project(cam); const u = (v.x + 1) * 960, w = (1 - v.y) * 540
+        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w)
+      }
+    })
+    return n ? [sx / n, sy / n, z0, z1, u0, u1, v0, v1, x0, x1, y0, y1] : null
+  }
+  for (let step = 0; stage.page.id === 'step4' && seen.size < want.size; step++) {
+    const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+    setFilmFrame(fr)
+    stage.advance(1 / SCENE.fps)
+    if (!want.has(fr) || seen.has(fr)) continue
+    seen.add(fr)
+    stage.frameAt(stage.time)
+    for (const own of want.get(fr)!) {
+      setPlayedFrame(null, own + FIGHT_BEFORE)
+      const view = viewNow()!
+      boss.pose(view, 0)
+      boss.object.updateMatrixWorld(true)
+      const shot = fightShotIn(own, [view.boss.x - 960, 540 - view.boss.y, 0])
+      if (shot) { const P = shot.pose; cam.fov = P.fov; cam.position.set(P.eye[0], P.eye[1], P.eye[2]); cam.up.set(P.up?.[0] ?? 0, P.up?.[1] ?? 0, P.up?.[2] ?? 1); cam.lookAt(P.target[0], P.target[1], P.target[2]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true) }
+      const first = out.length === 0
+      boss.object.traverse((q) => {
+        const me = q as THREE.Mesh
+        if (!me.isMesh && !(q as THREE.Sprite).isSprite && !(q as THREE.Points).isPoints) return
+        for (let p: THREE.Object3D | null = q; p; p = p.parent) if (!p.visible) return
+        const mat = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.MeshStandardMaterial
+        if (!mat) return
+        const basic = (mat as unknown as THREE.MeshBasicMaterial).isMeshBasicMaterial || (mat as unknown as THREE.ShaderMaterial).isShaderMaterial || (mat as unknown as THREE.SpriteMaterial).isSpriteMaterial
+        const em = mat.emissive ? Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b) * (mat.emissiveIntensity ?? 1) : 0
+        const glow = mat.blending === THREE.AdditiveBlending || (basic && mat.toneMapped === false) || em > 0.02
+        if (!glow) return
+        const path: string[] = []; for (let p: THREE.Object3D | null = q; p && p !== boss.object; p = p.parent) path.unshift((p.name || '') + '#' + (p.parent ? p.parent.children.indexOf(p) : 0))
+        const pos = me.geometry?.getAttribute?.('position'); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, zz = 0, n = 0
+        const inst = q as THREE.InstancedMesh, mm = new THREE.Matrix4()
+        const each = (m: THREE.Matrix4): void => { if (!pos) { v.setFromMatrixPosition(m); zz += v.z; n++; v.project(cam); const u = (v.x + 1) * 960, w = (1 - v.y) * 540; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w); return } for (let i = 0; i < pos.count; i += Math.max(1, Math.floor(pos.count / 400))) { v.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(m); zz += v.z; n++; v.project(cam); const u = (v.x + 1) * 960, w = (1 - v.y) * 540; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w) } }
+        if (inst.isInstancedMesh) { for (let i = 0; i < inst.count; i++) { inst.getMatrixAt(i, mm); if (Math.abs(mm.elements[0]!) + Math.abs(mm.elements[1]!) + Math.abs(mm.elements[2]!) < 1e-6) continue; mm.premultiply(inst.matrixWorld); each(mm) } } else each(q.matrixWorld)
+        if (!n) return
+        const c = mat.color ?? new THREE.Color(0, 0, 0), op = mat.transparent ? mat.opacity : 1
+        out.push(`L ${own} ${path.join('/')} ${mat.type.replace('Mesh', '').replace('Material', '')}${mat.blending === THREE.AdditiveBlending ? '+' : ''} rgb ${(c.r * op).toFixed(2)},${(c.g * op).toFixed(2)},${(c.b * op).toFixed(2)} em ${em.toFixed(2)} op ${op.toFixed(2)} pic ${u0.toFixed(0)}..${u1.toFixed(0)} ${v0.toFixed(0)}..${v1.toFixed(0)} z ${(zz / n).toFixed(0)}${inst.isInstancedMesh ? ' inst ' + inst.count : ''}`)
+      })
+      void first
+    }
+  }
+  writeFileSync('/tmp/k2/r296/lit.log', out.join('\n') + '\n')
+}, 600000)

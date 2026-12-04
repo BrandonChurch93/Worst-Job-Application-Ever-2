@@ -1,0 +1,16 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { CUE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { stateAt, dyingAt, deathFile, slamAt } from '../src/boss/film/act'
+it('st', () => {
+  const out: string[] = []
+  for (let own = 11994; own <= 12080; own += own < 12022 ? 1 : 2) {
+    const file = own < 12021 ? CUE.FALL - 1 : own <= 12067 ? CUE.FALL - 1 : CUE.FALL - 1 + (own - 12067)
+    setFilmFrame(file); setPlayedFrame(null, own + FIGHT_BEFORE)
+    const look = deathFile(file), s = stateAt(Math.floor(look))
+    out.push(`own ${own} look ${look.toFixed(1)} lit ${s.lit.toFixed(2)} sput ${s.sputter.toFixed(2)} eye ${s.eye.toFixed(2)} sag ${s.sag.toFixed(1)} dying ${dyingAt(look).toFixed(2)} slam ${slamAt(look).lift.toFixed(2)}`)
+  }
+  setPlayedFrame(null); setFilmFrame(null)
+  console.log('ST\n' + out.join('\n'))
+})

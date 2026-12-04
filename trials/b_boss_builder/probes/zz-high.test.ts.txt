@@ -1,0 +1,97 @@
+import { expect, it, vi } from 'vitest'
+import * as THREE from 'three'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { makeBoss } from '../src/boss/look1/index'
+import { viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { fightClock } from '../src/boss/fight/score'
+
+it('heights', () => {
+  const owns: number[] = []
+  for (let o = Number(process.env.FROM ?? 12007); o <= Number(process.env.TO ?? 12096); o++) owns.push(o)
+  const fallOwn = fightClock(CUE.FALL)
+  const fileOf = (own: number): number => (own < fallOwn ? CUE.FALL - 1 : CUE.FALL + own - fallOwn)
+  const want = new Map<number, number[]>()
+  for (const o of owns) want.set(fileOf(o), [...(want.get(fileOf(o)) ?? []), o])
+  const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const boss = makeBoss()
+  const v = new THREE.Vector3()
+  const carriages = new Set<THREE.Object3D>()
+  boss.object.traverse((o) => { if (o.rotation.order === 'ZYX' && o.children.length === 9 && o.children.filter((c) => (c as THREE.Group).isGroup).length === 3 && o.parent) carriages.add(o.parent) })
+  const out: string[] = [`fallOwn ${fallOwn} carriages ${carriages.size}`]
+  const seen = new Set<number>()
+  const dumps: string[][] = []
+  const highs: [number, number][] = [], onSlab: [number, number][] = [], hulls: [number, number, number][] = []
+  for (let step = 0; stage.page.id === 'step4' && seen.size < want.size; step++) {
+    const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+    setFilmFrame(fr)
+    stage.advance(1 / SCENE.fps)
+    if (!want.has(fr) || seen.has(fr)) continue
+    seen.add(fr)
+    stage.frameAt(stage.time)
+    for (const own of want.get(fr)!) {
+      setPlayedFrame(null, own + FIGHT_BEFORE)
+      boss.pose(viewNow()!, 0)
+      boss.object.updateMatrixWorld(true)
+      let top = -1e9, who = '', legTop = -1e9, steelTop = -1e9, restTop = -1e9, restWho = ''
+      const walk = (o: THREE.Object3D, path: string, loose: boolean): void => {
+        if (!o.visible) return
+        const name = o.name || o.type
+        const here = `${path}/${name}`
+        const isLoose = loose || carriages.has(o)
+        const me = o as THREE.Mesh
+        if (me.isMesh && !(o as THREE.InstancedMesh).isInstancedMesh && !isLoose) {
+          const mat = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.Material & { opacity: number }
+          const solid = mat && mat.blending !== THREE.AdditiveBlending && !(mat.transparent && mat.depthWrite === false)
+          const pos = me.geometry?.getAttribute('position')
+          if (solid && pos) {
+            for (let i = 0; i < pos.count; i++) {
+              v.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(me.matrixWorld)
+              if (v.z > top) { top = v.z; who = here + ` ${me.geometry.type} #${(mat as unknown as THREE.MeshStandardMaterial).color?.getHexString?.()} n${pos.count}` }
+              if (/thigh|shin|foot/.test(here)) { if (v.z > legTop) legTop = v.z } else if ((mat as unknown as THREE.MeshStandardMaterial).color?.getHexString?.() === 'aeb1b5') { if (v.z > steelTop) steelTop = v.z } else if (v.z > restTop) { restTop = v.z; restWho = `${me.geometry.type} #${(mat as unknown as THREE.MeshStandardMaterial).color?.getHexString?.()} d${here.split('/').length}` }
+            }
+          }
+        }
+        for (const c of o.children) walk(c, here, isLoose)
+      }
+      walk(boss.object, '', false)
+      { const bd0 = boss.object.getObjectByName('boss-button')!.parent!, hb0 = new THREE.Box3().setFromObject(bd0.children[0]!, true), hm0 = bd0.children[103]!; hulls.push([own, hb0.max.z, hb0.max.z - bd0.parent!.position.z]); if (own >= 12018 && own <= 12024) out.push(`D ${own} local ${bd0.position.x.toFixed(3)},${bd0.position.y.toFixed(3)},${bd0.position.z.toFixed(3)} rot ${bd0.rotation.x.toFixed(4)},${bd0.rotation.y.toFixed(4)},${bd0.rotation.z.toFixed(4)} fig ${bd0.parent!.position.x.toFixed(2)},${bd0.parent!.position.y.toFixed(2)},${bd0.parent!.position.z.toFixed(3)} top ${top.toFixed(3)} helm ${hm0.position.x.toFixed(3)},${hm0.position.y.toFixed(3)},${hm0.position.z.toFixed(3)} r ${hm0.rotation.x.toFixed(4)},${hm0.rotation.y.toFixed(4)},${hm0.rotation.z.toFixed(4)} s ${hm0.scale.z.toFixed(4)} bs ${bd0.scale.z.toFixed(4)} half0 ${hm0.children[0]!.position.toArray().map((n) => n.toFixed(3)).join(',')} r ${[hm0.children[0]!.rotation.x, hm0.children[0]!.rotation.y, hm0.children[0]!.rotation.z].map((n) => n.toFixed(4)).join(',')} who ${who}`) }
+      if (own === 12020 || own === 12021) { const bd1 = boss.object.getObjectByName('boss-button')!.parent!; const dump: string[] = []; const rec = (o: THREE.Object3D, path: string): void => { o.updateMatrix(); dump.push(`${path} ${o.matrix.elements.map((n) => n.toFixed(3)).join(',')}`); o.children.forEach((c, i) => rec(c, `${path}.${i}`)) }; rec(bd1.parent!, 'F'); dumps.push(dump) }
+      highs.push([own, top]); onSlab.push([own, top - boss.object.getObjectByName('boss-button')!.parent!.parent!.position.z])
+      { const bd = boss.object.getObjectByName('boss-button')!.parent!, e = bd.matrixWorld.elements, ft = [0, 1, 2, 3].map((i) => { const w = boss.object.getObjectByName(`foot.${i}`)!.getWorldPosition(new THREE.Vector3()); return `${(960 + w.x).toFixed(0)},${(540 - w.y).toFixed(0)},${w.z.toFixed(0)}` }), kn = [0, 1, 2, 3].map((i) => boss.object.getObjectByName(`shin.${i}`)!.getWorldPosition(new THREE.Vector3()).z.toFixed(0))
+        const hb = new THREE.Box3().setFromObject(bd.children[0]!), gb = new THREE.Box3().setFromObject(bd.children[7]!), wb = new THREE.Box3().setFromObject(bd.children[1]!)
+        out.push(`P ${own} at ${(960 + e[12]!).toFixed(1)},${(540 - e[13]!).toFixed(1)},${e[14]!.toFixed(1)} roll ${bd.rotation.x.toFixed(3)} pitch ${bd.rotation.y.toFixed(3)} head ${(bd.rotation.z + bd.parent!.rotation.z).toFixed(3)} top ${top.toFixed(1)} legs ${legTop.toFixed(1)} fig ${bd.parent!.position.z.toFixed(1)} low ${hb.min.z.toFixed(0)}/${hb.max.z.toFixed(0)},g${gb.min.z.toFixed(0)}/${gb.max.z.toFixed(0)},w${wb.min.z.toFixed(1)} feet ${ft.join(' ')} shins ${kn.join(' ')}`) }
+      out.push(`own ${own} top ${top.toFixed(1)} | legs ${legTop.toFixed(1)} | light steel ${steelTop.toFixed(1)} | rest ${restTop.toFixed(1)} ${restWho} | topwho ${who.split(' ').slice(-3).join(' ')}`)
+      if ([12045, 12046, 12047, 12060, 12068, 12080].includes(own)) {
+        const btn = boss.object.getObjectByName('boss-button')!, e = btn.parent!.matrixWorld.elements
+        out.push(`  body z ${e[14]!.toFixed(1)} up ${(e[8]! / 0.383).toFixed(2)} ${(e[9]! / 0.383).toFixed(2)} ${(e[10]! / 0.383).toFixed(2)} fwd ${(e[0]! / 0.383).toFixed(2)} ${(e[1]! / 0.383).toFixed(2)} ${(e[2]! / 0.383).toFixed(2)}`)
+        const body = btn.parent!
+        out.push(`  local z ${body.position.z.toFixed(1)} rot ${body.rotation.x.toFixed(2)} ${body.rotation.y.toFixed(2)} parent scale ${body.parent!.getWorldScale(new THREE.Vector3()).z.toFixed(3)} parent z ${body.parent!.position.z.toFixed(1)}`)
+        const kids: string[] = []
+        body.children.forEach((c, i) => { const bb = new THREE.Box3().setFromObject(c); if (c.visible && isFinite(bb.max.z) && (bb.max.z > 250 || bb.min.z < -100)) kids.push(`#${i} ${c.name || c.type}(${c.children.length}) ${bb.min.z.toFixed(0)}..${bb.max.z.toFixed(0)}`) })
+        out.push('  KIDS ' + kids.join(' | '))
+        const tops = new Map<string, [number, number]>()
+        boss.object.traverse((o) => { const me = o as THREE.Mesh; if (!me.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) return; let vis = true; for (let q: THREE.Object3D | null = o; q; q = q.parent) { if (!q.visible) vis = false; if (carriages.has(q)) vis = false } if (!vis) return; const pos = me.geometry?.getAttribute('position'); if (!pos) return; let par = ''; for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.name) { par = q.name; break } const key = `${par}:${me.geometry.type}:${pos.count}`; const t = tops.get(key) ?? [-1e9, 1e9]; for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(me.matrixWorld); if (v.z > t[0]) t[0] = v.z; if (v.z < t[1]) t[1] = v.z } tops.set(key, t) })
+        out.push('  ' + [...tops.entries()].sort((p, q) => q[1][0] - p[1][0]).slice(0, 9).map(([k2, t]) => `${k2} ${t[0].toFixed(0)}/${t[1].toFixed(0)}`).join(' | '))
+        out.push('  LOW ' + [...tops.entries()].sort((p, q) => p[1][1] - q[1][1]).slice(0, 6).map(([k2, t]) => `${k2} ${t[0].toFixed(0)}/${t[1].toFixed(0)}`).join(' | '))
+      }
+      if (own === -1) { const names = new Set<string>(); boss.object.traverse((o) => { if (o.name) names.add(o.name) }); out.push('NAMES ' + [...names].join(' ')) }
+    }
+  }
+  setPlayedFrame(null)
+  setFilmFrame(null)
+  console.log('HIGH\n' + out.join('\n'))
+  highs.sort((p, q) => p[0] - q[0])
+  const rises = highs.filter((t, i) => i > 0 && t[1] > highs[i - 1]![1] + 1e-6).map((t) => `${t[0]} +${(t[1] - highs[highs.findIndex((u) => u[0] === t[0]) - 1]![1]).toFixed(2)}`)
+  console.log('RISES ' + rises.length + ' of ' + highs.length + ': ' + rises.join(', '))
+  onSlab.sort((p, q) => p[0] - q[0])
+  console.log('ONSLAB ' + onSlab.filter((t, i) => i > 0 && t[1] > onSlab[i - 1]![1] + 1e-6).map((t, i) => `${t[0]} +${(t[1] - onSlab[onSlab.findIndex((u) => u[0] === t[0]) - 1]![1]).toFixed(2)}`).join(', '))
+  if (dumps.length === 2) console.log('DIFF\n' + dumps[0]!.filter((l, i) => l !== dumps[1]![i]).slice(0, 40).map((l, i) => 'X ' + l.slice(0, 60)).join('\n'))
+  hulls.sort((p, q) => p[0] - q[0])
+  console.log('HULLRISE page ' + hulls.filter((t, i) => i > 0 && t[1] > hulls[i - 1]![1] + 1e-6).map((t) => `${t[0]} +${(t[1] - hulls[hulls.findIndex((u) => u[0] === t[0]) - 1]![1]).toFixed(2)}`).join(', '))
+  console.log('HULLRISE onslab ' + hulls.filter((t, i) => i > 0 && t[2] > hulls[i - 1]![2] + 1e-6).map((t) => `${t[0]} +${(t[2] - hulls[hulls.findIndex((u) => u[0] === t[0]) - 1]![2]).toFixed(2)}`).join(', '))
+  if (!process.env.FROM) { expect(highs.length).toBe(90); expect(rises).toEqual([]) }
+}, 600000)

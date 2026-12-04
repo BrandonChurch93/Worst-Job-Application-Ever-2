@@ -1,0 +1,34 @@
+import { it } from 'vitest'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { breakFile, strikeOwn, hitOwn, deathFile, barrelFile, stateAt, tuckAt, bossPlaceAt, fallAt, reelAt } from '../src/boss/film/act'
+import { FILM_BREAKS, BARREL } from '../src/boss/film/breaks'
+import { answeredAt } from '../src/boss/film/answers'
+import { lastSparkAge } from '../src/boss/look1/marks'
+import { barrelAt } from '../src/boss/film/barrel'
+import { CUE } from '../src/boss/film/cues'
+it('probe', () => {
+  const rows = FILM_BREAKS.filter((b) => ['slab.middle', 'fall.0', 'barrel.0'].includes(b.arena))
+  const first: Record<string, number> = {}; const out: string[] = []
+  let prev: { x: number; y: number; heading: number } | null = null, pb: { x: number; y: number; z: number } | null = null
+  const ev: Record<string, number[]> = { placeMoves: [], turnMoves: [], tuck: [], answers: [], lit: [], barrelMoves: [], spark: [], fall: [] }
+  for (let own = 11985; own <= 12130; own++) {
+    setPlayedFrame(null, own + FIGHT_BEFORE)
+    const file = own <= 12067 ? 9557 : 9558 + own - 12068, look = deathFile(file)
+    for (const b of rows) { const k = `${b.arena}/${b.how}`; if (first[k] === undefined && breakFile(b, file) >= b.frame) first[k] = own }
+    const at = bossPlaceAt(look), r = reelAt(look)
+    const here = { x: at.x + r.x, y: at.y + r.y, heading: at.heading }
+    if (prev && Math.hypot(here.x - prev.x, here.y - prev.y) > 0.05) ev.placeMoves!.push(own)
+    if (prev && Math.abs(here.heading - prev.heading) > 0.0005) ev.turnMoves!.push(own)
+    prev = here
+    if (tuckAt(look) > 0.001) ev.tuck!.push(own)
+    if (look <= CUE.FALL && answeredAt(look)) ev.answers!.push(own)
+    if (look < 9607 && stateAt(file).lit > 0.05) ev.lit!.push(own)
+    const b = barrelAt(barrelFile(file))
+    if (b && pb && Math.hypot(b.x - pb.x, b.y - pb.y, b.z - pb.z) > 0.05) ev.barrelMoves!.push(own)
+    pb = b
+    const age = lastSparkAge(file); if (age >= 0 && age <= 1) ev.spark!.push(own)
+    if (fallAt(look)) ev.fall!.push(own)
+  }
+  for (const [k, v] of Object.entries(ev)) out.push(`${k}: ${v.length ? `${v[0]}..${v[v.length - 1]} (${v.length})` : 'none'}`)
+  console.log('WHERE', JSON.stringify(first), 'hit', hitOwn(), 'strike', strikeOwn(), 'shearAt', BARREL.shearAt, 'landAt', BARREL.landAt, '\n' + out.join('\n'))
+})

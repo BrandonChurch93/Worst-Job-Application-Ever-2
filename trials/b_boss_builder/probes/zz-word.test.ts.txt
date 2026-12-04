@@ -1,0 +1,92 @@
+import { it, vi } from 'vitest'
+import * as THREE from 'three'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { makeBoss } from '../src/boss/look1/index'
+import { viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { fightClock } from '../src/boss/fight/score'
+import { fightShotIn } from '../src/boss/film/shots'
+import { writeFileSync } from 'node:fs'
+
+it('word', () => {
+  const a = Number(process.env.FROM ?? 11996), b = Number(process.env.TO ?? 12032)
+  const owns: number[] = []; for (let o = a; o <= b; o++) owns.push(o)
+  const fallOwn = fightClock(CUE.FALL)
+  const fileOf = (own: number): number => (own < fallOwn ? CUE.FALL - 1 : CUE.FALL + own - fallOwn)
+  const want = new Map<number, number[]>()
+  for (const o of owns) want.set(fileOf(o), [...(want.get(fileOf(o)) ?? []), o])
+  const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const boss = makeBoss()
+  const out: string[] = [], v = new THREE.Vector3(), seen = new Set<number>()
+  const cam = new THREE.PerspectiveCamera(25, 16 / 9, 1, 20000)
+  const box = (o: THREE.Object3D): number[] | null => {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, n = 0, sx = 0, sy = 0
+    o.traverse((q) => {
+      const me = q as THREE.Mesh
+      if (!me.isMesh || (q as THREE.InstancedMesh).isInstancedMesh) return
+      for (let p: THREE.Object3D | null = q; p; p = p.parent) if (!p.visible) return
+      const mat = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.Material
+      if (!mat || mat.blending === THREE.AdditiveBlending || (mat.transparent && mat.depthWrite === false)) return
+      const pos = me.geometry?.getAttribute('position'); if (!pos) return
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(me.matrixWorld)
+        const px = 960 + v.x, py = 540 - v.y, pz = v.z; n++; sx += px; sy += py
+        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); z0 = Math.min(z0, pz); z1 = Math.max(z1, pz)
+        v.project(cam); const u = (v.x + 1) * 960, w = (1 - v.y) * 540
+        u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w)
+      }
+    })
+    return n ? [sx / n, sy / n, z0, z1, u0, u1, v0, v1, x0, x1, y0, y1] : null
+  }
+  for (let step = 0; stage.page.id === 'step4' && seen.size < want.size; step++) {
+    const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+    setFilmFrame(fr)
+    stage.advance(1 / SCENE.fps)
+    if (!want.has(fr) || seen.has(fr)) continue
+    seen.add(fr)
+    stage.frameAt(stage.time)
+    for (const own of want.get(fr)!) {
+      setPlayedFrame(null, own + FIGHT_BEFORE)
+      const view = viewNow()!
+      boss.pose(view, 0)
+      boss.object.updateMatrixWorld(true)
+      const shot = fightShotIn(own, [view.boss.x - 960, 540 - view.boss.y, 0])
+      if (shot) { const P = shot.pose; cam.fov = P.fov; cam.position.set(P.eye[0], P.eye[1], P.eye[2]); cam.up.set(P.up?.[0] ?? 0, P.up?.[1] ?? 0, P.up?.[2] ?? 1); cam.lookAt(P.target[0], P.target[1], P.target[2]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true) }
+      const body = boss.object.getObjectByName('boss-button')!.parent!
+      const pb = (o: THREE.Object3D): string => {
+        let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, n = 0, zs = 0
+        o.traverse((q) => { const me = q as THREE.Mesh; if (!me.isMesh) return; for (let p: THREE.Object3D | null = q; p; p = p.parent) if (!p.visible) return; const pos = me.geometry?.getAttribute('position'); if (!pos) return
+          for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(me.matrixWorld); zs += v.z; v.project(cam); const u = (v.x + 1) * 960, w = (1 - v.y) * 540; n++; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w) } })
+        return n ? `${u0.toFixed(0)}..${u1.toFixed(0)} ${v0.toFixed(0)}..${v1.toFixed(0)} z ${(zs / n).toFixed(0)}` : 'none'
+      }
+      const btn = boss.object.getObjectByName('boss-button')!
+      btn.children.forEach((c, i) => { const me = c as THREE.Mesh; const mat = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.MeshStandardMaterial | undefined; out.push(`W ${own} cap#${i} ${c.name || c.type} ${mat?.color?.getHexString?.() ?? ''} ${mat?.map ? 'map' : ''} pic ${pb(c)}`) })
+      body.children[131]!.children.forEach((c, i) => out.push(`W ${own} fire#${i} pic ${pb(c)} at ${c.position.x.toFixed(0)},${c.position.y.toFixed(0)}`))
+      for (const i of [0, 10, 11, 103]) out.push(`W ${own} body#${i} pic ${pb(body.children[i]!)}`)
+      for (const [k, j] of [[10, 2], [10, 3], [11, 2], [6, 4]]) out.push(`W ${own} pale#${k}.${j} pic ${pb(body.children[k!]!.children[j!]!)}`)
+      {
+        const word = btn.children[2] as THREE.Mesh, wp = word.geometry.getAttribute('position'); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, near = 1e9
+        for (let i = 0; i < wp.count; i++) { v.fromBufferAttribute(wp as THREE.BufferAttribute, i).applyMatrix4(word.matrixWorld); near = Math.min(near, v.distanceTo(cam.position)); v.project(cam); const u = (v.x + 1) * 960, w = (1 - v.y) * 540; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w) }
+        boss.object.traverse((q) => { const me = q as THREE.Mesh; if (!me.isMesh || q === word || (q as THREE.InstancedMesh).isInstancedMesh) return; for (let p: THREE.Object3D | null = q; p; p = p.parent) if (!p.visible) return; const pos = me.geometry?.getAttribute('position'); if (!pos) return; let n = 0
+          for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(me.matrixWorld); const dist = v.distanceTo(cam.position); v.project(cam); const u = (v.x + 1) * 960, w = (1 - v.y) * 540; if (u >= u0 && u <= u1 && w >= v0 && w <= v1 && dist < near) n++ }
+          if (n) { const mat = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.MeshStandardMaterial; const path: string[] = []; for (let p: THREE.Object3D | null = q; p && p !== boss.object; p = p.parent) path.unshift((p.name || '') + '#' + p.parent!.children.indexOf(p)); out.push(`B ${own} ${path.join('/')} ${mat.color?.getHexString?.()} ${mat.blending === THREE.AdditiveBlending ? 'add' : ''} n ${n}`) } })
+      }
+      if (process.env.RAY) {
+        const word = btn.children[2] as THREE.Mesh, wp = word.geometry.getAttribute('position'), ray = new THREE.Raycaster(), dir = new THREE.Vector3(), hitBy = new Map<string, number>(); let shot = 0; ray.camera = cam; let cut = 0
+        for (let i = 0; i < wp.count; i += Math.max(1, Math.floor(wp.count / 150))) {
+          v.fromBufferAttribute(wp as THREE.BufferAttribute, i).applyMatrix4(word.matrixWorld); const far = v.distanceTo(cam.position); dir.copy(v).sub(cam.position).normalize(); ray.set(cam.position, dir); ray.far = far - 0.3; shot++
+          let solid = false
+          for (const h of ray.intersectObject(boss.object, true)) { const q = h.object as THREE.Mesh; if (q === word || (q as unknown as THREE.Sprite).isSprite) continue; let vis = true; for (let p: THREE.Object3D | null = q; p; p = p.parent) if (!p.visible) vis = false; if (!vis) continue; const mat = (Array.isArray(q.material) ? q.material[0] : q.material) as THREE.MeshStandardMaterial; const path: string[] = []; for (let p: THREE.Object3D | null = q; p && p !== boss.object; p = p.parent) path.unshift((p.name || '') + '#' + p.parent!.children.indexOf(p)); const key = `${path.join('/')} ${mat.color?.getHexString?.()}${mat.blending === THREE.AdditiveBlending ? ' add' : ''}${mat.transparent ? ' tr' + mat.opacity.toFixed(2) : ''}`; hitBy.set(key, (hitBy.get(key) ?? 0) + 1); if (!mat.transparent && mat.blending !== THREE.AdditiveBlending) solid = true }
+          if (solid) cut++
+        }
+        const nz = new THREE.Vector3(0, 0, 1).transformDirection(word.matrixWorld), wc = word.getWorldPosition(new THREE.Vector3()), face = nz.dot(new THREE.Vector3().copy(cam.position).sub(wc).normalize())
+        out.push(`R ${own} face ${face.toFixed(2)} box ${pb(word)} rays ${shot} cut ${cut} ${[...hitBy].map(([k, n]) => k + ' x' + n).join(' ; ') || 'clear'}`)
+      }
+      if (process.env.KIDS) for (const k of process.env.KIDS.split(',').map(Number)) body.children[k]!.traverse((q) => { const me = q as THREE.Mesh; if (!me.isMesh) return; const mat = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.MeshStandardMaterial; const path: string[] = []; for (let p: THREE.Object3D | null = q; p && p !== body; p = p.parent) path.unshift((p.name || '') + '#' + p.parent!.children.indexOf(p)); out.push(`H ${own} ${path.join('/')} ${mat.color?.getHexString?.()} tr ${mat.transparent ? mat.opacity.toFixed(2) : '-'} pic ${pb(q)}`) })
+    }
+  }
+  writeFileSync('/tmp/k2/r296/word.log', out.join('\n') + '\n')
+}, 600000)

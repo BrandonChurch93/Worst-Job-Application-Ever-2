@@ -1,0 +1,10 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { CUE } from '../src/boss/film/cues'
+import { bossPlaceAt, FALLS } from '../src/boss/film/act'
+import { fellAt } from '../src/boss/film/answers'
+import { TALL } from '../src/boss/look1/dread'
+it('pl', () => {
+  const a = bossPlaceAt(CUE.FALL - 1), b = bossPlaceAt(CUE.DOWN), c = bossPlaceAt(CUE.DOWN + 40), F = fellAt()
+  console.log('PL', JSON.stringify(a), JSON.stringify(b), JSON.stringify(c), 'fell', F && [F.x, F.y, F.yaw, F.up, F.pitch, F.roll, F.lie].map((n) => n.toFixed(3)).join(' '), 'TALL', JSON.stringify(TALL), FALLS.flat)
+})

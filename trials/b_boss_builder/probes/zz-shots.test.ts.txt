@@ -1,0 +1,23 @@
+import { it, vi } from 'vitest'
+import * as THREE from 'three'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { CUE } from '../src/boss/film/cues'
+import { filmLens } from '../src/boss/film/shots'
+import { fightClock } from '../src/boss/fight/score'
+it('shots', () => {
+  const cam = new THREE.PerspectiveCamera(40, 16 / 9, 1, 20000), v = new THREE.Vector3(), out: string[] = []
+  let was = '', from = 0, seen: string[] = []
+  const flush = (to: number): void => { if (was) out.push(`ROW ${was} file ${from}..${to} own ${Math.round(fightClock(from))}..${Math.round(fightClock(to))} played ${Math.round(fightClock(from)) - 391}..${Math.round(fightClock(to)) - 391} cap ${seen[0]} | ${seen[Math.floor(seen.length / 2)]} | ${seen[seen.length - 1]}`) }
+  for (let f = CUE.FALL + 20; f <= CUE.FIRE + 20; f++) {
+    const l = filmLens(f)
+    const name = l ? l.row : 'none'
+    if (name !== was) { flush(f - 1); was = name; from = f; seen = [] }
+    if (!l) { seen.push('-'); continue }
+    cam.fov = l.fov; cam.position.set(l.eye[0], l.eye[1], l.eye[2]); cam.up.set(l.up[0], l.up[1], l.up[2]); cam.lookAt(l.target[0], l.target[1], l.target[2]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
+    v.set(-2, -111, 85).project(cam)
+    const d = Math.hypot(l.eye[0] + 2, l.eye[1] + 111, l.eye[2] - 85)
+    seen.push(`${((v.x + 1) * 960).toFixed(0)},${((1 - v.y) * 540).toFixed(0)}${v.z > 1 ? ' behind' : ''} d${d.toFixed(0)} px/u ${(540 / Math.tan((l.fov * Math.PI) / 360) / d).toFixed(2)}`)
+  }
+  flush(CUE.FIRE + 20)
+  console.log('SHOTS fall ' + CUE.FALL + ' down ' + CUE.DOWN + ' arms ' + CUE.ARMS + ' fire ' + CUE.FIRE + '\n' + out.join('\n'))
+})

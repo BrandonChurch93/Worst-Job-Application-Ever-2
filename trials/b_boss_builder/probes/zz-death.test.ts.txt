@@ -1,0 +1,14 @@
+import { it } from 'vitest'
+import { barrelFile, deathFile, reelAt, stateAt, fallAt, DEATH } from '../src/boss/film/act'
+import { fileFilm, setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { leanAt } from '../src/boss/film/top'
+import { frameAt, fightClock } from '../src/boss/fight/score'
+it('probe', () => {
+  const out: string[] = [`hit ${frameAt(DEATH.bar)} clockFALL ${fightClock(9558)}`]
+  for (const own of [11990, 11997, 11998, 12001, 12005, 12010, 12015, 12020, 12021, 12022, 12031, 12041, 12051, 12060, 12061, 12067, 12068, 12069, 12080, 12091, 12063, 12064, 12066, 12092, 12100, 12117, 12119, 12125, 12147, 12176, 12177, 12180]) {
+    setPlayedFrame(null, own + FIGHT_BEFORE)
+    const file = fileFilm(own + FIGHT_BEFORE), v = deathFile(file), S = stateAt(Math.floor(v)), fa = fallAt(v), L = leanAt(v), r = reelAt(v)
+    out.push(`${own} file ${file.toFixed(3)} v ${v.toFixed(2)} lit ${S.lit.toFixed(2)} eye ${S.eye.toFixed(2)} sag ${S.sag.toFixed(1)} fall ${fa ? `p ${fa.pitch.toFixed(2)} sink ${fa.sink.toFixed(2)} hop ${fa.hop.toFixed(1)}` : '-'} lean x ${L.x.toFixed(1)} y ${L.y.toFixed(1)} p ${L.pitch.toFixed(3)} reel ${r.x.toFixed(1)},${r.pitch.toFixed(3)} barrel ${barrelFile(file).toFixed(1)} swing ${fa ? fa.swing.toFixed(3) : '-'}`)
+  }
+  console.log(out.join('\n'))
+})

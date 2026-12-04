@@ -1,0 +1,25 @@
+import { it } from 'vitest'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { deathFile, bossPlaceAt } from '../src/boss/film/act'
+import { fightShotIn, fightRowIn } from '../src/boss/film/shots'
+type V = [number, number, number]
+const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const unit = (a: V): V => { const n = Math.hypot(...a); return [a[0] / n, a[1] / n, a[2] / n] }
+it('probe', () => {
+  const pts: Record<string, V> = { hull: [960, 650, 60], him: [224, 462, 40], thuLand: [1196, 427, 30], thuRest: [1260, 400, 30], thuRestW: [1260 - 207, 400 + 75, 30], thuRestE: [1260 + 207, 400 - 75, 30], newLand: [770, 370, 30], newRest: [735, 345, 30] }
+  const out: string[] = []
+  for (const own of [11999, 12011, 12021, 12031, 12041, 12051, 12061, 12081, 12096]) {
+    setPlayedFrame(null, own + FIGHT_BEFORE)
+    const file = own <= 12067 ? 9557 : 9558 + own - 12068
+    const at = bossPlaceAt(deathFile(file))
+    const s = fightShotIn(own, [at.x - 960, 540 - at.y, 0])
+    if (!s) { out.push(`${own} none`); continue }
+    const eye = [...s.pose.eye] as V, f = unit(sub([...s.pose.target] as V, eye)), r = unit(cross(f, [...(s.pose.up ?? [0, 0, 1])] as V)), u = cross(r, f)
+    const t = Math.tan((s.pose.fov * Math.PI) / 360)
+    const row = Object.entries(pts).map(([k, p]) => { const d = sub([p[0] - 960, 540 - p[1], p[2]], eye), z = dot(d, f); if (z <= 0) return `${k} behind`; const x = 480 + (dot(d, r) / z / t / (16 / 9)) * 480, y = 270 - (dot(d, u) / z / t) * 270; return `${k} ${x.toFixed(0)},${y.toFixed(0)}` })
+    out.push(`${own} ${fightRowIn(own)?.name} eye page ${(eye[0] + 960).toFixed(0)},${(540 - eye[1]).toFixed(0)},z${eye[2].toFixed(0)} fov ${s.pose.fov.toFixed(0)} | ${row.join(' ')}`)
+  }
+  console.log('LENS\n' + out.join('\n'))
+})

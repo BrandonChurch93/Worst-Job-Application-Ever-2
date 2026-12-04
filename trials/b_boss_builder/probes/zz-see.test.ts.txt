@@ -1,0 +1,76 @@
+import { it, vi } from 'vitest'
+import * as THREE from 'three'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { makeBoss } from '../src/boss/look1/index'
+import { viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { fightClock } from '../src/boss/fight/score'
+import { fightShotIn } from '../src/boss/film/shots'
+import { BTN } from '../src/boss/look1/numbers'
+
+it('see', () => {
+  const owns = (process.env.OWNS ?? '12007,12013,12019,12030,12045,12059,12060,12066,12078').split(',').map(Number)
+  const fallOwn = fightClock(CUE.FALL)
+  const fileOf = (own: number): number => (own < fallOwn ? CUE.FALL - 1 : CUE.FALL + own - fallOwn)
+  const want = new Map<number, number[]>()
+  for (const o of owns) want.set(fileOf(o), [...(want.get(fileOf(o)) ?? []), o])
+  const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const boss = makeBoss()
+  const out: string[] = []
+  const seen = new Set<number>()
+  const cam = new THREE.PerspectiveCamera(25, 16 / 9, 1, 20000)
+  const ray = new THREE.Raycaster()
+  const nameOf = (o: THREE.Object3D, body: THREE.Object3D): string => {
+    const path: string[] = []
+    for (let q: THREE.Object3D | null = o; q && q !== boss.object; q = q.parent) { if (q.parent === body) path.push(`#${body.children.indexOf(q)}`); else if (q.parent && q.parent.parent === body && body.children.indexOf(q.parent) === 103) path.push(`half${q.parent.children.indexOf(q)}`); else if (q.name) path.push(q.name) }
+    return path.reverse().join('/') || o.type
+  }
+  for (let step = 0; stage.page.id === 'step4' && seen.size < want.size; step++) {
+    const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+    setFilmFrame(fr)
+    stage.advance(1 / SCENE.fps)
+    if (!want.has(fr) || seen.has(fr)) continue
+    seen.add(fr)
+    stage.frameAt(stage.time)
+    for (const own of want.get(fr)!) {
+      setPlayedFrame(null, own + FIGHT_BEFORE)
+      const view = viewNow()!
+      boss.pose(view, 0)
+      boss.object.updateMatrixWorld(true)
+      const shot = fightShotIn(own, [view.boss.x - 960, 540 - view.boss.y, 0])
+      if (!shot) { out.push(`OWN ${own} no shot`); continue }
+      const P = shot.pose
+      cam.fov = P.fov; cam.position.set(P.eye[0], P.eye[1], P.eye[2]); cam.up.set(P.up?.[0] ?? 0, P.up?.[1] ?? 0, P.up?.[2] ?? 1); cam.lookAt(P.target[0], P.target[1], P.target[2]); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
+      const px = (w: THREE.Vector3): [number, number] => { const q = w.clone().project(cam); return [(q.x + 1) * 960, (1 - q.y) * 540] }
+      const btn = boss.object.getObjectByName('boss-button')!, body = btn.parent!
+      const solids: THREE.Object3D[] = []
+      boss.object.traverse((o) => { const me = o as THREE.Mesh; if (!me.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) return; for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return; const mat = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.Material; if (!mat || mat.blending === THREE.AdditiveBlending || (mat.transparent && mat.depthWrite === false)) return; let inBtn = false; for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q === btn) inBtn = true; if (!inBtn) solids.push(o) })
+      const eye = cam.position.clone()
+      const rows: string[] = [], by = new Map<string, number>()
+      let open = 0, n = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
+      const nrm = new THREE.Vector3(0, 0, 1).applyQuaternion(btn.getWorldQuaternion(new THREE.Quaternion()))
+      const c = btn.localToWorld(new THREE.Vector3(0, 0, BTN.tall))
+      const facing = nrm.dot(eye.clone().sub(c).normalize())
+      for (let j = -1; j <= 1; j++) {
+        let row = ''
+        for (let i = -6; i <= 6; i++) {
+          const w = btn.localToWorld(new THREE.Vector3((i / 6) * BTN.w * 0.36, (j * BTN.h) / 5, BTN.tall + 1))
+          const [sx, sy] = px(w); x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy)
+          const dir = w.clone().sub(eye), far = dir.length()
+          ray.set(eye, dir.normalize()); ray.far = far - 2
+          const hit = ray.intersectObjects(solids, false)[0]
+          n++
+          if (!hit) { open++; row += '.' } else { const nm = nameOf(hit.object, body); by.set(nm, (by.get(nm) ?? 0) + 1); row += 'X' }
+        }
+        rows.push(row)
+      }
+      const a = px(btn.localToWorld(new THREE.Vector3(-BTN.w * 0.36, 0, BTN.tall))), b = px(btn.localToWorld(new THREE.Vector3(BTN.w * 0.36, 0, BTN.tall))), t = px(btn.localToWorld(new THREE.Vector3(0, BTN.h / 5, BTN.tall))), u = px(btn.localToWorld(new THREE.Vector3(0, -BTN.h / 5, BTN.tall)))
+      out.push(`OWN ${own} eye ${P.eye.map((q) => q.toFixed(0)).join(',')} fov ${P.fov} | word box x ${x0.toFixed(0)}..${x1.toFixed(0)} y ${y0.toFixed(0)}..${y1.toFixed(0)} | facing ${facing.toFixed(2)} | open ${open}/${n} | reads ${(Math.atan2(b[1] - a[1], b[0] - a[0]) * 57.3).toFixed(0)} deg long ${Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(0)} tall ${Math.hypot(t[0] - u[0], t[1] - u[1]).toFixed(0)} top ${(Math.atan2(t[1] - u[1], t[0] - u[0]) * 57.3).toFixed(0)} | ${rows.join(' ')} | by ${[...by.entries()].map(([k, q]) => `${k} ${q}`).join(', ')}`)
+    }
+  }
+  setPlayedFrame(null); setFilmFrame(null)
+  console.log('SEE\n' + out.join('\n'))
+}, 600000)

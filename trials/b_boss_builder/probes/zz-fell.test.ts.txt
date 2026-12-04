@@ -1,0 +1,14 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { fellAt, lashOf, wornAt } from '../src/boss/film/answers'
+import { CUE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+it('fell', () => {
+  setFilmFrame(CUE.FALL - 1); setPlayedFrame(null, 12040 + FIGHT_BEFORE)
+  const A = fellAt()!
+  console.log('FELL ' + JSON.stringify({ ...A, feet: undefined }))
+  A.feet.forEach((f, i) => console.log(`FOOT ${i} ` + JSON.stringify(f) + ' LASH ' + JSON.stringify(lashOf(A, i))))
+  const W = wornAt(CUE.DOWN + 20, 0)
+  console.log('WORN0 ' + JSON.stringify(W))
+  setPlayedFrame(null); setFilmFrame(null)
+})

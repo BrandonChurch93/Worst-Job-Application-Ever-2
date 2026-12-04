@@ -1,0 +1,40 @@
+import { it, vi } from 'vitest'
+import * as THREE from 'three'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { makeBoss } from '../src/boss/look1/index'
+import { viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { fightClock } from '../src/boss/fight/score'
+it('near', () => {
+  const own = Number(process.env.OWN ?? 12078), fallOwn = fightClock(CUE.FALL), file = own < fallOwn ? CUE.FALL - 1 : CUE.FALL + own - fallOwn
+  const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const boss = makeBoss(), out: string[] = []
+  for (let step = 0; stage.page.id === 'step4'; step++) {
+    const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+    setFilmFrame(fr)
+    stage.advance(1 / SCENE.fps)
+    if (fr !== file) continue
+    stage.frameAt(stage.time)
+    setPlayedFrame(null, own + FIGHT_BEFORE)
+    boss.pose(viewNow()!, 0)
+    boss.object.updateMatrixWorld(true)
+    const btn = boss.object.getObjectByName('boss-button')!, body = btn.parent!, cb = new THREE.Box3().setFromObject(btn, true)
+    out.push(`cap ${(960 + cb.min.x).toFixed(0)}..${(960 + cb.max.x).toFixed(0)} y ${(540 - cb.max.y).toFixed(0)}..${(540 - cb.min.y).toFixed(0)} z ${cb.min.z.toFixed(0)}..${cb.max.z.toFixed(0)}`)
+    body.children.forEach((c, i) => {
+      if (!c.visible || c === btn) return
+      const bb = new THREE.Box3().setFromObject(c, true)
+      if (!isFinite(bb.max.z)) return
+      const grown = cb.clone().expandByScalar(25)
+      if (!bb.intersectsBox(grown)) return
+      const kinds: string[] = []
+      c.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) { const mt = (Array.isArray(me.material) ? me.material[0] : me.material) as THREE.MeshStandardMaterial; kinds.push(`${me.geometry.type.replace('Geometry', '')}${mt.transparent ? ':T' + mt.opacity.toFixed(2) : ''}${mt.blending === THREE.AdditiveBlending ? ':add' : ''}#${mt.color?.getHexString?.() ?? ''}`) } })
+      out.push(`#${i} ${c.name || c.type} x ${(960 + bb.min.x).toFixed(0)}..${(960 + bb.max.x).toFixed(0)} y ${(540 - bb.max.y).toFixed(0)}..${(540 - bb.min.y).toFixed(0)} z ${bb.min.z.toFixed(0)}..${bb.max.z.toFixed(0)} ${kinds.slice(0, 5).join(' ')}`)
+    })
+    break
+  }
+  setPlayedFrame(null); setFilmFrame(null)
+  console.log('NEAR\n' + out.join('\n'))
+}, 600000)

@@ -1,0 +1,25 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { CUE, setFilmFrame, filmFrameNow } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { fightClock } from '../src/boss/fight/score'
+import { lookFrameNow } from '../src/boss/film/act'
+import { slabCarry, slabPose } from '../src/arena/lava/slabs'
+it('two', () => {
+  const fallOwn = fightClock(CUE.FALL), out: string[] = [`fallOwn ${fallOwn}`]
+  const pts: [number, number][] = [[960, 650], [689, 587], [1128, 583], [829, 544]]
+  let upL = 0, upF = 0, was: number[] | null = null
+  for (let own = 12000; own <= 12100; own++) {
+    const file = own < fallOwn ? CUE.FALL - 1 : CUE.FALL + own - fallOwn
+    setFilmFrame(file); setPlayedFrame(null, own + FIGHT_BEFORE)
+    const lf = lookFrameNow()!, ff = filmFrameNow()!
+    const L = pts.map(([x, y]) => slabCarry(x, y, lf, 0)), F = pts.map(([x, y]) => slabCarry(x, y, ff, 0))
+    const pl = slabPose(L[0]!.slab, lf), pf = slabPose(F[0]!.slab, ff)
+    const now = [L[0]!.z, F[0]!.z]
+    if (was) { upL = Math.max(upL, now[0]! - was[0]!); upF = Math.max(upF, now[1]! - was[1]!) }
+    was = now
+    if (own % 4 === 0 || (own >= 12058 && own <= 12070)) out.push(`${own} file ${ff} look ${lf.toFixed(1)} | look z ${L.map((c) => c.z.toFixed(1)).join(' ')} tilt ${pl.tiltX.toFixed(3)},${pl.tiltY.toFixed(3)} xy ${(L[0]!.x + 960).toFixed(1)},${(540 - L[0]!.y).toFixed(1)} | film z ${F.map((c) => c.z.toFixed(1)).join(' ')} tilt ${pf.tiltX.toFixed(3)},${pf.tiltY.toFixed(3)} xy ${(F[0]!.x + 960).toFixed(1)},${(540 - F[0]!.y).toFixed(1)} slab ${F[0]!.slab}`)
+  }
+  setPlayedFrame(null); setFilmFrame(null)
+  console.log('TWO\n' + out.join('\n') + `\nlargest up step at (960,650): look ${upL.toFixed(2)} film ${upF.toFixed(2)}`)
+}, 600000)

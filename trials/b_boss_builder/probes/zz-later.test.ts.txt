@@ -1,0 +1,50 @@
+import { it, vi } from 'vitest'
+import * as THREE from 'three'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { makeBoss } from '../src/boss/look1/index'
+import { viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { fightClock } from '../src/boss/fight/score'
+
+it('later', () => {
+  const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const boss = makeBoss(), cam = new THREE.PerspectiveCamera(40, 16 / 9, 1, 20000), v = new THREE.Vector3(), out: string[] = []
+  const first = CUE.FALL + 28, last = CUE.FIRE + 18
+  let prev: number[] | null = null, shot = 0, lastOwn = Math.round(fightClock(first)) - 1
+  for (let step = 0; stage.page.id === 'step4'; step++) {
+    const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+    setFilmFrame(fr)
+    stage.advance(1 / SCENE.fps)
+    if (fr < first) continue
+    if (fr > last) break
+    const to = Math.round(fightClock(fr))
+    for (let own = lastOwn + 1; own <= to; own++) {
+      setPlayedFrame(null, own + FIGHT_BEFORE)
+      const P = (stage.frameAt(stage.time) as unknown as { view: { eye: number[]; target: number[]; fov: number; up?: number[] } | null }).view
+      if (!P) { out.push(`V ${own} file ${fr} none`); continue }
+      const dir = [P.target[0]! - P.eye[0]!, P.target[1]! - P.eye[1]!, P.target[2]! - P.eye[2]!], n = Math.hypot(dir[0]!, dir[1]!, dir[2]!) || 1
+      const now = [P.eye[0]!, P.eye[1]!, P.eye[2]!, dir[0]! / n, dir[1]! / n, dir[2]! / n, P.fov]
+      const jump = prev ? Math.hypot(now[0]! - prev[0]!, now[1]! - prev[1]!, now[2]! - prev[2]!) > 60 || Math.hypot(now[3]! - prev[3]!, now[4]! - prev[4]!, now[5]! - prev[5]!) > 0.12 || Math.abs(now[6]! - prev[6]!) > 4 : true
+      if (jump) shot++
+      prev = now
+      if (!jump && own % 4 !== 0) continue
+      boss.pose(viewNow()!, 0)
+      boss.object.updateMatrixWorld(true)
+      cam.fov = P.fov; cam.position.set(P.eye[0]!, P.eye[1]!, P.eye[2]!); cam.up.set(P.up?.[0] ?? 0, P.up?.[1] ?? 0, P.up?.[2] ?? 1); cam.lookAt(P.target[0]!, P.target[1]!, P.target[2]!); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
+      const pb = (o: THREE.Object3D): string => {
+        let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9, k = 0, back = 0
+        o.traverse((q) => { const me = q as THREE.Mesh; if (!me.isMesh) return; for (let p: THREE.Object3D | null = q; p; p = p.parent) if (!p.visible) return; const pos = me.geometry?.getAttribute('position'); if (!pos) return
+          for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos as THREE.BufferAttribute, i).applyMatrix4(me.matrixWorld).project(cam); if (v.z > 1) { back++; continue } const u = (v.x + 1) * 960, w = (1 - v.y) * 540; k++; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, w); v1 = Math.max(v1, w) } })
+        return k ? `${u0.toFixed(0)}..${u1.toFixed(0)} ${v0.toFixed(0)}..${v1.toFixed(0)}${back ? ' back' + back : ''}` : back ? 'behind' : 'none'
+      }
+      const btn = boss.object.getObjectByName('boss-button')!, body = btn.parent!
+      out.push(`V ${own} file ${fr} shot ${shot}${jump ? ' NEW' : ''} fov ${P.fov.toFixed(0)} eye ${P.eye.map((x) => x.toFixed(0)).join(',')} | cap ${pb(btn.children[0]!)} | word ${pb(btn.children[2]!)} | hull ${pb(body.children[0]!)} | bodyshown ${body.visible && body.parent!.visible}`)
+    }
+    lastOwn = to
+  }
+  setPlayedFrame(null); setFilmFrame(null)
+  console.log('LATER\n' + out.join('\n'))
+}, 900000)

@@ -1,0 +1,12 @@
+import { it, vi } from 'vitest'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { slabCarry, slabPose } from '../src/arena/lava/slabs'
+import { CUE } from '../src/boss/film/cues'
+it('slab', () => {
+  const out: string[] = []
+  for (let f = CUE.FALL - 2; f <= CUE.DOWN + 36; f += f < CUE.DOWN - 2 ? 4 : 1) {
+    const pts = [[689, 587], [960, 650], [938.7, 552.4], [829, 544], [1128, 583], [997, 801]].map(([x, y]) => { const c = slabCarry(x!, y!, f, 0), p = slabPose(c.slab, f); return `${c.slab}:${c.z.toFixed(2)}/${p.tiltX.toFixed(3)},${p.tiltY.toFixed(3)}` })
+    out.push(`f ${f} (own ${f - CUE.FALL + 12021}) ` + pts.join(' | '))
+  }
+  console.log('SLAB\n' + out.join('\n'))
+})

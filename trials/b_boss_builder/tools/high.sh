@@ -1,0 +1,2 @@
+cd /tmp/wtTHU && npx vitest run tests/zz-high.test.ts 2>&1 | grep -v "^$" | cut -c1-900 > /tmp/k2/r296/high.log; echo "exit ${PIPESTATUS[0]}" >> /tmp/k2/r296/high.log
+grep -E "^P " /tmp/k2/r296/high.log | awk '!s[$2]++' | awk -v all="$ALL" '{ if (all || $2<=12024 || $2%4==0) { split($4,a,","); printf "%s z%s r%s p%s h%s t%s l%s f%s low %s | %s %s %s %s\n", $2, a[3], $6, $8, $10, $12, $14, $16, $18, $20, $21, $22, $23 } }'; grep -E "RISES|ONSLAB|HULLRISE|^D |^exit|Error|error" /tmp/k2/r296/high.log | cut -c1-900

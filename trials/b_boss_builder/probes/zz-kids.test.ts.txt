@@ -1,0 +1,9 @@
+import { it } from 'vitest'
+import * as THREE from 'three'
+import { makeBoss } from '../src/boss/look1/index'
+it('kids', () => {
+  const boss = makeBoss(), body = boss.object.getObjectByName('boss-button')!.parent!
+  const out: string[] = []
+  body.children.forEach((c, i) => { if (![0, 1, 6, 7, 8, 9, 10, 11, 103, 104, 105, 110].includes(i)) return; const bb = new THREE.Box3(); c.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(body.matrixWorld).invert(); c.traverse((o) => { const me = o as THREE.Mesh; if (!me.isMesh || !me.geometry.getAttribute('position')) return; const g = me.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, me.matrixWorld)); g.computeBoundingBox(); bb.union(g.boundingBox!) }); let n = 0; c.traverse(() => n++); out.push(`#${i} ${c.name || c.type} kids ${c.children.length} nodes ${n} pos ${c.position.toArray().map((v) => v.toFixed(0)).join(',')} box x ${bb.min.x.toFixed(0)}..${bb.max.x.toFixed(0)} y ${bb.min.y.toFixed(0)}..${bb.max.y.toFixed(0)} z ${bb.min.z.toFixed(0)}..${bb.max.z.toFixed(0)}`) })
+  console.log('KIDS\n' + out.join('\n') + '\nbody kids ' + body.children.length)
+})

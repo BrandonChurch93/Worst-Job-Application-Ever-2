@@ -1,0 +1,3 @@
+import { it } from 'vitest'
+import { roomLight } from '../src/arena/roomlight'
+it('room', () => { console.log('ROOM', [9896, 9976, 10176, 10370].map((f) => `${f}:${roomLight(f).toFixed(3)}`).join(' ')) })

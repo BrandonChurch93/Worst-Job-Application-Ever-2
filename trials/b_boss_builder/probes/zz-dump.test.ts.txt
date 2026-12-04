@@ -1,0 +1,46 @@
+import { it, vi } from 'vitest'
+import * as THREE from 'three'
+import { writeFileSync } from 'node:fs'
+await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
+import { makeBoss } from '../src/boss/look1/index'
+import { viewNow } from '../src/boss/viewof'
+import { pages } from '../src/pages'
+import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
+import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
+import { setPlayedFrame, FIGHT_BEFORE } from '../src/film-clock'
+import { fightClock } from '../src/boss/fight/score'
+it('dump', () => {
+  const owns = (process.env.OWNS ?? '12161').split(',').map(Number), tag = process.env.TAG ?? 'x', fallOwn = fightClock(CUE.FALL)
+  console.log(`CLOCK fallOwn ${fallOwn} fire ${fightClock(CUE.FIRE)} fire16 ${fightClock(CUE.FIRE + 16)} arms ${fightClock(CUE.ARMS)} down ${fightClock(CUE.DOWN)}`)
+  const want = process.env.FILES ? new Map(process.env.FILES.split(',').map((x) => [Number(x), Math.round(fightClock(Number(x)))])) : new Map(owns.map((o) => [o < fallOwn ? CUE.FALL - 1 : CUE.FALL + o - fallOwn, o]))
+  const stage = new Stage({ mode: 'film', flow: filmFlow('boss'), pages, driver: new ScriptDriver(), film: filmOptions('boss') })
+  const boss = makeBoss(), inv = new THREE.Matrix4(), rel = new THREE.Matrix4()
+  for (let step = 0; stage.page.id === 'step4' && want.size; step++) {
+    const fr = SCENE.first + Math.round(stage.time * SCENE.fps)
+    setFilmFrame(fr)
+    stage.advance(1 / SCENE.fps)
+    const own = want.get(fr)
+    if (own === undefined) continue
+    want.delete(fr)
+    stage.frameAt(stage.time)
+    setPlayedFrame(null, own + FIGHT_BEFORE)
+    boss.pose(viewNow()!, 0)
+    boss.object.updateMatrixWorld(true)
+    const body = boss.object.getObjectByName('boss-button')!.parent!, figure = body.parent!
+    inv.copy(figure.matrixWorld).invert()
+    const rows: Record<string, number[]> = { figure: Array.from(figure.matrixWorld.elements).map((n) => Math.round(n * 100) / 100) }
+    const walk = (o: THREE.Object3D, path: string): void => {
+      if (!o.visible) return
+      const me = o as THREE.Mesh
+      if (me.isMesh) {
+        const bb = new THREE.Box3().setFromObject(o, true)
+        rows[path] = [...Array.from(rel.multiplyMatrices(inv, o.matrixWorld).elements).map((n) => Math.round(n * 100) / 100), ...[bb.min.x + 960, bb.max.x + 960, 540 - bb.max.y, 540 - bb.min.y, bb.min.z, bb.max.z].map((n) => Math.round(n))]
+      }
+      o.children.forEach((c, i) => walk(c, `${path}/${c.name || i}`))
+    }
+    walk(boss.object, '')
+    writeFileSync(`/tmp/k2/r296/dump-${tag}-${own}.json`, JSON.stringify(rows))
+    console.log(`DUMPED ${own} file ${fr} meshes ${Object.keys(rows).length}`)
+  }
+  setPlayedFrame(null); setFilmFrame(null)
+}, 900000)

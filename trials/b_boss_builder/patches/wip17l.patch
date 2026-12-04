@@ -1,0 +1,746 @@
+diff --git a/src/boss/film/act.ts b/src/boss/film/act.ts
+index 01957515..9ebf79f7 100644
+--- a/src/boss/film/act.ts
++++ b/src/boss/film/act.ts
+@@ -1,10 +1,10 @@
+ import { hash01 } from '../../core/random'
+-import { FILM_BREAKS, SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
++import { BARREL, FILM_BREAKS, SLAM, STRAFE, SWEEP, sweepAngleAt } from './breaks'
+ import type { BossView } from '../view'
+ import { FALLEN } from '../plan'
+ import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
+ import { fightPlaceAt } from '../fight/choreo'
+-import { fightClock } from '../fight/score'
++import { fightClock, frameAt } from '../fight/score'
+ 
+ export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.72, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.5, spread: 0.36, over: 0.22, sink: 80, back: 130, rise: 70, fore: 120, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], jerk: 0.1, droop: 0.3, wings: [1, 5], settle: [14, 6], rattle: [8, 13.5, 9], shock: 12 } as const
+ export const SHOWN = { roll: 0.62, bow: 0.3, slam: 0.5, leg: 0.5, wing: 0.5 } as const
+@@ -37,6 +37,7 @@ export function roarAct(frame: number): RoarAct | null {
+ export const TUCK = { in: 14, out: 8, share: 0.42 } as const
+ export const DIE = { low: 0.1, every: 2, more: 0.85 } as const
+ export function dyingAt(frame: number): number {
++  if (frame >= CUE.FALL && frame < CUE.ARMS && deathOn()) return 1 - ease((frame - CUE.FALL) / DEATH.fade)
+   if (frame < CUE.DOWN) return 1
+   if (frame >= CUE.ARMS) return 0
+   const k = (frame - CUE.DOWN) / (CUE.ARMS - CUE.DOWN)
+@@ -95,17 +96,55 @@ export function slamAt(frame: number): { lift: number; leg: number; dip: number
+   return { lift: 0, leg: 0, dip: Math.sin(Math.PI * Math.min(1, t)) * (1 - t) * 2 }
+ }
+ 
+-export function fallAt(frame: number): { legs: number[]; pitch: number; roll: number; sink: number; hop: number; swing: number; droop: number } | null {
++export const DEATH = { bar: '69.2+', reel: 22, tip: 41, barrel: 1.3, shear: 0, drag: 2, top: 0.22, high: 300, bends: 0.6, spin: 1, legs: [0, 7, 16, 22] as readonly number[], buckle: 27, faster: 2, apex: 0.52, lead: 0.65, lay: 12, lays: [[-20, -100, -1.92, 1.2], [-20, 70, 1.92, -1.2]] as readonly (readonly number[])[], west: -Math.PI, pivot: [170, 70] as readonly number[], knock: 10, back: 110, noseUp: 0.25, hold: 10, out: 12, fade: 8, slide: 2, outs: [210, 105], far: 90, burst: 0.08, bounce: 14, capTilt: 1.1, capOff: 16, floor: 0.25, flare: 1.5, ashen: 6, shed: { up: 120, pull: 4400, fore: 300, out: 700 }, way: [0.997, 0.076] as readonly number[], swing: 13, die: 16, nose: 0.13, dip: 14, droop: 10, lit: [1.25, 0.2, 0.9, 0.15, 0.6, 0.1, 0.35, 0.05, 0.2] as readonly number[], eye: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.3, 0.3, 1, 1, 0.2, 0.2, 0.7, 0.7, 0.12, 0.12, 0.4, 0.4] as readonly number[] } as const
++export const deathOn = (): boolean => fightClock(CUE.FALL) !== CUE.FALL
++export const hitOwn = (): number => frameAt(DEATH.bar)
++export const strikeOwn = (): number => frameAt(DEATH.bar) + DEATH.reel + DEATH.tip
++export const breakFile = (row: { arena: string; how: string }, file: number): number => (!deathOn() || row.how !== 'blown' ? file : row.arena === 'barrel.0' ? barrelFile(file) : row.arena === 'fall.0' ? deathFile(file) : row.arena === 'slab.middle' ? deathFile(file) - (CUE.DOWN - CUE.FALL) : file)
++export function deathFile(file: number): number {
++  if (file < CUE.VOLLEY || !deathOn()) return file
++  const d = fightClock(file) - frameAt(DEATH.bar) - DEATH.reel, whole = CUE.DOWN - CUE.FALL
++  return d < 0 ? file : Math.max(file, Math.min(CUE.ARMS - 1, CUE.FALL + (d < DEATH.tip ? (d * whole) / DEATH.tip : whole + d - DEATH.tip)))
++}
++export const lookFrameNow = (): number | null => { const f = filmFrameNow(); return f === null ? null : deathFile(f) }
++export function barrelFile(file: number): number {
++  if (file < CUE.VOLLEY || !deathOn()) return file
++  const d = fightClock(file) - frameAt(DEATH.bar) - DEATH.shear, air = (BARREL.landAt - BARREL.shearAt) / DEATH.barrel
++  return d < 0 ? file : Math.max(file, Math.min(BARREL.landAt + BARREL.skid, d <= air ? BARREL.shearAt + d * DEATH.barrel : BARREL.landAt + (d - air) * DEATH.slide))
++}
++export const barrelFrameNow = (): number | null => { const f = filmFrameNow(); return f === null ? null : barrelFile(f) }
++export function reelAt(file: number): { x: number; y: number; pitch: number; dip: number } {
++  const R = DEATH, d = file < CUE.VOLLEY || !deathOn() ? -1 : file >= CUE.FALL ? R.reel : fightClock(file) - frameAt(R.bar)
++  if (d < 0) return { x: 0, y: 0, pitch: 0, dip: 0 }
++  const keep = file >= CUE.FALL ? Math.pow(1 - Math.min(1, (file - CUE.FALL) / (CUE.DOWN - CUE.FALL)), 3) : 1, k = (1 - Math.pow(1 - Math.min(1, d / R.knock), 2)) * R.back * keep
++  const rock = d < R.knock ? Math.sin((Math.PI * d) / R.knock) * Math.exp(-d / R.die) : 0
++  return { x: R.way[0]! * k, y: R.way[1]! * k, pitch: R.nose * rock, dip: R.dip * Math.abs(rock) }
++}
++export function toppleAt(file: number): { rise: number; over: number; set: number; turn: number; drop: number; goes: number; lean: number; since: number } | null {
++  if (file < CUE.VOLLEY || !deathOn()) return null
++  const D = DEATH, d = file >= CUE.FALL ? D.reel + ((Math.min(file, CUE.DOWN) - CUE.FALL) * D.tip) / (CUE.DOWN - CUE.FALL) + Math.max(0, file - CUE.DOWN) : fightClock(file) - frameAt(D.bar)
++  if (d < 0) return null
++  const u = Math.min(1, Math.max(0, (d - D.knock) / (D.reel + D.tip - D.knock))), since = d >= D.reel + D.tip ? 1 : 0
++  const rise = 1 - Math.pow(1 - Math.min(1, d / D.knock), 2), over = Math.pow(Math.min(1, Math.max(0, (d - D.reel) / D.tip)), D.faster)
++  return { rise, over, set: since * since, turn: ease(u), drop: Math.pow(over, D.lead), goes: Math.sin((Math.PI / 2) * over), lean: rise * D.apex * (1 - over), since: d - D.reel - D.tip }
++}
++export function fallAt(frame: number): { legs: number[]; pitch: number; roll: number; sink: number; hop: number; swing: number; droop: number; slide: number; flop: number; laid: boolean } | null {
+   const k = frame - CUE.FALL
+   if (k < 0) return null
+   const whole = CUE.DOWN - CUE.FALL
++  const since = k - whole
++  const loose = k - FALLS.loose
++  if (deathOn()) {
++    return {
++      legs: DEATH.legs.map((at) => ease((k - at) / DEATH.buckle)), pitch: FALLS.flat * (toppleAt(frame)?.over ?? 1), roll: 0, sink: toppleAt(frame)?.drop ?? 1, hop: 0,
++      swing: loose < 0 ? 0 : FALLS.swing * Math.sin(loose * FALLS.slow) * Math.exp(-loose / FALLS.die) * (1 - ease(since / FALLS.spring)), droop: loose < 0 ? 0 : FALLS.droop * ease(loose / 14), slide: FALLS.slide, flop: FALLS.flop, laid: true
++    }
++  }
+   const legs = FALLS.legs.map((at) => ease((k - at) / FALLS.buckle))
+   const front = (legs[0]! + legs[1]!) / 2
+   const last = Math.min(1, Math.max(0, (k - FALLS.drop) / (whole - FALLS.drop)))
+   const drop = last * last
+-  const since = k - whole
+   const hop = since > 0 && since < FALLS.spring ? FALLS.bounce * Math.sin((Math.PI * since) / FALLS.spring) : 0
+-  const loose = k - FALLS.loose
+   return {
+     legs,
+     pitch: FALLS.nose * front * (1 - drop) + FALLS.flat * drop,
+@@ -113,12 +152,13 @@ export function fallAt(frame: number): { legs: number[]; pitch: number; roll: nu
+     sink: front * (1 - drop) + drop,
+     hop,
+     swing: loose < 0 ? 0 : FALLS.swing * Math.sin(loose * FALLS.slow) * Math.exp(-loose / FALLS.die),
+-    droop: loose < 0 ? 0 : FALLS.droop * ease(loose / 14)
++    droop: loose < 0 ? 0 : FALLS.droop * ease(loose / 14),
++    slide: FALLS.slide, flop: FALLS.flop, laid: false
+   }
+ }
+ 
+ export const PLACE2 = [[8868, 960, 548], [8930, 882, 545], [9000, 829, 544], [CUE.FALL, 829, 544]] as const
+-export const TURNS = { from: -3.1, rate: 0.06, ease: 0.25, near: 120, soft: 80, guns: 1.2, lead: 3, fire: 2, holds: [[8944, 8992, null], [9165, 9306, 0], [9386, 9420, null], [9458, CUE.FALL, -0.45]] as readonly (readonly [number, number, number | null])[] } as const
++export const TURNS = { from: -3.1, rate: 0.06, ease: 0.25, near: 120, soft: 80, guns: 1.2, lead: 0.65, fire: 2, holds: [[8944, 8992, null], [9165, 9306, 0], [9386, 9420, null], [9458, CUE.FALL, -0.45]] as readonly (readonly [number, number, number | null])[] } as const
+ const spotAt = (frame: number): { x: number; y: number } => {
+   let i = 0
+   while (i < PLACE2.length - 2 && frame >= PLACE2[i + 1]![0]) i++
+@@ -202,9 +242,9 @@ export const pinnedAt = (frame: number | null): frame is number => frame !== nul
+ 
+ export const STATE = {
+   flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 },
+-  gutter: { window: 14, low: [0.1, 0.03], share: [0.55, 1], out: [4, 10], lead: 3, dips: [0.35, 0.8, 0.2], strike: 1.25, sag: 0.5, puff: [0.3, 0.75], cough: 2, eye: 0.8, jerk: 0.35 },
++  gutter: { window: 14, low: [0.1, 0.03], share: [0.55, 1], out: [4, 10], lead: 0.65, dips: [0.35, 0.8, 0.2], strike: 1.25, sag: 0.5, puff: [0.3, 0.75], cough: 2, eye: 0.8, jerk: 0.35 },
+   end: { dip: [0.3, 0.6], lit: 0.4, eye: [0.15, 0.15, 0.8, 0.8, 0.12, 0.12, 0.12, 0.12, 0.6, 0.6] as readonly number[], drop: [0.05, 0.05, 0.16, 0.16, 0.36, 0.36, 0.66, 0.66, 1, 1, 0.88, 0.88, 1, 1] as readonly number[] },
+-  dead: { lead: 10, stutter: 4, keep: 0.3, low: 0.04, warm: 0.02, glow: 0.7, wake: 40, droop: 0.22, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
++  dead: { lead: 0.65, stutter: 4, keep: 0.3, low: 0.04, warm: 0.02, glow: 0.7, wake: 40, droop: 0.22, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
+ } as const
+ export interface Lamps { lit: number; sputter: number; eye: number; sag: number }
+ export const WAVE = { on: false as boolean, from: CUE.FALL - 32, step: 5, groups: 5, beats: [0.2, 1.3, 0.1, 0.8, 0.05, 0.45, 0.05] as readonly number[], dead: 0.03, eye: [0.6, 1.3, 0.3, 1, 0.2, 0.8, 0.1, 0] as readonly number[] } as const
+@@ -217,8 +257,12 @@ export function linesAt(frame: number): Lines {
+ }
+ export function stateAt(file: number): Lamps {
+   const frame = Math.floor(file), own = Math.round(fightClock(file))
++  if (frame >= CUE.FALL && deathOn()) return { lit: STATE.dead.low, sputter: 0, eye: 0, sag: STATE.dead.sag }
+   if (own === frame || frame < CUE.HIT3 || frame >= CUE.FALL) return lampsOn(frame, frame)
+   const fall = Math.round(fightClock(CUE.FALL)), last = CUE.FALL - CUE.VOLLEY, from = Math.round(fightClock(CUE.HIT3))
++  const d = own - frameAt(DEATH.bar)
++  const on = 1 - ease((d - DEATH.hold) / DEATH.out)
++  if (d >= 0) return { lit: Math.max(STATE.dead.low, on * DEATH.flare), sputter: d === 0 ? STATE.gutter.puff[1] : 0, eye: on, sag: STATE.dead.sag * ease((d - DEATH.droop) / (DEATH.reel - DEATH.droop)) }
+   if (fall - own <= last) return heldEnd(CUE.FALL - (fall - own))
+   return lampsOn(CUE.HIT3 + ((CUE.VOLLEY - CUE.HIT3) * (own - from)) / (fall - last - from), own)
+ }
+diff --git a/src/boss/film/answers.ts b/src/boss/film/answers.ts
+index 3b7ade5a..f318b4fd 100644
+--- a/src/boss/film/answers.ts
++++ b/src/boss/film/answers.ts
+@@ -6,7 +6,7 @@ import { fightPlaceIn } from '../fight/choreo'
+ import { CUES, fightClock, frameAt } from '../fight/score'
+ import { FIGHT_ON } from '../../film-clock'
+ import { unseen } from './alone'
+-import { bossPlaceAt, PLACE2 } from './act'
++import { DEATH, bossPlaceAt, hitOwn, PLACE2 } from './act'
+ import { CUE } from './cues'
+ import { BODY } from './top'
+ 
+@@ -491,8 +491,15 @@ function worn(A: Answered | null, own: number, calls: readonly AnswerCall[], kee
+ }
+ export const wornAt = (file: number, keep: number, calls: readonly AnswerCall[] = CALLS): Answered | null => worn(null, fightClock(file), calls, keep)
+ export const answeredAt = (file: number, calls: readonly AnswerCall[] = CALLS): Answered | null => (file >= CUE.FALL ? posedAt(file, calls) : worn(posedAt(file, calls), fightClock(file), calls, 1))
+-function posedAt(file: number, calls: readonly AnswerCall[]): Answered | null {
+-  const own = fightClock(file), P = stoodAt(Math.floor(own + ANSWER_SET.whole), calls), at = bossPlaceAt(file)
++const posedAt = (file: number, calls: readonly AnswerCall[]): Answered | null => posedBy(fightClock(file), bossPlaceAt(file), calls)
++export function fellAt(calls: readonly AnswerCall[] = CALLS): Answered | null {
++  const own = hitOwn() + DEATH.reel, at = bossPlaceAt(CUE.FALL - 1), A = worn(posedBy(own, at, calls), own, calls, 1), base = planted(at.x, at.y, at.heading)
++  if (!A) return null
++  const rx = DEATH.way[0]! * DEATH.back, ry = DEATH.way[1]! * DEATH.back
++  return { ...A, x: at.x + A.x + rx, y: at.y + A.y + ry, yaw: A.yaw - at.heading, feet: A.feet.map((f, i) => ({ ...f, x: base[i]!.x + f.x + rx, y: base[i]!.y + f.y + ry })) }
++}
++function posedBy(own: number, at: { x: number; y: number; heading: number }, calls: readonly AnswerCall[]): Answered | null {
++  const P = stoodAt(Math.floor(own + ANSWER_SET.whole), calls)
+   if (!P) {
+     const to = restedAt(own, calls)
+     if (!to) return null
+diff --git a/src/boss/film/blows-answer.ts b/src/boss/film/blows-answer.ts
+index 87096018..cb0bcc99 100644
+--- a/src/boss/film/blows-answer.ts
++++ b/src/boss/film/blows-answer.ts
+@@ -1,7 +1,7 @@
+ import { hash01 } from '../../core/random'
+ import { BLOWS, type Blow } from '../../cursor/film/blows'
+ import { barrelSparks } from './barrel'
+-import { bossPlaceAt } from './act'
++import { barrelFile, bossPlaceAt, deathOn } from './act'
+ import { answersBlow } from './answers'
+ import { fightClock } from '../fight/score'
+ import { FIGHT_BEFORE, fileFilm } from '../../film-clock'
+@@ -93,8 +93,8 @@ export function blowSparks(frame: number): BlowSpark[] {
+     out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, down: b.down ?? 0, flash: age < A.flash.frames ? mix(A.flash.px, b.force) * (b.kind === 'blast' ? 1 : A.flash.hand) : 0, count: (b.kind !== 'blast' && age < A.sparks.late) || answersBlow(b.frame) ? 0 : Math.round(mix(A.sparks.count, b.force) * crowdOf(i, own)) })
+   })
+   barrelSparks().forEach((b, i) => {
+-    const age = frame - b.frame
+-    if (age < 0 || age > A.sparks.life) return
++    const age = barrelFile(frame) - b.frame
++    if (age < 0 || age > A.sparks.life || (i === 0 && deathOn())) return
+     out.push({ index: A.own + i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: 'kick', down: 0, flash: age < A.flash.frames ? mix(A.flash.px, b.force) : 0, count: Math.round(mix(A.sparks.count, b.force)) })
+   })
+   return out
+diff --git a/src/boss/film/top.ts b/src/boss/film/top.ts
+index c89da8a4..10f3814f 100644
+--- a/src/boss/film/top.ts
++++ b/src/boss/film/top.ts
+@@ -2,7 +2,7 @@ import { BLOWS, type Blow } from '../../cursor/film/blows'
+ import { ARMOUR, EYE_FILM, bodySpikes } from '../look1/armour'
+ import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
+ import { K, legIk, spearEnd } from '../look1/pose'
+-import { ROAR, SHOWN, STAB, STATE, bossPlaceAt, legActAt, roarAct, roarAt, stateAt } from './act'
++import { ROAR, SHOWN, STAB, STATE, bossPlaceAt, legActAt, reelAt, roarAct, roarAt, stateAt } from './act'
+ import { answeredAt, lashOf, restOf } from './answers'
+ import { blowClock, blowFile, staggerAt } from './blows-answer'
+ import { CUE } from './cues'
+@@ -22,7 +22,7 @@ const STILL = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 } as const
+ export interface Lean { x: number; y: number; heading: number; pitch: number; roll: number; risen: number }
+ export function leanAt(frame: number): Lean {
+   const an = frame > CUE.FALL ? null : answeredAt(frame), own = an && !an.free
+-  const at = bossPlaceAt(frame), st = own ? STILL : staggerAt(Math.floor(frame)), act = own ? null : roarAct(frame), c = Math.cos(at.heading), s = Math.sin(at.heading)
++  const at = bossPlaceAt(frame), st0 = own ? STILL : staggerAt(Math.floor(frame)), rl = reelAt(frame), st = { ...st0, x: st0.x + rl.x, y: st0.y + rl.y, pitch: st0.pitch + rl.pitch, dip: st0.dip + rl.dip }, act = own ? null : roarAct(frame), c = Math.cos(at.heading), s = Math.sin(at.heading)
+   const away = (ROAR.back * (act?.gather ?? 0) - ROAR.fore * (act?.lift ?? 0)) * K
+   const pitch = BODY.pitch + (an && own ? an.pitch : SHOWN.bow * roarAt(frame)) - st.pitch, roll = an ? an.roll : 0
+   const risen = BODY.risen - ROAR.sink * (act?.gather ?? 0) + ROAR.rise * (act?.lift ?? 0) - (st.dip + stateAt(Math.floor(frame)).sag) / K
+@@ -64,8 +64,8 @@ export function feetAt(frame: number): { x: number; y: number }[] {
+   const at = bossPlaceAt(frame), c = Math.cos(at.heading), s = Math.sin(at.heading), an = frame > CUE.FALL ? null : answeredAt(frame)
+   return FEET.map((f, i) => {
+     const h = HIPS[i]!, fwd = (f[0] + (f[0] - h[0]) * BODY.spread) * K, left = (f[1] + (f[1] - h[1]) * BODY.spread) * K
+-    const limb = an ? an.feet[i]! : null
+-    return { x: at.x + fwd * c + left * s + (limb ? limb.x : 0), y: at.y + fwd * s - left * c + (limb ? limb.y : 0) }
++    const limb = an ? an.feet[i]! : null, rl = reelAt(frame)
++    return { x: at.x + fwd * c + left * s + (limb ? limb.x : 0) + rl.x, y: at.y + fwd * s - left * c + (limb ? limb.y : 0) + rl.y }
+   })
+ }
+ 
+diff --git a/src/boss/look1/armour.ts b/src/boss/look1/armour.ts
+index c39bdda2..f2b41ddf 100644
+--- a/src/boss/look1/armour.ts
++++ b/src/boss/look1/armour.ts
+@@ -6,7 +6,7 @@ import { ground, railNow, underRail } from './draw'
+ import { UNDERLIT, rimlit } from './kit'
+ import type { Model } from './model'
+ import { HULL, LEG } from './numbers'
+-import { STAB } from '../film/act'
++import { DEATH, STAB, deathOn } from '../film/act'
+ import { SOLID } from '../tune'
+ 
+ export const ARMOUR = {
+@@ -44,6 +44,7 @@ export const ARMOUR = {
+   ember: [0.5, 0.05, 0.015],
+   blade: { wide: 1.25, thick: 0.34, bevel: 0.46, proud: 1.08, line: [2.4, 0.11], jag: 0.03, far: 400, lit: 0.8, ridge: { high: 0.95, taper: 0.7, strip: 2.2, rim: [1.6, 0.9] }, heat: { cool: 0.16, bend: 3, white: [1.3, 2.2, 7], last: 0.25 }, tip: { r: [0.42, 4, 9], glow: [0.9, 0.42, 0.1] }, glow: [1, 0.42, 0.06], rim: { colour: 0x4a4d55, rough: 0.2 }, back: { colour: 0x1c1612, rough: 0.78, metal: 0.3 }, soot: 0x040404, spine: [[-1, 0], [-0.92, 0.3], [-0.5, 0.345], [-0.8, 0.41], [-0.62, 0.62], [-0.28, 0.655], [-0.42, 0.73]], edge: [[1, 0], [0.86, 0.14], [0.42, 0.62], [0.3, 0.74], [0.21, 0.752], [0.27, 0.775], [0.15, 0.872], [0.08, 0.882], [0.11, 0.9]] },
+   steel: 0x0c0d10,
++  ash: { tone: 0x3c4046, metal: 0.35, rough: 0.55 },
+   pitch: 0x020203,
+   vents: { xs: [-185, -110, -35, 40, 115, 190], tall: [80, 170], wide: [11, 18], rows: 5, fade: 0.75, rags: 3, rag: [0.45, 0.85], curl: 0.5, heart: [0.45, 0.42], white: [3, 2.7, 2], one: [1, 1, 1], lean: [26, 0.012, 0.7], press: [0.02, 0.45], mid: [0.55, 0.75], jit: [30, 0.3, 0.5] },
+   hot: [2.4, 0.6, 0.08],
+@@ -61,7 +62,7 @@ export const blade = (points: readonly (readonly [number, number])[], side: numb
+ const up = new THREE.Vector3(0, 1, 0)
+ 
+ export const EYE_FILM = { soft: 14, rim: 0.06, core: [3, 1.4, 0.4], r: 30, cool: 2.5, seen: 40 } as const
+-export interface Dressed { hit?: { y: number; z: number; heat: number; soft: number } | null; tall: number; time: number; dying: number; eye: number; glow: number; lines?: readonly number[]; core: number; shed: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; slit?: number; boost: number; sway: readonly number[] }
++export interface Dressed { hit?: { y: number; z: number; heat: number; soft: number } | null; tall: number; time: number; dying: number; eye: number; glow: number; lines?: readonly number[]; core: number; shed: number; ash?: number; part: number; gather: number; fold: number; spread: number; fan(lag: number): number; rattle(i: number): number; flare: number; slit?: number; boost: number; sway: readonly number[] }
+ 
+ export const spikeTall = (n: number, long: number): number => long * (ARMOUR.uneven[0] + (ARMOUR.uneven[1] - ARMOUR.uneven[0]) * hash01(n, 1, 95)) * ((ARMOUR.snapped as readonly number[]).includes(n) ? ARMOUR.snap[0] + ARMOUR.blade.jag : 1)
+ export function bodySpikes(): { at: number[]; aim: number[]; tall: number }[] {
+@@ -71,7 +72,7 @@ export function bodySpikes(): { at: number[]; aim: number[]; tall: number }[] {
+   for (const side of [1, -1]) A.ridge.xs.forEach((x, i) => out.push({ at: [x, side * (HULL.hy - A.ridge.in), HULL.top - 6], aim: [A.ridge.fan[i]!, side * A.ridge.out, A.ridge.up], long: A.ridge.long[i]! }))
+   return out.map((b, n) => { const l = Math.hypot(b.aim[0]!, b.aim[1]!, b.aim[2]!); return { at: b.at, aim: b.aim.map((v) => v / l), tall: spikeTall(n, b.long) } })
+ }
+-export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Group; blades: THREE.Mesh[]; stake: THREE.Group } {
++export function makeArmour(m: Model): { pose(d: Dressed): void; lay(was: THREE.Matrix4, since: number, ground: number): void; helm: THREE.Group; blades: THREE.Mesh[]; stake: THREE.Group } {
+   const steel = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength)))
+   const hot = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
+   const hotGreave = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(ARMOUR.hot[0], ARMOUR.hot[1], ARMOUR.hot[2]), toneMapped: false }))
+@@ -99,6 +100,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
+   let nth = 0
+   const B = ARMOUR.blade
+   const dress = (mat: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => underRail(rimlit(underlit(studio(mat), UNDERLIT.reach, UNDERLIT.strength)))
++  const ashen = dress(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), ashFrom = new THREE.Color(ARMOUR.steel), ashTo = new THREE.Color(ARMOUR.ash.tone)
+   const rim = ground(dress(new THREE.MeshStandardMaterial({ color: B.rim.colour, roughness: B.rim.rough, metalness: 1 })))
+   const spineFace = underRail(rimlit(underlit(studio(new THREE.MeshStandardMaterial({ color: ARMOUR.steel, roughness: 0.42, metalness: 0.75 })), UNDERLIT.reach, UNDERLIT.strength), B.ridge.rim))
+   const tipGlow = underRail(new THREE.MeshBasicMaterial({ color: new THREE.Color(B.tip.glow[0], B.tip.glow[1], B.tip.glow[2]), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }))
+@@ -198,6 +200,7 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
+   const A = ARMOUR
+   const H = A.helm
+   const helm = new THREE.Group()
++  const liners: THREE.Mesh[] = []
+   const halves = [1, -1].map((side) => {
+     const half = new THREE.Group()
+     const shape = new THREE.Shape()
+@@ -209,7 +212,8 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
+     const edge = put(new THREE.Mesh(new THREE.BoxGeometry(H.edge.wide, H.edge.wide, H.edge.z[1] - H.edge.z[0]), hotHelm), H.x + H.deep + H.bevel, H.edge.y, (H.edge.z[0] + H.edge.z[1]) / 2)
+     const liner = put(new THREE.Mesh(new THREE.BoxGeometry(H.deep - 8, H.throat.thick, H.throat.z[1] - H.throat.z[0]), dark), H.x + H.deep / 2, -H.throat.thick / 2, (H.throat.z[0] + H.throat.z[1]) / 2)
+     const lip = put(new THREE.Mesh(new THREE.BoxGeometry(H.deep + 2 * H.bevel + 2, H.throat.line, H.throat.line), hotHelm), H.x + H.deep / 2, -H.throat.thick - 1, H.throat.hot)
+-    half.add(cast(new THREE.Mesh(shell, steel)), slit, edge, liner, lip)
++    liners.push(liner)
++    half.add(cast(new THREE.Mesh(shell, ashen)), slit, edge, liner, lip)
+     for (const c of H.crown) {
+       const hold = new THREE.Group()
+       hold.position.set(-H.x, -side * H.hinge[0], -H.hinge[1])
+@@ -425,13 +429,20 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
+     lamp.color.setRGB(ARMOUR.eye[0] * d.dying * d.eye, ARMOUR.eye[1] * d.dying * d.eye, ARMOUR.eye[2] * d.dying * d.eye)
+     eyeLit.value.x = d.hit ? d.hit.soft : 0
+     if (d.hit) eyeHit.value.set(d.hit.y, d.hit.z - ARMOUR.helm.slit.z, d.hit.heat * d.dying * d.eye, EYE_FILM.r)
+-    const S = A.shed
++    const S = deathOn() ? { ...A.shed, ...DEATH.shed } : A.shed, ash = d.ash ?? 0
++    ashen.color.copy(ashFrom).lerp(ashTo, ash)
++    ashen.emissive.copy(ashen.color).multiplyScalar(DEATH.floor * ash)
++    for (const l of liners) l.material = ash > 0 ? ashen : dark
++    ashen.metalness = 0.75 + (ARMOUR.ash.metal - 0.75) * ash
++    ashen.roughness = 0.42 + (ARMOUR.ash.rough - 0.42) * ash
+     const lands = (S.up + Math.sqrt(S.up * S.up + 2 * S.pull * (H.hinge[1] - S.floor))) / S.pull
+-    const t = Math.min(Math.max(0, d.shed), lands)
++    const t = deathOn() ? 0 : Math.min(Math.max(0, d.shed), lands)
+     const k = t / lands
++    const burst = 1 - Math.exp(-t / DEATH.burst)
+     halves.forEach((h, i) => {
+-      h.half.position.set(H.x + S.fore * t, h.side * (H.hinge[0] + S.out * t), H.hinge[1] + S.up * t - 0.5 * S.pull * t * t + d.rattle(i))
++      h.half.position.set(H.x + (deathOn() ? DEATH.far * burst : S.fore * t), h.side * H.hinge[0] + (deathOn() ? DEATH.outs[i]! * burst : h.side * S.out * t), H.hinge[1] + S.up * t - 0.5 * S.pull * t * t + d.rattle(i))
+       h.half.rotation.set(-h.side * (d.part + S.roll * k), S.pitch * k, h.side * S.yaw * k)
++      h.half.scale.set(1, 1, 1)
+     })
+     const slit = d.slit ?? d.flare
+     vent.visible = slit > 0 && d.shed <= 0
+@@ -456,5 +467,36 @@ export function makeArmour(m: Model): { pose(d: Dressed): void; helm: THREE.Grou
+       f.mesh.scale.z *= (1 - press) * (V.mid[0] + V.mid[1] * (1 - Math.abs(f.x) / spanX)) * (1 - V.jit[1] + 2 * V.jit[1] * hash01(beat, f.n, 93))
+     }
+   }
+-  return { pose, helm, blades, stake }
++  const w0 = new THREE.Matrix4(), w1 = new THREE.Matrix4(), back = new THREE.Matrix4(), hp = new THREE.Vector3(), hs = new THREE.Vector3(), hq = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), crown = new THREE.Vector3(), flat = new THREE.Vector3(), low = new THREE.Vector3()
++  const lowest = (half: THREE.Group): number => {
++    const shell = half.children[0] as THREE.Mesh, at = shell.geometry.getAttribute('position')
++    half.updateWorldMatrix(false, true)
++    let z = Infinity
++    for (let i = 0; i < at.count; i++) z = Math.min(z, low.fromBufferAttribute(at, i).applyMatrix4(shell.matrixWorld).z)
++    return z
++  }
++  const lay = (was: THREE.Matrix4, since: number, ground: number): void => {
++    if (since <= 0) return
++    const u = Math.min(1, since / DEATH.lay), out = 1 - (1 - u) * (1 - u), down = u * u
++    helm.updateWorldMatrix(true, false)
++    back.copy(helm.matrixWorld).invert()
++    halves.forEach((h, i) => {
++      const L = DEATH.lays[i]!
++      h.half.updateMatrix()
++      w0.multiplyMatrices(was, helm.matrix).multiply(h.half.matrix).decompose(hp, hq, hs)
++      crown.set(0, 0, 1).applyQuaternion(hq)
++      flat.set(Math.cos(L[2]!), Math.sin(L[2]!), 0)
++      q1.setFromUnitVectors(crown, flat).multiply(hq)
++      q1.premultiply(q2.setFromAxisAngle(flat, L[3]!))
++      hq.slerp(q1, out)
++      hp.x += L[0]! * out
++      hp.y += L[1]! * out
++      const set = (): void => { w1.compose(hp, hq, hs).premultiply(back).decompose(h.half.position, h.half.quaternion, h.half.scale) }
++      set()
++      const over = lowest(h.half) - ground
++      hp.z -= over > 0 ? over * down : over
++      set()
++    })
++  }
++  return { pose, lay, helm, blades, stake }
+ }
+diff --git a/src/boss/look1/dread.ts b/src/boss/look1/dread.ts
+index ff23fb2f..7186f117 100644
+--- a/src/boss/look1/dread.ts
++++ b/src/boss/look1/dread.ts
+@@ -3,14 +3,14 @@ import { slabAt, slabCarry, slabMatrix, slabPose } from '../../arena/lava/slabs'
+ import { BEYOND } from '../../arena/beyond'
+ import { roomDimNow, roomLight, roomLightNow, roomShaftNow } from '../../arena/roomlight'
+ import { hash01 } from '../../core/random'
+-import { barrelAt } from '../film/barrel'
++import { barrelAt, barrelFrom } from '../film/barrel'
+ import { barrelDroopAt, eyeHotAt } from '../film/top'
+-import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt, braceAt, dyingAt, fallAt, headingAt, legActAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
+-import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
++import { BRACE, DEATH, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt, braceAt, dyingAt, fallAt, headingAt, toppleAt, legActAt, deathOn, lookFrameNow, barrelFrameNow, reelAt, roarAct, roarAt, slamAt, stateAt, strikeOwn, tellAt, tuckAt } from '../film/act'
++import { BARREL, FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
+ import { fightPlaceAt } from '../fight/choreo'
+ import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
+ import { CAP, capHeld, capLit, capSet } from '../film/cap'
+-import { sceneShot } from '../film/shots'
++import { fightShotIn, sceneShot } from '../film/shots'
+ import { dayBack } from '../film/day'
+ import type { BossView } from '../view'
+ import type { Model } from './model'
+@@ -22,10 +22,10 @@ import { underlit } from '../../arena/lava/under'
+ import { studio } from '../../post/studio'
+ import { makeBlows, type Lens } from './blows'
+ import { handClear, staggerAt } from '../film/blows-answer'
+-import { answeredAt, lashOf, restOf, wornAt } from '../film/answers'
++import { answeredAt, fellAt, lashOf, restOf, wornAt, type Answered } from '../film/answers'
+ import { MARK, makeMarks } from './marks'
+ import { BTN, CANNON, GUN, HIPS, HULL, LEG } from './numbers'
+-import { GONE, K, RISEN, WORD, legIk, spearEnd, wordOwn, type Pose } from './pose'
++import { GONE, K, LEFT, LEGLIT, RISEN, WORD, legIk, spearEnd, wordOwn, type Pose } from './pose'
+ import { block } from '../../shell/metrics'
+ import { geometryOf, setRun, styleName, styles } from '../../shell/real/type'
+ import { words } from '../../shell/words'
+@@ -51,6 +51,7 @@ export const TRACER = { half: 3, muzzle: 75, flash: 46, colour: [1, 0.9, 0.55] }
+ export const CRATER = { sides: 26, lip: 1.9, core: 0.7, cool: 1.1, long: 1.5, soot: [0.16, 0.13, 0.12], pit: [0.03, 0.025, 0.025], hot: [1, 0.5, 0.08], ash: [0.2, 0.035, 0.015], night: 0.12, ember: 2.5 } as const
+ 
+ const fps = SCENE.fps
++const flownAt = (frame: number): number => (1 - Math.exp(-DEATH.drag * Math.min(1, Math.max(0, (frame - BARREL.shearAt) / (BARREL.landAt - BARREL.shearAt))))) / (1 - Math.exp(-DEATH.drag))
+ const lensOf = (f: number, view: BossView): Lens | null => {
+   const shot = sceneShot(Math.floor(f), f, [view.arrow.x - 960, 540 - view.arrow.y, 0], [view.boss.x - 960, 540 - view.boss.y, 0])
+   if (!shot) return null
+@@ -237,26 +238,49 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+ 
+   const inv = new THREE.Matrix4(), rel = new THREE.Matrix4(), mounted = new THREE.Matrix4(), thrown = new THREE.Matrix4()
+   const shift = new THREE.Matrix4().makeTranslation(-(CANNON.breech[0] + CANNON.brake[1]) / 2, 0, 0)
+-  const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), s0 = new THREE.Vector3(), s1 = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), lie = new THREE.Euler()
++  const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), s0 = new THREE.Vector3(), s1 = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), lie = new THREE.Euler(), held = new THREE.Euler(), mid = new THREE.Vector3()
++  const torn = studio(kit.steel.clone()), steels: THREE.Mesh[] = []
++  m.cannon.carriage.traverse((o) => { if ((o as THREE.Mesh).isMesh && (o as THREE.Mesh).material === kit.steel) steels.push(o as THREE.Mesh) })
+   const tear = (p: Pose): void => {
+     const c = m.cannon.carriage
+-    const frame = filmFrameNow()
++    const frame = barrelFrameNow()
+     const t = frame !== null && p.shown && p.cannon.show ? barrelAt(frame) : null
+     c.quaternion.identity()
+     c.scale.set(1, 1, 1)
++    const loose = !!t && deathOn()
++    for (const s of steels) s.material = loose ? torn : kit.steel
++    if (loose) torn.emissive.copy(torn.color.copy(kit.steel.color)).multiplyScalar(LEGLIT * t!.free)
+     if (!t) return
+     if (t.gone) { c.visible = false; return }
++    const air = deathOn() && frame! <= BARREL.landAt, lies = deathOn() && !air && frame! <= BARREL.landAt + BARREL.skid, u = air ? (frame! - BARREL.shearAt) / (BARREL.landAt - BARREL.shearAt) : 1, go = flownAt(frame!), free = air ? 1 : t.free
++    const from = barrelFrom().from, peak = from[2] + DEATH.high, high = u < DEATH.top ? peak - DEATH.high * Math.pow(1 - u / DEATH.top, 2) : peak - (peak - BARREL.low) * Math.pow((u - DEATH.top) / (1 - DEATH.top), 2)
+     c.updateMatrix()
+     m.body.updateWorldMatrix(true, false)
+     rel.multiplyMatrices(inv.copy(object.matrixWorld).invert(), m.body.matrixWorld)
+     mounted.multiplyMatrices(rel, c.matrix).decompose(p0, q0, s0)
+-    thrown.compose(p1.set(t.x - 960, 540 - t.y, t.z), q1.setFromEuler(lie.set(t.roll, t.pitch, -t.yaw, 'ZYX')), s1.setScalar(K)).multiply(shift).decompose(p1, q1, s1)
+-    thrown.compose(p0.lerp(p1, t.free), q0.slerp(q1, t.free), s0.lerp(s1, t.free))
++    if (air) {
++      held.setFromQuaternion(q0, 'ZYX')
++      mid.set((CANNON.breech[0] + CANNON.brake[1]) / 2, 0, 0).applyMatrix4(mounted)
++      const to = -BARREL.yaw - BARREL.swing, turn = Math.atan2(Math.sin(held.z - to), Math.cos(held.z - to)) + 2 * Math.PI * DEATH.spin
++      p1.set(mid.x + (BARREL.land[0] - 960 - mid.x) * go, mid.y + (540 - BARREL.land[1] - mid.y) * go, high + (mid.z - from[2]) * (1 - go))
++      lie.set(held.x + (BARREL.roll - held.x) * go, held.y + (BARREL.nose - held.y) * go - DEATH.noseUp * Math.sin(Math.PI * go), to + turn * (1 - go), 'ZYX')
++    } else {
++      p1.set(t.x - 960, 540 - t.y, lies ? BARREL.low : t.z)
++      lie.set(lies ? BARREL.roll : t.roll, lies ? BARREL.nose : t.pitch, -t.yaw, 'ZYX')
++    }
++    thrown.compose(p1, q1.setFromEuler(lie), s1.setScalar(K)).multiply(shift).decompose(p1, q1, s1)
++    thrown.compose(p0.lerp(p1, free), q0.slerp(q1, free), s0.lerp(s1, free))
+     rel.invert().multiply(thrown).decompose(c.position, c.quaternion, c.scale)
+   }
+ 
++  const struck = new THREE.Matrix4()
++  const toppled = (A: Answered, tp: { rise: number; over: number; lean: number; turn: number }, heading: number): Answered => {
++    const D = DEATH, roll = A.roll * (1 - tp.rise) - tp.lean, psi = Math.max(0, -roll), a = D.pivot[0]!, c = D.pivot[1]!, head = heading + (D.west - heading) * tp.turn, lx = -Math.sin(head), ly = -Math.cos(head)
++    const south = (a * (1 - Math.cos(psi)) - c * Math.sin(psi)) * K, high = (a * Math.sin(psi) + c * (1 - Math.cos(psi))) * K
++    return { ...A, roll, yaw: A.yaw + head - heading, up: A.up + high, x: A.x + lx * south, y: A.y + ly * south }
++  }
+   const posed = (view: BossView, p: Pose): void => {
+-    const frame = filmFrameNow()
++    const frame = lookFrameNow()
+     const b = view.boss
+     const film = frame !== null
+     const f = frame ?? 0
+@@ -294,19 +318,20 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     m.button.rotation.z = film && Math.cos(p.word.rot) < 0 ? Math.PI * ease((p.gone - GONE.button[0]) / (GONE.button[1] - GONE.button[0])) : 0
+     capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall, p.gone > 0, p.gone < 1 ? 0 : p.after)
+     marks.pose(frame, p.x, p.y, up)
+-    blows.pose(frame, live, tall, film ? lensOf(f, view) : null)
++    blows.pose(filmFrameNow(), live, tall, film ? lensOf(filmFrameNow() ?? f, view) : null)
+     treadMarks.pose(wounds && TREADS.film ? frame : null)
+     const stage = film ? ease((f - CUE.STAGE2) / 20) * (1 - 0.8 * ease((f - CUE.DOWN) / 40)) : 0
+     const act = film && !hush ? roarAct(f) : null
+     const state = film ? stateAt(Math.floor(f)) : { lit: 1, sputter: 0, eye: 1, sag: 0 }
+     const vent = film ? Math.max(act?.slit ?? 0, slamAt(f).lift, state.sputter) : 0
+     const wave = film && WAVE.on ? linesAt(Math.floor(f)) : null
+-    armour.pose({ hit: film ? eyeHotAt(Math.floor(f)) : null, tall, time: view.time, dying: film ? dyingAt(f) : 1, eye: state.eye, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1) * (film ? dyingAt(f) : 1) * (wave ? wave.body : state.lit), lines: wave?.lines, core: (0.3 + 0.7 * stage) * (act?.lit ?? 1) * state.lit, shed: film ? (f - CUE.DOWN) / fps : -1, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, slit: film ? Math.max(act?.slit ?? 0, slamAt(f).lift) : 0, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
++    armour.pose({ hit: film ? eyeHotAt(Math.floor(f)) : null, tall, time: view.time, dying: film ? dyingAt(f) : 1, eye: state.eye, glow: (0.45 + 0.55 * roomLightNow()) * (act?.lit ?? 1) * (film ? dyingAt(f) : 1) * (wave ? wave.body : state.lit), lines: wave?.lines, core: (0.3 + 0.7 * stage) * (act?.lit ?? 1) * state.lit, shed: film ? (f - CUE.DOWN) / fps : -1, ash: film && deathOn() ? ease((f - CUE.DOWN) / DEATH.ashen) : 0, part: ROAR.part * vent, gather: Math.max(act?.gather ?? 0, film ? tuckAt(f) * (1 - (toppleAt(f)?.rise ?? 0)) : 0), fold: ROAR.fold, spread: ROAR.spread, fan: act ? act.fan : still, rattle: act ? act.rattle : still, flare: vent, slit: film ? Math.max(act?.slit ?? 0, slamAt(f).lift) : 0, boost: ROAR.flare, sway: film ? [((headingAt(f) ?? 0) - (headingAt(f - 1) ?? 0)) * fps, risen(f) - risen(f - 1)] : rest })
+     const turned = film && up ? headingAt(f) : null
+     if (turned !== null) figure.rotation.z = -turned - p.body.yaw
+     if (film) {
+-      const ride = slabCarry(p.x + 960, 540 - p.y, f, 0)
+-      const lean = slabPose(ride.slab, f)
++      const drawn = filmFrameNow() ?? f
++      const ride = slabCarry(p.x + 960, 540 - p.y, drawn, 0)
++      const lean = slabPose(ride.slab, drawn)
+       figure.position.set(ride.x, ride.y, ride.z)
+       figure.rotation.x = lean.tiltX
+       figure.rotation.y = lean.tiltY
+@@ -422,15 +447,17 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     const thick = 1 + (TALL.thick - 1) * tall
+     const fa = fallAt(f)
+     const sl = hush ? { lift: 0, leg: 0, dip: 0 } : slamAt(f)
+-    const st0 = staggerAt(Math.floor(f)), st = hush ? { ...st0, x: 0, y: 0, pitch: 0, roll: 0, dip: 0 } : st0
+-    const an = film ? (fa ? wornAt(f, 1 - fa.sink) : answeredAt(f)) : null
++    const st1 = staggerAt(Math.floor(f)), st2 = hush ? { ...st1, x: 0, y: 0, pitch: 0, roll: 0, dip: 0 } : st1, rl = film ? reelAt(f) : { x: 0, y: 0, pitch: 0, dip: 0 }, st = { ...st2, x: st2.x + rl.x, y: st2.y + rl.y, pitch: st2.pitch + rl.pitch, dip: st2.dip + rl.dip }
++    const tp = film ? toppleAt(f) : null, lain = tp ? fellAt() : null, fell = fa && fa.laid ? lain : null, was = m.body.rotation.z + figure.rotation.z
++    const an0 = fell && tp ? { ...fell, x: (fell.x - figure.position.x - 960 - st.x) * (1 - tp.goes), y: (fell.y - 540 + figure.position.y - st.y) * (1 - tp.goes), yaw: fell.yaw - was, pitch: fell.pitch * (1 - tp.over), lie: 0 } : film ? (fa ? wornAt(f, 1 - fa.sink) : answeredAt(f)) : null
++    const an = an0 && tp ? toppled(an0, tp, was + an0.yaw * tall) : an0
+     const pitch0 = (-st.pitch + TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) + SHOWN.slam * sl.lift + SHOWN.bow * stage2 - BRACE.pitch * brace - BRACE.rear * recoil) * tall
+     const roll0 = fa ? fa.roll * tall : (st.roll - SHOWN.roll * roar) * tall
+     const pitch = pitch0 + (an ? an.pitch * tall : 0), roll = roll0 + (an ? an.roll * tall : 0)
+-    const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall + BRACE.dip * brace * tall + (ROAR.sink * (act?.gather ?? 0) - ROAR.rise * (act?.lift ?? 0) + (st.dip + state.sag) / K) * tall
++    const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall + BRACE.dip * brace * tall + (ROAR.sink * (act?.gather ?? 0) - ROAR.rise * (act?.lift ?? 0) + (st.dip + (tp ? 0 : state.sag)) / K) * tall
+     const lie = m.body.position.z + HULL.belly - HULL.hx * Math.sin(Math.abs(pitch)) - TALL.clear - TALL.crush
+     const laid = m.body.position.z - restOf(roll, pitch)
+-    const sink = fa ? stand + (lie - stand) * fa.sink - fa.hop - (an ? (an.up / K) * tall : 0) : an ? stand + (laid - stand) * an.lie - (an.up / K) * tall : stand
++    const sink = fell && tp && an ? (stand - (an.up / K) * tall) * (1 - tp.drop) + lie * tp.drop : fa ? stand + (lie - stand) * fa.sink - fa.hop - (an ? (an.up / K) * tall : 0) : an ? stand + (laid - stand) * an.lie - (an.up / K) * tall : stand
+     m.body.position.z -= sink
+     m.body.rotation.y += pitch
+     m.body.rotation.x += roll
+@@ -441,9 +468,9 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+       hipRide.copy(hipWas).invert().premultiply(hipNow)
+     }
+     m.wings.forEach((w, i) => { const side = i === 0 ? 1 : -1; const a = SHOWN.wing * (act?.wings ?? 0) * tall; w.rotation.x += side * a; w.position.y += side * HULL.hy * (1 - Math.cos(a)); w.position.z -= HULL.hy * Math.sin(a) })
+-    if (fa) { m.cannon.root.rotation.z += fa.swing; m.cannon.root.rotation.y += fa.droop }
+-    if (film) m.cannon.root.rotation.y += barrelDroopAt(f) * tall
+-    if (an) m.cannon.root.rotation.y -= an.gun * tall
++    const shorn = film && deathOn() ? barrelFrameNow() : null, flown = shorn !== null && shorn >= BARREL.shearAt ? flownAt(shorn) : 0
++    m.cannon.root.rotation.z += (fa ? fa.swing : 0) * (1 - flown)
++    m.cannon.root.rotation.y += ((fa ? fa.droop : 0) + (film ? barrelDroopAt(f) * tall : 0) - (an ? an.gun * tall : 0)) * (1 - flown) + FALLS.droop * (shorn === null ? 0 : ease((shorn - BARREL.shearAt - DEATH.bends * (BARREL.landAt - BARREL.shearAt)) / ((1 - DEATH.bends) * (BARREL.landAt - BARREL.shearAt))))
+     m.cannon.root.rotation.y -= Math.max(0, Math.PI / 2 - p.cannon.elev) * ROAR.cannon * stage2 * tall
+     m.cannon.barrel.position.x -= ROAR.kick[0] * (act?.kick ?? 0) * tall
+     m.cannon.root.rotation.y += (ROAR.droop * (act?.gather ?? 0) - ROAR.jerk * (act?.kick ?? 0)) * tall
+@@ -454,6 +481,10 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     const backX = -Math.cos(yawNow) * away + st.x / K * tall + flung[0]!, backY = -Math.sin(yawNow) * away - st.y / K * tall + flung[1]!
+     m.body.position.x += backX
+     m.body.position.y += backY
++    if (tp && tp.since > 0) {
++      m.body.updateWorldMatrix(true, false)
++      armour.lay(struck.copy(m.body.matrixWorld), tp.since, figure.getWorldPosition(p1).z)
++    }
+     const first = [0, 1, 2, 3].sort((a, b) => HIPS[b]![0] - HIPS[a]![0] || HIPS[b]![1] - HIPS[a]![1])
+     const rho = turned === null ? null : turnedAt(f)
+     p.legs.forEach((l, i) => {
+@@ -466,15 +497,19 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+         hip[0] += hipAt.x; hip[1] += hipAt.y; hip[2] += hipAt.z
+       }
+       const nth = first.indexOf(i)
+-      const gone = fa ? fa.legs[nth]! * FALLS.slide : 0
++      const gone = fa ? fa.legs[nth]! * fa.slide : 0
+       const raised = nth === SLAMS.far ? sl.leg : 0
+       const plant = rho === null ? null : plantOf(rho, pairOf(i))
+       const ct = plant ? Math.cos(plant.turn) : 1, st = plant ? Math.sin(plant.turn) : 0
+       const wide = gone + TALL.spread * tall
+       const fx = l.foot[0] + (l.foot[0] - l.hip[0]) * wide + SLAMS.reach * raised, fy = l.foot[1] + (l.foot[1] - l.hip[1]) * wide
+       const foot: [number, number, number] = [fx * ct - fy * st, fx * st + fy * ct, l.foot[2] + (plant ? plant.lift * STEP.lift : 0) + SLAMS.leg * raised]
++      foot[0] += (rl.x / K) * tall; foot[1] -= (rl.y / K) * tall
++      const given = lain && tp && fa ? fa.legs[nth]! : 0, out = fa ? fa.slide + TALL.spread * tall : 0
++      const home = given > 0 ? paged(LEFT.x - 960 + (l.lain[0] + (l.lain[0] - l.lain[2]) * out) * K - figure.position.x, LEFT.y - 540 - (l.lain[1] + (l.lain[1] - l.lain[3]) * out) * K + figure.position.y) : foot
+       const limb = an ? an.feet[i]! : null
+       if (limb) { const to = paged(limb.x, limb.y); foot[0] += to[0]; foot[1] += to[1]; foot[2] += (limb.z / K) * tall }
++      if (lain && tp) { const to = paged(lain.feet[i]!.x - 960 - figure.position.x, lain.feet[i]!.y - 540 + figure.position.y); foot[0] += (to[0] - foot[0]) * tp.rise; foot[1] += (to[1] - foot[1]) * tp.rise; foot[2] *= 1 - tp.rise }
+       const sw = film ? (an && !an.free ? lashOf(an, i) : legActAt(f, i)) : null
+       const reach = sw ? (sw.out * STAB.stake) / K : 0
+       if (sw) {
+@@ -484,8 +519,9 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+       }
+       if (limb && limb.pull !== 0) { foot[0] += (hip[0] - foot[0]) * limb.pull; foot[1] += (hip[1] - foot[1]) * limb.pull }
+       if (limb && limb.ride) { hipOld.set(fx - l.hip[0], fy - l.hip[1], l.foot[2] - l.hip[2]).applyQuaternion(hipRide).multiplyScalar(1 - (limb.curl ?? 0)); foot[0] += (hip[0] + hipOld.x - foot[0]) * limb.ride; foot[1] += (hip[1] + hipOld.y - foot[1]) * limb.ride; foot[2] += (hip[2] + hipOld.z - foot[2]) * limb.ride }
++      if (given > 0) { foot[0] += (home[0]! - foot[0]) * given; foot[1] += (home[1]! - foot[1]) * given }
+       if (plant || fa) g.foot.rotation.z = l.footYaw + (plant ? plant.turn : 0)
+-      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)) + (sw ? sw.knee * sw.k : 0), LEG.a * legs, LEG.b * legs + reach)
++      const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * fa.flop : 0)) + (sw ? sw.knee * sw.k : 0), LEG.a * legs, LEG.b * legs + reach)
+       const lash = an ? lashOf(an, i) : null
+       let stretch = 1
+       if (lash && lash.tip && lash.way) {
+@@ -530,7 +566,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     dress.position.set(p.body.x, p.body.y, 0)
+     const c = Math.cos(p.body.yaw)
+     const sn = Math.sin(p.body.yaw)
+-    const him = frame !== null ? fightPlaceAt(frame) : null
++    const him = frame !== null ? fightPlaceAt(filmFrameNow() ?? frame) : null
+     const to = Math.atan2(540 - (him ? him[1] : view.arrow.y) - p.y, (him ? him[0] : view.arrow.x) - 960 - p.x) - figure.rotation.z
+     const off = Math.max(-1, Math.min(1, Math.sin(to - p.body.yaw) * 1.6)) * (EYE.wide - EYE.pupil) / 2
+     cone.position.set(HULL.hx * c - off * sn, HULL.hx * sn + off * c, 24)
+@@ -563,6 +599,27 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+       emberMat[i]!.opacity = tall * Math.sin(Math.PI * t)
+     })
+   }
+-  const pose = (view: BossView, p: Pose): void => { posed(view, p); tear(p) }
++  const capX = new THREE.Vector3(), capY = new THREE.Vector3(), capZ = new THREE.Vector3(), capAt = new THREE.Vector3(), capQ = new THREE.Quaternion(), capFrame = new THREE.Matrix4(), capS = new THREE.Vector3()
++  const capTurn = (view: BossView, p: Pose): void => {
++    const b = m.button, f = lookFrameNow(), film = filmFrameNow()
++    b.rotation.x = 0
++    b.rotation.y = 0
++    if (f === null || film === null || !deathOn() || !p.shown || !b.parent) return
++    const k = ease((f - CUE.FALL) / (CUE.DOWN - CUE.FALL)) * (1 - ease((f - CUE.FIRE) / DEATH.capOff))
++    const lens = k > 0 ? fightShotIn(strikeOwn(), [view.boss.x - 960, 540 - view.boss.y, 0])?.pose : null
++    if (!lens) return
++    b.parent.updateWorldMatrix(true, false)
++    rel.multiplyMatrices(inv.copy(object.matrixWorld).invert(), b.parent.matrixWorld)
++    capAt.copy(b.position).applyMatrix4(rel)
++    const hx = lens.eye[0] - capAt.x, hy = lens.eye[1] - capAt.y, n = Math.hypot(hx, hy) || 1, s = Math.sin(DEATH.capTilt), c = Math.cos(DEATH.capTilt)
++    capZ.set((hx / n) * s, (hy / n) * s, c)
++    capX.set(hy / n, -hx / n, 0)
++    capY.crossVectors(capZ, capX)
++    rel.decompose(p0, q0, capS)
++    capQ.setFromRotationMatrix(capFrame.makeBasis(capX, capY, capZ)).premultiply(q0.invert())
++    b.quaternion.slerp(capQ, k)
++    b.position.add(p1.set(0, 0, (BTN.h / 2) * K * s * k).applyQuaternion(q0).divide(capS))
++  }
++  const pose = (view: BossView, p: Pose): void => { posed(view, p); tear(p); capTurn(view, p) }
+   return { pose }
+ }
+diff --git a/src/boss/look1/fx.ts b/src/boss/look1/fx.ts
+index 1cdb40d1..3b7f162e 100644
+--- a/src/boss/look1/fx.ts
++++ b/src/boss/look1/fx.ts
+@@ -7,7 +7,7 @@ import { BREAKS, FALL, FORM, GONE, K, LEFT, SIZE, TAIL, WORDS_FILM, leftLie, lef
+ import { CAP, capped } from '../film/cap'
+ import { boxAt, crackStar, joined, lookKit, mesh, pillOutline, ringPlate, THROUGH } from './kit'
+ import { mayWait } from '../slices'
+-import { BRACE, recoilAt } from '../film/act'
++import { BRACE, lookFrameNow, recoilAt } from '../film/act'
+ import { SLAM } from '../film/breaks'
+ import { CUE, filmFrameNow } from '../film/cues'
+ import { roomLightNow } from '../../arena/roomlight'
+@@ -447,7 +447,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
+         m.scale.setScalar((f >= 1 ? 1 - 0.6 * leg.lift * 2 : 0.4 + 0.6 * outCubic(lin(f, at, at + 0.03))) * (CRACKS.least + (CRACKS.most - CRACKS.least) * rnd(i, 140)) * (1 - 0.8 * smooth(lin(p.gone, CRACKS.gone[0], CRACKS.gone[1]))))
+       })
+     }
+-    const filmed = filmFrameNow()
++    const filmed = lookFrameNow()
+     const penned = filmed === null
+     cap.off = filmed !== null && p.shown && p.gone >= 1 ? smooth(clamp01(p.after / OFF_CAP.fade)) : 0
+     cap.film = filmed !== null
+@@ -559,7 +559,7 @@ export function makeFx(o: LookOptions, level0: Level): Fx {
+     // The big cannon: the charge, the line, the beam, the heat after.
+     const acted = filmFrameNow() !== null && (filmFrameNow() ?? 0) >= CUE.STRAFE
+     const big = acted ? null : b.big
+-    const ff = filmFrameNow()
++    const ff = lookFrameNow()
+     if (ff !== null && ff >= CUE.FORMED && ff < CUE.DOWN) {
+       const L = FILM_LIT
+       lamp(p.x, p.y, L.core.z, L.core.colour, L.core.power[ff >= CUE.STAGE2 ? 1 : 0], L.core.reach)
+diff --git a/src/boss/look1/marks.ts b/src/boss/look1/marks.ts
+index 6928abe5..6018a6cf 100644
+--- a/src/boss/look1/marks.ts
++++ b/src/boss/look1/marks.ts
+@@ -2,7 +2,7 @@ import * as THREE from 'three'
+ import { slabAt, slabMatrix } from '../../arena/lava/slabs'
+ import { hash01 } from '../../core/random'
+ import { roomLightNow } from '../../arena/roomlight'
+-import { LAST_SPARK, SHOCK, STAB, bossTurnAt, shockAt, slamFrontAt } from '../film/act'
++import { DEATH, LAST_SPARK, SHOCK, STAB, bossTurnAt, deathOn, hitOwn, shockAt, strikeOwn, slamFrontAt } from '../film/act'
+ import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
+ import { CUE, SCENE } from '../film/cues'
+ import { arrowAt } from '../film/path'
+@@ -14,11 +14,12 @@ import { BODY, hullPointAt } from '../film/top'
+ import { CANNON } from './numbers'
+ import { K } from './pose'
+ import { SOLID } from '../tune'
++import { FALLEN } from '../plan'
+ import { band, lay, order, quad, soft, spindle, star, streak, underBar } from './draw'
+ 
+ const SHOT: ParryWhat = 'shot'
+ const ahead = (to: number, f: number): number => (to <= f ? to - f : Math.max(to - f, fightClock(to) - fightClock(f)))
+-export const lastSparkAge = (f: number): number => fightClock(f) - fightClock(LAST_SPARK + 1) + 1
++export const lastSparkAge = (f: number): number => fightClock(f) - (deathOn() ? hitOwn() + DEATH.reel : fightClock(LAST_SPARK + 1)) + 1
+ 
+ export const MARK = {
+   clear: 0.012,
+@@ -38,6 +39,7 @@ export const MARK = {
+   },
+   last: { fwd: (CANNON.pivotX + (CANNON.ribs[0] + CANNON.ribs[1]) / 2) * K, up: (CANNON.z + CANNON.r.ribs + BODY.risen) * K, count: 34, life: 40, size: [1.2, 3], out: [0.8, 5], rise: [3, 11], pull: 0.55, flash: [38, 3] },
+   stab: { count: 30, life: 36, size: [1.2, 3.2], out: [1, 6.5], rise: [4, 13], pull: 0.6, flash: [40, 3] },
++  strike: { count: 60, life: 30, size: [1.6, 3.6], out: [2, 9], rise: [3, 12], pull: 0.7, flash: [36, 2], at: [-120, 30, 6] },
+   bolt: { glow: CUE.GALLOP - 20, leave: CUE.GALLOP - 18, until: CUE.GALLOP - 13, again: { glow: CUE.GALLOP + 10, leave: CUE.GALLOP + 14, until: CUE.GALLOP + 19, flare: 90, under: 70 }, tell: 5, speed: 135, tail: 300, half: 10, sheath: 2.6, puff: [20, 110], flare: [170, 3], faint: 0.35 },
+   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, swell: 3, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], muzzle: (CANNON.pivotX + CANNON.brake[1]) * K, breech: (CANNON.pivotX + CANNON.breech[0]) * K, bore: (CANNON.z + BODY.risen) * K, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
+   shock: {
+@@ -194,7 +196,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x:
+     }
+     return { sparks, flash, show }
+   }
+-  const lastBurst = burstOf(MARK.last, 6), stabBurst = burstOf(MARK.stab, 8)
++  const lastBurst = burstOf(MARK.last, 6), stabBurst = burstOf(MARK.stab, 8), strikeBurst = burstOf(MARK.strike, 9)
+   const bolt = beamOf(shotMat, 47)
+   const boltSheath = beamOf(sheathMat, 46.9)
+   const boltGlow = order(new THREE.Mesh(puffs, glow([1, 0.75, 0.35])), 48)
+@@ -285,7 +287,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x:
+     burst.scale.setScalar(Math.min(burst.scale.x, (MARK.split.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
+     burst.updateMatrixWorld()
+   }
+-  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...smokes.flat(), ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastBurst.sparks, lastBurst.flash, stabBurst.sparks, stabBurst.flash, ...shockMeshes)
++  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...smokes.flat(), ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastBurst.sparks, lastBurst.flash, stabBurst.sparks, stabBurst.flash, strikeBurst.sparks, strikeBurst.flash, ...shockMeshes)
+ 
+   const carry = new THREE.Matrix4()
+   const flat = new THREE.Matrix4()
+@@ -510,8 +512,9 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x:
+       lay(boltSheath.geometry, a[0] - 960, 540 - a[1], a[2], b[0] - 960, 540 - b[1], b[2], w * T.sheath)
+     }
+ 
+-    lastBurst.show(film && up, lastSparkAge(f), () => hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up))
++    lastBurst.show(film && up, lastSparkAge(f), () => { const at = hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up); return deathOn() ? [at[0] + DEATH.way[0] * DEATH.back, at[1] + DEATH.way[1] * DEATH.back, at[2]] : at })
+     stabBurst.show(film, f - STAB.lands, () => STAB.point)
++    strikeBurst.show(film && deathOn(), fightClock(f) - strikeOwn(), () => [FALLEN.x + MARK.strike.at[0], FALLEN.y + MARK.strike.at[1], MARK.strike.at[2]])
+ 
+     shock('stage2', frame, x, y)
+     shock('slam', frame, x, y)
+diff --git a/src/boss/look1/pose.ts b/src/boss/look1/pose.ts
+index a7a83203..cc9eaf27 100644
+--- a/src/boss/look1/pose.ts
++++ b/src/boss/look1/pose.ts
+@@ -1,5 +1,6 @@
+ import type { BossView, ViewPoint } from '../view'
+ import { hash01 } from '../../core/random'
++import { barrelFrameNow, lookFrameNow } from '../film/act'
+ import { CUE, filmFrameNow } from '../film/cues'
+ import { BARREL } from '../film/breaks'
+ import { BTN, CANNON, FEET, GUN, HATCH, HIPS, HULL, LEG, PAGE_BTN, SHIELD } from './numbers'
+@@ -135,7 +136,7 @@ export const WORD = { font: 'inter-400', px: 25 }
+ export const BENT = { yaw: 0.26, droop: 0.2 }
+ export const TIMES = { form: 2.9, turret: 1.6, beaten: 1, gone: 2.13, gunKick: 0.25, glance: 0.3, hit: 0.35, heal: 0.6, beam: 0.3, recoil: 0.45, after: 1.2, weak: 1.2 }
+ 
+-export interface LegPose { hip: [number, number, number]; knee: [number, number, number]; foot: [number, number, number]; yaw: number; up: number; yaw2: number; down: number; footYaw: number; lift: number; show: number; planted: [number, number] }
++export interface LegPose { hip: [number, number, number]; knee: [number, number, number]; foot: [number, number, number]; yaw: number; up: number; yaw2: number; down: number; footYaw: number; lift: number; show: number; planted: [number, number]; lain: [number, number, number, number] }
+ export interface GunPose { yaw: number; recoil: number; spin: number; lamp: number; flash: number; rise: number }
+ export interface Pose {
+   // The boss's centre in world px (x right, y up the page) and the scale of the whole figure.
+@@ -250,7 +251,7 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
+   const t = clamp01(b.turret)
+   const beaten = clamp01(b.beaten)
+   // Beaten, he is thrown to where the button will lie and skids to rest there, turned level: the blast is aimed there.
+-  const film = filmFrameNow()
++  const film = lookFrameNow()
+   const slide = film !== null ? outCubic(lin(film, CUE.FALL, CUE.DOWN)) : outCubic(lin(beaten, LEFT.slide[0], LEFT.slide[1]))
+   const turn = Math.atan2(Math.sin(Math.PI - b.heading), Math.cos(Math.PI - b.heading))
+   const yaw = -b.heading - turn * slide
+@@ -379,7 +380,8 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
+     }
+     if (sagPart > 0) foot = [foot[0] * (1 + 0.16 * sagPart), foot[1] * (1 + 0.16 * sagPart), foot[2]]
+     const ik = legIk(hip, foot, (hx * hy > 0 ? 1 : -1) * LEG.lean)
+-    return { hip, knee: ik.knee, foot, yaw: ik.yaw, up: ik.up, yaw2: ik.yaw2, down: ik.down, footYaw: Math.atan2(foot[1] - hip[1], foot[0] - hip[0]), lift: p.lift, show, planted }
++    const flat = -b.heading - turn, down = footAt(i, LEFT.x - 960, 540 - LEFT.y, flat, o), [lx, ly] = rot(hx + body.x, hy + body.y, flat)
++    return { hip, knee: ik.knee, foot, yaw: ik.yaw, up: ik.up, yaw2: ik.yaw2, down: ik.down, footYaw: Math.atan2(foot[1] - hip[1], foot[0] - hip[0]), lift: p.lift, show, planted, lain: [(down.x - LEFT.x + 960) / K, (down.y - 540 + LEFT.y) / K, lx, ly] }
+   })
+ 
+   const guns = b.guns.map((g, i) => {
+@@ -392,7 +394,8 @@ export function poseOf(view: BossView, o: LookOptions = DEFAULTS): Pose {
+     }
+   }) as [GunPose, GunPose]
+ 
+-  const off = film !== null ? lin(film, BARREL.shearAt, BARREL.shearAt + BARREL.blend) : lin(beaten, FALL.off[0], FALL.off[1])
++  const shorn = barrelFrameNow()
++  const off = shorn !== null ? lin(shorn, BARREL.shearAt, BARREL.shearAt + BARREL.blend) : lin(beaten, FALL.off[0], FALL.off[1])
+   const cannon = {
+     show: t > TURRET.rise[0] && (film !== null || off < 1), x: mix(CANNON.bayX, CANNON.pivotX, smooth(sw)), z: cannonZ, elev, yaw: 0,
+     ribs: -225 * (1 - prog(t, 0.44, 0.6)), sleeve: -295 * (1 - prog(t, 0.5, 0.68)), barrel: -640 * (1 - (t >= 1 ? 1 : outBack(lin(t, 0.6, 0.92), 1.2))) - 46 * blast - 20 * charge,
+diff --git a/src/boss/look1/shade.ts b/src/boss/look1/shade.ts
+index cb39df70..2f1d0514 100644
+--- a/src/boss/look1/shade.ts
++++ b/src/boss/look1/shade.ts
+@@ -2,7 +2,7 @@ import * as THREE from 'three'
+ import { CANNON, HATCH, HULL, WING } from './numbers'
+ import type { Pose } from './pose'
+ import { BARREL } from '../film/breaks'
+-import { filmFrameNow } from '../film/cues'
++import { barrelFrameNow } from '../film/act'
+ 
+ // His own shadow on the ground, wide and soft, under the same light as the pillars of the arena.
+ // The site's key (src/post/look.ts): toward the light (-0.65, 0.6, 0.36), so a shadow falls right and down the page, 42.7 degrees below +x.
+@@ -127,7 +127,7 @@ export function makeShade(): Shade {
+       strip(legs[i]![0], l.hip, l.knee, SHADE.legWide, on)
+       strip(legs[i]![1], l.knee, l.foot, SHADE.legWide * 0.9, on)
+     })
+-    const film = filmFrameNow()
++    const film = barrelFrameNow()
+     const out = p.cannon.show && p.cannon.off <= 0 && p.cannon.barrel > -200 && !(film !== null && film >= BARREL.shearAt)
+     barrel.visible = out
+     if (out) {
