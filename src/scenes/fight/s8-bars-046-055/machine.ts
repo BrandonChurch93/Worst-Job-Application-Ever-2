@@ -74,6 +74,19 @@ const fallen = (n: number): number => {
   const u = ramp(n, FALL.strikes, FALL.lies)
   return (deep - (u < 1 ? FALL.hop * 4 * u * (1 - u) : 0)) * (1 - ease(ramp(n, FALL.back[0], FALL.back[1])))
 }
+// THE FIGURE THAT STANDS TO THE STRIKE (the death, trial 2), a switch that is OFF: from the hit of 51.3 the old look is handed the share 0, so it
+// draws the tall armoured figure with its eye and lamps, and the kit lays on it the parts the old death has thrown by the real share (`wounds`), so
+// plates, gun and bay still leave on their own hits; the tears take the legs and the second gun and are told the figure stands. On 53.3
+// it drops straight down `sag` pixels, the length of its legs, strikes on 53.3+, hops once and lies by 53.4; from the burst of 54.1 the old death's
+// own remains take it as built. The going dark on the strike is the look helper's.
+const TALL = { on: false, from: '51.3', drops: '53.3', strikes: '53.3+', lies: '53.4', until: '54.1', sag: 56, hop: 9 } as const
+const tall = (n: number): boolean => TALL.on && n >= at(TALL.from) && n < at(TALL.until)
+const sagged = (n: number): number => {
+  if (n <= at(TALL.drops)) return 0
+  if (n < at(TALL.strikes)) { const u = ramp(n, TALL.drops, TALL.strikes); return TALL.sag * u * u }
+  const u = ramp(n, TALL.strikes, TALL.lies)
+  return TALL.sag - (u < 1 ? TALL.hop * 4 * u * (1 - u) : 0)
+}
 // THE KICK OF 51.3, a switch that is OFF: on the hit of his blast the body is thrown `far` pixels back along the blast's line, away from where he
 // stands, and is home again `frames` frames after.
 // It is a shove after the pose: the stance the old look is posed on does not move, and `stand`, `spot` and `bores` give the shoved place.
@@ -87,7 +100,7 @@ const kicked = (n: number): number => {
 
 const stance = (asked: number): Stance => {
   const n = opened(asked)
-  const q = backed(leaned(n, BLOWS, him, WAKE), STEP.far * stepped(n, STEP.on, STEP.out, STEP.home)), kick = kicked(n), drop = fallen(n), up = thrown(n), lit = litShare(n), whole = wholeShare(n)
+  const q = backed(leaned(n, BLOWS, him, WAKE), STEP.far * stepped(n, STEP.on, STEP.out, STEP.home)), kick = kicked(n), drop = fallen(n), up = thrown(n), lit = litShare(n), whole = wholeShare(n), stands = tall(n)
   const cap = up && drop > 0 ? { ...up, z: up.z + drop } : up
   const far = Math.hypot(q.x - WAKE.x, q.y - WAKE.y) || 1
   const shove = kick > 0 ? { x: ((q.x - WAKE.x) / far) * kick, y: ((q.y - WAKE.y) / far) * kick } : undefined
@@ -95,8 +108,8 @@ const stance = (asked: number): Stance => {
   const old = first(HIT.recoil(n, '46.1'), HIT.recoil(n, '49.3'), HIT.recoil(n, '52.1'), HIT.recoil(n, '52.4'), HIT.recoil(n, '53.1'), HIT.recoil(n, '53.2'))
   const seams = n >= at('51.4') ? LAMPS.seams : 1
   return {
-    ...p, old, stage: 1, ...(drop > 0 ? { drop, rides: cap || STANDS.on ? drop : Math.min(drop, FALL.rides) } : {}), ...(shove ? { shove } : {}), ...(lit !== undefined ? { lit } : {}), ...(whole !== undefined ? { whole } : {}), gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
-    states: { glass: 0, core: 1, white: cap ? 0 : 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [BORES.full, BORES.full, BORES.full], lamps: [seams, seams, seams, seams, seams] }
+    ...p, old, stage: 1, ...(drop > 0 ? { drop, rides: cap || STANDS.on ? drop : Math.min(drop, FALL.rides) } : {}), ...(shove ? { shove } : {}), ...(lit !== undefined ? { lit } : {}), ...(whole !== undefined ? { whole } : {}), gone: stands ? 0 : goneAt(n), ...(stands ? { wounds: goneAt(n) } : {}), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
+    states: { glass: 0, core: 1, white: cap ? 0 : 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [BORES.full, BORES.full, BORES.full], lamps: [seams, seams, seams, seams, seams], ...(stands ? { sag: sagged(n) } : {}) }
   }
 }
 
@@ -107,10 +120,10 @@ export const stand = (n: number): Stand => { const s = placed(n); return { x: s.
 export const aim = (n: number): Aim => aimed(n, BLOWS, him)
 // THE TEARS OF THE KILL are the second hand's (tears.ts of the kit, read only if it is there): after the pose of the frame it is handed the
 // machine, where it stands and the share of the old death; what it burns goes on the picture with the machine's fire.
-const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; y: number; heading: number; gone: number }) => void; flames?: (n: number) => readonly Flame[] }>('../kit/tears.ts', { eager: true })
+const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; y: number; heading: number; gone: number; tall?: boolean }) => void; flames?: (n: number) => readonly Flame[] }>('../kit/tears.ts', { eager: true })
 const torn = Object.values(TEARS)[0]
 export const draw = drawWith((n) => torn?.flames?.(n) ?? [])
-export const pose: MachinePose = (n, m, light) => { const s = stance(n), stood = placed(n); act(n, m, s, light); torn?.tear?.(n, m, { x: stood.x, y: stood.y, heading: stood.heading, gone: s.gone ?? 0 }) }
+export const pose: MachinePose = (n, m, light) => { const s = stance(n), stood = placed(n); act(n, m, s, light); torn?.tear?.(n, m, { x: stood.x, y: stood.y, heading: stood.heading, gone: s.wounds ?? s.gone ?? 0, ...(s.wounds !== undefined ? { tall: true } : {}) }) }
 export const spot: Where = (a) => { const s = placed(a.n); return a.n >= at('54.1') ? null : { x: s.x, y: s.y, z: HULL.z } }
 // The mouths of the three bores, top to bottom of the page as it faces left: page pixels and pixels over the floor.
 export const bores = (n: number): Spot[] => { const s = placed(n); return [-1, 0, 1].map((k) => pointOf(s, HULL.bores.fore, k * HULL.bores.side, HULL.bores.z)) }
