@@ -1048,7 +1048,7 @@ function fightPage(): PageLogic {
       const n = near()
       return frame({ x: n.x - 960 / n.z, y: n.y - 540 / n.z, w: 1920 / n.z, h: 1080 / n.z })
     },
-    camera: () => null,
+    camera: () => ((globalThis as any).__sw?.lens ? shotNow()?.pose ?? null : null),
     frameStart() { firstAt = s.clock },
     script: (time: number): Pointer => (filmFrameNow() !== null ? film.directed(time) : film.pointer(time)),
     chrome: () => ({ header: 1 - gone() }),

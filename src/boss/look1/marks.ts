@@ -6,6 +6,7 @@ import { LAST_SPARK, SHOCK, STAB, bossTurnAt, shockAt } from '../film/act'
 import { FILM_BREAKS, SLAM, SPLIT, SPLIT_AT, splitShot } from '../film/breaks'
 import { CUE, SCENE } from '../film/cues'
 import { arrowAt } from '../film/path'
+import { heldAt } from '../film/answers'
 import { PARRIES, type Parry, type ParryWhat } from '../fight/parries'
 import { BODY, hullPointAt } from '../film/top'
 import { CANNON } from './numbers'
@@ -413,7 +414,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x: 
     const B = MARK.beams
     cuts.forEach((cut, i) => {
       const since = f - cut.frame
-      const lit = film && up && since >= -B.lead - B.tell && since < B.pass + B.fade
+      const lit = film && up && since >= -B.lead - B.tell && since < B.pass + B.fade && !(since < -B.lead && heldAt(f))
       const struck = film && up && since >= 0 && since < B.hitFor
       beams[i]!.visible = lit
       sheaths[i]!.visible = lit && since >= -B.lead

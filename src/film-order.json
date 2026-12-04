@@ -48,7 +48,7 @@
   },
   "stepRowWay": "left",
   "fightLong": {
-    "on": false,
+    "on": true,
     "way": "hold",
     "unit": "boss",
     "breath": 0,
@@ -120,7 +120,7 @@
   },
   "scrollSamples": 16,
   "verifyRest": {
-    "on": false,
+    "on": true,
     "unit": "boss",
     "at": 7584,
     "frames": 316
@@ -157,7 +157,7 @@
     ]
   },
   "powerUp": {
-    "on": false,
+    "on": true,
     "unit": "boss",
     "from": 8747,
     "until": 8868,

@@ -61,13 +61,14 @@ const lensOf = (f: number, view: BossView): Lens | null => {
   const r = [w[1]! * u[2] - w[2]! * u[1], w[2]! * u[0] - w[0]! * u[2], w[0]! * u[1] - w[1]! * u[0]]
   const m = Math.hypot(r[0]!, r[1]!, r[2]!) || 1
   const right = [r[0]! / m, r[1]! / m, r[2]! / m]
-  return { eye: [e[0], e[1], e[2]], right, up: [right[1]! * w[2]! - right[2]! * w[1]!, right[2]! * w[0]! - right[0]! * w[2]!, right[0]! * w[1]! - right[1]! * w[0]!] }
+  return { eye: [e[0], e[1], e[2]], right, up: [right[1]! * w[2]! - right[2]! * w[1]!, right[2]! * w[0]! - right[0]! * w[2]!, right[0]! * w[1]! - right[1]! * w[0]!], px: 540 / Math.tan((shot.rig.fov * Math.PI) / 360) }
 }
 const SAYS = 'copy:step4.submit'
 export const TREADS = { film: false } as const
 let wounds = true
 export const setBossWounds = (on: boolean): void => { wounds = on }
 
+const UNDIMMED = new WeakMap<THREE.Material, { base: THREE.Color; metal: number; env: number }>()
 export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): { pose(view: BossView, p: Pose): void } {
   const dot = soft()
   const puffs = star()
@@ -205,7 +206,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
   const armour = makeArmour(m)
   armour.helm.add(eye)
   const kit = lookKit()
-  const dimmed = [...new Set(bossMetals(kit))].map((mat) => ({ mat, base: mat.color.clone(), metal: mat.metalness, env: mat.envMapIntensity }))
+  const dimmed = [...new Set(bossMetals(kit))].map((mat) => ({ mat, ...(UNDIMMED.get(mat) ?? UNDIMMED.set(mat, { base: mat.color.clone(), metal: mat.metalness, env: mat.envMapIntensity }).get(mat)!) }))
   const limbDark = rimlit(underlit(studio(new THREE.MeshPhysicalMaterial({ color: TALL.limb, roughness: 0.42, metalness: TALL.metal })), UNDERLIT.reach, UNDERLIT.strength))
   const limbs: THREE.Mesh[] = []
   const buttonLit = kit.button.emissive.clone()
@@ -294,6 +295,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall, p.gone > 0, p.gone < 1 ? 0 : p.after)
     marks.pose(frame, p.x, p.y, up)
     blows.pose(frame, live, tall, film ? lensOf(f, view) : null)
+    ;(globalThis as any).__root = object
+    if ((globalThis as any).__sw?.paint && !(globalThis as any).__names?.length) { const names: string[] = []; let k = 0; object.traverse((o: any) => { if (!o.isMesh) return; const path: string[] = []; for (let q = o; q && q !== object.parent; q = q.parent) path.unshift((q.name || q.type) + '#' + (q.parent ? q.parent.children.indexOf(q) : 0)); const was = Array.isArray(o.material) ? o.material[0] : o.material; const rgb = [20 + (k % 10) * 24, 20 + (Math.floor(k / 10) % 10) * 24, 20 + (Math.floor(k / 100) % 10) * 24]; names.push(k + ' ' + rgb.join(',') + ' ' + path.join('/') + ' ' + o.geometry.type + ' ' + (was.color ? was.color.getHexString() : '-') + ' ' + (() => { const bx = new THREE.Box3().setFromObject(o); o.geometry.computeBoundingBox(); const g = o.geometry.boundingBox; return [bx.min.x, bx.max.x, bx.min.y, bx.max.y, bx.min.z, bx.max.z].map((v) => Math.round(v)).join(',') + ' local ' + [g.min.x, g.max.x, g.min.y, g.max.y, g.min.z, g.max.z].map((v: number) => Math.round(v)).join(',') })()); o.material = new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(rgb[0]! / 255, rgb[1]! / 255, rgb[2]! / 255, THREE.SRGBColorSpace), toneMapped: false, side: THREE.DoubleSide }); k++ }); (globalThis as any).__names = names }
     treadMarks.pose(wounds && TREADS.film ? frame : null)
     const stage = film ? ease((f - CUE.STAGE2) / 20) * (1 - 0.8 * ease((f - CUE.DOWN) / 40)) : 0
     const act = film && !hush ? roarAct(f) : null
@@ -508,6 +511,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
       g.lower.position.set(...ik.knee)
       g.lower.rotation.set(0, -ik.down, ik.yaw2)
       g.lower.scale.set(legs, thick, thick)
+      if ((globalThis as any).__sw?.knee) { g.lower.updateWorldMatrix(true, false); const v = new THREE.Vector3().setFromMatrixPosition(g.lower.matrixWorld); ((globalThis as any).__names ??= []).push(`K ${f} ${i} ${v.x.toFixed(1)} ${v.y.toFixed(1)} ${v.z.toFixed(1)}`) }
     })
     const beat = 0.75 + 0.25 * Math.sin(view.time * FURNACE.beat)
     const hits = Math.ceil((1 - b.health) * SCAR.count - 1e-6)

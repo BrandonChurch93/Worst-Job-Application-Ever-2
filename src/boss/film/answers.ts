@@ -2,7 +2,8 @@ import { bodySpikes } from '../look1/armour'
 import { CANNON, FEET, HIPS, HULL, WING } from '../look1/numbers'
 import { K } from '../look1/pose'
 import { fightCallAt } from '../fight/calls'
-import { fightClock } from '../fight/score'
+import { CUES, fightClock, frameAt } from '../fight/score'
+import { unseen } from './alone'
 import { bossPlaceAt, PLACE2 } from './act'
 import { CUE } from './cues'
 import { BODY } from './top'
@@ -20,14 +21,32 @@ export interface AnswerCall {
   lands?: 'side' | 'back' | 'knee'
   with?: 'both' | 'one' | 'cross' | 'brow'
   stays?: boolean
+  rises?: boolean
   lengths?: readonly number[]
   far?: number
   high?: number
   bounce?: number
 }
 
-export interface Settled { bar: string; with?: AnswerCall['with']; lengths?: readonly number[]; lands?: AnswerCall['lands']; to?: readonly [number, number] }
-export const SETTLED: readonly Settled[] = [{ bar: '43.3' }]
+export interface Settled { bar: string; take?: AnswerKind; with?: AnswerCall['with']; lengths?: readonly number[]; lands?: AnswerCall['lands']; to?: readonly [number, number]; rises?: boolean; toBar?: string; on?: number; low?: boolean; still?: boolean; tall?: boolean }
+const JAB = { take: 'back', lengths: [5, 2] } as const
+const CARRY = { take: 'lifted' } as const
+const STAMP = { take: 'strike', on: -1, still: true, lengths: [2, 2, 1, 1] } as const
+const WIDE: readonly Settled[] = [
+  { bar: '44.4', take: 'strike', lengths: [5, 3, 3, 12] }, { bar: '45.2', take: 'walk', toBar: '46.1' },
+  { bar: '46.1', take: 'strike' }, { bar: '46.2', with: 'one', lengths: [3, 3, 6] }, { bar: '46.2+', take: 'strike', lengths: [8, 3, 2, 8] }, { bar: '46.3', with: 'brow' },
+  { bar: '46.4', ...STAMP, lengths: [4, 2, 1, 1] }, { bar: '46.4e', ...STAMP }, { bar: '46.4+', ...STAMP }, { bar: '46.4a', ...STAMP },
+  { bar: '47.1', with: 'cross' }, { bar: '47.1a', take: 'strike', low: true, lengths: [7, 3, 2, 6] }, { bar: '47.2+' }, { bar: '47.3', take: 'strike', lengths: [6, 3, 2, 8] }, { bar: '47.4', with: 'one' },
+  { bar: '48.1' }, { bar: '48.3', lands: 'back', toBar: '49.3' },
+  { bar: '51.3', take: 'back', lengths: [10, 10] }, { bar: '52.3' }, { bar: '55.3', take: 'strike' },
+  { bar: '58.1', ...CARRY, toBar: '58.2' }, { bar: '58.2', ...CARRY, toBar: '58.3+' }, { bar: '58.3+', ...CARRY, toBar: '59.1+' }, { bar: '59.1+', ...CARRY, toBar: '59.2' }, { bar: '59.2', ...CARRY, toBar: '59.2+' },
+  { bar: '59.2+', take: 'thrown', toBar: '59.3', lands: 'back', lengths: [14, 8, 60, 40] },
+  { bar: '60.1', take: 'swung', toBar: '60.3+', tall: true }, { bar: '60.4+', take: 'swung', toBar: '61.1+', tall: true }, { bar: '61.1+', take: 'swung', toBar: '61.2+', tall: true },
+  { bar: '61.2+', take: 'thrown', toBar: '62.1', lands: 'back', tall: true },
+  { bar: '63.4', with: 'cross' }, { bar: '65.1', lands: 'side', lengths: [12, 14, 28] }, { bar: '65.3' },
+  ...['67.1', '67.1+', '67.2+', '67.3', '67.3e', '67.3+', '67.3a', '67.4', '67.4e', '67.4+', '67.4a'].map((bar) => ({ bar, ...JAB }))
+]
+export const SETTLED: readonly Settled[] = [{ bar: '43.3' }, { bar: '43.4', take: 'strike', on: 0 }, { bar: '44.1', lands: 'knee' }, { bar: '44.2', ...JAB }, { bar: '44.2e', ...JAB }, { bar: '44.2+', ...JAB }, { bar: '44.2a', ...JAB }, { bar: '44.3', rises: true }, ...WIDE]
 const TAKES: Record<string, AnswerKind> = { BLOCK: 'guard', BACK: 'back', OVER: 'over', THROWN: 'thrown' }
 export const CALLS: readonly AnswerCall[] = []
 
@@ -36,28 +55,29 @@ export const ANSWER_SET = {
   back: { lengths: [14, 12], far: [40, 420], lag: 2, rock: [0.08, 0.5], peak: 4, fade: 7, sway: 0.1, dip: 22, step: 20 },
   down: { side: 1.32, flat: 2.95, mass: 190, sway: [6, 24, 0.05], near: 0.9, off: 4, fold: 0.55, out: 0.08, tread: 0.22, kick: 0.14, wave: 0.9, bounce: [10, 26], spring: 8, step: 18 },
   over: { lengths: [16, 26, 54], far: [30, 90], run: 6 },
-  knee: { lengths: [7, 26, 30], roll: 0.34, pitch: 0.3, dip: 32, pull: 0.3, jolt: 8, spring: 6 },
+  knee: { lengths: [7, 26, 30], roll: 0.34, pitch: 0.3, dip: 32, pull: 0.3, jolt: 8, spring: 6, buckle: 3, drop: 1.5, shove: [12, 5] },
   up: { lengths: [44] },
   walk: { lengths: [48], stride: 90, step: 22 },
-  thrown: { lengths: [22, 8, 10, 40], far: [220, 340], high: [110, 150], spin: Math.PI * 2, whirl: 1.4, nose: 0.3, set: 0.5, yaw: 0.6, slip: 40, curl: 0.35, hop: [24, 46] },
-  lifted: { lengths: [14, 20], high: 250, tip: 0.3, share: 0.6, tread: 0.25, kick: 0.2, wave: 0.5 },
-  swung: { lengths: [20], far: 230, high: 40, bend: 1.6, curl: 0.3, kick: 0.1, wave: 0.7 },
-  guard: { lengths: [4, 8, 14], proud: 14, far: [20, 110], ahead: 150, cross: 34, high: 200, under: [18, 52], floor: 14, knee: 0.4, dip: 10, pitch: 0.07, px: 36, flash: [1, 0.6, 0.3], lag: 2, jolt: 10, rock: { px: 10, tip: 0.14, pitch: 0.05, creep: 0.06, peak: [1.25, 1.7], from: 2, over: 3, fade: 2, swing: 5 }, gun: 0.16, one: { far: 0.5, aside: 30, yaw: 0.16, twist: 2, roll: 0.09 }, brow: { duck: 0.2, snap: 0.3, dip: 18, held: 2, fade: 9 } },
+  thrown: { lengths: [22, 8, 10, 40], tall: 330, far: [220, 340], high: [110, 150], spin: Math.PI * 2, whirl: 1.4, nose: 0.3, set: 0.5, yaw: 0.6, slip: 40, curl: 0.35, hop: [24, 46] },
+  lifted: { lengths: [14, 20], high: 175, tip: 0.3, share: 0.6, tread: 0.25, kick: 0.35, wave: 0.8 },
+  swung: { lengths: [20], far: 230, high: 40, tall: 300, bend: 1.6, curl: 0.3, kick: 0.1, wave: 0.7 },
+  guard: { lengths: [4, 11, 14], proud: 14, far: [20, 110], ahead: 150, cross: 34, high: 200, under: [18, 52], floor: 14, knee: 0.4, dip: 10, pitch: 0.07, px: 40, flash: [1, 0.6, 0.3], lag: 2, jolt: 10, rock: { px: 10, tip: 0.14, pitch: 0.05, creep: 0.04, peak: [2.5, 3.27], from: 2, rise: 1, over: 4, fade: 0.83, swing: 1.5 }, gun: 0.16, one: { far: 0.5, aside: 30, yaw: 0.16, twist: 2, roll: 0.09 }, brow: { duck: 0.2, snap: 0.3, dip: 18, held: 2, fade: 9 } },
   press: { lengths: [3, 9], dip: 34, pitch: 0.2, far: 6, splay: 12, hop: 5 },
-  strike: { lengths: [8, 3, 3, 16], fore: [50, 90], coil: 34, above: [110, 360], bulge: 90, rear: 0.14, pitch: 0.2, dip: 18, at: 60, knee: 0.5, yaw: 0.22 }
+  strike: { lengths: [8, 3, 3, 16], force: 0.6, floor: 8, low: 14, lead: 4, fore: [50, 90], coil: 34, above: [110, 360], bulge: 90, rear: 0.14, pitch: 0.2, dip: 18, at: 60, knee: 0.5, yaw: 0.22 }
 } as const
 
 export const ANSWER_FX = {
-  own: 2000, life: 6, same: 1, fly: { fast: 1.8, pull: 3.2 }, chip: { size: 1.6, fast: 2.4, after: 1, life: 4 },
+  own: 2000, life: 6, same: 1, fly: { fast: 1.8, pull: 3.2, drop: 0.8, speed: [7, 21], tail: [0.6, 1.5, 2.3], kinds: [0.34, 0.8], fan: [1.3, 0.3], brief: 3, last: 5, mix: [7, 5], keep: [0, 4, 9, 13, 17], hops: 2, hopAt: [2.1, 2.9], near: [0.45, 0.8], thick: 2.2, px: 1270, long: [110, 110, 70, 45], body: 3.5, head: [5, 8], heads: 0.5, ember: 5, steep: 0.2, spring: 0.12, drag: 0.3, white: [3, 2.8, 2.4] },
+  chip: { after: 1, life: 34, lie: 12, max: 8, long: [6.5, 10.5], wide: 0.6, thick: 0.38, edge: 0.7, dim: 0.25, out: 8, side: [9, 13], lean: [0.25, 0.9], up: [-0.5, 1.5], pull: 2.4, spin: [0.7, 1.3], skid: 7, slow: 2, scuff: { wide: 1.6, lead: 5, pale: [0.42, 0.4, 0.36], z: 0.6 }, dark: [0.04, 0.045, 0.055], lit: [1.4, 0.5, 0.1] },
   grind: { at: [0, 3, 6, 9], count: 5, force: 0.5, z: 3 },
   crash: { count: [22, 30], force: 1, z: 6, skid: [3, 6], less: 0.35 },
-  guard: { count: 0, force: 0.8 },
+  guard: { count: 18, force: 0.8 },
   chips: { count: 0, force: 0.9 },
   scrape: { at: [5, 7], feet: [2, 3], count: 0, force: 0.4, z: 3 },
   lash: { count: 12, force: 0.7 }
 } as const
 
-export const REST = { clear: 6, free: 12, from: PLACE2[0][0], pace: 2.5, until: '44.3', after: 24 } as const
+export const REST = { clear: 6, free: 12, from: PLACE2[0][0], pace: 2.5, gap: 60, after: 24 } as const
 export const CLOCK = { from: CUE.ROUND2, steps: 48 } as const
 let solid: number[][] | null = null
 function solids(): number[][] {
@@ -151,11 +171,11 @@ function back(c: AnswerCall, age: number, S: Stood): Stood {
   const B = ANSWER_SET.back, w = wayOf(c, S, c.far ?? mix(B.far, c.force)), slide = lengthOf(c, 0), settle = lengthOf(c, 1), peak = Math.min(B.peak, slide)
   const k = outCubic(age / slide), kf = outCubic((age - Math.min(B.lag, slide / 2)) / slide), after = (age - slide) / settle
   const x = lerp(w.ax, w.tx, k), y = lerp(w.ay, w.ty, k), head = turn(S.head, w.head, k)
-  const rock = mix(B.rock, c.force) * (age < peak ? age / peak : Math.exp(-(age - peak) / B.fade)) * (1 - ease(after))
+  const rock = mix(B.rock, c.force) * (age < peak ? age / peak : Math.exp(-(age - peak) / B.fade)) * (1 - ease(after)), low = c.rises ? 1 - ease(age / (slide + settle)) : 1
   const sway = after > 0 && after < 1 ? B.sway * c.force * Math.sin(2 * Math.PI * after) * (1 - after) : 0
   const tilt = sway - rock
-  const feet = carried(S, lerp(w.ax, w.tx, kf), lerp(w.ay, w.ty, kf), head).map((f, i) => ({ ...f, z: f.z + (S.lie > 0 || c.stays ? 0 : B.step * c.force * stepped(after, pairOf(i), 1).lift) }))
-  return { ...S, kind: 'back', age, x, y, head, up: S.up - (c.stays ? 0 : B.dip) * c.force * ease(age / peak) * (1 - ease(after)), pitch: S.pitch + tilt * -w.fwd, roll: S.roll + tilt * w.left, feet, lash: null, lash2: null, flash: 0, grind: age < slide ? 1 - k : 0, landed: -1 }
+  const feet = carried(S, lerp(w.ax, w.tx, kf), lerp(w.ay, w.ty, kf), head).map((f, i) => ({ ...f, pull: f.pull * low, z: f.z + (S.lie > 0 || c.stays ? 0 : B.step * c.force * stepped(after, pairOf(i), 1).lift) }))
+  return { ...S, kind: 'back', age, x, y, head, up: S.up * low - (c.stays ? 0 : B.dip) * c.force * ease(age / peak) * (1 - ease(after)), pitch: S.pitch * low + tilt * -w.fwd, roll: S.roll * low + tilt * w.left, feet, lash: null, lash2: null, flash: 0, grind: age < slide ? 1 - k : 0, landed: -1 }
 }
 
 function lying(S: Stood, lean: number, age: number, x: number, y: number, head: number, far: boolean): Foot[] {
@@ -178,10 +198,11 @@ const leanOf = (c: AnswerCall, w: Way): number => w.side * (c.lands === 'back' ?
 function knelt(c: AnswerCall, age: number, S: Stood): Stood {
   const N = ANSWER_SET.knee, span = (n: number): number => c.lengths?.[n] ?? N.lengths[n]!, fall = span(0), lie = span(1), up = span(2), w = wayOf(c, S, 0)
   const near = c.hit ?? c.from, leg = Math.hypot(S.feet[0]!.x - near[0], S.feet[0]!.y - near[1]) <= Math.hypot(S.feet[1]!.x - near[0], S.feet[1]!.y - near[1]) ? 0 : 1
-  const since = age - fall, back = c.stays ? 0 : ease((since - lie) / up), k = (age < fall ? Math.pow(clamp(age / fall), 2) : 1) * (1 - back)
+  const since = age - fall, back = c.stays ? 0 : ease((since - lie) / up), k = (age < fall ? Math.pow(clamp(age / fall), N.drop) : 1) * (1 - back), bent = outCubic(age / N.buckle) * (1 - back)
+  const shove = age < N.shove[1] ? N.shove[0] * c.force * Math.sin((Math.PI * age) / N.shove[1]) : 0
   const jolt = since >= 0 && since < N.spring ? N.jolt * c.force * Math.sin((Math.PI * since) / N.spring) : 0
-  const x = lerp(S.x, w.tx, clamp(age / fall)), y = lerp(S.y, w.ty, clamp(age / fall))
-  const feet = carried(S, x, y, S.head).map((f, i) => (i === leg ? { ...f, pull: N.pull * k } : f))
+  const x = lerp(S.x, w.tx, clamp(age / fall)) + w.dx * shove, y = lerp(S.y, w.ty, clamp(age / fall)) + w.dy * shove
+  const feet = carried(S, x - w.dx * shove, y - w.dy * shove, S.head).map((f, i) => (i === leg ? { ...f, pull: N.pull * bent } : f))
   return { ...S, kind: 'over', age, x, y, up: S.up - N.dip * k + jolt, pitch: S.pitch + N.pitch * k, roll: S.roll - Math.sign(HIPS[leg]![1]) * N.roll * k, feet, lash: null, lash2: null, flash: 0, grind: 0, landed: since }
 }
 
@@ -247,8 +268,8 @@ function walk(c: AnswerCall, age: number, S: Stood): Stood {
 
 const guardAt = (c: AnswerCall, S: Stood): [number, number, number] => { const G = ANSWER_SET.guard, w = wayOf(c, S, 0); return c.hit ? [c.hit[0], c.hit[1], c.hit[2]] : [w.ax - w.dx * G.ahead, w.ay - w.dy * G.ahead, G.high] }
 const rocked = (c: AnswerCall, since: number): number => {
-  const R = ANSWER_SET.guard.rock, t = since - R.from, u = t / R.over, after = t - R.over, top = mix(R.peak, c.force), held = 1 + R.creep
-  return since < 0 ? 0 : t <= 0 ? 1 + (R.creep * since) / R.from : u < 1 ? lerp(held, top, u * (2 - u)) : top * Math.exp(-after / R.fade) * Math.cos((Math.PI * after) / R.swing)
+  const R = ANSWER_SET.guard.rock, t = since - R.rise, u = t / R.over, after = Math.floor(t - R.over), top = mix(R.peak, c.force), held = 1 + R.creep
+  return since < 0 ? 0 : t <= 0 ? 1 + (R.creep * since) / R.rise : u < 1 ? lerp(held, top, u) : top * Math.exp(-after / R.fade) * Math.cos((Math.PI * after) / R.swing)
 }
 function guard(c: AnswerCall, age: number, S: Stood): Stood {
   const G = ANSWER_SET.guard, mode = c.with ?? 'both', one = mode === 'one' || mode === 'cross', brow = mode === 'brow'
@@ -272,8 +293,8 @@ function strike(c: AnswerCall, age: number, S: Stood): Stood {
   const ax = c.at ? c.at[0] : S.x, ay = c.at ? c.at[1] : S.y, to = struckAt(c), n = Math.hypot(to[0] - ax, to[1] - ay) || 1, dx = (to[0] - ax) / n, dy = (to[1] - ay) / n
   const ch = Math.cos(S.head), sh = Math.sin(S.head), fwd = dx * ch + dy * sh, left = dx * sh - dy * ch, leg = left >= 0 ? 1 : 0
   const g = ease(age / gather), hit = gather + lash, u = clamp((age - gather) / lash), out = (age - hit - held) / home
-  const k = age < gather ? 0 : age < hit ? outCubic(u) : 1 - ease(out), coil = g * (1 - k)
-  const lunge = c.to ? Math.hypot(c.to[0] - ax, c.to[1] - ay) : mix(A.fore, c.force), fore = lunge * (c.to ? outCubic(u) : k) - A.coil * coil
+  const k = age < gather ? 0 : age < hit ? outCubic(u) : 1 - ease(out), kb = age < hit ? ease((age - gather + A.lead) / (lash + A.lead)) : 1 - ease(out), coil = age < hit ? g * (1 - kb) : 0
+  const lunge = c.stays ? 0 : c.to ? Math.hypot(c.to[0] - ax, c.to[1] - ay) : mix(A.fore, c.force), fore = lunge * (c.to ? outCubic(u) : kb) - (c.stays ? 0 : A.coil) * coil
   const lx = c.to && lunge > 1 ? (c.to[0] - ax) / lunge : dx, ly = c.to && lunge > 1 ? (c.to[1] - ay) / lunge : dy
   const x = ax + lx * fore, y = ay + ly * fore, top: [number, number, number] = [x + dx * A.above[0], y + dy * A.above[0], A.above[1]]
   const arc = Math.sin(Math.PI * u) * A.bulge, swing = age < gather ? 0 : age < hit ? u : 1
@@ -295,31 +316,53 @@ const kinds: Record<AnswerKind, (c: AnswerCall, age: number, S: Stood) => Stood>
 
 let callsNow: readonly AnswerCall[] | null = null
 function called(a: Settled): AnswerCall | null {
-  const r = fightCallAt(a.bar), kind = r && r.answer ? TAKES[r.answer] : undefined
+  const r = fightCallAt(a.bar), kind = a.take ?? (r && r.answer ? TAKES[r.answer] : undefined), n0 = CUES.findIndex((k) => k.at === a.bar), cue = CUES[n0], next = CUES[n0 + 1]
+  const to = a.toBar ? CUES.find((k) => k.at === a.toBar)?.boss : a.to
+  if (!r && cue && kind) {
+    const stood = CUES[n0 + (a.on ?? 0)] ?? cue, A = ANSWER_SET.strike, span = a.toBar ? frameAt(a.toBar) - frameAt(a.bar) : 0
+    const lengths = a.lengths ?? (span <= 0 ? undefined : kind === 'lifted' ? [ANSWER_SET.lifted.lengths[0], span] : kind === 'swung' ? [span] : kind === 'thrown' ? [span, ...ANSWER_SET.thrown.lengths.slice(1)] : undefined)
+    const high = !a.tall ? undefined : kind === 'swung' ? ANSWER_SET.swung.tall : kind === 'thrown' ? ANSWER_SET.thrown.tall : undefined
+    return { frame: frameAt(a.bar), kind, force: A.force, from: stood.arrow, hit: a.on !== undefined || a.low ? [stood.arrow[0], stood.arrow[1], a.on !== undefined ? A.floor : A.low] : undefined, at: kind === 'swung' ? cue.arrow : cue.boss, to, lengths, lands: a.lands, stays: a.still, high }
+  }
   if (!r || !kind) return null
   const n = Math.hypot(r.at[0] - r.from[0], r.at[1] - r.from[1]) || 1, proud = kind === 'guard' ? ANSWER_SET.guard.proud / n : 0
-  return { frame: r.frame, kind, force: r.force, from: r.from, hit: [r.hit[0] + (r.at[0] - r.from[0]) * proud, r.hit[1] + (r.at[1] - r.from[1]) * proud, r.hit[2]], at: r.at, to: a.to ?? (kind === 'guard' ? r.at : undefined), with: a.with, lengths: a.lengths, lands: a.lands }
+  return { frame: r.frame, kind, force: r.force, from: r.from, hit: [r.hit[0] + (r.at[0] - r.from[0]) * proud, r.hit[1] + (r.at[1] - r.from[1]) * proud, r.hit[2]], at: r.at, to: to ?? (kind === 'guard' ? r.at : kind === 'back' && next ? next.boss : undefined), with: a.with, lengths: a.lengths, lands: a.lands, rises: a.rises }
 }
 const listed = (calls: readonly AnswerCall[]): readonly AnswerCall[] => (calls === CALLS ? (callsNow ??= SETTLED.map(called).filter((c): c is AnswerCall => c !== null)) : calls)
+const parted = (list: readonly AnswerCall[], i: number): boolean => i >= list.length || (i > 0 && startAt(list[i]!) - endAt(list[i - 1]!) > REST.gap)
 const starts = new WeakMap<readonly AnswerCall[], Stood[]>()
 function startOf(list: readonly AnswerCall[], i: number): Stood {
   let known = starts.get(list)
   if (!known) starts.set(list, (known = []))
-  if (!known[i]) { const c = list[i]!, at = bossPlaceAt(fileOf(startAt(c))); known[i] = i === 0 ? standing(c.kind, c.at ? c.at[0] : at.x, c.at ? c.at[1] : at.y, at.heading) : stoodBy(list, i - 1, startAt(c)) }
+  if (!known[i]) known[i] = unseen(() => { const c = list[i]!, at = bossPlaceAt(fileOf(startAt(c))); return i === 0 || parted(list, i) ? standing(c.kind, c.at ? c.at[0] : at.x, c.at ? c.at[1] : at.y, at.heading) : stoodBy(list, i - 1, startAt(c)) })
+  return known[i]!
+}
+const calms = new WeakMap<readonly AnswerCall[], Stood[]>()
+const PASSING: readonly AnswerKind[] = ['guard', 'strike', 'press', 'back', 'walk']
+function calmOf(list: readonly AnswerCall[], i: number): Stood {
+  let known = calms.get(list)
+  if (!known) calms.set(list, (known = []))
+  if (!known[i]) {
+    const S = startOf(list, i), p = i > 0 ? list[i - 1]! : null
+    if (!p || parted(list, i) || !PASSING.includes(p.kind) || S.lie > 0) known[i] = S
+    else { const R = calmOf(list, i - 1), keep = p.kind === 'walk' || p.rises ? 0 : 1; known[i] = { ...S, up: R.up * keep, pitch: R.pitch * keep, roll: R.roll * keep } }
+  }
   return known[i]!
 }
 function stoodBy(list: readonly AnswerCall[], i: number, frame: number): Stood {
   const c = list[i]!, age = frame - startAt(c), S = startOf(list, i)
-  const now = kinds[c.kind](c, age, S)
+  const now = kinds[c.kind](c, age, calmOf(list, i))
   return blended(S, c.kind === 'guard' ? now : { ...now, gun: S.gun * (1 - ease(age / ANSWER_SET.guard.lengths[2])) }, ease(age / ANSWER_SET.blend))
 }
-export function fileOf(own: number): number {
+export const fileOf = (own: number): number => unseen(() => {
   if (fightClock(own) === own) return own
   let lo = Math.min(own, CLOCK.from), hi = own
   for (let n = 0; n < CLOCK.steps; n++) { const mid = (lo + hi) / 2; if (fightClock(mid) < own) lo = mid; else hi = mid }
   return hi
-}
-const endAt = (c: AnswerCall): number => (c.kind === 'guard' ? c.frame + lengthOf(c, 1) + lengthOf(c, 2) : c.kind === 'strike' ? c.frame + lengthOf(c, 2) + lengthOf(c, 3) : Infinity)
+})
+export const heldAt = (file: number): boolean => { const own = fightClock(file); return own !== file && fileOf(own + 1) - file < 0.5 }
+const spanOf = (c: AnswerCall): number => (c.lengths ?? (ANSWER_SET[c.kind].lengths as readonly number[])).reduce((a, b) => a + b, 0)
+const endAt = (c: AnswerCall): number => (c.kind === 'guard' ? c.frame + lengthOf(c, 1) + lengthOf(c, 2) : c.kind === 'strike' ? c.frame + lengthOf(c, 2) + lengthOf(c, 3) : c.kind === 'lifted' || c.kind === 'swung' || c.stays ? Infinity : c.frame + spanOf(c))
 const freed = (list: readonly AnswerCall[], i: number, frame: number): boolean => { const end = endAt(list[i]!), next = list[i + 1]; return frame > end && (!next || startAt(next) - end > REST.free) }
 export function stoodAt(frame: number, calls: readonly AnswerCall[] = CALLS): Stood | null {
   const list = listed(calls)
@@ -335,8 +378,7 @@ function restedAt(own: number, calls: readonly AnswerCall[]): readonly [number, 
   for (let n = 0; n < list.length; n++) if (startAt(list[n]!) <= own) i = n
   if (i < 0) { const at = list[0]!.at; return at ? [at[0], at[1], 0] : null }
   const end = endAt(list[i]!), E = stoodBy(list, i, end)
-  const last = calls === CALLS ? fightCallAt(REST.until) : null
-  return [E.x, E.y, list[i + 1] ? 0 : Math.max(0, own - Math.max(end, last ? last.frame + REST.after : end)), E.head]
+  return [E.x, E.y, parted(list, i + 1) ? Math.max(0, own - end - REST.after) : 0, E.head]
 }
 export function answeredAt(file: number, calls: readonly AnswerCall[] = CALLS): Answered | null {
   const own = fightClock(file), P = stoodAt(own, calls), at = bossPlaceAt(file)
@@ -364,7 +406,7 @@ export function answerSparks(file: number, calls: readonly AnswerCall[] = CALLS)
     const S = startOf(list, n), w = wayOf(c, S, 0), from: [number, number] = [w.dx, w.dy]
     const add = (slot: number, at: number, x: number, y: number, z: number, count: number, force: number, flash = 0, chip = false): void => {
       const age = frame - at
-      if (age >= 0 && age <= F.life) out.push({ index: F.own + n * 64 + slot, frame: at, x, y, z, from, age, force, kind: 'kick', flash: age < G.flash.length ? flash * G.flash[age]! : 0, count, down: 0, chip })
+      if (age >= 0 && age <= (chip ? F.chip.life : F.life)) out.push({ index: F.own + n * 64 + slot, frame: at, x, y, z, from, age, force, kind: 'kick', flash: age < G.flash.length ? flash * G.flash[age]! : 0, count, down: 0, chip })
     }
     if (c.kind === 'back') F.grind.at.forEach((g, k) => stoodBy(list, n, c.frame + g).feet.forEach((p, i) => add(k * 4 + i, c.frame + g, p.x, p.y, F.grind.z, F.grind.count, F.grind.force)))
     if (c.kind === 'over' || c.kind === 'thrown' || c.kind === 'swung') {
