@@ -72,6 +72,12 @@ export const rearThenSlam = (n: number, up: string, land: string): number | null
   const down = HIT.slam(n, land)
   return down !== null && down >= SLAM_TOP + SLAMS.held ? down : Math.min(SLAM_TOP + SLAMS.held, SLAM_FROM + n - at(up))
 }
+// Wound and held from one beat, cut so that its hit falls on another: the leg is seen drawn back and waiting.
+export const woundThenSwipe = (n: number, up: string, cut: string): number | null => {
+  if (n < at(up) || n > at(cut) + SWIPE.down - SWIPE_HIT) return null
+  const down = HIT.swipe(n, cut)
+  return down !== null && down >= SWIPE.wound ? down : Math.min(SWIPE.wound, SWIPE.from + n - at(up))
+}
 export const SPEAR = { from: STAB.from, wound: STAB.wound, lands: STAB.lands, held: STAB.held, down: STAB.down } as const
 
 export type Way = readonly (readonly [string, number, number])[]
@@ -229,6 +235,16 @@ export const backed = <S extends Pick<Stance, 'x' | 'y' | 'walked' | 'him'>>(p: 
   const dx = p.x - p.him.x, dy = p.y - p.him.y, d = Math.hypot(dx, dy) || 1
   return { ...p, x: p.x + (dx / d) * far, y: p.y + (dy / d) * far, walked: (p.walked ?? 0) + far }
 }
+// The stand from which a blow lands on a place with no lean, the hull facing `heading`.
+export const standOn = (kind: keyof typeof LANDS, he: { x: number; y: number }, heading: number): Stand => {
+  const p = pointOf({ x: 0, y: 0, heading }, LANDS[kind].fore, LANDS[kind].left, 0)
+  return { x: he.x - p.x, y: he.y - p.y, heading }
+}
+// The heading on which the swipe's cut, which runs across the hull's front, points from one place at another: what it takes there is thrown that way.
+export const throwsTo = (he: { x: number; y: number }, toward: { x: number; y: number }): number => wrap(Math.atan2(toward.y - he.y, toward.x - he.x) - Math.atan2(CUT.a.left - CUT.b.left, CUT.b.fore - CUT.a.fore))
+// A share of the way to another stand: the stance moved and turned toward it, its legs walking the way.
+export const moved = <S extends Pick<Stance, 'x' | 'y' | 'heading' | 'walked'>>(p: S, to: Stand, share: number): S =>
+  share === 0 ? p : { ...p, x: mix(p.x, to.x, share), y: mix(p.y, to.y, share), heading: p.heading + wrap(to.heading - p.heading) * share, walked: (p.walked ?? 0) + Math.hypot(to.x - p.x, to.y - p.y) * share }
 // How far of a step back the frame is: out in `out` frames from a beat, held, and home between two later beats.
 export const stepped = (n: number, on: string, out: number, home?: readonly [string, string]): number => {
   const k = n - at(on)
