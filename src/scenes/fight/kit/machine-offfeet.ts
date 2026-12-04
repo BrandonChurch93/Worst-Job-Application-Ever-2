@@ -18,34 +18,34 @@ export const OFFFEET = {
   bounce: { frames: 8, high: 22, rock: 0.1 },
   hop: 40,
   reach: 0.95,
-  air: { fore: 170, out: 300, down: 230, in: 0.25, out2: 0.25 },
-  down: { fore: [420, -400], belly: [330, 380], z: 14 },
-  fold: { fore: 190, out: 130, down: 300 },
+  air: { fore: 420, out: 520, down: 150, in: 0.25, out2: 0.25 },
+  down: { fore: [420, -400], belly: [300, 340], z: 14 },
+  fold: { fore: 230, out: 160, down: 380 },
   rise: { low: 0.6, high: 0.25 },
   fire: 0.2,
   floor: 0
 } as const
 
 export interface OffFeetClock { blow: number; lands: number; up: number; stands: number }
-export interface OffFeetWay { from: { x: number; y: number }; to: { x: number; y: number }; heading: number }
-export interface OffFeetAt { x: number; y: number; lift: number; roll: number; yaw: number; off: number; air: number; down: number; rise: number }
+export interface OffFeetWay { from: { x: number; y: number }; to: { x: number; y: number }; heading: number; side?: 1 | -1 }
+export interface OffFeetAt { side: 1 | -1; x: number; y: number; rest: number; lift: number; roll: number; yaw: number; off: number; air: number; down: number; rise: number }
 
 const clamp = (u: number): number => Math.min(1, Math.max(0, u))
 const ease = (u: number): number => { const k = clamp(u); return k * k * (3 - 2 * k) }
 
 export function offFeetAt(n: number, c: OffFeetClock, w: OffFeetWay): OffFeetAt | null {
   if (!OFFFEET.on || n < c.blow || n >= c.stands) return null
-  const O = OFFFEET, whole = O.side * O.lies + O.side * 2 * Math.PI * O.turns
+  const O = OFFFEET, side = w.side ?? O.side, whole = side * O.lies + side * 2 * Math.PI * O.turns
   if (n < c.lands) {
     const u = (n - c.blow) / Math.max(1, c.lands - c.blow)
-    return { x: w.from.x + (w.to.x - w.from.x) * u, y: w.from.y + (w.to.y - w.from.y) * u, lift: O.low * ease(u) + O.high * 4 * u * (1 - u), roll: whole * u, yaw: O.yaw * u, off: ease(u / O.air.in), air: ease(u / O.air.in) * (1 - ease((u - 1 + O.air.out2) / O.air.out2)), down: ease((u - 1 + O.air.out2) / O.air.out2), rise: 0 }
+    return { side, x: w.from.x + (w.to.x - w.from.x) * u, y: w.from.y + (w.to.y - w.from.y) * u, rest: ease(u), lift: O.high * 4 * u * (1 - u), roll: whole * (1 - (1 - u) * (1 - u)), yaw: O.yaw * u, off: ease(u / O.air.in), air: ease(u / O.air.in) * (1 - ease((u - 1 + O.air.out2) / O.air.out2)), down: ease((u - 1 + O.air.out2) / O.air.out2), rise: 0 }
   }
   if (n < c.up) {
     const v = clamp((n - c.lands) / O.bounce.frames), spring = Math.sin(Math.PI * v) * (1 - v)
-    return { x: w.to.x, y: w.to.y, lift: O.low + O.bounce.high * spring, roll: O.side * (O.lies - O.bounce.rock * spring), yaw: O.yaw, off: 1, air: 0, down: 1, rise: 0 }
+    return { side, x: w.to.x, y: w.to.y, rest: 1, lift: O.bounce.high * spring, roll: side * (O.lies - O.bounce.rock * spring), yaw: O.yaw, off: 1, air: 0, down: 1, rise: 0 }
   }
   const r = (n - c.up) / Math.max(1, c.stands - c.up), e = ease(r)
-  return { x: w.to.x, y: w.to.y, lift: O.low * (1 - e) + O.hop * Math.sin(Math.PI * r), roll: O.side * O.lies * (1 - e), yaw: O.yaw * (1 - e), off: 1 - e, air: 0, down: 1, rise: r }
+  return { side, x: w.to.x, y: w.to.y, rest: 1 - e, lift: O.hop * Math.sin(Math.PI * r), roll: side * O.lies * (1 - e), yaw: O.yaw * (1 - e), off: 1 - e, air: 0, down: 1, rise: r }
 }
 
 interface Parts { body: THREE.Object3D; figure: THREE.Object3D; legs: { upper: THREE.Object3D; lower: THREE.Object3D; foot: THREE.Object3D }[]; fire: THREE.Object3D | null; flats: THREE.Material[]; sparks: THREE.Material[] }
@@ -75,7 +75,7 @@ export function offFeet(n: number, m: Machine, s: Stance, c: OffFeetClock, w: Of
   const at = offFeetAt(n, c, w)
   if (!at) return false
   const O = OFFFEET
-  act(n, m, { ...s, x: at.x, y: at.y, heading: w.heading, old: undefined, walked: 0, vx: 0, vy: 0 }, light)
+  act(n, m, { ...s, x: at.x, y: at.y, heading: w.heading, walked: 0, vx: 0, vy: 0 }, light)
   const p = partsOf(m)
   if (!p.figure.visible) return true
   B0.copy(p.body.position)
@@ -84,17 +84,17 @@ export function offFeet(n: number, m: Machine, s: Stance, c: OffFeetClock, w: Of
   FORE.set(1, 0, 0).applyQuaternion(Q0).setZ(0).normalize()
   Q.setFromAxisAngle(FORE, at.roll).premultiply(QY.setFromAxisAngle(UP, at.yaw))
   QI.copy(Q).invert()
-  P1.copy(P0).setZ(P0.z + at.lift / K)
+  P1.copy(P0).setZ(P0.z + (O.low - P0.z) * at.rest + at.lift / K)
   DECK.set(0, 0, 1).applyQuaternion(Q).setZ(0)
-  if (DECK.lengthSq() < 1e-6) DECK.set(-FORE.y, FORE.x, 0).multiplyScalar(-O.side)
+  if (DECK.lengthSq() < 1e-6) DECK.set(-FORE.y, FORE.x, 0).multiplyScalar(-at.side)
   DECK.normalize()
   FORE.applyQuaternion(QY)
   p.body.quaternion.copy(Q0).premultiply(Q)
   p.body.position.copy(B0).sub(P0).applyQuaternion(Q).add(P1)
   p.legs.forEach((l, i) => {
     if (!l.upper.visible) return
-    const h = HIPS[i]!, fore = h[0] > 0 ? 1 : -1, out = h[1] > 0 ? 1 : -1, under = out === -O.side
-    const long = l.lower.scale.x, reach = (LEG.a + LEG.b) * long * O.reach
+    const h = HIPS[i]!, fore = h[0] > 0 ? 1 : -1, out = h[1] > 0 ? 1 : -1, under = out === -at.side
+    const long = l.lower.scale.x, reach = (LEG.a + LEG.b) * long * (1 - (1 - O.reach) * at.off)
     H.copy(l.upper.position).sub(P0)
     S.copy(l.foot.position).sub(P1).applyQuaternion(QI)
     A.set(H.x + fore * O.air.fore, H.y + out * O.air.out, H.z - O.air.down)
