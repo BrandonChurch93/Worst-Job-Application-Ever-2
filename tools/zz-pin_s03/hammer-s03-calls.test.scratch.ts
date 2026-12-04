@@ -1,7 +1,7 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace tests/scene-pinball-s03-calls.test.ts (md5 8a31a6374a9f10be67bbb1ca86a1c4d6). It lies outside tests and is run by nothing. Below this line the file is the test as run in scratch (md5 dad220dfeb8e8d2e3067366b074267e2 on my machine): keyed to names and asking the take first (order 698), it holds on a take that hammers him and on a take that holds him; 23 of 23 on the first hammer take, on the second lay's joined take and on the take before them, with the four trial files beside it.
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace tests/scene-pinball-s03-calls.test.ts (md5 8a31a6374a9f10be67bbb1ca86a1c4d6). It lies outside tests and is run by nothing. Below this line the file is the test as run in scratch (md5 fe6a116056caa07e921dc2285eddd449 on my machine): keyed to names and asking the take first (order 698), it holds on a take that hammers him and on a take that holds him, and where the take's clock stands on the kick it asks for the stand by name; 23 of 23 on the third lay's take, on the first hammer take and on the take before them, with the four trial files beside it.
 import { describe, expect, it } from 'vitest'
 import { has, span, at as takeAt } from '../src/scenes/pinball/clock'
-import { EVENTS, at, named, hammer, ballAt, rateAt, timeAt } from '../src/scenes/pinball/kit/s03-names'
+import { EVENTS, at, named, hammer, standOf, ballAt, rateAt, timeAt } from '../src/scenes/pinball/kit/s03-names'
 import { calls, cues } from '../src/scenes/pinball/s03/cues'
 import { HERO, actAt, aimAt, glassAt, jabAt, marksAt, seatAt, tipOnAt } from '../src/scenes/pinball/s03/hero'
 import { MACHINE, machineAt, roomAt } from '../src/scenes/pinball/s03/table'
@@ -50,13 +50,25 @@ describe('pinball scene, sequence 3: the take has what the sequence reads', () =
   it('HE KEEPS HIS SPEED: never under 8 of 10 in true balls a second but on the dead flipper that sags under him, where he keeps about 5 (T40, point 2); nowhere does he stand', () => {
     for (const n of frames) if (n >= at('kick')) expect(ballAt(n).speed, `frame ${n}`).toBeGreaterThanOrEqual((n >= at('land') && n < at('click') ? 0.45 : 0.79) * 36)
   })
-  it('Student Loans on the kick\'s own frame (T40, point 3); the take\'s true seconds only grow', () => {
-    expect(at('loans')).toBe(at('kick'))
-    for (const n of frames.slice(1)) expect(timeAt(n)).toBeGreaterThan(timeAt(n - 1))
+  it('Student Loans on the kick\'s own moment (T40, point 3): on its frame, or on the first frame after its stand; the take\'s true seconds never run back, and stand only on the kick\'s stand', () => {
+    const stand = standOf('kick')
+    expect(at('loans')).toBeGreaterThanOrEqual(at('kick'))
+    expect(at('loans')).toBeLessThanOrEqual(at('kick') + stand + (stand > 0 ? 1 : 0))
+    for (const n of frames.slice(1)) {
+      if (n > at('kick') && n <= at('kick') + stand) expect(timeAt(n), `frame ${n}`).toBe(timeAt(n - 1))
+      else expect(timeAt(n), `frame ${n}`).toBeGreaterThan(timeAt(n - 1))
+    }
   })
   it('NO SLOWED FILM of this sequence\'s own (rulings T88 I, T92): no cell names a slowing, and where the take has none he falls from the wall at the true pace', () => {
     expect(Object.keys(EVENTS).some((e) => e.startsWith('slow'))).toBe(false)
-    if (!has('slowBegin')) for (const n of frames) expect(rateAt(n), `frame ${n}`).toBe(1)
+    // The take's own clock (T127 q, T128 l): it may stand on a blow's stand (the kick's, read from the take) and ease to three quarters of the true
+    // pace and no slower before a hard touch; everywhere else it is the true pace.
+    const stand = standOf('kick')
+    if (!has('slowBegin')) for (const n of frames) {
+      if (n >= at('kick') && n < at('kick') + stand) expect(rateAt(n), `frame ${n}`).toBe(0)
+      else expect(rateAt(n), `frame ${n}`).toBeGreaterThanOrEqual(0.75)
+    }
+    expect(stand).toBeLessThanOrEqual(4)
   })
 })
 

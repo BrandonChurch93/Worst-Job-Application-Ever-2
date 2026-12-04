@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/kit/s03-names.ts (md5 8c5b96aa757b3f7bf83047789e06ea65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 17c89c0cd72d8955f1ffa20323a7b85b on my machine): one name more, the third thump, and hammer(), which asks the take for it before anything reads it (order 698).
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/kit/s03-names.ts (md5 8c5b96aa757b3f7bf83047789e06ea65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 c96cd05aeeefce3455b568d392bfd226 on my machine): one name more, the third thump; hammer(), which asks the take for it before anything reads it (order 698); and standOf(), the count of frames the take's clock stands from a named blow, 0 where it does not stand (T127 bb).
 // PINBALL SCENE, sequence 3 FIRED: THE ONE TABLE OF NAMES of the sequence (the director's ruling R4), by pin_s03. A kit file of the sequence's own.
 // THE TAKE IS THE CLOCK: no frame is typed in sequence 3. Every frame is asked by name through this file. Left: what the sequence calls
 // an event. Right: its name in the pinball builder's one list (pinball-event-names-1, 2:07 AM MT December 4). A name that changes is one edit here.
@@ -50,6 +50,10 @@ export const fall = (age: number, over: number): number => (age < 0 ? 0 : Math.m
 // pinball builder's kit/path.ts. Span 3 of the take is a path since 3:45 AM MT December 4 (head cd08b882; the firehouse stop in 0cc15d5d); the
 // stand-in that stood here (kit/s03-standin.ts) is deleted.
 export { ballAt, rateAt, timeAt, trackAt } from './path'
+import { rateAt as rate } from './path'
+/** THE STAND ON A BLOW (T127 q, T128 l): how many frames the take's clock stands still from an event's own frame on (0 where it does not stand).
+ *  Read from the take's clock, so a take without a stand gives 0 and nothing that hangs on it is drawn. */
+export const standOf = (e: EventId): number => { let k = 0; while (k < 8 && rate(at(e) + k) === 0) k++; return k }
 
 /** The frame the firehouse's leaf lands on his crown: the parts kit says it (`leafLands()`: the take's own name once the take has one, till then
  * three frames after houseSlam; ruling T70 b). The crown's flash and the lintel's first dust hang on it; never a typed frame. */
