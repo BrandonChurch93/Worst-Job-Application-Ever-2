@@ -22,8 +22,16 @@ import { makeLava, type Lava } from '../../../arena/lava'
 import { lavaDay, lavaFill, lavaNear } from '../../../arena/lava/under'
 import { ARENA, EYE, PAGE, PANES, PILLARS, SLABS } from '../../../arena/layout'
 import { gunsSteps, makeKit, makePanes, makePillars, poseGun, type Kit } from '../../../arena/props'
-import { GRID, exact, ramp } from '../clock'
+import { clock, PLAN } from '../clock/now'
 import { FOLDERS, type At, type Cell } from '../contract'
+
+// THE TWO CLOCKS OF THE FIGHT. The room reads whichever clock the keeper's one word names (clock/plan.json, read in clock/now.ts): as committed that is
+// the cut of 55 bars, and then every place below is the 55 bar cut's own and nothing here differs from before. Under the cut of 53 bars each table below
+// gives its second reading: `two(old, now)` is a place or a list written once for each cut. Nothing is kept from frame to frame: the word is read once,
+// when the file is loaded, and never changes while a film is drawn.
+const { GRID, exact, ramp } = clock
+const NEW = PLAN === 'plan53'
+const two = <T>(old: T, now: T): T => (NEW ? now : old)
 
 // One corner gun as the room is told it. `dead`: struck dead, the body stays where it stands, dark and still. `gone`: blown down, the room draws nothing of it.
 export interface RoomGun { aim: number; tell?: number; firedAt?: number | null; dead?: boolean; gone?: boolean }
@@ -788,7 +796,7 @@ export const roomRise = (n: number): number => 1.0 + 0.9 * ramp(n, '6.4', '7.1')
 
 // THE LEDGER'S ROWS OF THE ROOM (wreck helper's ledger v1 with the director's rulings of 1:42 AM and 1:59 AM, December 4: the swept beam of bar 13
 // cuts the left far inner pillar, the left far outer one falls to the first beam of 37.1): from its place on, the room no longer draws the thing.
-export const ROOM_FALLS: readonly { id: string; at: string }[] = [
+export const ROOM_FALLS: readonly { id: string; at: string; early?: number }[] = two<readonly { id: string; at: string; early?: number }[]>([
   { id: 'pillar.1', at: '13.3' },
   { id: 'pane.1', at: '15.2' },
   { id: 'pane.0', at: '16.2+' },
@@ -799,14 +807,30 @@ export const ROOM_FALLS: readonly { id: string; at: string }[] = [
   { id: 'pillar.4', at: '46.1' },
   { id: 'pillar.5', at: '52.4' },
   { id: 'pillar.7', at: '54.1' }
-]
+], [
+  // The cut of 53 bars (the fight director's count of 1:05 PM MT Dec 4 and planner B's rows of round one): each piece is spent once. `early`: frames
+  // before its place on which the thing already stops standing (he is through the left glass about four frames before he lands on 21.1).
+  { id: 'pillar.1', at: '14.4' },
+  { id: 'pane.0', at: '21.1', early: 4 },
+  { id: 'pillar.2', at: '21.1' },
+  { id: 'pillar.3', at: '30.4+' },
+  { id: 'pane.1', at: '34.4' },
+  { id: 'pillar.6', at: '37.4' },
+  { id: 'pillar.0', at: '38.4+' },
+  { id: 'pillar.4', at: '49.3' },
+  { id: 'pillar.5', at: '50.4' },
+  { id: 'pillar.7', at: '52.1' }
+])
 // The corner guns in the order of ARENA.corners (far left, far right, near left, near right): struck dead (the body stays) or blown out of its hole (gone).
-export const ROOM_GUNS: readonly { dead?: string; gone?: string }[] = [{ gone: '35.4' }, { dead: '54.3' }, { dead: '28.3' }, { dead: '54.4' }]
+export const ROOM_GUNS: readonly { dead?: string; gone?: string }[] = two<readonly { dead?: string; gone?: string }[]>(
+  [{ gone: '35.4' }, { dead: '54.3' }, { dead: '28.3' }, { dead: '54.4' }],
+  [{ gone: '36.4+' }, { dead: '52.3' }, { dead: '31.4+' }, { dead: '52.4' }]
+)
 
 // What can fade before the lens, in the order its fades ride the room's shape.
 export const ROOM_IDS: readonly string[] = [...PILLARS.map((p) => p.id), ...PANES.map((p) => p.id)]
 
-const from = (n: number, place: string | undefined): boolean => place !== undefined && n >= exact(place)
+const from = (n: number, place: string | undefined, early = 0): boolean => place !== undefined && n >= exact(place) - early
 // A gun at rest looks to the middle of the room. 0 is along +x, growing clockwise on the page.
 const REST_AIM = ARENA.corners.map((c) => Math.atan2(PAGE.h / 2 - c.y, PAGE.w / 2 - c.x))
 
@@ -820,7 +844,7 @@ const REST_AIM = ARENA.corners.map((c) => Math.atan2(PAGE.h / 2 - c.y, PAGE.w / 
 // the old film's own at its frame CUE.WALK, MEASURED by the arena helper from the old film's view on film 12833: the button's box keeps the old lava's
 // fire and smoke clear of the Submit button and its word, as on the fixed frame.
 export const ROOM_LAVA = {
-  on: true, from: '54.1', runs: '54.3', border: '56.1', smoke: ['55.1', '56.1'], seed: 20261124, boss: { x: 829, y: 544 },
+  on: true, from: two('54.1', '52.1'), runs: two('54.3', '52.3'), border: two('56.1', '54.1'), smoke: [two('55.1', '53.1'), two('56.1', '54.1')], seed: 20261124, boss: { x: 829, y: 544 },
   button: { x: 960, y: 650, w: 176.96949152542373, h: 57.45762711864407, rot: 0, top: 9.493220338983052 }
 } as const
 export function roomLavaAt(n: number): number | undefined {
@@ -832,7 +856,7 @@ export function roomLavaAt(n: number): number | undefined {
 // THE FLOOR'S NINE SLABS. At rest until an event; from the event on each stands as the event left it.
 // `last`: the floor of the first fixed frame, which is the old film's own table of slabs at its cue WALK, called and not copied. The nine go to it
 // between the two places of `settles`, behind the white of the hull's burst, and stand so to the scene's last frame.
-export const ROOM_FLOOR = { last: CUE.WALK, settles: ['54.1', '54.2'] } as const
+export const ROOM_FLOOR = { last: CUE.WALK, settles: [two('54.1', '52.1'), two('54.2', '52.2')] } as const
 // The nine are THROWN on the hit of the first place of `settles`: most of the way in the first frames, then to rest by the second place. Nothing moves before the hit.
 const thrown = (k: number): number => 1 - (1 - k) * (1 - k) * (1 - k)
 // THE HEAVES. A slab is thrown up on the hit of `at` (whole within `throw` frames), hangs, drops from `falls` and lies at rest again on `down`: so nobody
@@ -841,13 +865,20 @@ const thrown = (k: number): number => 1 - (1 - k) * (1 - k) * (1 - k)
 // The blows that land on the floor in bars 17 to 21, by the cue sheet: 17.1 its foot comes down (its four feet are on slab 0); 18.3 a step and 18.4 a
 // second step (its forefeet are on slabs 8 and 6); 19.1 the last foot plants over him (slab 7); 21.1 the spear leg comes down on him (slab 7): dust, which
 // the sheet has thinning at 22.1. `dip`: pixels down on the hit. `back`: when the slab is level again. `gone`: when its dust is gone.
-export const ROOM_HITS: readonly { slab: number; at: string; back: string; gone: string; dip: number }[] = [
+export const ROOM_HITS: readonly { slab: number; at: string; back: string; gone: string; dip: number }[] = two<readonly { slab: number; at: string; back: string; gone: string; dip: number }[]>([
   { slab: 0, at: '17.1', back: '17.1+', gone: '17.2', dip: 4 },
   { slab: 8, at: '18.3', back: '18.3+', gone: '18.4', dip: 3 },
   { slab: 6, at: '18.4', back: '18.4+', gone: '19.1', dip: 3 },
   { slab: 7, at: '19.1', back: '19.1+', gone: '19.2', dip: 4 },
   { slab: 7, at: '21.1', back: '21.1+', gone: '22.1', dip: 4 }
-]
+], [
+  // The same five, four bars on: the landing of 21.1, the machine's three steps and the spear leg of 25.1 play as built.
+  { slab: 0, at: '21.1', back: '21.1+', gone: '21.2', dip: 4 },
+  { slab: 8, at: '22.3', back: '22.3+', gone: '22.4', dip: 3 },
+  { slab: 6, at: '22.4', back: '22.4+', gone: '23.1', dip: 3 },
+  { slab: 7, at: '23.1', back: '23.1+', gone: '23.2', dip: 4 },
+  { slab: 7, at: '25.1', back: '25.1+', gone: '26.1', dip: 4 }
+])
 export const ROOM_DUST = {
   colour: [0.96, 0.87, 0.74],
   ring: { at: { x: 1150, y: 560 }, hit: '8.1', over: '8.2', him: 510, past: '8.2+', gone: '8.4', from: 140, wide: 110, thick: 0.85, walls: 4, deep: 26 },
@@ -857,8 +888,8 @@ export const ROOM_DUST = {
   // THE CURE OF 8:02 AM MT Dec 4 (the director, on the sheet critic's find of a curtain of pale upright streaks over him on films 8847 to 8875): it
   // stands half as high (`wide` 60, was 120), its grain is billows and not streaks, and only its half BEHIND its middle as the lens sees it is drawn,
   // so no part of it stands between the lens and him, who lies at its middle.
-  puff: { at: { x: 275, y: 517 }, hit: '21.1', gone: '22.1', from: 24, reach: 190, wide: 60, thick: 0.9 },
-  // THE THREE STAMPS (the director's order 9, 6:30 AM MT Dec 4, by the lead's word: the foot is the loud thing, on each landing the ground answers).
+  puff: { at: { x: 275, y: 517 }, hit: two('21.1', '25.1'), gone: two('22.1', '26.1'), from: 24, reach: 190, wide: 60, thick: 0.9 },
+  // THE THREE STAMPS (the director's order 9, 6:30 AM MT Dec 4): each landing of the foot gets an answer from the ground.
   // First drawn as a ring (refused by the sheet critic 7:11 AM: a drawn ripple), now a PUFF as the critic asked 7:11 and 7:23 AM: on from the landing's
   // own frame, grown from `from` to `reach` pixels over `grows` frames with grains thrown out on those frames only, then creeping `creep` pixels on and
   // thinning to nothing by the next half beat. `hits`: the cue each foot lands on, the cue its puff is gone by, and where the foot lands on the page
@@ -875,7 +906,7 @@ export const ROOM_DUST = {
   // a fleck is as a share of the picture's height, its soft rim included (its body reads 3 to 7 pixels of the draft's 540); `colour`: its grey far from the lens, `near`: its paler grey near (both darker than the pale slab he lies on, or they are lost on it)
   //
   // the lens, `deep`: over how many pixels of depth round him the one turns into the other; `lit`: the orange of the `fires` share that the fires light. `on`: false leaves it out.
-  ash: { on: false, from: '17.1', until: '18.3', at: { x: 330, y: 522 }, count: 44, reach: [30, 210], high: [4, 90], rise: 22, drift: [34, -10], sway: 10, life: 3.4, size: [0.012, 0.026], thick: 1, colour: [0.05, 0.05, 0.05], near: [0.16, 0.155, 0.15], lit: [0.95, 0.5, 0.16], fires: 0.3, deep: 220 }
+  ash: { on: false, from: two('17.1', '21.1'), until: two('18.3', '22.3'), at: { x: 330, y: 522 }, count: 44, reach: [30, 210], high: [4, 90], rise: 22, drift: [34, -10], sway: 10, life: 3.4, size: [0.012, 0.026], thick: 1, colour: [0.05, 0.05, 0.05], near: [0.16, 0.155, 0.15], lit: [0.95, 0.5, 0.16], fires: 0.3, deep: 220 }
 } as const
 // THE MACHINE COMES DOWN (the director's polish order 10, 7:58 AM MT Dec 4: the machine is not seen to die; the room: a heave and dust where it
 // lands, never over the word; and his trial 2 of 9:05 AM: the dust rises from the figure's foot on the strike, the dip only if the figure's belly
@@ -905,11 +936,11 @@ export const ROOM_DUST = {
 // boss helper's trial 3 (470a6a2d, TALL on) under the camera's 27f0b0a1, draft 960 by 540, pixels that differ by more than 3 levels with the dust on and off:
 // 3.2 percent of the frame on film 12576, 6.3 on 12580, 9.6 on 12588 (box x 234 to 718 on 12576). By eye, not measured: a pale ring behind and beside the hull.
 export const ROOM_HULL = {
-  on: false, lands: '53.4', at: { x: 1792, y: 483 },
+  on: false, lands: two('53.4', '51.4'), at: { x: 1792, y: 483 },
   // The mend of 11:16 AM MT (the sheet critic: faint on the strike's frame, the far side only, even strokes at the ring's two ends): `ahead`: the dust is
   // already that many frames into its burst on the strike's frame; `low`: its height there, as a share of its full height; `near` 1: the near half stands as
   // high as the far half; `edge` and `rag`: the walls seen edge-on are left out and the ring is broken into uneven wisps (the ring's stuff above).
-  dust: { on: true, round: true, near: 1, edge: 0.25, rag: 1, quick: 4, ahead: 2, low: 0.7, first: 0.6, grows: 1.5, lasts: 2.5, gone: '54.2', from: 150, reach: 400, wide: 100, deep: 30, thick: 3, tone: 1.4, side: 1 },
+  dust: { on: true, round: true, near: 1, edge: 0.25, rag: 1, quick: 4, ahead: 2, low: 0.7, first: 0.6, grows: 1.5, lasts: 2.5, gone: two('54.2', '52.2'), from: 150, reach: 400, wide: 100, deep: 30, thick: 3, tone: 1.4, side: 1 },
   dip: { on: false, slab: 3, deep: 18, held: 1.5, back: 2.5 },
   heave: { on: true, slab: 2, hangs: 0.5, lies: 1, throw: 8, pose: { lift: 14, tiltY: 0.03, tiltX: 0.03 } },
   // THE THROWN ROCKS (the director, 10:58 and 11:08 AM MT Dec 4, on the sheet critic's read of trial 3: no slabs leave its foot): `count` of the power-up's
@@ -922,11 +953,60 @@ export const ROOM_HULL = {
   // its way on the strike's frame and stands whole there, so the first are seen on the strike's frame itself, low at the foot; `start`: how far from the
   // foot they begin, clear of the first dust; `large`: that many of them, spread round, are of these larger sizes; `open` is narrower, so some fly to the
   // near side, still clear of the cap's word and the eye in the boss helper's death view (RECKONED by the arena helper from one drawn still, not measured).
-  rocks: { on: false, count: 18, lead: 2, late: 2, clear: { x: 515, y: 650 }, open: 1.1, start: 300, flies: [0.45, 0.65], high: [80, 200], out: [100, 300], size: [12, 40], large: { count: 3, size: [44, 56] }, breaks: 8, gone: '54.1' }
+  rocks: { on: false, count: 18, lead: 2, late: 2, clear: { x: 515, y: 650 }, open: 1.1, start: 300, flies: [0.45, 0.65], high: [80, 200], out: [100, 300], size: [12, 40], large: { count: 3, size: [44, 56] }, breaks: 8, gone: two('54.1', '52.1') }
 } as const
 const BEAT = GRID.beatSeconds * GRID.fps
 
 // `falls` and `down`: a place of the clock, or (the hull's two alone) a count of beats after `at`.
+// A SLAB DRIVEN DOWN AND HELD TILTED (the cut of 53 bars only; the fight director, 12:45 PM MT Dec 4: the nine stay whole bodies). Something strikes the
+// floor at a place: the slab under it sinks and tips toward the place, whole, stays so through the held picture and comes back. `deep`: how far the
+// place itself goes down, page pixels. `turn`: the share of that depth the tilt gives (1: the slab only turns about its middle, so its far edge kicks up,
+// the seesaw of 17.1; 0: it only sinks). `throw`: frames from the strike to the full dip (left out: 2, a blow; the bow of 48.3 takes a whole beat).
+// `holds`, `back`: the places it starts back from and is flat again by. `blow`: rocks and round dust at the place on the strike (ROOM_BLOW's numbers,
+// changed where the row says; a row of `deep` 0 moves no slab and is the blow alone). `on`: false leaves the one row out. Every number is a PICK by the arena helper, NOT DRAWN.
+export interface RoomDrive { name: string; on: boolean; at: string; x: number; y: number; deep: number; turn: number; throw?: number; holds: string; back: string; blow?: Omit<RoomBlow, 'at' | 'x' | 'y'> | false }
+export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
+  // Knock 1, the first slam (planner B's round one; its place ruled 1:28 PM, on the middle slab): the foot stands in the hole until it lifts on 10.4.
+  { name: 'slam', on: true, at: '10.2+', x: 1000, y: 612, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
+  // Knock 2, the three rockets (planner B's mend of 1:31 PM): the first drives him flat where he stands on 11.3, the second touches him there on 11.3+
+  // and knocks him along (rocks and dust only, `deep` 0), the third comes down on him at the mark on 11.4. Both places lie on the middle slab and no
+  // old crater lies near either: a small dip each, rocks, dust. The cracks of light that die there are the wreck helper's.
+  { name: 'burst one', on: true, at: '11.3', x: 920, y: 585, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
+  { name: 'burst two', on: true, at: '11.3+', x: 920, y: 585, deep: 0, turn: 0, holds: '11.4', back: '11.4+', blow: { dust: { reach: 120 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
+  { name: 'burst three', on: true, at: '11.4', x: 731, y: 410, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
+  // Knock 3, the pin (the same mend): he is held against pillar 1 on the beam's head from 13.1+ and each kick steps it up: dust jumps at the pillar's
+  // foot on 13.1+, again on 13.4, rocks on 14.1, and the dust doubles on 14.2+. The place is the near side of the foot, toward the bore. No slab moves.
+  { name: 'pin one', on: true, at: '13.1+', x: 619, y: 369, deep: 0, turn: 0, holds: '13.2', back: '13.2+', blow: { dust: { reach: 110 }, rocks: false } },
+  { name: 'pin two', on: true, at: '13.4', x: 619, y: 369, deep: 0, turn: 0, holds: '13.4+', back: '14.1', blow: { dust: { reach: 110 }, rocks: false } },
+  { name: 'pin three', on: true, at: '14.1', x: 619, y: 369, deep: 0, turn: 0, holds: '14.1+', back: '14.2', blow: { dust: { reach: 110 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
+  { name: 'pin four', on: true, at: '14.2+', x: 619, y: 369, deep: 0, turn: 0, holds: '14.3', back: '14.3+', blow: { dust: { reach: 220 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
+  // Knock 4, the seesaw: the foot on the ring drives its end of the middle slab down; the far edge, toward (1319,710), kicks up 1.6 times as far.
+  { name: 'seesaw', on: true, at: '17.1', x: 773, y: 460, deep: 20, turn: 1, holds: '17.3', back: '17.4', blow: { dust: { reach: 130 }, rocks: { count: 6 } } },
+  // The crater of 40.4+ (planner B's even fight): the wound is the wreck helper's; the room gives the dip, the rocks and the dust.
+  { name: 'crater', on: true, at: '40.4+', x: 1283, y: 771, deep: 18, turn: 0.5, holds: '41.1+', back: '41.3' },
+  // He comes down on 42.1 at his keys' place (planner A, issue 3) and lies in the dip until he rises.
+  { name: 'lands', on: true, at: '42.1', x: 620, y: 640, deep: 14, turn: 0.5, holds: '44.4', back: '45.3' },
+  // The middle slab bows under the machine from 48.3, is 20 down and tilted on 48.4 and gives on 48.4+ (the fight director, 1:15 PM): flat again by 49.1,
+  // which is already its lay on the walk. No blow: what flies there is the wreck helper's.
+  { name: 'bow', on: true, at: '48.3', x: 829, y: 544, deep: 20, turn: 0.4, throw: 28, holds: '48.4+', back: '49.1', blow: false }
+])
+// ROCKS AND DUST ALONG A RUN (the cut of 53 bars only): something is driven over the floor from `a` to `b` between two places of the music, and every
+// `every` frames the floor under it spits a small blow. `on`: false leaves the row out. The beam's run of 13.1 (planner B's mend of 1:31 PM): from the
+// mark to the near side of pillar 1's foot within the one eighth to 13.1+, with no pit. Both ends follow the boss helper's exact line when it is named.
+export interface RoomRide { name: string; on: boolean; from: string; to: string; a: { x: number; y: number }; b: { x: number; y: number }; every: number; blow: Omit<RoomBlow, 'at' | 'x' | 'y'> }
+export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
+  { name: 'beam run', on: true, from: '13.1', to: '13.1+', a: { x: 731, y: 410 }, b: { x: 619, y: 369 }, every: 4, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } }
+])
+// The pose a driven slab holds: the place goes down `deep`, `turn` of it by tilting toward the place (never steeper than 0.1), the rest by sinking.
+export function roomDriven(x: number, y: number, deep: number, turn: number): { slab: number; pose: RoomSlab } {
+  const slab = slabAt(x, y), m = SLAB_MIDDLES[slab]!, dx = x - m.x, dy = y - m.y, r2 = dx * dx + dy * dy
+  const tilted = Math.min(deep * turn, 0.1 * Math.sqrt(r2)), k = r2 > 1 ? tilted / r2 : 0
+  return { slab, pose: { lift: -(deep - tilted), tiltX: k * dy, tiltY: k * dx } }
+}
+
+// The slab he stands on when both fire on 46.1 (his stand, his keys' place): left out of the jump under the cut of 53 bars (the fight director, 1:07 PM).
+const HIS_STAND = { x: 550, y: 650 } as const
+
 export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string | number; down: string | number; throw: number; pose: RoomSlab }[] = [
   ...(ROOM_HULL.on && ROOM_HULL.dip.on ? [
     { slab: ROOM_HULL.dip.slab, at: ROOM_HULL.lands, falls: ROOM_HULL.dip.held, down: ROOM_HULL.dip.back, throw: 1, pose: { lift: -ROOM_HULL.dip.deep } }
@@ -934,22 +1014,30 @@ export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string | n
   ...(ROOM_HULL.on && ROOM_HULL.heave.on ? [
     { slab: ROOM_HULL.heave.slab, at: ROOM_HULL.lands, falls: ROOM_HULL.heave.hangs, down: ROOM_HULL.heave.lies, throw: ROOM_HULL.heave.throw, pose: ROOM_HULL.heave.pose }
   ] : []),
-  { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
-  { slab: 5, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: 0.03 } },
+  { slab: 1, at: two('23.3+', '27.3+'), falls: two('24.4+', '28.4+'), down: two('25.1', '29.1'), throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
+  { slab: 5, at: two('23.3+', '27.3+'), falls: two('24.4+', '28.4+'), down: two('25.1', '29.1'), throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: 0.03 } },
   // 15.1+ and 15.2 (a slab heaves, a second slab heaves): he is in the air over slab 3 and the machine's four feet are on slab 0 (MEASURED by the arena
   // helper from the hero cell and the boss helper's places, 3:04 AM MT Dec 4), so the two slabs beside his are the ones that heave.
-  { slab: 2, at: '15.1+', falls: '15.2+', down: '15.3', throw: 10, pose: { lift: 16, tiltY: 0.05, tiltX: -0.04 } },
-  { slab: 4, at: '15.2', falls: '15.2+', down: '15.3', throw: 10, pose: { lift: 16, tiltY: 0.05, tiltX: 0.04 } },
+  // (The cut of 53 bars has neither: its knock 4 is the seesaw of 17.1, a row of ROOM_DRIVES.)
+  ...two<{ slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[]>([
+    { slab: 2, at: '15.1+', falls: '15.2+', down: '15.3', throw: 10, pose: { lift: 16, tiltY: 0.05, tiltX: -0.04 } },
+    { slab: 4, at: '15.2', falls: '15.2+', down: '15.3', throw: 10, pose: { lift: 16, tiltY: 0.05, tiltX: 0.04 } }
+  ], []),
   // 36.1 (a ring lifts the slabs) and 46.1 (slabs jump, 46.1+ they land): he is in the air over slab 0 and the machine stands on slab 0 at both; the eight
   // slabs round the middle lift their inner edges and are down again before anyone can stand on them.
   ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((slab) => {
     const m = SLAB_MIDDLES[slab]!, dx = m.x - PAGE.w / 2, dy = m.y - PAGE.h / 2, far = Math.hypot(dx, dy) || 1
     const pose = { tiltY: 0.035 * (dx / far), tiltX: 0.035 * (dy / far) }
-    return [
+    // (The cut of 53 bars keeps the jump of 46.1 only, and leaves the slab he stands on out of it.)
+    return two([
       { slab, at: '36.1', falls: '36.1+', down: '36.2', throw: 8, pose: { lift: 12, ...pose } },
       { slab, at: '46.1', falls: '46.1', down: '46.1+', throw: 4, pose: { lift: 9, ...pose } }
-    ]
+    ], slab === slabAt(HIS_STAND.x, HIS_STAND.y) ? [] : [
+      { slab, at: '46.1', falls: '46.1', down: '46.1+', throw: 4, pose: { lift: 9, ...pose } }
+    ])
   }),
+  // THE DRIVEN SLABS of the cut of 53 bars (ROOM_DRIVES above).
+  ...ROOM_DRIVES.filter((d) => d.on && d.deep > 0).map((d) => ({ ...roomDriven(d.x, d.y, d.deep, d.turn), at: d.at, falls: d.holds, down: d.back, throw: d.throw ?? 2 })),
   // THE HITS OF BARS 17 TO 21 (the director, 2:59 AM MT Dec 4): the struck slab dips a few pixels on the hit and is back by the next half beat.
   ...ROOM_HITS.map((h) => ({ slab: h.slab, at: h.at, falls: h.at, down: h.back, throw: 2, pose: { lift: -h.dip } }))
 ]
@@ -1019,14 +1107,14 @@ export function roomSlabsAt(n: number): RoomSlab[] | undefined {
   })
 }
 
-// THE ROCKS OF THE POWER-UP (Brandon's own words: the floor cracks outward from the crater, rocks lift and hang). Round his crater bits of the floor
+// THE ROCKS OF THE POWER-UP: the floor cracks outward from his crater, and rocks lift and hang. Round his crater bits of the floor
 // tear loose in two waves, rise, rise higher on `higher`, hang still from `still`, drop from `falls` and strike the floor on `down`, where they break up
 // over `breaks` frames. Before the first wave there is nothing, and after the last has broken up there is nothing: the floor at rest is not changed.
 // `ring`: how far from the crater they start, page pixels. `open`: half the angle left free toward the machine, which stands to the right of him, for
 // the rocks further out than `near`. `high`: how high they hang. `size`: their half sizes. `rise`: the frames a rock takes to its first height.
 // `grey`: the floor's grey in the room's light, a PICK by eye. Each leaves a dark hole in the floor while it is out, and falls back into it.
 export const ROOM_ROCKS = {
-  at: { x: 275, y: 517 }, waves: ['23.4', '23.4+'], higher: '24.2', still: '24.3', falls: '24.4+', down: '25.1', breaks: 8,
+  at: { x: 275, y: 517 }, waves: [two('23.4', '27.4'), two('23.4+', '27.4+')], higher: two('24.2', '28.2'), still: two('24.3', '28.3'), falls: two('24.4+', '28.4+'), down: two('25.1', '29.1'), breaks: 8,
   count: [24, 20], ring: [95, 380], near: 170, open: 0.9, high: [50, 270], size: [6, 54], rise: 34, grey: [0.5, 0.52, 0.56]
 } as const
 const part = (i: number, salt: number): number => { const h = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return h - Math.floor(h) }
@@ -1104,7 +1192,13 @@ export function roomBlowsAt(blows: readonly RoomBlow[], n: number): { rings: Roo
   return { rings, rocks: rocks.slice(0, ROCK_BODIES) }
 }
 // The blows of the 55-bar cut's own list: none. (The 53-bar cut's lists stand with its rows.) With none, nothing of this film changes.
-export const ROOM_BLOWS: readonly RoomBlow[] = []
+export const ROOM_BLOWS: readonly RoomBlow[] = [
+  ...ROOM_DRIVES.filter((d) => d.on && d.blow !== false).map((d) => ({ ...(d.blow || {}), at: exact(d.at), x: d.x, y: d.y })),
+  ...ROOM_RIDES.filter((r) => r.on).flatMap((r) => {
+    const t0 = exact(r.from), t1 = exact(r.to), steps = Math.max(1, Math.floor((t1 - t0) / r.every))
+    return Array.from({ length: steps + 1 }, (_, i) => ({ ...r.blow, at: t0 + ((t1 - t0) * i) / steps, x: r.a.x + ((r.b.x - r.a.x) * i) / steps, y: r.a.y + ((r.b.y - r.a.y) * i) / steps }))
+  })
+]
 export function roomRocksAt(n: number): RoomRock[] | undefined {
   const own = roomOwnRocksAt(n)
   if (!ROOM_BLOWS.length) return own
@@ -1143,7 +1237,7 @@ export function roomStateAt(n: number, low = 0, fade: readonly number[] = []): R
   const faded: Record<string, number> = {}
   ROOM_IDS.forEach((id, i) => { if ((fade[i] ?? 0) > 0) faded[id] = fade[i]! })
   const guns = ROOM_GUNS.map((g, i) => ({ aim: REST_AIM[i]!, dead: from(n, g.dead), gone: from(n, g.gone) })) as unknown as RoomState['guns']
-  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n), bed: ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]), rocks: roomRocksAt(n), dust: roomDustAt(n), lava: roomLavaAt(n), smoke: ramp(n, ROOM_LAVA.smoke[0], ROOM_LAVA.smoke[1]) }
+  return { time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at, f.early ?? 0)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n), bed: ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]), rocks: roomRocksAt(n), dust: roomDustAt(n), lava: roomLavaAt(n), smoke: ramp(n, ROOM_LAVA.smoke[0], ROOM_LAVA.smoke[1]) }
 }
 
 // How low the lens of a frame looks, 0 (straight down on the page) to 1 (along the floor): what stands is stood upright and in shade by it.
@@ -1215,7 +1309,7 @@ function formShapes(at: At, out: DrawList): void {
 // `on`: false leaves the whole fight in daylight. `last`: the dusk of the first fixed frame (0.78, MEASURED by the arena helper on the old film's frame
 // 10070), which the room takes behind the white of the last burst, between the two places of `settles`. `floor`: true holds the whole fight at or above
 // that dusk; false lets the hush go as dark as the sky says.
-export const ROOM_LIGHT = { on: true, last: 0.78, floor: true, settles: ['54.1', '54.2'] } as const
+export const ROOM_LIGHT = { on: true, last: 0.78, floor: true, settles: [two('54.1', '52.1'), two('54.2', '52.2')] } as const
 // The sky helper's own tale of the storm, where his kit is laid: the room's dusk is the sky's dark. Without it, the same numbers as he states them.
 const SKY = import.meta.glob<{ skyAt?: (n: number) => { dark: number; flash: number } }>('./sky.ts', { eager: true })
 export function roomDusk(n: number): { dusk: number; stroke: number } {
@@ -1243,7 +1337,7 @@ function roomLightSet(n: number): void {
 // old film's clock, which is unset in the scene. So the room hangs one warm white lamp over him wherever his cell says he is (the `spot` of the sequence's
 // hero.ts), as strong as the dusk is deep: it whitens him and lifts the ground round him, so his dark limbs stand against lit ground. Nothing by day, and it
 // is gone behind the white of the last burst (the first fixed frame has no such lamp). `on`: false hangs none. Each number is a PICK, not an approved look.
-export const ROOM_HIS_LIGHT = { on: true, lift: 190, power: 0.75, reach: 560, colour: [1, 0.97, 0.93] as [number, number, number], ends: ['54.1', '54.2'] } as const
+export const ROOM_HIS_LIGHT = { on: true, lift: 190, power: 0.75, reach: 560, colour: [1, 0.97, 0.93] as [number, number, number], ends: [two('54.1', '52.1'), two('54.2', '52.2')] } as const
 const HEROES = import.meta.glob<Cell>('../s*/hero.ts', { eager: true })
 export function roomHisLight(at: At): [number, number, number, number] {
   if (!ROOM_HIS_LIGHT.on) return [0, 0, 0, 0]
