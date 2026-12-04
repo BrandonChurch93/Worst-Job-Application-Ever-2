@@ -55,6 +55,14 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
     const dressed = lightsOfLate(at('36.3') + 5, clock, { heavy }, true, null, true, { heavy: [1, 0.6, 0.3] }) as Got[]
     expect(dressed[0]!.v.slice(LENGTH + 1, LENGTH + 4)).toEqual([1, 0.6, 0.3])
     expect(HEAVY.tint).toBeNull()
+    // The head is one figure each: at nought the band is bare (no ball in the list), and the figure is put back.
+    const heads = [HEAVY.head, BOLT.head]
+    HEAVY.head = 0; BOLT.head = 0
+    const bare = all(at('36.3') + 5, { heavy, bolt: { ...MOUTH, toX: 800, toY: 700, toZ: 60 } })
+    HEAVY.head = heads[0]!; BOLT.head = heads[1]!
+    expect(bare.length).toBe(6)
+    for (const s of bare) { expect(s.v[MID]).toBe(0); expect(s.v[ITS]).toBe(1) }
+    expect(all(at('36.3') + 5, { heavy })[0]!.v[MID]).toBe(1)
     expect(SIDE.tint).toBeNull()
   })
   it('lays his hand blast\'s own landing where a heavy shot lands, sparks thrown back the way it came, and with no lamp where it lands on him', () => {
