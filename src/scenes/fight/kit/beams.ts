@@ -123,6 +123,65 @@ export function shotsOf(n: number, fps: number, shots: readonly Shot[], landings
   })
 }
 
+// THE LIGHT OF A BLOW (the director's strike test of 12:56 PM MT, December 4: the light is the finish helper's; his ruling of 12:45 PM: one small
+// cell that reads the owners' cells). Where a limb, a blast or a body strikes: the kit's white, small, on the strike's own frame and the next,
+// and the kit's sparks of one hit, short streaks thrown all at once, away from the striker in two fans to the sides of the blow's line, so the
+// place of contact itself stays clear. No new look: the white of a shot's landing and the sparks of the hit that wins, at a blow's size.
+// A strike as its owners name it: its frame (from the clock, never typed), the place of contact, and where the striker's blow comes from on
+// the page (the sparks fly on from the contact, away from there).
+export interface Strike { frame: number; x: number; y: number; z: number; from: { x: number; y: number } }
+// `flash`: the white's radius and strength on the strike's frame and on the next, in px of the 1080 high picture as the lens sees it; never
+// wider on the page than `most` (a near lens) nor narrower than `least`. `sparks`: as the hit that wins throws them (the finish cell's HIT),
+// alive for `frames` frames. All PICKED; to be set on a strip in motion.
+export const STRIKE = { flash: { seen: [48, 36], alpha: [1, 0.55], least: 10, most: 120 }, sparks: { frames: 16, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: Math.PI / 2, fan: 0.5, glow: 0.8, heavy: 3, streak: 2 } } as const
+/** How many px of the 1080 high picture one page px is at a place, under a lens (eye, target, fov as the contract's camera gives them); 1 where there is no lens. */
+export function seenBy(pose: { eye: readonly number[]; target: readonly number[]; fov: number } | null | undefined, p: { x: number; y: number; z: number }): number {
+  if (!pose) return 1
+  const f = [pose.target[0]! - pose.eye[0]!, pose.target[1]! - pose.eye[1]!, pose.target[2]! - pose.eye[2]!]
+  const long = Math.hypot(f[0]!, f[1]!, f[2]!)
+  if (long < 1e-6) return 1
+  const deep = ((p.x - 960 - pose.eye[0]!) * f[0]! + (540 - p.y - pose.eye[1]!) * f[1]! + (p.z - pose.eye[2]!) * f[2]!) / long
+  return deep > 1 ? 1080 / (2 * deep * Math.tan((pose.fov * Math.PI) / 360)) : 1
+}
+/**
+ * The shape of the light of the last blow that has landed by frame `n`, or null when there is none to show. `seen`: how many picture px a page
+ * px is at a place on this frame (seenBy with the cell's lens); left out, 1. A plain function of the frame: nothing is kept.
+ */
+export function strikesOf(n: number, fps: number, strikes: readonly Strike[], seen?: (p: { x: number; y: number; z: number }) => number): Shape | null {
+  let last: Strike | null = null
+  for (const s of strikes) if (s.frame <= n + 1e-6 && (!last || s.frame > last.frame)) last = s
+  if (!last) return null
+  // The acted frame is not always a whole number: the picture of the flash is the whole frame it lies in.
+  const lit = Math.floor(n - last.frame + 1e-6)
+  if (lit >= STRIKE.sparks.frames) return null
+  const at = { x: last.x, y: last.y, z: last.z }
+  const scale = seen?.(at) ?? 1
+  const clamp = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
+  const F = STRIKE.flash, S = STRIKE.sparks
+  return shapeOf({
+    his: null, its: null, ball: null, dome: null, spark: null,
+    white: lit < F.seen.length ? { ...at, r: clamp(F.seen[lit]! / scale, F.least, F.most), alpha: F.alpha[lit]! } : null,
+    sparks: { ...at, back: Math.atan2(at.y - last.from.y, at.x - last.from.x), age: (n - last.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: S.split, fan: S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: S.frames / fps } }
+  })
+}
+
+// THE BLOWS OF THE LONGER FIGHT, for the thin cell that wiring writes in a new sequence's folder: it calls lightOfBlows and nothing else.
+// A blow as its two owners name it together (the striker's and the struck one's): its place in the music as the clock writes it ('10.2',
+// '20.2+'), the place of contact on the page and over the floor, and where the blow comes from on the page. NONE IS NAMED YET: the list is
+// empty and the function gives nothing. The switch stays off until a strip in motion is asked for.
+export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number } }
+export const BLOWS: readonly Blow[] = []
+export const LIGHT = { on: false }
+/**
+ * The light of the blows for a frame of the scene, or null. `clock`: the functions of the clock the cell stands under (its `at` gives a
+ * place's frame; frames are never typed) and its frames a second. `pose`: the camera of the frame where the cell has it (the flash and the
+ * sparks keep their size in the picture); left out: page px.
+ */
+export function lightOfBlows(n: number, clock: { at: (place: string) => number; fps: number }, pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null, blows: readonly Blow[] = BLOWS, on: boolean = LIGHT.on): Shape | null {
+  if (!on || !blows.length) return null
+  return strikesOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from })), (p) => seenBy(pose, p))
+}
+
 // The age of a tube whose head's front lies `far` px from the hands with nothing to meet: the old headAt, turned round.
 function ageOf(far: number): number {
   const [first, share, gather] = TUBE.travel
