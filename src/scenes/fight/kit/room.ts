@@ -98,6 +98,10 @@ export interface Room {
   kit: Kit
   wounds: Wounds
   slabs: readonly THREE.Matrix4[]
+  // By id, 0 to 1: how far each pillar or pane is faded out of the way of the lens, as last posed (RoomState.fade as it came; null when nothing is
+  // faded or the room is not posed). Asked by the wreck helper, 8:14 AM MT Dec 4, on the director's YES of 7:20 and 7:25 AM as that helper STATED it:
+  // its layer may leave a FALLEN pillar's stump out of a lens's way by this record. The room itself draws nothing new by it. Read, never written.
+  faded: Readonly<Record<string, number>> | null
   pose(state: RoomState, light?: RoomLight): void
   dispose(): void
 }
@@ -441,6 +445,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     const t = s.time
     const stood = s.rise ?? t
     root.visible = t >= 0
+    room.faded = root.visible && s.fade && Object.keys(s.fade).length ? s.fade : null
     if (!root.visible) return
     const down = new Set(s.down ?? [])
     const faded = s.fade ?? null
@@ -663,11 +668,12 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     }
   }
 
-  return {
+  const room: Room = {
     object: root,
     kit,
     wounds: ground.wounds,
     slabs: by,
+    faded: null,
     pose,
     dispose(): void {
       ground.dispose()
@@ -696,6 +702,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       glasses.forEach((g) => g.forEach((m) => m.dispose()))
     }
   }
+  return room
 }
 
 export const makeRoom = (seed?: number): Room => whole(roomSteps(seed))
@@ -1076,12 +1083,12 @@ export function roomShapes(at: At, out: DrawList): void {
   out.push({ ...over, id: 'fight-room', part: ROOM_PART, kind: 'anchor', z0: 0, v: [at.n, roomLow(at), ...roomHisLight(at), ...roomEye(at), ...roomFades(at)] })
 }
 
-// The room as last made, for the wreck layer (its kit, its picture of wounds, where each slab stands as last posed). Null until it is made.
+// The room as last made, for the wreck layer (its kit, its picture of wounds, where each slab stands and what is faded, both as last posed). Null until it is made.
 let made: Room | null = null
 export const roomMade = (): Room | null => made
 // THE WRECK'S WIRE. Where the wreck helper's kit is laid it is handed the room as last made, through its own wire (wreckRoomIs in kit/wreck.ts): the wreck
 // then wears the room's stuff and rides the room's nine slabs on every frame, so room and wreck move and darken as one. Without his kit nothing is done.
-const WRECK = import.meta.glob<{ wreckRoomIs?: (read: (() => { kit: Kit; slabs: readonly THREE.Matrix4[] } | null) | null) => void }>('./wreck.ts', { eager: true })
+const WRECK = import.meta.glob<{ wreckRoomIs?: (read: (() => { kit: Kit; slabs: readonly THREE.Matrix4[]; faded?: Readonly<Record<string, number>> | null } | null) | null) => void }>('./wreck.ts', { eager: true })
 WRECK['./wreck.ts']?.wreckRoomIs?.(roomMade)
 
 const roomPart: SlicedMaker = {
