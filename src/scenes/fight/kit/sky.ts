@@ -11,24 +11,40 @@ import type { Shape } from '../../../stage/types'
 import { GRID, ramp, since } from '../clock'
 import { FOLDERS, type At, type Cell } from '../contract'
 
-// The sky of the fight, first pass. Every number of this file is the sky helper's own, but the dusk of each part, which is read from the old film's room light.
+// The sky of the fight. Every number of this file is the sky helper's own pick, and so is its use of the old film's room light for the dusk of each part:
+// no dusk here is an approved look.
 export const SKY = {
   // The places between which the sky darkens into the storm.
   comes: ['6.1', '6.3'],
-  // The dusk by place, 0 day to 1 night, straight between two places: each is the old film's own dusk on one of its cues. From the hush on it is night;
-  // on the last beats it settles to the dusk of the first fixed frame, behind the last white.
+  // The dusk by place, 0 day to 1 night, straight between two places: each is the old film's own dusk on one of its cues, and never lighter than
+  // `least` while the storm stands (the sky helper's pick: at the old film's dusk of round one the storm read as a calm evening). From the hush on it is
+  // night; on the last beats it settles to the dusk of the first fixed frame, behind the last white, as the old film has it there.
+  least: 0.8,
   dusk: [
     ['6.3', roomLight(CUE.ROUND1)], ['23.3+', roomLight(CUE.POWERUP)], ['24.1', roomLight(CUE.ROUND2)], ['25.1', roomLight(CUE.ROUND2)], ['25.2', roomLight(CUE.ROCKETS)],
-    ['35.2', roomLight(CUE.STAGE2)], ['43.1', roomLight(CUE.STAGE2)], ['44.1', 1], ['54.1', 1], ['54.2', roomLight(CUE.WALK)]
+    ['35.2', roomLight(CUE.STAGE2)], ['43.1', roomLight(CUE.STAGE2)], ['44.1', 1], ['54.1', 1]
   ] as readonly (readonly [string, number])[],
-  // A white marked `bolt` is a stroke of lightning beside him, drawn by the old sky as the old film draws the strokes of his power-up (see oldFrameAt).
+  settles: ['54.2', roomLight(CUE.WALK)] as readonly [string, number],
   // The whites: a place, how strong, the seconds in which it dies away, and the place of the page it strikes over (page pixels). The three of the waking
   // strike over where he wakes (the director's late ruling of 1:29 AM, December 4: "about" 275, 517); the white when the core lights and the last white
   // stand over the machine's place, which is the sky's own reckoning.
+  // `cell`: which of the cloud's cells the white lights from inside, as a place in the old sky's own pattern.
+  // A white marked `bolt` is a stroke of lightning beside him, drawn by the old sky as the old film draws the strokes of his power-up (see oldFrameAt):
+  // it strikes twice, and `bolt` names which of the old strokes each strike borrows, so that the second is another line than the first.
   whites: [
-    { at: '24.1', strong: 1, dies: 0.14, over: [275, 517], bolt: true }, { at: '24.2', strong: 1, dies: 0.14, over: [275, 517], bolt: true }, { at: '24.2+', strong: 1, dies: 0.14, over: [275, 517], bolt: true },
-    { at: '35.2', strong: 0.8, dies: 0.2, over: [1200, 540] }, { at: '54.1', strong: 1, dies: 0.25, over: [1200, 540] }
-  ] as readonly { at: string; strong: number; dies: number; over: readonly [number, number]; bolt?: boolean }[],
+    { at: '24.1', strong: 1, dies: 0.14, over: [275, 517], bolt: [0, 1], cell: [0.75, 0.7] }, { at: '24.2', strong: 1, dies: 0.14, over: [275, 517], bolt: [1, 2], cell: [0.78, 0.66] }, { at: '24.2+', strong: 1, dies: 0.14, over: [275, 517], bolt: [2, 0], cell: [0.72, 0.74] },
+    { at: '35.2', strong: 1, dies: 0.2, over: [1200, 540], cell: [0.11, 0.83] }, { at: '54.1', strong: 1, dies: 0.25, over: [1200, 540], cell: [0.48, 0.44] }
+  ] as readonly { at: string; strong: number; dies: number; over: readonly [number, number]; bolt?: readonly number[]; cell: readonly [number, number] }[],
+  // A stroke with a bolt: the seconds from one strike to the next, how strong each is against the first, and the seconds a bolt stands before it is out.
+  strike: { again: 0.13, share: [1, 0.7], stands: 0.066 },
+  // What a white does to the cloud when the lens looks along the floor. `cloud`: how much of it the whole cloud takes (the old film gives it a fifth and
+  // lights a patch over the stroke, which a low lens of the fight seldom holds in frame). `lifts`: how far it lifts the cap the old film keeps on a lit
+  // cloud, so that the cloud can go white with the floor.
+  cloud: 1,
+  lifts: 1,
+  // The low, near, dark layer of cloud while the storm stands: how open and how dark (the old film: 0.5 to 0.72, and 0.85). A narrower step gives it
+  // a hard edge.
+  scud: { open: [0.44, 0.54], dark: 1 },
   // The ring in the cloud over his power-up: the places it opens between and closes between.
   ring: { opens: ['24.1', '24.2'], closes: ['25.1', '25.2'] },
   wake: [275, 517],
@@ -39,15 +55,22 @@ export const SKY = {
 // ring: how far the ring over his power-up is open. stroke: which white it is (-1: none), and x, y: the place of the page it stands over.
 export interface SkyState { storm: number; dark: number; flash: number; ring: number; seconds: number; stroke: number; x: number; y: number }
 
+// The frames since each strike of a white began (negative: not yet), with its share of the white's strength.
+const strikes = (n: number, w: (typeof SKY.whites)[number]): { f: number; share: number }[] =>
+  (w.bolt ?? [0]).map((_, i) => ({ f: since(n, w.at) - Math.round(i * SKY.strike.again * GRID.fps), share: w.bolt ? SKY.strike.share[i] ?? 0 : 1 }))
+
 export function skyAt(n: number): SkyState {
   const storm = ramp(n, SKY.comes[0], SKY.comes[1])
-  let dark = SKY.dusk[0]![1]
-  for (let i = 1; i < SKY.dusk.length; i++) { const k = ramp(n, SKY.dusk[i - 1]![0], SKY.dusk[i]![0]); dark += (SKY.dusk[i]![1] - SKY.dusk[i - 1]![1]) * k }
+  const knots = SKY.dusk.map(([at, v]) => [at, Math.max(v, SKY.least)] as const)
+  let dark = knots[0]![1]
+  for (let i = 1; i < knots.length; i++) dark += (knots[i]![1] - knots[i - 1]![1]) * ramp(n, knots[i - 1]![0], knots[i]![0])
+  dark += (SKY.settles[1] - knots[knots.length - 1]![1]) * ramp(n, knots[knots.length - 1]![0], SKY.settles[0])
   let flash = 0, stroke = -1
   SKY.whites.forEach((w, i) => {
-    const f = since(n, w.at)
-    const k = f < 0 ? 0 : w.strong * Math.exp(-f / GRID.fps / w.dies)
-    if (k > flash) { flash = k; stroke = i }
+    for (const s of strikes(n, w)) {
+      const k = s.f < 0 ? 0 : w.strong * s.share * Math.exp(-s.f / GRID.fps / w.dies)
+      if (k > flash) { flash = k; stroke = i }
+    }
   })
   if (flash < 0.002) { flash = 0; stroke = -1 }
   const over = stroke < 0 ? SKY.machine : SKY.whites[stroke]!.over
@@ -56,16 +79,17 @@ export function skyAt(n: number): SkyState {
 }
 
 // THE OLD FILM'S FRAME FOR THE BOLT (the director's ruling of 2:23 AM, December 4, on the contract's rule 4). The old sky draws a stroke of lightning only
-// at a frame of the old film. For the frames a marked white's bolt lives, and for no other, the sky's own posing is given the old film's frame of one of
-// the strokes of his power-up there, counted on from the white's first frame; -1 on every other frame, where the old film's frame is not touched.
+// at a frame of the old film. For the frames a bolt of a marked white stands, and for no other, the sky's own posing is given the old film's frame of the
+// stroke of his power-up that strike borrows, counted on from the strike's first frame; -1 on every other frame, where the old film's frame is not touched.
 export function oldFrameAt(n: number): number {
-  const old = pulses()
-  let k = 0
+  const old = pulses(), stands = Math.round(SKY.strike.stands * GRID.fps)
   for (const w of SKY.whites) {
     if (!w.bolt) continue
-    const f = since(n, w.at)
-    if (f >= 0 && f < BEYOND.bolt.lives && k < old.length) return old[k]! + Math.floor(f)
-    k++
+    const all = strikes(n, w)
+    for (let i = 0; i < all.length; i++) {
+      const f = all[i]!.f, at = old[w.bolt[i]!]
+      if (f >= 0 && f < stands && at !== undefined) return at + Math.floor(f)
+    }
   }
   return -1
 }
@@ -153,15 +177,18 @@ function write(o: THREE.Object3D, dark: number, flash: number, ring: number, low
     }
     if (u.uBoltAt && u.uTurn) {
       u.uDusk.value = dark
-      const wide = flash * (lowLens ? BEYOND.deck.wide : 1), patch = lowLens ? BEYOND.deck.patch[1] * flash : 0
+      const wide = flash * (lowLens ? SKY.cloud : 1), patch = lowLens ? BEYOND.deck.patch[1] * flash : 0
       if (drawn) {
         u.uFlash.value = Math.max(u.uFlash.value, wide)
         u.uBoltAt.value.w = Math.max(u.uBoltAt.value.w, patch)
       } else {
         u.uFlash.value = wide
         u.uBoltAt.value.set(x - PAGE.w / 2, PAGE.h / 2 - y, BEYOND.deck.patch[0], patch)
-        if (u.uCell && stroke >= 0) u.uCell.value.set((stroke * 0.37) % 1, (stroke * 0.61) % 1, BEYOND.depth.cell.size)
       }
+      const cell = SKY.whites[stroke]?.cell
+      if (u.uCell && cell) u.uCell.value.set(cell[0], cell[1], BEYOND.depth.cell.size)
+      if (u.uFlared) u.uFlared.value = Math.max(u.uFlared.value, lowLens ? Math.min(1, flash * SKY.lifts) : 0)
+      if (u.uScud && u.uScudDark) { u.uScud.value.z = SKY.scud.open[0]; u.uScud.value.w = SKY.scud.open[1]; u.uScudDark.value = SKY.scud.dark }
       u.uTurn.value.x = po.turn * ring
       u.uTurn.value.z = po.open[0] + (po.open[1] - po.open[0]) * smooth(ring)
       u.uTurn.value.w = ring

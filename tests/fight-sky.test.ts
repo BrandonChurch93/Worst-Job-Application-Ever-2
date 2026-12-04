@@ -4,15 +4,16 @@ import path from 'node:path'
 import { BEYOND, boltOf, pulses, stormOf } from '../src/arena/beyond'
 import { roomLight, setRoomStroke } from '../src/arena/roomlight'
 import { CUE, filmFrameNow, setFilmFrame } from '../src/boss/film/cues'
-import { at, exact } from '../src/scenes/fight/clock'
+import { GRID, at, exact } from '../src/scenes/fight/clock'
 import { SKY, oldFrameAt, parts, roomStrokeNow, skyAt, skyLow, skyShape, viewFor } from '../src/scenes/fight/kit/sky'
 
 describe('the sky of the fight scene: a plain function of the frame', () => {
-  it('is day before the storm comes and the old film\'s dusk of round one once it has', () => {
+  it('is day before the storm comes and, once it has, the old film\'s dusk of round one or the least dusk of the storm, whichever is darker', () => {
     expect(skyAt(at(SKY.comes[0]) - 1)).toMatchObject({ storm: 0, dark: 0, flash: 0, ring: 0, stroke: -1 })
     const s = skyAt(at(SKY.comes[1]) + 1)
     expect(s.storm).toBe(1)
-    expect(s.dark).toBeCloseTo(roomLight(CUE.ROUND1), 3)
+    expect(s.dark).toBeCloseTo(Math.max(roomLight(CUE.ROUND1), SKY.least), 3)
+    for (let n = at(SKY.comes[1]) + 1; n < at('54.1'); n += 11) expect(skyAt(n).dark).toBeGreaterThanOrEqual(SKY.least - 1e-9)
   })
   it('never grows lighter from the hush to the last white, is night between them, and ends on the dusk of the first fixed frame', () => {
     let was = 0
@@ -46,7 +47,7 @@ describe('the sky of the fight scene: a plain function of the frame', () => {
     expect(skyAt(at('24.2'))).toEqual(a)
   })
   it('names its places in the order of the clock, so that a dropped bar leaves them in order', () => {
-    for (const names of [SKY.dusk.map((k) => k[0]), SKY.whites.map((w) => w.at), [...SKY.comes], [...SKY.ring.opens, ...SKY.ring.closes]])
+    for (const names of [[...SKY.dusk.map((k) => k[0]), SKY.settles[0]], SKY.whites.map((w) => w.at), [...SKY.comes], [...SKY.ring.opens, ...SKY.ring.closes]])
       for (let i = 1; i < names.length; i++) expect(exact(names[i]!), names[i]).toBeGreaterThanOrEqual(exact(names[i - 1]!))
   })
   it('asks the old sky for the storm it means', () => {
@@ -62,25 +63,44 @@ describe('the sky of the fight scene: a plain function of the frame', () => {
 
 describe('the bolt of the fight\'s sky: the old film\'s frame around the sky\'s own posing', () => {
   const marked = SKY.whites.filter((w) => w.bolt)
-  it('gives the old film\'s frame of a stroke of his power-up on the frames a marked white\'s bolt lives, and none on any other frame', () => {
-    expect(marked.length).toBe(pulses().length)
-    marked.forEach((w, i) => {
-      for (let f = 0; f < BEYOND.bolt.lives; f++) expect(oldFrameAt(at(w.at) + f)).toBe(pulses()[i]! + f)
+  const stands = Math.round(SKY.strike.stands * GRID.fps), again = Math.round(SKY.strike.again * GRID.fps)
+  const first = (w: (typeof marked)[number], i: number): number => at(w.at) + i * again
+  it('gives the old film\'s frame of the stroke each strike borrows on the frames its bolt stands, and none on any other frame', () => {
+    expect(stands).toBeGreaterThan(0)
+    expect(again).toBeGreaterThan(stands)
+    for (const w of marked) w.bolt!.forEach((old, i) => {
+      for (let f = 0; f < stands; f++) expect(oldFrameAt(first(w, i) + f)).toBe(pulses()[old]! + f)
+      expect(oldFrameAt(first(w, i) - 1)).toBe(-1)
+      expect(oldFrameAt(first(w, i) + stands)).toBe(-1)
     })
     let on = 0
     for (let n = at('1.1'); n < at('56.1'); n++) if (oldFrameAt(n) >= 0) on++
-    expect(on).toBe(marked.length * BEYOND.bolt.lives)
-    expect(oldFrameAt(at(marked[0]!.at) - 1)).toBe(-1)
-    expect(oldFrameAt(at(marked[marked.length - 1]!.at) + BEYOND.bolt.lives)).toBe(-1)
+    expect(on).toBe(marked.reduce((sum, w) => sum + w.bolt!.length, 0) * stands)
     for (const w of SKY.whites) if (!w.bolt) expect(oldFrameAt(at(w.at))).toBe(-1)
+  })
+  it('lights the cloud with every white: each names a cell of its own, lifts the old film\'s cap on a lit cloud, and hardens the low dark layer', () => {
+    expect(new Set(SKY.whites.map((w) => w.cell.join())).size).toBe(SKY.whites.length)
+    expect(SKY.cloud).toBeGreaterThan(BEYOND.deck.wide)
+    expect(SKY.lifts).toBeGreaterThan(0)
+    expect(SKY.scud.open[1] - SKY.scud.open[0]).toBeLessThan(BEYOND.depth.scud.open[1] - BEYOND.depth.scud.open[0])
+    const src = readFileSync(path.resolve(__dirname, '../src/scenes/fight/kit/sky.ts'), 'utf8')
+    expect(src).toContain('u.uFlared.value = Math.max(u.uFlared.value, lowLens ? Math.min(1, flash * SKY.lifts) : 0)')
+  })
+  it('strikes twice with two lines: the second strike borrows another old stroke than the first and is the weaker', () => {
+    for (const w of marked) {
+      expect(w.bolt!.length).toBe(SKY.strike.share.length)
+      expect(new Set(w.bolt).size).toBe(w.bolt!.length)
+      expect(skyAt(first(w, 1)).flash).toBeGreaterThan(skyAt(first(w, 1) - 1).flash)
+      expect(skyAt(first(w, 1)).flash).toBeLessThan(skyAt(first(w, 0)).flash)
+    }
   })
   it('borrows frames of the old power-up only, where the old sky strikes beside him and nothing else of the old film begins', () => {
     for (let n = at('1.1'); n < at('56.1'); n++) {
       const f = oldFrameAt(n)
       if (f >= 0) { expect(f).toBeGreaterThan(CUE.POWERUP); expect(f).toBeLessThan(CUE.ROUND2) }
     }
-    marked.forEach((w) => {
-      const s = boltOf(oldFrameAt(at(w.at)), viewFor(1, 0))
+    for (const w of marked) w.bolt!.forEach((_, i) => {
+      const s = boltOf(oldFrameAt(first(w, i)), viewFor(1, 0))
       expect(s.live).toBe(true)
       expect(s.k).toBe(1)
       expect(Math.hypot(s.x - SKY.wake[0], s.y - SKY.wake[1])).toBeLessThan(300)
@@ -99,7 +119,7 @@ describe('the bolt of the fight\'s sky: the old film\'s frame around the sky\'s 
     const made = parts['fight-sky']!
     const o = made.make({} as never, {} as never)
     const shape = skyShape({ n: at(marked[0]!.at), seq: 's3' } as never)
-    expect(shape.v?.[9]).toBe(pulses()[0])
+    expect(shape.v?.[9]).toBe(pulses()[marked[0]!.bolt![0]!])
     for (let n = at('1.1'); n < at('56.1'); n++) { const f = oldFrameAt(n); if (f >= 0) expect(roomLight(f)).toBeGreaterThan(0.5) }
     for (const stood of [0, 0.2, 0.55, 0.8, 1]) {
       setRoomStroke(stood)
