@@ -1,0 +1,129 @@
+diff --git a/scratch-box.mjs b/scratch-box.mjs
+new file mode 100644
+index 00000000..998cd5ee
+--- /dev/null
++++ b/scratch-box.mjs
+@@ -0,0 +1,21 @@
++// scratch, never committed
++import fs from 'node:fs'
++import path from 'node:path'
++import { args } from './tools/lib/paths.mjs'
++import { openSession, renderJob } from './tools/lib/capture.mjs'
++const a = args()
++const frame = Number(a.frame ?? 10250)
++const out = String(a.out ?? '/tmp/off')
++fs.mkdirSync(out, { recursive: true })
++const want = JSON.parse(String(a.want))
++const session = await openSession({ format: 'hd', assets: 'full' })
++try {
++  await session.page.evaluate((w) => { globalThis.__wantBoxes = w; globalThis.__off = undefined }, want)
++  const png = await renderJob(session, { kind: 'film', frame, tier: 'draft' })
++  fs.writeFileSync(path.join(out, `f${frame}-box-all.png`), png)
++  const boxes = await session.page.evaluate(() => globalThis.__boxes || [])
++  fs.writeFileSync(path.join(out, `f${frame}-boxes.txt`), boxes.join('\n') + '\n')
++  console.log(`boxes ${boxes.length} lines`)
++} finally {
++  await session.close()
++}
+diff --git a/scratch-off.mjs b/scratch-off.mjs
+new file mode 100644
+index 00000000..50037a8f
+--- /dev/null
++++ b/scratch-off.mjs
+@@ -0,0 +1,27 @@
++// scratch, never committed: node scratch-off.mjs --frame 10250 --out /tmp/off --sets '{"name":["a","b"]}' [--tree 1]
++import fs from 'node:fs'
++import path from 'node:path'
++import { args } from './tools/lib/paths.mjs'
++import { openSession, renderJob } from './tools/lib/capture.mjs'
++const a = args()
++const frame = Number(a.frame ?? 10250)
++const out = String(a.out ?? '/tmp/off')
++fs.mkdirSync(out, { recursive: true })
++const sets = a.sets ? JSON.parse(fs.readFileSync(String(a.sets), 'utf8')) : {}
++const session = await openSession({ format: 'hd', assets: 'full' })
++try {
++  await session.page.evaluate(() => { globalThis.__wantTree = true; globalThis.__off = undefined })
++  const png = await renderJob(session, { kind: 'film', frame, tier: 'draft' })
++  fs.writeFileSync(path.join(out, `f${frame}-all.png`), png)
++  const tree = await session.page.evaluate(() => globalThis.__tree || [])
++  fs.writeFileSync(path.join(out, `f${frame}-tree.txt`), tree.join('\n') + '\n')
++  console.log(`all on, tree ${tree.length} lines`)
++  for (const [name, list] of Object.entries(sets)) {
++    await session.page.evaluate((l) => { globalThis.__off = l }, list)
++    const p = await renderJob(session, { kind: 'film', frame, tier: 'draft' })
++    fs.writeFileSync(path.join(out, `f${frame}-off-${name}.png`), p)
++    console.log(`off ${name}`)
++  }
++} finally {
++  await session.close()
++}
+diff --git a/src/core/renderer.ts b/src/core/renderer.ts
+index 40027ad5..2dbce453 100644
+--- a/src/core/renderer.ts
++++ b/src/core/renderer.ts
+@@ -491,7 +491,64 @@ export class Engine {
+     r.setRenderTarget(this.acc.sample)
+     r.state.buffers.stencil.setClear(turn ? 0 : SLAB_MARK)
+     r.clear(true, true, true)
++    const dbg = globalThis as unknown as { __off?: string[]; __tree?: string[]; __wantTree?: boolean }
++    const hid: { visible: boolean }[] = []
++    if (dbg.__wantTree || dbg.__off || (globalThis as any).__wantBoxes) {
++      const tree: string[] = []
++      const walk = (o: any, path: string, depth: number, shown: boolean): void => {
++        const vis = shown && o.visible
++        const m = o.material
++        const mats = m ? (Array.isArray(m) ? m : [m]) : []
++        if (dbg.__wantTree && depth <= 6) tree.push(`${'  '.repeat(depth)}${path} | ${o.type} | vis ${vis ? 1 : 0} | order ${o.renderOrder} | kids ${o.children.length}${mats.length ? ` | ${mats.map((x: any) => `${x.type}${x.name ? ':' + x.name : ''}${x.uniforms ? ' u[' + Object.keys(x.uniforms).slice(0, 8).join(',') + ']' : ''}${x.transparent ? ' transp' : ''}`).join(';')}` : ''}${o.isLight ? ' | LIGHT ' + o.intensity : ''}`)
++        if (dbg.__off && o.visible && (dbg.__off.includes(path) || (o.name && dbg.__off.includes(o.name)))) { o.visible = false; hid.push(o) }
++        o.children.forEach((c: any, i: number) => walk(c, `${path}/${c.name || c.type}#${i}`, depth + 1, vis))
++      }
++      walk(shot.scene, 'scene', 0, true)
++      if (dbg.__wantTree) { dbg.__tree = tree; dbg.__wantTree = false }
++      const want = (globalThis as any).__wantBoxes as { under: string; region: number[] } | undefined
++      if (want) {
++        const outB: string[] = []
++        const cam = shot.camera as THREE.Camera
++        cam.updateMatrixWorld()
++        const v = new THREE.Vector3(), mm = new THREE.Matrix4(), im = new THREE.Matrix4()
++        const boxOf = (geo: any, m: THREE.Matrix4): number[] => {
++          if (!geo.boundingBox) geo.computeBoundingBox()
++          const b = geo.boundingBox
++          let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
++          for (let i = 0; i < 8; i++) {
++            v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(m).project(cam)
++            const px = (v.x + 1) / 2 * 1920, py = (1 - v.y) / 2 * 1080
++            x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py)
++          }
++          return [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)]
++        }
++        const hit = (b: number[]): boolean => b[0] <= want.region[2] && b[2] >= want.region[0] && b[1] <= want.region[3] && b[3] >= want.region[1]
++        const walk2 = (o: any, path: string, shown: boolean): void => {
++          const vis = shown && o.visible
++          if (!vis) return
++          if (o.geometry && path.includes(want.under)) {
++            const mat = Array.isArray(o.material) ? o.material[0] : o.material
++            const col = mat && mat.color ? '#' + mat.color.getHexString() : ''
++            if (o.isInstancedMesh) {
++              for (let i = 0; i < o.count; i++) {
++                o.getMatrixAt(i, im); mm.multiplyMatrices(o.matrixWorld, im)
++                const b = boxOf(o.geometry, mm)
++                if (hit(b)) outB.push(`${path} | inst ${i} of ${o.count} | ${o.geometry.type} | ${mat?.type} ${col} | box ${b.join(',')}`)
++              }
++            } else {
++              const b = boxOf(o.geometry, o.matrixWorld)
++              if (hit(b)) outB.push(`${path} | ${o.type} | ${o.geometry.type} | ${mat?.type} ${col} | order ${o.renderOrder} | box ${b.join(',')}`)
++            }
++          }
++          o.children.forEach((c: any, i: number) => walk2(c, `${path}/${c.name || c.type}#${i}`, vis))
++        }
++        walk2(shot.scene, 'scene', true)
++        ;(globalThis as any).__boxes = outB
++        ;(globalThis as any).__wantBoxes = undefined
++      }
++    }
+     r.render(shot.scene, shot.camera)
++    for (const o of hid) o.visible = true
+     this.sampleBounds?.apply(r, this.acc.sample)
+     if (restore) restore()
+     if (turn || jolt) {

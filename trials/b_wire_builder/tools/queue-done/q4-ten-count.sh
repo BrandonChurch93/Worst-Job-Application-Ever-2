@@ -1,0 +1,1 @@
+python3 /tmp/fl/bc-ten.py Bs17 Bs16 > /tmp/r10/ten-Bs17.txt 2>&1; echo "EXIT ten-Bs17-count(sum B of 33 with acting's rider 2 against sum B of 32 without it, and each against cb4be3a6 beside the tip, ten frames) $? $(date -u)" >> /tmp/r10/j18.log

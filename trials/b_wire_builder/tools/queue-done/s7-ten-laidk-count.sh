@@ -1,0 +1,1 @@
+python3 /tmp/fl/bc-ten.py laidk laid > /tmp/r10/ten-laidk.txt 2>&1; echo "EXIT ten-laidk-count(the laid head bd814772 drawn with Thursday's overlay 8c0d9379 against the same head drawn with ee6472c2, and each against cb4be3a6 beside the tip, ten frames) $? $(date -u)" >> /tmp/r10/j18.log

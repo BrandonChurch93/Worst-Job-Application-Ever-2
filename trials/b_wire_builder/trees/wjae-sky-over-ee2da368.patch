@@ -1,0 +1,17 @@
+diff --git a/ff-sky.mjs b/ff-sky.mjs
+new file mode 100644
+index 00000000..e4e3fdfb
+--- /dev/null
++++ b/ff-sky.mjs
+@@ -0,0 +1,11 @@
++import fs from 'node:fs'
++import { openSession, renderJob } from '/tmp/wjae-sky/tools/lib/capture.mjs'
++const frames = process.argv.slice(2).map(Number)
++const session = await openSession({ format: 'preview', assets: 'full' })
++try {
++  for (const f of frames) {
++    const png = await renderJob(session, { kind: 'film', frame: f, tier: 'draft' })
++    fs.writeFileSync(`/tmp/f7507/sky-p${f}.png`, png)
++    console.log('drawn', f)
++  }
++} finally { await session.close() }

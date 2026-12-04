@@ -1,0 +1,1 @@
+python3 /tmp/fl/bc-ten.py laid Bs17 > /tmp/r10/ten-laid.txt 2>&1; echo "EXIT ten-laid-count(the laid head bd814772 against trial sum B of 33 e0b0d321, and each against cb4be3a6 beside the tip, ten frames, same overlay ee6472c2) $? $(date -u)" >> /tmp/r10/j18.log

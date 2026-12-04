@@ -1,0 +1,287 @@
+diff --git a/cut/CUES.md b/cut/CUES.md
+index a355ae86..c956c4b3 100644
+--- a/cut/CUES.md
++++ b/cut/CUES.md
+@@ -1434,19 +1434,22 @@ Film B: 11331 frames at 60 a second, 188.85 s. Times are in seconds from the fir
+ 
+ ## Narrator lines
+ 
+-12 lines, 12 with a kept take. The end of a line with no kept take is the soonest it can end at audio.narratorMaxWordsPerSecond, marked "estimate".
++15 lines, 4 with a kept take. The end of a line with no kept take is the soonest it can end at audio.narratorMaxWordsPerSecond, marked "estimate".
+ 
+ | Line | Beat | Start s | Start frame | End s | Last frame | Length | Gap to next s | Text |
+ | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+-| `line.marketing.stroll.0` | `marketing.stroll` | 0.000 | 0 | 19.460 | 1167 | take | 2.561 | Ahh. / Here we have / another job applicant. / Desperately hoping / to pay their rent. / Poor fool. / They must have forgotten / it is 2026. |
+-| `line.step1.firstName.0` | `step1.firstName` | 22.021 | 1321 | 31.263 | 1875 | take | 17.137 | The application / has sensed / a candidate. / ATS turrets rise. |
+-| `line.step1.shredded.0` | `step1.shredded` | 48.400 | 2904 | 61.794 | 3707 | take | 7.527 | The applicant / need not worry / about the shredded resume. / They will have to type it all in / by hand / anyway. |
++| `line.marketing.stroll.0` | `marketing.stroll` | 0.000 | 0 | 7.333 | 439 | estimate | 10.667 | Ahh. Here we have another job applicant, desperately hoping to pay their rent. Poor fool. They must have forgotten it is 2026. |
++| `line.marketing.apply.0` | `marketing.apply` | 18.000 | 1080 | 22.667 | 1359 | estimate | 6.333 | The position is only entry level, but requires at least five years of experience. |
++| `line.step1.email.0` | `step1.email` | 29.000 | 1740 | 32.000 | 1919 | estimate | 3.200 | The application has sensed a candidate. ATS systems activate. |
++| `line.step1.email.1` | `step1.email` | 35.200 | 2112 | 37.867 | 2271 | estimate | 2.558 | Attention to detail was listed under required skills. |
++| `line.step1.tug.0` | `step1.tug` | 40.425 | 2426 | 44.758 | 2685 | estimate | 3.642 | The applicant is fighting for a document that no human will ever read. |
++| `line.step1.shredded.0` | `step1.shredded` | 48.400 | 2904 | 53.733 | 3223 | estimate | 15.588 | No need to worry about the shredded resume. It will need to be completely retyped anyway. |
+ | `line.step2.crank.0` | `step2.crank` | 69.321 | 4159 | 75.603 | 4535 | take | -0.095 | The applicant / must turn the volume / all the way up. |
+ | `line.step2.crank.1` | `step2.crank` | 75.508 | 4530 | 77.094 | 4625 | take | 2.906 | They will regret that. |
+-| `line.pinball.seal.0` | `pinball.seal` | 80.000 | 4800 | 88.882 | 5332 | take | 36.218 | The company / gently collects / the applicant / for an unpaid assessment. |
+-| `line.boss.verify.0` | `boss.verify` | 125.100 | 7506 | 133.590 | 8014 | take | -3.286 | They declare themselves human. / The form / takes that as a threat. |
+-| `line.boss.unfold.0` | `boss.unfold` | 130.304 | 7818 | 153.628 | 9217 | take | -11.699 | The applicant / is ready to give up. / There is no salary listed. / No guarantee / their resume / makes it past the ATS. / Their hand moves / to close the Chrome tab. |
+-| `line.boss.unfold.1` | `boss.unfold` | 141.929 | 8516 | 147.519 | 8850 | take | -2.805 | But then / they remember / their student loans. |
+-| `line.boss.unfold.2` | `boss.unfold` | 144.714 | 8683 | 148.668 | 8919 | take | 30.715 | They turn back. / One more round. |
+-| `line.decision.letter.0` | `decision.letter` | 179.383 | 10763 | 192.125 | 11527 | take | -6.387 | After careful consideration, / the company / has decided / to move forward / with other candidates. |
+-| `line.decision.reset.0` | `decision.reset` | 185.738 | 11144 | 188.936 | 11335 | take |  | On to / the next application. |
++| `line.pinball.seal.0` | `pinball.seal` | 80.000 | 4800 | 82.667 | 4959 | estimate | 42.433 | The applicant must perform an assessment before continuing. |
++| `line.boss.verify.0` | `boss.verify` | 125.100 | 7506 | 131.433 | 7885 | estimate | 1.237 | Still foggy from the assessment, the applicant carries on. They declare themselves human. Security flags this as unusual activity. |
++| `line.boss.unfold.0` | `boss.unfold` | 132.670 | 7960 | 133.670 | 8019 | estimate | 1.500 | Two-factor authentication engages. |
++| `line.boss.unfold.1` | `boss.unfold` | 135.170 | 8110 | 141.170 | 8469 | estimate | 20.947 | The applicant has nothing left. They consider closing the Chrome tab. But then they remember their... STUDENT LOANS! |
++| `line.boss.finish.0` | `boss.finish` | 162.117 | 9727 | 164.117 | 9846 | estimate | 15.266 | I have ten years of experience |
++| `line.decision.letter.0` | `decision.letter` | 179.383 | 10763 | 192.125 | 11527 | take | -6.387 | After careful consideration, the company has decided to move forward with other candidates. |
++| `line.decision.reset.0` | `decision.reset` | 185.738 | 11144 | 188.936 | 11335 | take |  | On to the next application. |
+diff --git a/cut/CUTLIST.json b/cut/CUTLIST.json
+index afaa6669..8bb03368 100644
+--- a/cut/CUTLIST.json
++++ b/cut/CUTLIST.json
+@@ -556,43 +556,85 @@
+       "id": "line.marketing.stroll.0",
+       "beat": "marketing.stroll",
+       "index": 0,
+-      "text": "Ahh. / Here we have / another job applicant. / Desperately hoping / to pay their rent. / Poor fool. / They must have forgotten / it is 2026.",
++      "text": "Ahh. Here we have another job applicant, desperately hoping to pay their rent. Poor fool. They must have forgotten it is 2026.",
+       "first": 0,
+       "startSeconds": 0,
+-      "last": 1167,
+-      "endSeconds": 19.46,
+-      "seconds": 19.46,
+-      "length": "take",
+-      "take": "audio/kept/line.marketing.stroll.0.json",
+-      "gapToNextSeconds": 2.561
++      "last": 439,
++      "endSeconds": 7.333,
++      "seconds": 7.333,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 10.667
+     },
+     {
+-      "id": "line.step1.firstName.0",
+-      "beat": "step1.firstName",
++      "id": "line.marketing.apply.0",
++      "beat": "marketing.apply",
+       "index": 0,
+-      "text": "The application / has sensed / a candidate. / ATS turrets rise.",
+-      "first": 1321,
+-      "startSeconds": 22.021,
+-      "last": 1875,
+-      "endSeconds": 31.263,
+-      "seconds": 9.242,
+-      "length": "take",
+-      "take": "audio/kept/line.step1.firstName.0.json",
+-      "gapToNextSeconds": 17.137
++      "text": "The position is only entry level, but requires at least five years of experience.",
++      "first": 1080,
++      "startSeconds": 18,
++      "last": 1359,
++      "endSeconds": 22.667,
++      "seconds": 4.667,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 6.333
++    },
++    {
++      "id": "line.step1.email.0",
++      "beat": "step1.email",
++      "index": 0,
++      "text": "The application has sensed a candidate. ATS systems activate.",
++      "first": 1740,
++      "startSeconds": 29,
++      "last": 1919,
++      "endSeconds": 32,
++      "seconds": 3,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 3.2
++    },
++    {
++      "id": "line.step1.email.1",
++      "beat": "step1.email",
++      "index": 1,
++      "text": "Attention to detail was listed under required skills.",
++      "first": 2112,
++      "startSeconds": 35.2,
++      "last": 2271,
++      "endSeconds": 37.867,
++      "seconds": 2.667,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 2.558
++    },
++    {
++      "id": "line.step1.tug.0",
++      "beat": "step1.tug",
++      "index": 0,
++      "text": "The applicant is fighting for a document that no human will ever read.",
++      "first": 2426,
++      "startSeconds": 40.425,
++      "last": 2685,
++      "endSeconds": 44.758,
++      "seconds": 4.333,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 3.642
+     },
+     {
+       "id": "line.step1.shredded.0",
+       "beat": "step1.shredded",
+       "index": 0,
+-      "text": "The applicant / need not worry / about the shredded resume. / They will have to type it all in / by hand / anyway.",
++      "text": "No need to worry about the shredded resume. It will need to be completely retyped anyway.",
+       "first": 2904,
+       "startSeconds": 48.4,
+-      "last": 3707,
+-      "endSeconds": 61.794,
+-      "seconds": 13.394,
+-      "length": "take",
+-      "take": "audio/kept/line.step1.shredded.0.json",
+-      "gapToNextSeconds": 7.527
++      "last": 3223,
++      "endSeconds": 53.733,
++      "seconds": 5.333,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 15.588
+     },
+     {
+       "id": "line.step2.crank.0",
+@@ -626,77 +668,77 @@
+       "id": "line.pinball.seal.0",
+       "beat": "pinball.seal",
+       "index": 0,
+-      "text": "The company / gently collects / the applicant / for an unpaid assessment.",
++      "text": "The applicant must perform an assessment before continuing.",
+       "first": 4800,
+       "startSeconds": 80,
+-      "last": 5332,
+-      "endSeconds": 88.882,
+-      "seconds": 8.882,
+-      "length": "take",
+-      "take": "audio/kept/line.pinball.seal.0.json",
+-      "gapToNextSeconds": 36.218
++      "last": 4959,
++      "endSeconds": 82.667,
++      "seconds": 2.667,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 42.433
+     },
+     {
+       "id": "line.boss.verify.0",
+       "beat": "boss.verify",
+       "index": 0,
+-      "text": "They declare themselves human. / The form / takes that as a threat.",
++      "text": "Still foggy from the assessment, the applicant carries on. They declare themselves human. Security flags this as unusual activity.",
+       "first": 7506,
+       "startSeconds": 125.1,
+-      "last": 8014,
+-      "endSeconds": 133.59,
+-      "seconds": 8.49,
+-      "length": "take",
+-      "take": "audio/kept/line.boss.verify.0.json",
+-      "gapToNextSeconds": -3.286
++      "last": 7885,
++      "endSeconds": 131.433,
++      "seconds": 6.333,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 1.237
+     },
+     {
+       "id": "line.boss.unfold.0",
+       "beat": "boss.unfold",
+       "index": 0,
+-      "text": "The applicant / is ready to give up. / There is no salary listed. / No guarantee / their resume / makes it past the ATS. / Their hand moves / to close the Chrome tab.",
+-      "first": 7818,
+-      "startSeconds": 130.304,
+-      "last": 9217,
+-      "endSeconds": 153.628,
+-      "seconds": 23.324,
+-      "length": "take",
+-      "take": "audio/kept/line.boss.unfold.0.json",
+-      "gapToNextSeconds": -11.699
++      "text": "Two-factor authentication engages.",
++      "first": 7960,
++      "startSeconds": 132.67,
++      "last": 8019,
++      "endSeconds": 133.67,
++      "seconds": 1,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 1.5
+     },
+     {
+       "id": "line.boss.unfold.1",
+       "beat": "boss.unfold",
+       "index": 1,
+-      "text": "But then / they remember / their student loans.",
+-      "first": 8516,
+-      "startSeconds": 141.929,
+-      "last": 8850,
+-      "endSeconds": 147.519,
+-      "seconds": 5.59,
+-      "length": "take",
+-      "take": "audio/kept/line.boss.unfold.1.json",
+-      "gapToNextSeconds": -2.805
+-    },
+-    {
+-      "id": "line.boss.unfold.2",
+-      "beat": "boss.unfold",
+-      "index": 2,
+-      "text": "They turn back. / One more round.",
+-      "first": 8683,
+-      "startSeconds": 144.714,
+-      "last": 8919,
+-      "endSeconds": 148.668,
+-      "seconds": 3.954,
+-      "length": "take",
+-      "take": "audio/kept/line.boss.unfold.2.json",
+-      "gapToNextSeconds": 30.715
++      "text": "The applicant has nothing left. They consider closing the Chrome tab. But then they remember their... STUDENT LOANS!",
++      "first": 8110,
++      "startSeconds": 135.17,
++      "last": 8469,
++      "endSeconds": 141.17,
++      "seconds": 6,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 20.947
++    },
++    {
++      "id": "line.boss.finish.0",
++      "beat": "boss.finish",
++      "index": 0,
++      "text": "I have ten years of experience",
++      "first": 9727,
++      "startSeconds": 162.117,
++      "last": 9846,
++      "endSeconds": 164.117,
++      "seconds": 2,
++      "length": "estimate",
++      "take": null,
++      "gapToNextSeconds": 15.266
+     },
+     {
+       "id": "line.decision.letter.0",
+       "beat": "decision.letter",
+       "index": 0,
+-      "text": "After careful consideration, / the company / has decided / to move forward / with other candidates.",
++      "text": "After careful consideration, the company has decided to move forward with other candidates.",
+       "first": 10763,
+       "startSeconds": 179.383,
+       "last": 11527,
+@@ -710,7 +752,7 @@
+       "id": "line.decision.reset.0",
+       "beat": "decision.reset",
+       "index": 0,
+-      "text": "On to / the next application.",
++      "text": "On to the next application.",
+       "first": 11144,
+       "startSeconds": 185.738,
+       "last": 11335,

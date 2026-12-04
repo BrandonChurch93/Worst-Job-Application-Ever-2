@@ -1,0 +1,565 @@
+diff --git a/content/narration-drafts.json b/content/narration-drafts.json
+index 5f472808..5a3fb063 100644
+--- a/content/narration-drafts.json
++++ b/content/narration-drafts.json
+@@ -1,6 +1,6 @@
+ {
+   "about": "Narrator lines Brandon has not approved. They are stand-ins for timing and captions only and are never recorded. Same shape as content/narration.json. A line leaves this file for that one when Partner brings his words for it.",
+-  "status": "Line 9 left this file for content/narration.json on change note 004 item 5 (approved as written, 7:12 PM MT November 27, 2026). The applicant's shout at the boss: Brandon picked its words on November 27, 2026, about 7:00 PM MT, in the Partner chat (\"I think we should update the shout and say I have five years of experience\"), in the second voice of change note 003's seventh update. It is recorded after its animation is built and measured, so it stays a stand-in here: candidate C, its phrases on the marks of the boss page's stand-in table. Candidates A and B are the two shouts of the first test, kept as the record; neither is the line.",
++  "status": "Line 9 left this file for content/narration.json on change note 004 item 5 (approved as written, 7:12 PM MT November 27, 2026). The applicant's shout at the boss: Brandon picked its words on November 27, 2026, about 7:00 PM MT, in the Partner chat (\"I think we should update the shout and say I have five years of experience\"), in the second voice of change note 003's seventh update. It is recorded after its animation is built and measured, so it stays a stand-in here: candidate C, its phrases on the marks of the boss page's stand-in table. Candidates A and B are the two shouts of the first test, kept as the record; neither is the line. Line N1 stands under \"openingDrafts\" since December 1, 2026: its text for the voice (in \"say\") is the approved text of note 012 update 6, its words on screen (in \"text\") are the same words without the brackets. It is read only when src/film-order.json names the opening \"hold\" or \"light\", the two drafts of change note 013, and it is not recorded here.",
+   "pauseMark": "/",
+   "film": {
+     "boss.finish": [
+@@ -76,5 +76,16 @@
+         }
+       }
+     ]
++  },
++  "openingDrafts": {
++    "marketing.ticker": [
++      {
++        "at": 0,
++        "text": "The position is only entry level, but requires at least five years of experience.",
++        "say": "[cheerful, as if sharing good news] The position is only entry level, [wry, enjoying the twist] but requires at least five years of experience.",
++        "state": "draft",
++        "live": "not on the live site: a stand-in for the two draft openings of the film only"
++      }
++    ]
+   }
+ }
+diff --git a/scratch-film.mjs b/scratch-film.mjs
+new file mode 100644
+index 00000000..fc0e2263
+--- /dev/null
++++ b/scratch-film.mjs
+@@ -0,0 +1,28 @@
++// scratch, never committed
++import fs from 'node:fs'
++import path from 'node:path'
++import { args } from './tools/lib/paths.mjs'
++import { openSession, readCanvas } from './tools/lib/capture.mjs'
++const a = args()
++const out = String(a.out)
++fs.mkdirSync(out, { recursive: true })
++const session = await openSession({ format: String(a.format ?? 'preview'), assets: 'full' })
++try {
++  let k = 0
++  for (let n = Number(a.first); n <= Number(a.last); n += Number(a.step ?? 2)) {
++    const file = path.join(out, `p${String(k).padStart(5, '0')}.png`)
++    k++
++    if (fs.existsSync(file)) continue
++    await session.page.evaluate(async ([f, t]) => {
++      window.showcase.setDiagnostic('beauty')
++      await window.showcase.renderFilmFrame(f, t)
++    }, [n, String(a.tier ?? 'draft')])
++    fs.writeFileSync(file, await readCanvas(session.page))
++    if (k % 30 === 0) console.log('drew', n, new Date().toISOString())
++    const free = Number(String(fs.statfsSync('/').bavail * fs.statfsSync('/').bsize / 1048576))
++    if (free < 800) { console.log('stopped at', n, 'disk', free); break }
++  }
++} finally {
++  await session.close()
++}
++process.exit(0)
+diff --git a/scratch-frames.mjs b/scratch-frames.mjs
+new file mode 100644
+index 00000000..13153f7d
+--- /dev/null
++++ b/scratch-frames.mjs
+@@ -0,0 +1,23 @@
++// scratch, never committed
++import fs from 'node:fs'
++import path from 'node:path'
++import { args } from './tools/lib/paths.mjs'
++import { openSession, readCanvas } from './tools/lib/capture.mjs'
++const a = args()
++const frames = String(a.frames).split(',').map(Number)
++const out = String(a.out)
++fs.mkdirSync(out, { recursive: true })
++const session = await openSession({ format: String(a.format ?? 'preview'), assets: 'full' })
++try {
++  for (const n of frames) {
++    await session.page.evaluate(async ([f, t]) => {
++      window.showcase.setDiagnostic('beauty')
++      await window.showcase.renderFilmFrame(f, t)
++    }, [n, String(a.tier ?? 'draft')])
++    fs.writeFileSync(path.join(out, `f${String(n).padStart(6, '0')}.png`), await readCanvas(session.page))
++    console.log('drew', n)
++  }
++} finally {
++  await session.close()
++}
++process.exit(0)
+diff --git a/src/app.ts b/src/app.ts
+index c36712aa..0ca14a5b 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -408,16 +408,17 @@ export class App {
+     return { frame: seenBy(frame, pose), page, pose }
+   }
+ 
+-  async renderFilmFrame(frameIndex: number, tier: string): Promise<void> {
+-    const { unit, time } = this.filmMoment(frameIndex)
++  async renderFilmFrame(played: number, tier: string): Promise<void> {
++    const { unit, time } = this.filmMoment(played)
++    const frameIndex = sourceFrame(played, true)
+     const open = config.film.shutterDegrees / 360 / config.film.fps
+     this.tier = tier
+     this.setLevel(null)
+     this.engine.setSize(this.format.width, this.format.height)
+-    setFilmFrame(sourceFrame(frameIndex, true))
++    setFilmFrame(frameIndex)
+     this.gate(unit, true)
+     const pose = (s: number) => {
+-      setFilmFrame(sourceFrame(frameIndex, true) + s * open * config.film.fps)
++      setFilmFrame(frameIndex + s * open * config.film.fps)
+       roomLightApply()
+       const f = this.filmFrame(unit, time + s * open)
+       this.put(f.frame, f.page, f.pose)
+@@ -426,7 +427,7 @@ export class App {
+     this.mark(this.film(unit), time)
+     this.first = time
+     pose(0)
+-    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: sourceFrame(frameIndex) + 1, diagnostic: this.diagnostic })
++    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: sourceFrame(played) + 1, diagnostic: this.diagnostic })
+     setFilmFrame(null)
+     roomLightApply()
+     this.note(unit)
+diff --git a/src/audio/cues.ts b/src/audio/cues.ts
+index 82920395..d08b220d 100644
+--- a/src/audio/cues.ts
++++ b/src/audio/cues.ts
+@@ -1,6 +1,8 @@
+ // The table of events to cues: which sound a named event of the stage plays.
+ // Sound hangs on events, never on frame numbers. Startup fails if a cue here is not in audio.sfx.
+ // This file is data only. The app reads it in every mode, so it may import no audio code.
++import { OPENING_WAY } from '../config'
++
+ export const eventCues: Record<string, string> = {
+   'room-tone': 'room-tone',
+   'step': 'step',
+@@ -217,6 +219,7 @@ export interface SpokenRow { event: string | null; until: string[]; after?: stri
+ 
+ export const spoken: Record<string, SpokenRow> = {
+   'marketing.stroll.0': { event: null, until: ['button-press'] },
++  ...(OPENING_WAY === 'scroll' ? {} : { 'marketing.ticker.0': { event: null, until: ['button-press'] } }),
+   'step1.firstName.0': { event: 'candidate-sensed', until: ['field-done'] },
+   'step1.shredded.0': { event: 'resume-received', until: [] },
+   'step2.crank.0': { event: 'volume-sign', until: ['field-done'] },
+diff --git a/src/audio/standin.ts b/src/audio/standin.ts
+index 62a628bc..c8b57a5e 100644
+--- a/src/audio/standin.ts
++++ b/src/audio/standin.ts
+@@ -3,7 +3,7 @@
+ // A line whose phrases come on marks of its page carries the times of a stand-in instead: the start of each phrase and the length of the whole.
+ // A line with a kept take in the sound index, recorded from the very words of the script, lasts as long as its file and shows each phrase when the file says it.
+ // A line on marks is kept as any other is: with a take its times are the take's, and until then they are the stand-in's.
+-import { config } from '../config'
++import { config, OPENING_WAY } from '../config'
+ import { narration } from '../copy'
+ import { sayable } from '../ui/said'
+ import shipped from '../../public/audio/index.json'
+@@ -52,11 +52,12 @@ export function phrasesAt(text: string, pauseMark: string, starts: number[], sec
+   return words.map((w, k) => ({ words: w, from: starts[k] ?? seconds, to: starts[k + 1] ?? seconds }))
+ }
+ 
+-const draftFiles = import.meta.glob('../../content/narration-drafts.json', { eager: true }) as Record<string, { default?: { film?: Film }; film?: Film }>
++const draftFiles = import.meta.glob('../../content/narration-drafts.json', { eager: true }) as Record<string, { default?: { film?: Film; openingDrafts?: Film }; film?: Film; openingDrafts?: Film }>
+ 
+ // The lines of content/narration-drafts.json, when that file is there. They are used for captions and timing only.
++// Its "openingDrafts" are read only when src/film-order.json names a draft opening (change note 013).
+ export function draftFilm(): Film {
+-  for (const m of Object.values(draftFiles)) return (m.default?.film ?? m.film ?? {}) as Film
++  for (const m of Object.values(draftFiles)) return { ...((m.default?.film ?? m.film ?? {}) as Film), ...(OPENING_WAY === 'scroll' ? {} : ((m.default?.openingDrafts ?? m.openingDrafts ?? {}) as Film)) }
+   return {}
+ }
+ 
+diff --git a/src/config.ts b/src/config.ts
+index 395bd6a4..981b177e 100644
+--- a/src/config.ts
++++ b/src/config.ts
+@@ -37,12 +37,21 @@ const openingBeats = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beat
+ // The seconds the arrow lies beaten on the result card of the pinball step before it presses Continue (change note 013 item 7), also of src/film-order.json.
+ // film.units keeps its number: the film's pinball unit and its last beat are that much longer here, and 0 when the rest is off.
+ export const PINBALL_REST = order.pinballRest.on ? order.pinballRest.seconds : 0
++// The seconds of film the slowed moments of the pinball step add (item 6): the step's own seconds stay, the film shows some of them at a lower rate.
++export const PINBALL_SLOW = order.pinballSlow.on ? order.pinballSlow.seconds : 0
++export const PINBALL_LEAN = order.pinballLean.on
++const LONGER = PINBALL_REST + PINBALL_SLOW
+ const RESTS = 'pinball'
+ const restBeats = raw.film.beats.filter((b) => b.unit === RESTS)
+-const rested = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] => (PINBALL_REST > 0 && b === restBeats[restBeats.length - 1] ? { ...b, to: b.to + PINBALL_REST } : b)
+-const units = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : PINBALL_REST > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + PINBALL_REST } : u))
++// The slowed moment ends at `after` seconds of the step: the beat it lies in ends that much later and every later beat of the unit comes that much later. The rest is added to the last beat.
++const SLOW_AFTER = order.pinballSlow.after
++const rested = (b: (typeof raw.film.beats)[number]): (typeof raw.film.beats)[number] =>
++  LONGER > 0 && b.unit === RESTS
++    ? { ...b, from: b.from + (b.from >= SLOW_AFTER ? PINBALL_SLOW : 0), to: b.to + (b.to >= SLOW_AFTER ? PINBALL_SLOW : 0) + (b === restBeats[restBeats.length - 1] ? PINBALL_REST : 0) }
++    : b
++const units = raw.film.units.filter((u) => !OUT.includes(u.id)).map((u) => (way && u.id === FIRST ? { ...u, seconds: way.seconds } : LONGER > 0 && u.id === RESTS ? { ...u, seconds: u.seconds + LONGER } : u))
+ export const FILM_CUT = { step2: order.cutStep2, units: OUT, beats: raw.film.beats.filter((b) => OUT.includes(b.unit)).map((b) => b.id), seam }
+-export const config: Config = OUT.length || way || PINBALL_REST > 0 ? { ...raw, film: { ...raw.film, units, beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(openingBeats).map(rested) } } : raw
++export const config: Config = OUT.length || way || LONGER > 0 ? { ...raw, film: { ...raw.film, units, beats: raw.film.beats.filter((b) => !OUT.includes(b.unit)).map(openingBeats).map(rested) } } : raw
+ export const allBeats = raw.film.beats
+ // The frame of the film as the file has it that a frame of the film as it is played stands for: the same moment of the same unit.
+ // `held`: a unit longer here than in the file stays on its own last frame there, so that no reader of the film's frame takes its tail for the next unit.
+diff --git a/src/film-order.json b/src/film-order.json
+index 9dba63bd..11afeb10 100644
+--- a/src/film-order.json
++++ b/src/film-order.json
+@@ -26,6 +26,23 @@
+   },
+   "pinballRest": {
+     "on": false,
+-    "seconds": 3.6
++    "seconds": 6.0
++  },
++  "stepRow": 5,
++  "pinballSlow": {
++    "on": false,
++    "seconds": 0.7,
++    "after": 30.65
++  },
++  "seamArrow": {
++    "on": false,
++    "frames": 24,
++    "after": [
++      "step1"
++    ]
++  },
++  "stepRowWay": "left",
++  "pinballLean": {
++    "on": true
+   }
+ }
+diff --git a/src/film/row.ts b/src/film/row.ts
+new file mode 100644
+index 00000000..ed27d44c
+--- /dev/null
++++ b/src/film/row.ts
+@@ -0,0 +1,37 @@
++// The step row as the film shows it with Step 2 out: four discs reading 1 to 4 (ruling of 6:32 PM MT December 1). Film only, behind "stepRow" of src/film-order.json.
++// The discs keep their places from the left, the fifth goes, the lit disc sits one place left from the step after the cut on, and the heading's one digit follows.
++// "stepRowWay": "left" as above; "centred" sets the four half a place to the right; "spaced" spreads the four over the width of the five (Partner's update 12).
++import raw from '../../config/showcase.json'
++import order from '../film-order.json'
++import { progressCentre } from '../shell/parts'
++import { words } from '../shell/words'
++import type { DrawList, Shape } from '../stage/types'
++
++export const STEP_ROW = { four: order.stepRow === 4 && order.cutStep2, way: order.stepRowWay as 'left' | 'centred' | 'spaced', out: raw.film.units.findIndex((u) => u.id === 'step2'), last: raw.film.units.length - 1 }
++
++const DISC = /^progress-(\d)(-numeral)?$/
++const HEADING = /^copy:step(\d)\.heading$/
++
++export const filmStep = (step: number): number => (STEP_ROW.four && step > STEP_ROW.out ? step - 1 : step)
++
++export function filmRow(list: DrawList, unit: string): void {
++  if (!STEP_ROW.four) return
++  const step = raw.film.units.findIndex((u) => u.id === unit)
++  if (step < 1) return
++  const lit = filmStep(step)
++  const pitch = progressCentre(2).x - progressCentre(1).x
++  const place = (n: number): number => (n === step ? lit : n === lit ? step : n)
++  const shift = (to: number): number => (STEP_ROW.way === 'centred' ? pitch / 2 : STEP_ROW.way === 'spaced' ? ((to - 1) * pitch) / (STEP_ROW.last - 2) : 0)
++  for (let i = list.length - 1; i >= 0; i--) {
++    const s = list[i]!
++    const disc = DISC.exec(s.id)
++    if (disc) {
++      const to = place(Number(disc[1]))
++      if (to === STEP_ROW.last) list.splice(i, 1)
++      else if (to !== Number(disc[1]) || shift(to) !== 0) list[i] = moved(s, to, (to - Number(disc[1])) * pitch + shift(to), disc[2] !== undefined)
++    } else if (s.id === 'progress-rail') list[i] = STEP_ROW.way === 'spaced' ? s : { ...s, x: s.x + shift(1), w: s.w - pitch }
++    else if (s.id === 'heading' && s.words !== undefined && HEADING.test(s.words) && lit !== step) list[i] = { ...s, words: 'runtime:heading', text: words(s.words).replace(String(step), String(lit)) }
++  }
++}
++
++const moved = (s: Shape, to: number, dx: number, numeral: boolean): Shape => (numeral ? { ...s, id: `progress-${to}-numeral`, x: s.x + dx, words: `data:numerals.${to}` } : { ...s, id: `progress-${to}`, x: s.x + dx })
+diff --git a/src/film/seam.ts b/src/film/seam.ts
+new file mode 100644
+index 00000000..b5047adc
+--- /dev/null
++++ b/src/film/seam.ts
+@@ -0,0 +1,23 @@
++// The arrow over a seam of the film (the Builder's ruling of 7:07 PM MT December 1, way b). Film only, behind "seamArrow" of src/film-order.json, off by default.
++// A page listed in `after` leaves with the arrow as its acting left him. The stage keeps that look, and the arriving page's arrow is drawn eased from it to its own over `frames` frames of 60.
++// Only what is drawn changes: the arrow's own state on the arriving page starts afresh as before, so no event and no step of the page moves.
++import { FEEL_KEYS, type Feel } from '../cursor/act/feel'
++import type { CursorPose } from '../cursor/body'
++import order from '../film-order.json'
++
++export const SEAM_ARROW = { on: order.seamArrow.on, frames: order.seamArrow.frames, after: order.seamArrow.after as readonly string[] }
++
++export interface Kept { lean: number; squash: number; bend: number; feel: Feel }
++
++export const keptOf = (c: CursorPose): Kept => ({ lean: c.lean, squash: c.squash, bend: c.bend, feel: { ...c.feel } })
++
++const ease = (u: number): number => u * u * (3 - 2 * u)
++
++export function easedOut(c: CursorPose, kept: Kept, share: number): CursorPose {
++  if (share >= 1) return c
++  const e = ease(Math.max(0, share))
++  const mix = (a: number, b: number): number => a + (b - a) * e
++  const feel = { ...c.feel }
++  for (const k of FEEL_KEYS) feel[k] = mix(kept.feel[k], c.feel[k])
++  return { ...c, lean: mix(kept.lean, c.lean), squash: mix(kept.squash, c.squash), bend: mix(kept.bend, c.bend), feel }
++}
+diff --git a/src/pages/marketing/index.ts b/src/pages/marketing/index.ts
+index 3df874c8..bc068dad 100644
+--- a/src/pages/marketing/index.ts
++++ b/src/pages/marketing/index.ts
+@@ -8,7 +8,7 @@ import { words } from '../../shell/words'
+ import { careersCaptionLow, CAREERS_TOP } from '../../ui/said'
+ import type { DrawList, GagInfo, Hint, PageContext, PageLogic, Pointer, Shape, StepIo } from '../../stage/types'
+ import { careersLayout, PAGE, perkStates, T, TAPE, TICKER, WIDTH, Z } from './layout'
+-import { COMPARE, DRAFT } from './opening'
++import { AT_ROW, COMPARE, DRAFT, MOVE, REST, WAIT } from './opening'
+ import { CUES, LANDING, OPENING, planOf, pointerAt, REJECTED_CUES, scrollAt, type Marks, type Plan } from './script'
+ 
+ const dt = 1 / stepHz
+@@ -104,7 +104,14 @@ export function careersOpening(): { marks: Marks; plan: Plan } {
+     const look = Math.min(maxScroll, sections.comparison! - COMPARE.above)
+     const places = DRAFT.stops.length ? [{ x: stand.x, y: stand.y + look, scroll: look }, { x: last.x + last.w + 92, y: last.cy - 2, scroll: maxScroll }] : []
+     const routes = places.map((p, k) => straight(k ? places[k - 1]! : stand, p))
+-    const draft: Marks = { start, stand, stops: places, routes, perch: { x: on.x + on.w + 26, y: on.y - 18 }, press: { x: on.x + on.w * 0.76, y: on.cy - 4 } }
++    const tick = boxOf(layout, `compare-${AT_ROW.row}-tick`)
++    const heading = boxOf(layout, 'final-heading')
++    const sees = places.length ? [{ x: tick.x + AT_ROW.x, y: tick.cy + AT_ROW.y - look }, { x: heading.x + heading.w + WAIT.x, y: heading.cy + WAIT.y - maxScroll }] : []
++    const down = places.length ? maxScroll : 0
++    const draft: Marks = {
++      start, stand, stops: places, routes, perch: { x: on.x + on.w + 26, y: on.y - 18 }, press: { x: on.x + on.w * MOVE.on, y: on.cy - 4 },
++      draft: { bend: { x: hero.x + REST.bend.x, y: hero.cy + REST.bend.y }, rest: { x: hero.x + hero.w + REST.x, y: hero.cy + REST.y }, sees, turn: { x: on.x + on.w + MOVE.turn.x, y: on.cy + MOVE.turn.y - down } }
++    }
+     return { marks: draft, plan: planOf(places.map((p) => p.scroll)) }
+   }
+   const above = salary.y - 34
+diff --git a/src/pages/marketing/opening.ts b/src/pages/marketing/opening.ts
+index cb555ef7..c936f81a 100644
+--- a/src/pages/marketing/opening.ts
++++ b/src/pages/marketing/opening.ts
+@@ -13,3 +13,12 @@ export const DRAFT = way
+ 
+ // How far over its section the page stops for the look at the comparison, in page px.
+ export const COMPARE = { above: 60 }
++// The arrow in a draft opening, path only (the critic's five points of 7:31 PM MT December 1), in px of the screen. `REST` is where it comes to at the top, from the right end and the middle of the headline's button,
++// on a bow through `bend` (from that button's left end and middle), arrived by `by` seconds; it crosses the small line under the button once and rests clear of the button and of every line of print.
++// `AT_ROW` is its place at the comparison, from the tick of row `row` and that tick's middle: its tip in the white gap, pointing at the row. `WAIT` is its place at the last section, from the right end and the middle of the heading.
++// `LEADS`: it sets off `ahead` seconds before the page moves and has arrived `after` seconds after the page stops. `MOVE` is the one move to the button: `seconds` long, ending on the click, through `turn` (from the button's right end and middle), onto the share `on` of the button's length.
++export const REST = { x: 315, y: 83, bend: { x: -185, y: 133 }, by: 7.4, from: 0.2 }
++export const AT_ROW = { row: 3, x: -121, y: -8 }
++export const WAIT = { x: 87, y: -19 }
++export const LEADS = { ahead: 4 / 30, after: 0.1, rest: 0.3 }
++export const MOVE = { seconds: 1.2, turn: { x: 195, y: -70 }, on: 0.72 }
+diff --git a/src/pages/marketing/script.ts b/src/pages/marketing/script.ts
+index c411066a..b9beb328 100644
+--- a/src/pages/marketing/script.ts
++++ b/src/pages/marketing/script.ts
+@@ -1,7 +1,7 @@
+ import { config } from '../../config'
+ import { HANDOFF, type Acting, type Reaction } from '../../cursor/body'
+ import type { Pointer } from '../../stage/types'
+-import { AFTER, DRAFT } from './opening'
++import { AFTER, DRAFT, LEADS, MOVE, REST } from './opening'
+ 
+ // The opening of the film on the careers page, every number of it. `total` is the time from the first frame to the press of Apply at the
+ // bottom, when the button goes down. `line` is how long the narrator's line 1 runs: 22 words at 1.6 words a second. `after` is what the page
+@@ -35,8 +35,12 @@ export interface Marks {
+   routes: { f: number; x: number; y: number }[][]
+   perch: { x: number; y: number }
+   press: { x: number; y: number }
++  // A draft opening alone, in px of the screen: the bow to `rest` through `bend`, its place after each scroll in `sees`, and the point `turn` its one move to the button is drawn through.
++  draft?: { bend: Point; rest: Point; sees: Point[]; turn: Point }
+ }
+ 
++interface Point { x: number; y: number }
++
+ type Ease = 'smooth' | 'line'
+ interface Key { t: number; x: number; y: number; e?: Ease }
+ 
+@@ -127,6 +131,7 @@ function routeAt(route: { f: number; x: number; y: number }[], f: number): { x:
+ 
+ // Where the arrow is on the page at each moment: it strolls to the main button, goes down the page with the scroll from place to place, and presses the last button.
+ export function pageAt(m: Marks, p: Plan, time: number): { x: number; y: number } {
++  if (m.draft) return draftAt(m, m.draft, p, time)
+   const first = p.legs[0]
+   if (first ? time <= first.t0 : time < PRESS_AT - PRESS.hop) return along([{ t: 0, ...m.start }, { t: 0.2, ...m.start }, { t: 1.3, x: m.stand.x - 16, y: m.stand.y, e: 'line' }, { t: 1.45, ...m.stand }], time)
+   for (let k = 0; k < p.legs.length; k++) {
+@@ -138,6 +143,31 @@ export function pageAt(m: Marks, p: Plan, time: number): { x: number; y: number
+   return along([{ t: PRESS_AT - PRESS.hop, ...last }, { t: PRESS_AT - PRESS.hop + 0.04, ...m.perch }, { t: PRESS_AT - 0.02, ...m.perch }, { t: PRESS_AT, ...m.press }], time)
+ }
+ 
++function draftAt(m: Marks, d: NonNullable<Marks['draft']>, p: Plan, time: number): Point {
++  const go = PRESS_AT - MOVE.seconds
++  const scroll = scrollAt(p, time)
++  const first = p.legs[0]
++  const by = Math.min(REST.by, (first ? first.t0 - LEADS.ahead : go) - LEADS.rest)
++  let from = d.rest
++  let at = bow(m.start, d.bend, d.rest, ease(slow(REST.from, by, time)))
++  for (let k = 0; k < p.legs.length; k++) {
++    const l = p.legs[k]!
++    const to = d.sees[k]!
++    if (time < l.t0 - LEADS.ahead) break
++    const u = slow(l.t0 - LEADS.ahead, l.t1 + LEADS.after, time)
++    at = { x: from.x + (to.x - from.x) * u, y: from.y + (to.y - from.y) * u }
++    from = to
++  }
++  if (time >= go) at = bow(from, d.turn, { x: m.press.x, y: m.press.y - p.end }, slow(go, PRESS_AT, time))
++  return { x: at.x, y: at.y + scroll }
++}
++
++const slow = (t0: number, t1: number, time: number): number => ease(Math.min(1, Math.max(0, (time - t0) / (t1 - t0))))
++const bow = (a: Point, c: Point, b: Point, u: number): Point => ({
++  x: (1 - u) * (1 - u) * a.x + 2 * u * (1 - u) * c.x + u * u * b.x,
++  y: (1 - u) * (1 - u) * a.y + 2 * u * (1 - u) * c.y + u * u * b.y
++})
++
+ // The arrow comes back with the page. It is let down from the height of the hand-off from `from` to `down`, a little before the page
+ // lies flat at `lands`, the stage's half turn; `flat` is when it goes flat (`duck`), a moment before it touches. It gets up, stands, then
+ // takes half a step of `step` px aside, off the line above Apply for a Job, and stays leant from `lean` on.
+@@ -178,11 +208,7 @@ export function pointerAt(m: Marks, p: Plan, time: number, rejected: boolean): P
+ 
+ export interface Cue { at: number; act?: Acting; react?: Reaction }
+ 
+-export const CUES: Cue[] = [
+-  { at: 0, act: 'confident' },
+-  { at: PRESS_AT - PRESS.ready, react: 'anticipate' },
+-  { at: PRESS_AT - PRESS.hop, react: 'jump' },
+-  { at: TURN_AT + 0.16, act: 'shocked', react: 'startle' }
+-]
++const HOPS: Cue[] = [{ at: PRESS_AT - PRESS.ready, react: 'anticipate' }, { at: PRESS_AT - PRESS.hop, react: 'jump' }]
++export const CUES: Cue[] = [{ at: 0, act: 'confident' }, ...(DRAFT ? [] : HOPS), { at: TURN_AT + 0.16, act: 'shocked', react: 'startle' }]
+ 
+ export const REJECTED_CUES: Cue[] = [{ at: 0, act: 'exhausted' }, { at: LANDING.flat, react: 'duck' }, { at: LANDING.lean, react: 'recoil' }]
+diff --git a/src/stage/stage.ts b/src/stage/stage.ts
+index 099ffb26..c50ae9fd 100644
+--- a/src/stage/stage.ts
++++ b/src/stage/stage.ts
+@@ -1,4 +1,6 @@
+ import { beat, config, stepHz } from '../config'
++import { filmRow } from '../film/row'
++import { easedOut, keptOf, SEAM_ARROW, type Kept } from '../film/seam'
+ import { blendPose, CursorBody, HANDOFF, type CursorPose } from '../cursor/body'
+ import { BotDriver, type BotName, type BotRun } from './bots'
+ import { homeDistance, homePose, smooth } from './camera'
+@@ -41,6 +43,7 @@ export const STAYS_ON: readonly string[] = ['marketing']
+ // After such a page the arrow is brought from where it lay on the screen when its slab stood edge on to the hand over place, over the first `frames` frames of 60 of the arriving half, eased out, its height likewise. `clear` is the least it keeps over the face of the arriving slab.
+ export const BROUGHT = { frames: 10, clear: 6 }
+ const broughtSteps = Math.round((BROUGHT.frames * stepHz) / 60)
++const keptSteps = Math.max(1, Math.round((Math.min(SEAM_ARROW.frames, TURN_HALF * 60) * stepHz) / 60))
+ // Under a visitor's hand, after a page that left while the hand did not have the arrow: the arrow is drawn as far from the hand's own arrow of each frame, as that one lies on the coming slab, as the ease leaves of the gap between the two on the first frame the new page shows, over `frames` frames of 60 counted from that frame, and is the hand's own from then on. The gap's steps hold level and then fall to nothing as a cubic lands, so they never grow. The level is as high as leaves the first step on the screen, the slab's own carry of the hand's arrow counted in, at `first` px, where the gap allows that with a last step of `last` px at most; a larger gap is crossed in the same frames with the first step as small as that last step allows. A gap the plain cubic crosses with a first step under that has no level. `nearest` is the share of the way from the screen to the eye it may stand at: the view draws nothing nearer than 1500 px before the screen.
+ export const CLOSES = { frames: 14, first: 38, last: 1, nearest: 0.4 }
+ // The pages whose arrow, under a visitor's hand that has it, is carried across the turn the same way: it rides its slab, and a slab changes sides at the seam, so the place it lay on with the slab edge on is where the arrow of the coming page begins.
+@@ -87,6 +90,7 @@ interface Saved {
+   max: { pointer: number; flippers: number; film?: number }
+   lag: { x: number; y: number; left: number }
+   brought?: Left | null
++  kept?: Kept | null
+   late?: { raw: boolean; wait: number }
+   reached: string[]
+   visited: string[]
+@@ -114,6 +118,7 @@ export interface Frame { list: DrawList; cursor: CursorPose; turn: number; scrol
+ const applicant = { firstName: config.applicant.filmFirstName, lastName: config.applicant.filmLastName, email: config.applicant.filmEmail }
+ 
+ const left = new WeakMap<object, Map<string, Left | null>>()
++const keptOnes = new WeakMap<object, Map<string, Kept>>()
+ 
+ export class Stage {
+   step = 0
+@@ -132,6 +137,7 @@ export class Stage {
+   private inFilm = false
+   private lag = { x: 0, y: 0, left: 0 }
+   private brought: Left | null = null
++  private kept: Kept | null = null
+   private leftOn: Left | null = null
+   private late = { raw: false, wait: 0 }
+   private reached = new Set<string>()
+@@ -174,6 +180,7 @@ export class Stage {
+     // Under a visitor's hand the arrow comes in with its page where the hand is. The film's arrow is handed over at the middle.
+     const at = this.cursor.hand && hand ? hand : HANDOFF
+     this.brought = arrive && this.leftOn ? this.leftOn : null
++    this.kept = null
+     this.leftOn = null
+     if (arrive) this.cursor.reset(at.x, this.page.scroll() + at.y, true)
+     else this.cursor.reset(this.page.start.x, this.page.start.y)
+@@ -268,6 +275,29 @@ export class Stage {
+     return this.leaves()
+   }
+ 
++  // As leftBefore: the look the arrow of the unit before it left with, when that unit is one whose seam is eased.
++  private keptBefore(): Kept | null {
++    const after = this.o.film?.after
++    if (!SEAM_ARROW.on || this.o.mode !== 'film' || this.index !== 0 || !this.o.film?.arrive || after === undefined || !SEAM_ARROW.after.includes(after)) return null
++    const key = `${after} ${this.o.seed ?? config.seed}`
++    let known = keptOnes.get(this.o.pages)
++    if (!known) keptOnes.set(this.o.pages, (known = new Map()))
++    let at = known.get(key)
++    if (at === undefined) {
++      const before = new Stage({ mode: 'film', flow: filmFlow(after), pages: this.o.pages, driver: new ScriptDriver(), film: filmOptions(after), ...(this.o.seed === undefined ? {} : { seed: this.o.seed }) })
++      before.leftAt()
++      at = keptOf(before.cursor.pose())
++      known.set(key, at)
++    }
++    return at
++  }
++
++  private keptPose(c: CursorPose): CursorPose {
++    if (this.phase !== 'arrive') return c
++    const kept = this.kept ?? this.keptBefore()
++    return kept ? easedOut(c, kept, this.phaseStep / keptSteps) : c
++  }
++
+   private broughtPose(c: CursorPose): CursorPose {
+     const from: Left | null = this.brought ?? this.leftBefore()
+     if (!from || this.phase !== 'arrive') return c
+@@ -485,14 +515,16 @@ export class Stage {
+         this.phaseStep = 0
+       } else {
+         this.leftOn = this.leaves()
++        const kept = this.o.mode === 'film' && SEAM_ARROW.on && SEAM_ARROW.after.includes(this.page.unit) ? keptOf(this.cursor.pose()) : null
+         this.enter(this.index + 1, true, hand)
++        this.kept = kept
+       }
+     }
+   }
+ 
+   private save(): Saved {
+     return {
+-      step: this.step, index: this.index, pageStep: this.pageStep, unitStep: this.unitStep, phase: this.phase, phaseStep: this.phaseStep, down: this.down, skipped: this.skipped, run: this.run, max: this.max.film ? { ...this.max } : { pointer: this.max.pointer, flippers: this.max.flippers }, lag: { ...this.lag }, ...(this.brought ? { brought: { ...this.brought } } : {}), late: { ...this.late },
++      step: this.step, index: this.index, pageStep: this.pageStep, unitStep: this.unitStep, phase: this.phase, phaseStep: this.phaseStep, down: this.down, skipped: this.skipped, run: this.run, max: this.max.film ? { ...this.max } : { pointer: this.max.pointer, flippers: this.max.flippers }, lag: { ...this.lag }, ...(this.brought ? { brought: { ...this.brought } } : {}), ...(this.kept ? { kept: { ...this.kept, feel: { ...this.kept.feel } } } : {}), late: { ...this.late },
+       reached: [...this.reached], visited: [...this.visited], events: this.events.length, page: JSON.parse(JSON.stringify(this.page.save() ?? null)), cursor: this.cursor.save()
+     }
+   }
+@@ -515,6 +547,7 @@ export class Stage {
+     this.max = { film: 0, ...s.max }
+     this.lag = { ...(s.lag ?? { x: 0, y: 0, left: 0 }) }
+     this.brought = s.brought ? { ...s.brought } : null
++    this.kept = s.kept ? { ...s.kept, feel: { ...s.kept.feel } } : null
+     this.late = { ...(s.late ?? { raw: s.down, wait: 0 }) }
+     this.reached = new Set(s.reached)
+     this.visited = new Set(s.visited)
+@@ -561,10 +594,11 @@ export class Stage {
+     const list: DrawList = []
+     if (this.phase !== 'end') {
+       this.page.draw(list)
++      if (this.o.mode === 'film') filmRow(list, this.page.unit)
+       railFields(list, this.page.fields?.() ?? null)
+       slideHeader(list, this.page.chrome?.() ?? null)
+     }
+-    const made: Frame = { list, cursor: this.phase === 'leave' && this.staysOn() ? { ...this.cursor.pose(), rides: true } : this.overPose(this.clearPose(this.broughtPose(this.cursor.pose()))), turn: this.turnAt(), scroll: this.page.scroll(), page: this.page.id, view: this.page.view(), time: this.step / stepHz }
++    const made: Frame = { list, cursor: this.phase === 'leave' && this.staysOn() ? { ...this.cursor.pose(), rides: true } : this.overPose(this.clearPose(this.broughtPose(this.keptPose(this.cursor.pose())))), turn: this.turnAt(), scroll: this.page.scroll(), page: this.page.id, view: this.page.view(), time: this.step / stepHz }
+     const settle = this.settledFor()
+     if (settle !== undefined) {
+       made.settle = settle
+diff --git a/tools/lib/paths.mjs b/tools/lib/paths.mjs
+index d84ebadd..4b59c9ed 100644
+--- a/tools/lib/paths.mjs
++++ b/tools/lib/paths.mjs
+@@ -14,7 +14,7 @@ export const config = () => {
+   const file = at('src', 'film-order.json')
+   const order = fs.existsSync(file) ? readJson(file) : {}
+   const way = order.opening && order.opening !== 'scroll' ? order.openings[order.opening] : null
+-  const rest = order.pinballRest && order.pinballRest.on ? order.pinballRest.seconds : 0
++  const rest = (order.pinballRest && order.pinballRest.on ? order.pinballRest.seconds : 0) + (order.pinballSlow && order.pinballSlow.on ? order.pinballSlow.seconds : 0)
+   if (!order.cutStep2 && !way && !rest) return c
+   const out = order.cutStep2 ? ['step2'] : []
+   const first = c.film.units[0]
