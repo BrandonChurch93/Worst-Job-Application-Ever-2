@@ -23,18 +23,18 @@ const WAY: Stop[] = [
   on('s02', 8.9, Y1 + 2.5, G1 + 0.4, 'cup'),
   on('tripleAir', MID, Y1 + 3.85, G1 + 0.5, 'air'),
   on('tripleKick', MID, Y1 + 3.85, G1 + 0.5, 'air'),
-  on('try2Pass', 10.6, Y1 + 9.9, G1, 'roll'),
-  on('edge2', MID, Y1 + 11.05, G1, 'air'),
-  on('chuteRail.1', MID, Y2 + 0.9, G2 + 0.2, 'roll'),
-  between('chuteRail.1', 'shot3.1', 0.5, 8.4, Y2 + 3.6, G2, 'roll'),
-  on('shot3.1', 6.6, Y2 + 5.6, G2, 'roll'),
-  on('houseMouth', 5.05, Y2 + 4.35, G2, 'roll'),
+  // THE SECOND FALL as rulings T32 and T33 give it (counts from the triple kick, reckoned by the pinball builder from the layout: the dead left Office
+  // flipper's tip 6, the edge 8, the Street 13, the right Street slingshot 19, the firehouse 33), laid as shares of the way between the two names.
+  between('tripleKick', 'houseSlam', 6 / 33, 9.7, Y1 + 10.0, G1, 'roll'),
+  between('tripleKick', 'houseSlam', 8 / 33, 9.75, Y1 + 11.25, G1, 'air'),
+  between('tripleKick', 'houseSlam', 13 / 33, 10.2, Y2 + 2.1, G2, 'roll'),
+  between('tripleKick', 'houseSlam', 19 / 33, 12.75, Y2 + 6.0, G2, 'roll'),
   on('houseSlam', 5.05, Y2 + 3.9, G2, 'held'),
   on('houseKick', 5.05, Y2 + 3.9, G2, 'held'),
-  on('shot3.2', 5.3, Y2 + 4.9, G2, 'roll'),
-  on('slingHazard', 6.6, Y2 + 6.4, G2, 'roll'),
-  between('slingHazard', 'loansBlow', 0.5, 8.8, Y2 + 3.4, G2, 'roll'),
-  on('loansBlow', 4.9, Y2 + 4.4, G2, 'roll'),
+  // FROM THE KICK TO THE TURN FLIPPER (T29 b: the hazard slingshot 2.7 balls of way, Student Loans 2.7 more, the flipper 8.7 more: about 5, 5 and 15
+  // frames at his speed), laid as shares of the way between the two names.
+  between('houseKick', 'try3Land', 5 / 25, 6.55, Y2 + 6.2, G2, 'roll'),
+  between('houseKick', 'try3Land', 10 / 25, 4.1, Y2 + 7.4, G2, 'roll'),
   on('try3Land', 12.2, Y2 + 9.35, G2 + 0.3, 'roll'),
   on('click1', 11.1, Y2 + 9.95, G2 + 0.3, 'held'),
   on('s04', 8.6, Y2 + 6.9, G2 + 0.8, 'air'),
