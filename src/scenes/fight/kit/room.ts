@@ -718,14 +718,14 @@ export const ROOM_DUST = {
   // gone by, and where the foot lands on the page (MEASURED by the arena helper, 6:37 AM MT, from the machine's own aim on wiring's join 0811367c: if a foot moves, these move). It runs from `from` out to `reach`, most of the way in its first frames; `wide`: how high
   // it stands; `deep`: how far apart its walls stand; `lies`: how high over the floor its flat band lies; `grit`: the dark of what trails behind its pale rim. `on`: false leaves the three out.
   stamps: {
-    on: true, from: 40, reach: 300, wide: 30, thick: 1, deep: 15, lies: 10, grit: [0.2, 0.17, 0.15],
+    on: false, from: 40, reach: 300, wide: 30, thick: 1, deep: 15, lies: 10, grit: [0.2, 0.17, 0.15],
     hits: [{ at: '30.3', gone: '30.3+', x: 547, y: 571 }, { at: '30.3+', gone: '30.4', x: 534, y: 617 }, { at: '30.4', gone: '30.4+', x: 537, y: 648 }]
   },
   // ASH ADRIFT WHILE HE LIES (order 9, point 2: bars 17 to 18, nothing moves in the picture for three seconds): from `from` until `until`, the two cuts
   // of that lens, `count` flecks drift round `at` (where he lies, MEASURED by the arena helper from the hero cell on join 0811367c): born `reach` pixels
   // from it and `high` over the floor, rising `rise` and carried `drift` pixels a second, swaying `sway`, each living `life` seconds, `size` pixels
   // across at its largest; `colour`: dark, so it reads on the pale slab he lies on. `on`: false leaves it out.
-  ash: { on: true, from: '17.1', until: '18.3', at: { x: 330, y: 522 }, count: 44, reach: [30, 210], high: [4, 90], rise: 15, drift: [20, -7], sway: 7, life: 3.4, size: [1.3, 3], thick: 0.8, colour: [0.17, 0.16, 0.16] }
+  ash: { on: false, from: '17.1', until: '18.3', at: { x: 330, y: 522 }, count: 44, reach: [30, 210], high: [4, 90], rise: 15, drift: [20, -7], sway: 7, life: 3.4, size: [1.3, 3], thick: 0.8, colour: [0.17, 0.16, 0.16] }
 } as const
 export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[] = [
   { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
