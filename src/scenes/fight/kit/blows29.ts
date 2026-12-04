@@ -49,7 +49,7 @@ export const EVEN_ID = { blast: 'fight-even-blast', palms: 'fight-even-palms', s
 //   29.1  the flying uppercut under the leaned chin: the chin as the machine's owner measured it (STATED to me).
 //   29.3+, 29.4, 29.4+  the three fists on the leaned helm beside the eye: no place in the row.
 //   30.2+ the kick in the eye: no place in the row.
-//   31.4+ the rocket on his crossed forearms: the row's place (STATED, an about).
+//   31.4+ the rocket on his crossed forearms: where the two bodies' owners have it (STATED to me).
 //   32.4+ the sole on his back in the air: as the machine's owner measured it (STATED to me).
 //   34.2+ the barrel across his chest; 34.3 the tear at the pivot: no place in the row.
 interface Row { on: string; him: boolean; frames?: number; way: readonly [number, number]; stand: Place | null }
@@ -59,7 +59,7 @@ export const ROWS: readonly Row[] = [
   { on: '29.4', him: false, frames: 12, way: [1, 0], stand: null },
   { on: '29.4+', him: false, frames: 12, way: [1, 0], stand: null },
   { on: '30.2+', him: false, way: [1, 0], stand: null },
-  { on: '31.4+', him: true, way: [-0.82, -0.57], stand: { x: 483, y: 308, z: 60 } },
+  { on: '31.4+', him: true, way: [-0.82, -0.57], stand: { x: 483, y: 308, z: 115 } },
   { on: '32.4+', him: true, way: [0, 1], stand: { x: 470, y: 527, z: 89 } },
   { on: '34.2+', him: true, way: [-1, 0], stand: null },
   { on: '34.3', him: false, way: [1, 0], stand: null }
