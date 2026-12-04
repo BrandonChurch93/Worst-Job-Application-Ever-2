@@ -73,22 +73,26 @@ export function shotOf53(r: Row53, n: number): Shot {
   return rigShot({ ...m, sharp: a.sharp }, [0, m.tall * drop])
 }
 
-const carried = (n: number): { cell: (typeof OLD)[string] | undefined; at: At } | null => {
-  const t = today(n)
-  if (!t) return null
-  const at = atOf(t.frame)
-  return { cell: OLD[`../${FOLDERS[at.seq]}/lens.ts`], at }
+const carried = (n: number): { cell: (typeof OLD)[string]; at: At } | null => {
+  for (const m of [n, n - 1]) {
+    const t = today(m)
+    if (!t) continue
+    const at = atOf(t.frame)
+    const cell = OLD[`../${FOLDERS[at.seq]}/lens.ts`]
+    if (cell?.lens(at)) return { cell, at }
+  }
+  return null
 }
 
 export function lensPlan53(n: number): CameraPose | null {
   const r = rowAt53(n)
   if (r) return shotOf53(r, n).pose
   const c = carried(n)
-  return c?.cell ? c.cell.lens(c.at) : null
+  return c ? c.cell.lens(c.at) : null
 }
 
 export function fadesPlan53(n: number): readonly string[] {
   if (rowAt53(n)) return []
   const c = carried(n)
-  return c?.cell?.fades ? c.cell.fades(c.at) : []
+  return c?.cell.fades ? c.cell.fades(c.at) : []
 }
