@@ -261,7 +261,8 @@ export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => vo
     if (lent) m.states.turret.put()
     if (old >= CUE.STRAFE) things.forEach((o, i) => { if (i > 0 && o.visible) { o.visible = false; o.userData.fightHid = true } })
     m.states.set({ ...CALM, ...s.states })
-    if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
+    if (n >= at('33.1')) m.states.turret.shut()
+    else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
   } finally {
     setFilmFrame(was)
   }
