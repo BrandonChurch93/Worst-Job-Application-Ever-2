@@ -16,14 +16,16 @@ const MUZZLE = { x: 999, y: 496, h: 116 } as const, PILLAR = { x: 577, y: 352, h
 const BROAD = 26, FRONT = 15
 const RUN = Math.hypot(PILLAR.x - MUZZLE.x, PILLAR.y - MUZZLE.y)
 const along = (d: number): { x: number; y: number } => ({ x: mix(MUZZLE.x, PILLAR.x, d / RUN), y: mix(MUZZLE.y, PILLAR.y, d / RUN) })
+const NEAR_END = { x: 857, y: 240 } as const, FAR_END = { x: 1270, y: 690 } as const
+const SLAB = Math.hypot(FAR_END.x - NEAR_END.x, FAR_END.y - NEAR_END.y), BODY = HERO.scale * STAND.tip[1]
 export const BEATING_PLACE = {
   slam: { x: 988, y: 608, h: 95 }, burst: { x: 920, y: 585 }, muzzle: MUZZLE, mouth: { x: 800, y: 428, h: 116 }, pillar: PILLAR, mark: along(300), pin: { x: along(RUN - PILLAR.half - BROAD).x, y: along(RUN - PILLAR.half - BROAD).y + FRONT }, skid: along(RUN + 176),
-  seesaw: { x: 1270, y: 690 }, swipe: { x: 1025, y: 880, h: 162 }, lands: { x: 330, y: 522, h: F }
+  near: NEAR_END, far: FAR_END, corner: { x: 760, y: 760 }, seesaw: { x: FAR_END.x + (NEAR_END.x - FAR_END.x) * (BODY / SLAB), y: FAR_END.y + (NEAR_END.y - FAR_END.y) * (BODY / SLAB) }, swipe: { x: 1025, y: 880, h: 162 }, lands: { x: 330, y: 522, h: F }
 } as const
 const WHEN = {
   click: beat(9, 2.5), flung: beat(9, 3), under: beat(10, 1), struck: beat(10, 2.5), rises: beat(10, 4.5), stops: beat(11, 1.65),
   one: beat(11, 2), two: beat(11, 3), three: beat(11, 4), stirs: beat(12, 3), lifts: beat(12, 4), beam: beat(13, 1), taken: beat(13, 1.25), slap: beat(13, 1.5), gives: beat(14, 4),
-  thump: beat(15, 2.5), dazed: beat(15, 4), sags: beat(16, 3), looks: beat(16, 4), tossed: beat(17, 1), away: beat(17, 4.5),
+  thump: beat(15, 2.5), dazed: beat(15, 3), goes: beat(15, 4), sags: beat(16, 3), looks: beat(16, 4), tossed: beat(17, 1), away: beat(17, 4.5),
   falls: beat(19, 1), batted: beat(20, 2.5), lands: beat(21, 1)
 } as const
 const STRUCK = picture(WHEN.struck, SLACK), ONE = picture(WHEN.one, SLACK), TWO = picture(WHEN.two, SLACK), THREE = picture(WHEN.three, SLACK)
@@ -138,24 +140,25 @@ const REACH = Math.hypot(LAND.x - SWIPE.x, LAND.y - SWIPE.y)
 const BAT = { x: mix(SWIPE.x, LAND.x, AHEAD / REACH), y: mix(SWIPE.y, LAND.y, AHEAD / REACH), h: SWIPE.h, point: LAND.point - 260 } as const
 const ABOVE = { ...BAT, h: BAT.h + FALLS * (BATTED - WHEN.falls) * FRAMES, point: BAT.point - TURNS } as const
 
-const E = BEATING_PLACE.seesaw
-const INCH = 26, DROOP = 38, WEAVES = 5, SWAY = 34, LAGS = 18, RISE = 1300, EIGHTHS = 7, UNSEEN = beat(18, 3)
+const E = BEATING_PLACE.seesaw, FAR = BEATING_PLACE.far, CORNER = BEATING_PLACE.corner
+const INCH = 26, PEEK = 0.25, LEANS2 = 32, CUTS = 3, FLOPS2 = 3, KNOCKED = 0.4, SLIDES = 0.6, FACES = 12, RISE = 1300, EIGHTHS = 7, UNSEEN = beat(18, 3)
+const AROUND = BASE - CURSOR
 const LAIN = { x: K.x, y: K.y, h: F, point: WHEELED + ROLLS, up: 0 } as const
-const DIZZY = { x: K.x, y: K.y, h: STANDS, point: BASE - DROOP, up: 1 } as const
-const GOES = Math.hypot(E.x - K.x, E.y - K.y), UP2 = WHEN.dazed + 0.4
-const weave: PlainKey[] = Array.from({ length: WEAVES }, (_, n) => {
-  const t = (n + 1) / WEAVES, side = n === WEAVES - 1 ? 0 : n % 2 ? -1 : 1
-  return {
-    b: mix(UP2, WHEN.sags, t), x: mix(K.x, E.x, t) - (side * SWAY * (E.y - K.y)) / GOES, y: mix(K.y, E.y, t) + (side * SWAY * (E.x - K.x)) / GOES,
-    h: STANDS, point: DIZZY.point - side * LAGS, up: 1, ease: 'smooth'
-  }
-})
-const SAGGED = { x: E.x, y: E.y, h: F, point: BASE - 25, up: 0 } as const
-const PEERS = { ...SAGGED, h: F + 3, up: 0.2 } as const
+const DARTS = { h: STANDS, point: AROUND + 90 - LEANS2, up: 1 } as const
+const GOES = picture(WHEN.goes, SLACK), TIPPED = picture(WHEN.sags, SLACK)
+const LEG1 = Math.hypot(CORNER.x - K.x, CORNER.y - K.y), LEG2 = Math.hypot(FAR.x - CORNER.x, FAR.y - CORNER.y)
+const CUT = mix(GOES, TIPPED, LEG1 / (LEG1 + LEG2))
+const ran = (b: number): { x: number; y: number } => {
+  const d = ((b - GOES) / (TIPPED - GOES)) * (LEG1 + LEG2)
+  return d <= LEG1 ? { x: mix(K.x, CORNER.x, d / LEG1), y: mix(K.y, CORNER.y, d / LEG1) } : { x: mix(CORNER.x, FAR.x, (d - LEG1) / LEG2), y: mix(CORNER.y, FAR.y, (d - LEG1) / LEG2) }
+}
+const TOWARD = (Math.atan2(FAR.y - BEATING_PLACE.near.y, BEATING_PLACE.near.x - FAR.x) * 180) / Math.PI
+const FLAT = { h: F, up: 0 } as const
+const STEADY = { x: E.x, y: E.y, h: STANDS, point: AROUND + 90 + FACES, up: 1 } as const
 const TURNED = [60, 120, 480, 840, 930, 1020, 1110] as const
 const toss: PlainKey[] = Array.from({ length: EIGHTHS }, (_, n) => {
   const t = (n + 1) / EIGHTHS
-  return { b: mix(TOSSED, WHEN.away, t), x: E.x, y: E.y, h: PEERS.h + RISE * (1 - Math.pow(1 - t, 3)), point: PEERS.point + TURNED[n]!, up: 1 }
+  return { b: mix(TOSSED, WHEN.away, t), x: E.x, y: E.y, h: STEADY.h + RISE * (1 - Math.pow(1 - t, 3)), point: STEADY.point + TURNED[n]!, up: 1 }
 })
 const LAPSE = (BATTED - WHEN.falls) * FRAMES, AHEAD2 = (WHEN.falls - UNSEEN) * FRAMES
 
@@ -165,13 +168,20 @@ export const SEESAW: readonly PlainKey[] = [
   { b: THUMP + 4 / FRAMES, ...LAIN, h: F + INCH, point: LAIN.point + 8, up: 0.1, ease: 'out' },
   { b: THUMP + 8 / FRAMES, ...LAIN, ease: 'in' },
   { b: WHEN.dazed, ...LAIN },
-  { b: UP2, ...DIZZY, ease: 'smooth' },
-  ...weave,
-  { b: WHEN.sags + 0.5, ...SAGGED, ease: 'in' },
-  { b: WHEN.looks, ...SAGGED },
-  { b: WHEN.looks + 0.4, ...PEERS, ease: 'out' },
-  { b: TOSSED - STILL, ...PEERS },
-  { b: TOSSED, ...PEERS },
+  { b: WHEN.dazed + 0.3, ...LAIN, h: F + 3, up: PEEK, point: DARTS.point, ease: 'out' },
+  { b: WHEN.dazed + 0.6, ...LAIN, h: F + 3, up: PEEK, point: DARTS.point },
+  { b: WHEN.dazed + 0.85, x: K.x, y: K.y, ...DARTS, ease: 'in' },
+  { b: GOES, x: K.x, y: K.y, ...DARTS },
+  { b: CUT - CUTS / FRAMES, ...ran(CUT - CUTS / FRAMES), ...DARTS },
+  { b: CUT, ...CORNER, ...DARTS, point: DARTS.point + 2 * LEANS2 },
+  { b: CUT + CUTS / FRAMES, ...ran(CUT + CUTS / FRAMES), ...DARTS },
+  { b: TIPPED, ...FAR, ...DARTS },
+  { b: TIPPED + FLOPS2 / FRAMES, x: mix(FAR.x, E.x, KNOCKED), y: mix(FAR.y, E.y, KNOCKED), ...FLAT, h: F + 10, point: AROUND + TOWARD - 180 },
+  { b: TIPPED + SLIDES, x: E.x, y: E.y, ...FLAT, point: AROUND + TOWARD, ease: 'out' },
+  { b: WHEN.looks - 0.25, x: E.x, y: E.y, ...FLAT, point: AROUND + TOWARD },
+  { b: WHEN.looks, ...STEADY, ease: 'smooth' },
+  { b: TOSSED - STILL, ...STEADY },
+  { b: TOSSED, ...STEADY },
   ...toss,
   { b: UNSEEN, ...ABOVE, h: ABOVE.h + FALLS * AHEAD2, point: ABOVE.point - (TURNS * AHEAD2) / LAPSE, up: 1, ease: 'smooth' }
 ]
