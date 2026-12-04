@@ -123,3 +123,20 @@ floor's slide under his landing beside his own step; evening the lens's sinking 
 100 at best. probes/sheet11.py lays the sheets with labels 16 pixels high; chain11.sh ran the draws one after another.
 The sign file's one import from the firehouse's views now names ./views, as the scene's tree has it; the older scratch lays here name
 a copy that stood only on the scratch tree. With the press hold off the file's views are the same either way (701 frames compared).
+
+lays/click.cuts.scratch.ts: the sign file with three more trial switches, each off unless the scene's switches name it (rulings T131 cp
+and T131 dg): wallCut, a cut on the first film picture after the top wall's blow and its stand to the lens that waits low by the
+flipper with the click's look, so that the floor stands and he flies into it; topCut, read only with the high sign way, a low lens
+up to the top wall's second blow and a cut after its stand to the high lens; signStill, read only with topCut, the look laid on
+the place he stands on at the sign's name from that cut on, held past the blow while the glass opens, then handed over to him.
+Every cut's frame is asked of the take; no frame is written in the file. Measured by projection on the eighth lay of the take:
+with the three off all 701 views equal the sign file's; on, 70 frames differ, all from the wall cut's frame to the frame before
+the kick back. Wall cut: he is 0.151 of the picture's height on the cut's first picture and grows from there; the floor slides 8
+draft pixels a frame; the lens turns 0.3 degrees a frame; the flipper is whole from the cut on; he lands on the cut's first picture
+about 260 draft pixels from where the picture before had him. Top cut: of 29 places on his glass and rim the ramp's wires cross
+2, 5 and 1 on three frames of his pass under the ramp, none on the six frames up to the top wall's second blow, 5 on the frame
+before the cut, none on the twelve frames after it, 1 to 7 on eight frames under the ramp's low end. Standing look: the sign is
+whole from the cut to fourteen frames after the blow at its name and slides 2 to 9 draft pixels a frame; he is 0.19 of the height on
+the cut's first picture and 0.205 at the least after the blow; the lens turns 3.77 degrees a frame at the most before the cut and
+3.36 after. probes/tq.ts tries places, keys and the hand over in memory; sc6.ts and dp.py made a table of standpoints and searched
+it; cb.ts counts what crosses him on a free way; eq.ts compares his size with the steel ball's; alt.ts reckons two other lenses.
