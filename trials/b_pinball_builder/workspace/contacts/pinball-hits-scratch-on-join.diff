@@ -1,0 +1,292 @@
+--- a/src/table/physics.ts	2026-12-02 07:38:56.663128846 +0000
++++ b/src/table/physics.ts	2026-12-02 08:13:57.851128846 +0000
+@@ -78,7 +78,12 @@
+ const newBall = (steel: boolean): BallState => ({ mode: 'none', steel, x: 0, y: 0, z: 0, vx: 0, vy: 0, tier: 0, rail: '', s: 0, speed: 0, hold: '', wait: 0, tx: 0, ty: 0, then: '', cool: 0, age: 0, fx: 0, fy: 0 })
+ const banks = [...new Set(table.targets.filter((t) => t.kind === 'drop').map((t) => t.id.slice(0, t.id.lastIndexOf('.'))))]
+ 
++// The film's sound list only: a reader that is told, at the end of each step of the machine, what each ball on the table did in it and what it touches. It reads; it sets nothing. `mute`: the page is trying a stretch ahead of the film, which the film does not show.
++export interface Tapped { step: number; inner: number; was: string[]; pre: (number[] | null)[]; post: (number[] | null)[]; touch: (number[][] | null)[]; balls: BallState[]; events: TableEvent[]; flip: [number, number] }
++export const TAP: { on: ((t: Tapped, names: Map<number, [string, string]>) => void) | null; mute: boolean; kicks: number[][] } = { on: null, mute: false, kicks: [] }
++
+ export class Machine {
++  private names = new Map<number, [string, string]>()
+   private world!: World
+   private ballHandles: number[] = []
+   private flipHandles: number[] = []
+@@ -122,31 +127,32 @@
+   private build(): void {
+     if (!ready) throw new Error('The physics library is not started: await prepare() from src/pages/step3 first')
+     const world = new RAPIER.World({ x: 0, y: GRAVITY })
++    this.names = new Map()
+     world.timestep = DT
+     const fixed = world.createRigidBody(RAPIER.RigidBodyDesc.fixed())
+     const rest = { wall: 0.35, guide: 0.2, rubber: 0.65 }
+-    for (const s of table.segs) world.createCollider(RAPIER.ColliderDesc.segment({ x: s.a[0], y: s.a[1] }, { x: s.b[0], y: s.b[1] }).setRestitution(rest[s.kind]).setFriction(0.1), fixed)
+-    for (const p of table.posts) world.createCollider(RAPIER.ColliderDesc.ball(p.r).setTranslation(p.c[0], p.c[1]).setRestitution(0.6).setFriction(0.1), fixed)
+-    for (const b of table.bumpers) world.createCollider(RAPIER.ColliderDesc.ball(b.r).setTranslation(b.c[0], b.c[1]).setRestitution(0.7).setFriction(0.05), fixed)
++    for (const s of table.segs) this.names.set(world.createCollider(RAPIER.ColliderDesc.segment({ x: s.a[0], y: s.a[1] }, { x: s.b[0], y: s.b[1] }).setRestitution(rest[s.kind]).setFriction(0.1), fixed).handle, [s.kind, s.id])
++    for (const p of table.posts) this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(p.r).setTranslation(p.c[0], p.c[1]).setRestitution(0.6).setFriction(0.1), fixed).handle, ['post', p.id])
++    for (const b of table.bumpers) this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(b.r).setTranslation(b.c[0], b.c[1]).setRestitution(0.7).setFriction(0.05), fixed).handle, ['bumper', b.id])
+     for (const m of table.models) {
+       if (!m.solid) continue
+-      for (const [x, y, w, h] of solids(m)) world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2).setTranslation(x + w / 2, y + h / 2).setRestitution(0.3).setFriction(0.1), fixed)
++      for (const [x, y, w, h] of solids(m)) this.names.set(world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2).setTranslation(x + w / 2, y + h / 2).setRestitution(0.3).setFriction(0.1), fixed).handle, ['building', m.id])
+     }
+     for (const s of table.slings) {
+-      for (const [a, b, r] of [[s.a, s.b, 0.3], [s.b, s.c, 0.3], [s.a, s.c, 0.65]] as [V, V, number][]) world.createCollider(RAPIER.ColliderDesc.segment({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).setRestitution(r).setFriction(0.1), fixed)
++      for (const [a, b, r] of [[s.a, s.b, 0.3], [s.b, s.c, 0.3], [s.a, s.c, 0.65]] as [V, V, number][]) this.names.set(world.createCollider(RAPIER.ColliderDesc.segment({ x: a[0], y: a[1] }, { x: b[0], y: b[1] }).setRestitution(r).setFriction(0.1), fixed).handle, ['sling', s.id + (r > 0.5 ? '.face' : '.back')])
+     }
+     this.flipHandles = table.flippers.map((f) => {
+       const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(f.pivot[0], f.pivot[1]).setRotation((f.side === 'left' ? FLIP.rest : -FLIP.rest) * DEG))
+       const far = f.side === 'left' ? FLIP_REACH : -FLIP_REACH
+       const flank = RAPIER.ColliderDesc.convexHull(new Float32Array([0, -FLIP.radius, far, -FLIP.tip, far, FLIP.tip, 0, FLIP.radius]))!
+-      for (const c of [RAPIER.ColliderDesc.ball(FLIP.radius), RAPIER.ColliderDesc.ball(FLIP.tip).setTranslation(far, 0), flank]) world.createCollider(c.setRestitution(BAT.bounce).setFriction(BAT.grip), body)
++      for (const c of [RAPIER.ColliderDesc.ball(FLIP.radius), RAPIER.ColliderDesc.ball(FLIP.tip).setTranslation(far, 0), flank]) this.names.set(world.createCollider(c.setRestitution(BAT.bounce).setFriction(BAT.grip), body).handle, ['bat', f.id])
+       return body.handle
+     })
+     this.balls = []
+     this.ballHandles = []
+     for (let i = 0; i < BALLS; i++) {
+       const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(-50 - i * 3, -50).setCcdEnabled(true).setCanSleep(false))
+-      world.createCollider(RAPIER.ColliderDesc.ball(R).setRestitution(0.45).setFriction(0.1).setDensity(i === 0 ? 1 : 3), body)
++      this.names.set(world.createCollider(RAPIER.ColliderDesc.ball(R).setRestitution(0.45).setFriction(0.1).setDensity(i === 0 ? 1 : 3), body).handle, ['ball', String(i)])
+       body.setEnabled(false)
+       this.ballHandles.push(body.handle)
+       this.balls.push(newBall(i > 0))
+@@ -245,6 +251,27 @@
+     return this.world.getRigidBody(this.ballHandles[i]!)
+   }
+ 
++  private read(i: number): number[] {
++    const body = this.body(i)
++    const p = body.translation()
++    const v = body.linvel()
++    return [p.x, p.y, v.x, v.y]
++  }
++
++  private touches(i: number): number[][] {
++    const out: number[][] = []
++    const c = this.body(i).collider(0)
++    this.world.contactPairsWith(c, (o) => {
++      this.world.contactPair(c, o, (m, flipped) => {
++        let d = 9
++        for (let j = 0; j < m.numContacts(); j++) d = Math.min(d, m.contactDist(j))
++        const n = m.normal()
++        out.push([o.handle, m.numContacts(), d, flipped ? -n.x : n.x, flipped ? -n.y : n.y, m.numSolverContacts()])
++      })
++    })
++    return out
++  }
++
+   private say(name: string, ball: number, id: string): void {
+     const b = this.balls[ball]!
+     this.events.push({ name, ball, id, x: b.x, y: b.y })
+@@ -359,6 +386,7 @@
+   kick(i: number, vx: number, vy: number): void {
+     const b = this.balls[i]!
+     if (b.mode !== 'plane') return
++    if (TAP.on !== null && !TAP.mute) TAP.kicks.push([i, b.x, b.y, b.vx, b.vy, vx, vy])
+     this.body(i).setLinvel({ x: vx, y: vy }, true)
+     b.vx = vx
+     b.vy = vy
+@@ -699,6 +727,7 @@
+ 
+   step(left: boolean, right: boolean): TableEvent[] {
+     this.events = []
++    const inner = TAP.kicks.length
+     this.swell()
+     const dead = this.live && this.cut
+     const want: [boolean, boolean] = dead ? [false, false] : [left, right]
+@@ -738,7 +767,12 @@
+       if (d > 0.05 && (m[3] === undefined || d < m[3]!)) this.kick(0, b.vx + (dx / d) * m[2]! * DT, b.vy + (dy / d) * m[2]! * DT)
+     }
+     const before = beside ? Math.hypot(this.balls[0]!.vx, this.balls[0]!.vy) : 0
++    const tapped = TAP.on !== null && !TAP.mute
++    const was = tapped ? this.balls.map((b) => `${b.mode}:${b.mode === 'rail' ? b.rail : b.mode === 'hold' ? b.hold : b.mode === 'tow' ? b.then : ''}`) : []
++    const pre = tapped ? this.balls.map((b, i) => (b.mode === 'plane' ? this.read(i) : null)) : []
+     this.world.step()
++    const post = tapped ? pre.map((p, i) => (p ? this.read(i) : null)) : []
++    const touch = tapped ? pre.map((p, i) => (p ? this.touches(i) : null)) : []
+     if (beside) {
+       const v = this.body(0).linvel()
+       if (Math.hypot(v.x, v.y) - before > MET) this.last['met'] = this.steps
+@@ -821,6 +855,7 @@
+         this.say('ball-hit', 0, `steel.${i}`)
+       }
+     }
++    if (tapped) TAP.on!({ step: this.steps, inner, was, pre, post, touch, balls: this.balls.map((b) => ({ ...b })), events: this.events.map((e) => ({ ...e })), flip: [...this.flip] }, this.names)
+     this.steps++
+     return this.events
+   }
+--- a/src/pages/step3/index.ts	2026-12-02 07:38:56.651128846 +0000
++++ b/src/pages/step3/index.ts	2026-12-02 08:13:57.935128846 +0000
+@@ -35,8 +35,9 @@
+ import { between, keep, type Seen } from './lens'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
++import { attend, HEARD, heardIn, noEars, voiced, type Ears } from './hits'
+ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
+-import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
++import { Machine, TAP, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+ import { mountVideo } from './video/player'
+ 
+@@ -123,6 +124,7 @@
+   mode: 'live' | 'film'; time: number; t: number; phase: 'wait' | 'pull' | 'sealed' | 'open' | 'result'; pull: number; said: string[]; drops: number; tows: number
+   scroll: number; floor: number; opened: number; result: number; pressed: boolean; hold: number; took: number; home: number; pan: number[]; arc: number; blow: number[]; snap: number; sway: number; lay: number[]; due?: number[]; aim?: number[]; seen: number; out: number[]; done: boolean; skipped: boolean; saved: boolean; score: number; shut: boolean; dim: number; struck: number; face: number[]; hit: number[]; was: number[]; scoreAt: number; scoreWas: number; flipped: boolean; sink: number[]; latch: number; sv: number; roll: number[]; fall?: number[]; room?: number[]; fx?: number[]; vac?: number[]
+   join?: Join
++  ears?: Ears
+   still?: number[]
+   runs?: Run[]; hits?: number[]; bats?: number[]; ride?: number[]
+ }
+@@ -1260,6 +1262,7 @@
+     const first = s.fx && s.fx.length > 0 ? s.fx[s.fx.length - STRIKE.each]! : 0
+     let out: Join | undefined
+     ghost = true
++    TAP.mute = true
+     for (let i = 0; s.t < FRENZY.to && i < RICOCHET.most * stepHz; i++) {
+       said.length = 0
+       logic.step({ ...io, step: io.step + i, time: io.time + i * io.dt, cursor: mute, emit: (name, x, y, hits) => { said.push([name, x, y, hits === true]) } })
+@@ -1267,6 +1270,7 @@
+       if (at >= 0 && s.fx![at + 1] === s.t && s.fx![at + 4] === 3 && s.t >= FRENZY.from && s.t < FRENZY.to) out = { t: s.t, m: mc.save(), score: [s.score, s.scoreAt, s.scoreWas], fx: s.fx!.slice(at), first, leg: 0, tries: 0, home: 0, said: said.map((e) => [...e] as Join['said'][number]) }
+     }
+     ghost = false
++    TAP.mute = false
+     s = keep.s
+     mc.load(keep.m)
+     return out
+@@ -1429,6 +1433,8 @@
+         spreadOn(io)
+         const before = ball()
+         const was = before.mode === 'plane' ? [before.vx, before.vy] : null
++        const ears = !ghost && s.mode === 'film' && HEARD.on ? (s.ears ??= noEars()) : null
++        attend(ears !== null)
+         const events = s.still && s.still[3] === 0 ? [] : mc.step(io.pointer.flipLeft === true, io.pointer.flipRight === true)
+         rollOver()
+         const after = ball()
+@@ -1456,7 +1462,11 @@
+             }
+           }
+         }
+-        for (const e of events) emitTable(io, e)
++        for (const e of events) emitTable(ears ? { ...io, emit: (name, x, y, hits) => { voiced(ears, io.step, e, name); io.emit(name, x, y, hits) } } : io, e)
++        if (ears) for (const h of heardIn(ears, io.step)) {
++          const at = seen(px(h.x), px(h.y), px(mc.balls[h.ball]!.z) + BALL / 2)
++          io.emit(h.name, at.x, at.y, false)
++        }
+         if (!ghost && s.join && s.t < s.join.t - dt / 2 && mc.score > s.join.score[0]!) mc.score = s.join.score[0]!
+         if (!ghost && s.join && Math.abs(s.t - s.join.t) < dt / 2) rejoin(io)
+         if (mc.score !== s.score) {
+--- /dev/null	2026-11-27 19:36:17.380348304 +0000
++++ b/src/pages/step3/hits.ts	2026-12-02 08:13:57.923128846 +0000
+@@ -0,0 +1,110 @@
++import * as film from '../../config'
++import { stepHz } from '../../config'
++import { cueOfEvent } from '../../audio/cues'
++import { GRAVITY, TIERS, table, tierAt } from '../../table/layout'
++import { TAP, type TableEvent, type Tapped } from '../../table/physics'
++
++// Brandon's note of December 2 on the pinball's sound: a ball hits many things that send no sound event. The film's page sends one for each such hit, read from the contact tap, which moves nothing.
++// on: the film's own switch (PINBALL_HITS in src/config.ts); off, the page sends what it sent. word: the first part of the event's name; the rest is the kind of thing, its name, the ball (0 is the clear ball) and the speed straight into the thing in ball widths a second.
++// apart: steps of the sim a touch may break for and still be the same touch. again: steps between two blows inside one touch. blow: ball widths a second, the change of speed in one step and the speed straight in from which a touch that is held counts as a new blow.
++// near: steps before a touch in which the sim's own word for the same ball and thing, if it has a sound, is that touch's sound. turn: degrees, and gain: share of the speed, from which a throw of the sim with no body there counts as a hit (a shut lift door). same: ball widths a second, under which a speed has not changed.
++export const HEARD = { on: (film as { PINBALL_HITS?: boolean }).PINBALL_HITS === true, word: 'touch', apart: 3, again: 6, blow: 1, near: 3, turn: 15, gain: 0.2, same: 0.000001 }
++// The sim's own throws, each with the kind of thing that throws: where the page gives one no sound, it is a hit like any other.
++export const THROWN: Record<string, string> = { bumper: 'bumper', sling: 'sling', shot: 'bat' }
++export const BALL_KIND = 'ball'
++export const DOOR = { kind: 'door', name: 'lift.door' }
++
++export interface Ears { open: Record<string, [number, number]>; told: [number, number, string][] }
++export interface Hit { name: string; ball: number; x: number; y: number }
++export const noEars = (): Ears => ({ open: {}, told: [] })
++
++let got: { t: Tapped; names: Map<number, [string, string]>; kicks: number[][] }[] = []
++let prior: typeof TAP.on = null
++const take: NonNullable<typeof TAP.on> = (t, names) => {
++  got.push({ t, names, kicks: TAP.kicks.slice(t.inner) })
++  if (prior) prior(t, names)
++  else TAP.kicks.length = 0
++}
++
++// The page listens to the tap or stops: a reader that a script set before is still told.
++export const attend = (on: boolean): void => {
++  if (on && TAP.on !== take) {
++    prior = TAP.on
++    TAP.on = take
++    got = []
++  } else if (!on && TAP.on === take) {
++    TAP.on = prior
++    prior = null
++    got = []
++  }
++}
++
++const steelOf = (i: number): string => `steel.${i}`
++const alike = (a: string, b: string): boolean => a === b || a.startsWith(b + '.') || b.startsWith(a + '.')
++const said = (ears: Ears, step: number, ball: number, id: string): boolean => ears.told.some((e) => step - e[0] >= 0 && step - e[0] <= HEARD.near && e[1] === ball && alike(e[2], id))
++
++// The sim's word for a ball and a thing has a sound of its own on this step.
++export const voiced = (ears: Ears, step: number, e: TableEvent, name: string): void => {
++  if (cueOfEvent(name) !== undefined) ears.told.push([step, e.ball, e.id])
++}
++
++const named = (kind: string, id: string, ball: number, speed: number): string => `${HEARD.word}:${kind}:${id}:${ball}:${speed.toFixed(2)}`
++
++// The hits of the steps the sim made since the last call, each with no sound of its own: called after the page has sent the sim's own events of the step.
++export const heardIn = (ears: Ears, step: number): Hit[] => {
++  const out: Hit[] = []
++  const fall = GRAVITY / stepHz
++  for (const { t, names, kicks } of got) {
++    for (const e of t.events) {
++      const kind = THROWN[e.name]
++      if (kind === undefined || said(ears, step, e.ball, e.id)) continue
++      const k = kicks.find((q) => q[0] === e.ball)
++      const bat = kind === THROWN['shot'] ? table.flippers.find((f) => f.tier === tierAt(e.y) && f.side === e.id) : undefined
++      out.push({ name: named(kind, bat ? bat.id : e.id, e.ball, k ? Math.hypot(k[3]!, k[4]!) : 0), ball: e.ball, x: e.x, y: e.y })
++      ears.told.push([step, e.ball, e.id])
++    }
++    for (const k of kicks) {
++      const [i, x, y, a0, a1, b0, b1] = k as [number, number, number, number, number, number, number]
++      if (t.events.some((e) => e.ball === i)) continue
++      const a = Math.hypot(a0, a1)
++      const b = Math.hypot(b0, b1)
++      const turn = a > 0 && b > 0 ? (Math.abs(Math.atan2(a0 * b1 - a1 * b0, a0 * b0 + a1 * b1)) * 180) / Math.PI : 0
++      if (!(turn > HEARD.turn || Math.abs(b - a) > HEARD.gain * Math.max(a, 1))) continue
++      if (Math.sign(a0) === Math.sign(b0) || Math.abs(a1 - b1) >= HEARD.same) continue
++      out.push({ name: named(DOOR.kind, `${TIERS[tierAt(y)]}.${DOOR.name}`, i, Math.abs(a0)), ball: i, x, y })
++    }
++    t.touch.forEach((list, i) => {
++      const pre = t.pre[i]
++      const post = t.post[i]
++      if (!list || !pre || !post) return
++      for (const c of list) {
++        if (c[5]! <= 0) continue
++        const [kind, id] = names.get(c[0]!) ?? ['', '']
++        const other = kind === BALL_KIND ? Number(id) : -1
++        if (other >= 0 && other < i) continue
++        const key = `${i}|${kind}|${id}`
++        const o = other >= 0 ? t.pre[other] : null
++        const straight = Math.abs((pre[2]! - (o ? o[2]! : 0)) * c[3]! + (pre[3]! - (o ? o[3]! : 0)) * c[4]!)
++        const changed = Math.hypot(post[2]! - pre[2]!, post[3]! - pre[3]! - fall)
++        const e = ears.open[key]
++        let hit = false
++        if (e && step - e[0] >= 0 && step - e[0] <= HEARD.apart) {
++          e[0] = step
++          if (changed > HEARD.blow && straight > HEARD.blow && step - e[1] >= HEARD.again) hit = true
++          if (changed > HEARD.blow) e[1] = step
++        } else {
++          ears.open[key] = [step, step]
++          hit = true
++        }
++        if (!hit) continue
++        const thing = other >= 0 ? steelOf(other) : id
++        if (other >= 0 ? i === 0 && said(ears, step, 0, thing) : said(ears, step, i, thing)) continue
++        out.push({ name: named(kind, thing, i, straight), ball: i, x: pre[0]!, y: pre[1]! })
++      }
++    })
++  }
++  got = []
++  for (const key of Object.keys(ears.open)) if (step - ears.open[key]![0] > HEARD.apart || step < ears.open[key]![0]) delete ears.open[key]
++  ears.told = ears.told.filter((e) => step - e[0] >= 0 && step - e[0] <= HEARD.near)
++  return out
++}

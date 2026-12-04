@@ -1,0 +1,826 @@
+# Pinball scene, every contact of every ball. Written 2026-12-02 07:49Z. Read from the film run of join cb4be3a6 (unit pinball, film frames 4758 to 7277, 2,520 frames) by a tap that reads and sets nothing.
+# NUMBERING: film_frame is the frame of join cb4be3a6. unit_frame = film_frame - 4758. scene_s = seconds from the start of the scene. Later cuts and slows move film frames; unit seconds inside the scene are the steadier key.
+# The sim makes 4 steps per film frame (240 a second). A row stands at the state after its step: film_frame is the frame whose 1/60 s holds that moment, ms_in_frame is 0, 4.17, 8.33 or 12.5 ms after that frame. The touch itself falls in the 4.17 ms before.
+# COLUMNS
+# row: number in time order. type: hit (two bodies begin to touch, or the sim throws the ball off a bumper or sling at a hair of a gap) | turn (the page turns or speeds a ball with no body touched) | event (said by the sim or the page, no touching pair behind it) | span (a stretch: rolling, held, staying against a thing).
+# film_frame, ms_in_frame, unit_frame, scene_s: start. end_frame, end_scene_s: spans only.
+# ball: clear, steel.1 to steel.5; ball on ball is ONE row naming both ("steel.1 + steel.4"). none: no ball in it (a bat stroke).
+# kind, name: the kind of thing and its id in the layout. speeds in ball widths a second (one ball width is 96 px of the page): speed_in the ball before the touch (ball on ball: the closing speed of the two), speed_normal the part straight into the thing, speed_out after; speed_mean, speed_max on spans.
+# On a ball on ball row speed_out and the place are the first ball named.
+# floor: corporate, office or street. x: ball widths from the left wall of the table (20 wide). y: ball widths down from the top of that floor.
+# in_lens: yes when the centre of the ball is inside the picture of the lens of the nearest film frame (spans: yes, part, no; the note gives the share). not drawn: no ball is drawn on that frame. Whether a thing in front hides the ball is NOT read. screen_x, screen_y: the centre of the ball in a 960 x 540 picture.
+# sim_event: what the sim says of it. page_events: what the page sends to the stage today for it. sound_today: the cue that src/audio/cues.ts of the join names for those events, or none.
+# A touch that breaks for at most 3 steps (12.5 ms) and comes back is one row. A touch of 6 steps or more also has a span row (kind "along ...").
+# COUNTS: 755 rows: 388 hit, 178 turn, 97 span, 92 event.
+# PER KIND (hits, turns, events): kind | rows | with a cue today | page event but no cue | sim says it, page sends nothing | nobody says it | in the lens
+#   turn: no thing touched | 150 | 0 | 32 | 0 | 118 | 125
+#   hit: another ball | 112 | 9 | 0 | 0 | 103 | 107
+#   hit: bumper | 67 | 65 | 0 | 0 | 2 | 62
+#   hit: sling | 64 | 50 | 0 | 0 | 14 | 62
+#   hit: wall | 51 | 0 | 0 | 0 | 51 | 47
+#   turn: thrown on from a touch | 28 | 0 | 28 | 0 | 0 | 27
+#   event: page event | 27 | 20 | 7 | 0 | 0 | 15
+#   hit: building | 27 | 1 | 1 | 0 | 25 | 27
+#   hit: bat | 22 | 0 | 0 | 0 | 22 | 22
+#   hit: rail (guide) | 22 | 0 | 0 | 0 | 22 | 20
+#   hit: post | 20 | 0 | 0 | 0 | 20 | 20
+#   event: bat (stroke, no ball needed) | 19 | 19 | 0 | 0 | 0 | 0
+#   event: page strike | 8 | 0 | 8 | 0 | 0 | 4
+#   event: gate (spinner) | 7 | 3 | 4 | 0 | 0 | 7
+#   event: target (drop) | 7 | 7 | 0 | 0 | 0 | 7
+#   event: rail end (onto the floor) | 5 | 0 | 0 | 5 | 0 | 5
+#   event: cup (taken in) | 3 | 2 | 0 | 1 | 0 | 3
+#   event: doors | 2 | 1 | 0 | 1 | 0 | 2
+#   event: fall to the next floor | 2 | 2 | 0 | 0 | 0 | 2
+#   event: cup (thrown out) | 2 | 1 | 0 | 1 | 0 | 2
+#   event: ramp (start) | 2 | 2 | 0 | 0 | 0 | 2
+#   event: ramp (spiral start) | 2 | 2 | 0 | 0 | 0 | 2
+#   hit: lift door (shut) | 2 | 0 | 0 | 0 | 2 | 1
+#   event: tube (start) | 1 | 1 | 0 | 0 | 0 | 1
+#   event: plunger (seated) | 1 | 0 | 0 | 1 | 0 | 1
+#   event: plunger | 1 | 1 | 0 | 0 | 0 | 1
+#   event: floor (carpet) | 1 | 1 | 0 | 0 | 0 | 1
+#   hit: bat (shot) | 1 | 0 | 0 | 1 | 0 | 1
+#   event: drain | 1 | 1 | 0 | 0 | 0 | 1
+#   event: drain (outlet) | 1 | 0 | 0 | 1 | 0 | 1
+# PER KIND (spans): kind | rows | with a cue of its own | in the lens whole | in part
+#   another ball (staying together) | 25 | 0 | 21 | 1
+#   floor | 19 | 0 | 11 | 8
+#   along wall | 13 | 0 | 13 | 0
+#   cup (held) | 7 | 0 | 5 | 2
+#   along rail (guide) | 6 | 0 | 5 | 1
+#   along bat | 5 | 0 | 5 | 0
+#   along building | 4 | 0 | 4 | 0
+#   gate (drawn in) | 3 | 0 | 3 | 0
+#   drawn to a place | 3 | 0 | 3 | 0
+#   tube (chute) | 2 | 0 | 2 | 0
+#   ramp (highway) | 2 | 0 | 2 | 0
+#   ramp (spiral) | 2 | 0 | 2 | 0
+#   along sling | 2 | 0 | 2 | 0
+#   tube (feed) | 1 | 0 | 0 | 1
+#   rail (plunger lane) | 1 | 0 | 1 | 0
+#   along post | 1 | 0 | 1 | 0
+#   drain (trough) | 1 | 0 | 0 | 1
+# PER BALL (a ball on ball row counts for both): ball | hits | turns | events | spans | of hits, turns and events: with a cue today | of them ball on ball
+#   clear | 154 | 42 | 37 | 46 | 107 | 27
+#   steel.1 | 87 | 40 | 1 | 20 | 10 | 50
+#   steel.2 | 66 | 33 | 1 | 16 | 12 | 37
+#   steel.3 | 73 | 29 | 3 | 16 | 19 | 33
+#   steel.4 | 63 | 20 | 3 | 11 | 4 | 41
+#   steel.5 | 57 | 14 | 1 | 13 | 6 | 36
+row,type,film_frame,ms_in_frame,unit_frame,scene_s,end_frame,end_scene_s,ball,kind,name,speed_in,speed_normal,speed_mean,speed_max,speed_out,floor,x,y,in_lens,screen_x,screen_y,sim_event,page_events,sound_today,note
+1,event,4800,4.17,42,0.704,,,clear or none,page event,vacuum-on,,,,,,,,,not drawn,,,,vacuum-on,none,"said by the page, not by the sim"
+2,event,4872,4.17,114,1.904,,,clear or none,page event,vacuum-slip,,,,,,,,,not drawn,,,,vacuum-slip,ball-drop,"said by the page, not by the sim"
+3,event,4974,0,216,3.600,,,clear or none,page event,vacuum-slip,,,,,,,,,not drawn,,,,vacuum-slip,ball-drop,"said by the page, not by the sim"
+4,event,5057,12.5,299,4.996,,,clear or none,page event,vacuum-slip,,,,,,,,,not drawn,,,,vacuum-slip,ball-drop,"said by the page, not by the sim"
+5,event,5105,12.5,347,5.796,,,clear or none,page event,vacuum-slip,,,,,,,,,not drawn,,,,vacuum-slip,ball-drop,"said by the page, not by the sim"
+6,event,5147,8.33,389,6.492,,,clear or none,page event,vacuum-lose,,,,,,,,,not drawn,,,,vacuum-lose,scoop-kick,"said by the page, not by the sim"
+7,span,5172,0,414,6.900,5211,7.554,clear,cup (held),loader,0,,0,0,0,corporate,16.95,-9.83,part,,,,,none of its own (see the table of kinds),in the lens on 39 of 40 frames read
+8,event,5172,4.17,414,6.904,,,clear or none,page event,ball-seal,,,,,,,,,not drawn,,,,ball-seal,ball-seal,"said by the page, not by the sim"
+9,event,5211,4.17,453,7.554,,,clear,tube (start),loader,9.4,,,,,corporate,16.95,-9.83,yes,690.16,241.98,tube-run,tube-run,tube-run,"named by the sim, with no touching pair of bodies behind it"
+10,span,5211,4.17,453,7.554,5530,12.871,clear,tube (feed),feed,0,,9,20.98,1.3,corporate,16.95,-9.83,part,,,,,none of its own (see the table of kinds),in the lens on 305 of 319 frames read
+11,event,5259,4.17,501,8.354,,,clear or none,page event,lights-down,,,,,,,,,yes,713.79,383.43,,lights-down,lights-down,"said by the page, not by the sim"
+12,event,5412,8.33,654,10.908,,,clear or none,page event,power-on,,,,,,,,,yes,709.91,176.9,,power-on,power-on,"said by the page, not by the sim"
+13,event,5530,4.17,772,12.871,,,clear,plunger (seated),plunger,6,,,,,street,17.7,10.5,yes,704.25,468.19,at-plunger,,none,"named by the sim, with no touching pair of bodies behind it"
+14,span,5530,4.17,772,12.871,5547,13.158,clear,cup (held),plunger,0,,0,0,0,street,17.7,10.5,yes,,,,,none of its own (see the table of kinds),in the lens on 18 of 18 frames read
+15,event,5547,8.33,789,13.158,,,clear,plunger,plunger,30,,,,,street,17.7,10.5,yes,526.66,391.23,plunger,hit:0:plunger:2:0 + strike:plunger:2 + plunger,plunger,"named by the sim, with no touching pair of bodies behind it"
+16,span,5547,8.33,789,13.158,5635,14.625,clear,rail (plunger lane),launch,31.19,,31.19,37.48,2.04,street,17.7,10.37,yes,,,,,none of its own (see the table of kinds),in the lens on 88 of 88 frames read
+17,event,5635,8.33,877,14.625,,,clear,rail end (onto the floor),launch,5.45,,,,,corporate,5.3,2.7,yes,192.97,126.96,rail-out,,none,"named by the sim, with no touching pair of bodies behind it"
+18,span,5635,8.33,877,14.625,5671,15.229,clear,floor,corporate,5.49,,11.01,14.95,14.95,corporate,5.32,2.71,yes,,,,,none of its own (see the table of kinds),in the lens on 37 of 37 frames read
+19,hit,5658,8.33,900,15.008,,,clear,sling,corporate.sling.left,14.98,,,,12,corporate,7.04,6.02,yes,214.49,386.17,sling,hit:0:corporate.sling.left:1:0 + strike:corporate.sling.left:1 + sling,sling,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+20,event,5669,4.17,911,15.188,,,clear,floor (carpet),corporate.carpet,13.96,,,,,corporate,9.23,6.46,yes,368.95,433.12,carpet-roll,carpet-roll,carpet-roll,"named by the sim, with no touching pair of bodies behind it"
+21,event,5671,12.5,913,15.229,,,clear,cup (taken in),corporate.revolving,20,,,,,corporate,9.78,6.72,yes,426.99,456.09,kicker-in,,none,"named by the sim, with no touching pair of bodies behind it"
+22,span,5671,12.5,913,15.229,5688,15.508,clear,cup (held),corporate.revolving,6.79,,2.22,6.79,0,corporate,9.8,6.74,yes,,,,,none of its own (see the table of kinds),in the lens on 17 of 17 frames read
+23,event,5688,8.33,930,15.508,,,clear,gate (spinner),corporate.revolving,14.01,,,,,corporate,10.25,7,yes,554.92,515.76,spinner,hit:0:corporate.revolving:1:1 + strike:corporate.revolving:1 + loot + spinner,coins + spinner,"named by the sim, with no touching pair of bodies behind it"
+24,span,5688,8.33,930,15.508,5697,15.658,clear,floor,corporate,13.93,,11.79,13.93,9.64,corporate,10.25,6.94,yes,,,,,none of its own (see the table of kinds),in the lens on 9 of 9 frames read
+25,event,5697,8.33,939,15.658,,,clear,doors,corporate.hq,20,,,,,corporate,10.19,5.23,yes,561.12,376.97,doors-slam,hit:0:corporate.hq:2:0 + strike:corporate.hq:2 + doors-slam,doors-slam,"named by the sim, with no touching pair of bodies behind it"
+26,span,5697,8.33,939,15.658,5713,15.917,clear,cup (held),corporate.doors,3.52,,1.45,3.52,0,corporate,10.18,5.22,yes,,,,,none of its own (see the table of kinds),in the lens on 16 of 16 frames read
+27,event,5713,0,955,15.917,,,clear,doors,corporate.doors,6.08,,,,,corporate,10,5.02,yes,477.06,194.13,doors-open,,none,"named by the sim, with no touching pair of bodies behind it"
+28,span,5713,0,955,15.917,5732,16.238,clear,floor,corporate,6.32,,16.98,26.47,24.54,corporate,10,5.05,yes,,,,,none of its own (see the table of kinds),in the lens on 20 of 20 frames read
+29,hit,5731,0,973,16.217,,,clear,bat,corporate.flipper.right,26.68,8.97,,,23.4,corporate,10.25,9.86,yes,467.52,314.64,,,none,bat still
+30,span,5732,4.17,974,16.238,5734,16.267,clear,gate (drawn in),gate:0,24.58,,22.16,24.58,7.63,corporate,10.01,10.51,yes,,,,,none of its own (see the table of kinds),in the lens on 2 of 2 frames read
+31,event,5734,0,976,16.267,,,clear,fall to the next floor,corporate.gate,24.58,,,,,corporate,10,11.05,yes,480,152.53,tier-fall,tier-fall,tier-fall,"named by the sim, with no touching pair of bodies behind it"
+32,span,5734,0,976,16.267,5750,16.542,clear,tube (chute),chute.corporate,5.12,,5.41,5.66,5.66,corporate,10,11.07,yes,,,,,none of its own (see the table of kinds),in the lens on 17 of 17 frames read
+33,event,5750,8.33,992,16.542,,,clear,rail end (onto the floor),chute.corporate,4.08,,,,,office,10,0.9,yes,480.61,210.11,rail-out,,none,"named by the sim, with no touching pair of bodies behind it"
+34,span,5750,8.33,992,16.542,6000,20.704,clear,floor,office,4.15,,17.76,34.06,33.97,office,10,0.92,yes,,,,,none of its own (see the table of kinds),in the lens on 250 of 250 frames read
+35,hit,5762,12.5,1004,16.746,,,clear,bumper,office.bumper.2,10.03,,,,18,office,10.16,2.33,yes,485.71,225.77,bumper,hit:0:office.bumper.2:2:1 + strike:office.bumper.2:2 + loot + flasher,coins + flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+36,hit,5770,0,1012,16.867,,,clear,wall,office.top,15.32,11.32,,,10.25,office,8.96,0.81,yes,425.67,207.86,,,none,
+37,event,5785,0,1027,17.117,,,clear,target (drop),office.cubicles.drop.2,15.02,,,,,office,6.62,2.85,yes,278.04,233.15,drop-target,hit:0:office.cubicles.drop.2:2:2 + strike:office.cubicles.drop.2:2 + loot + drop-target,coins + drop-target,"named by the sim, with no touching pair of bodies behind it"
+38,event,5785,4.17,1027,17.121,,,clear,target (drop),office.cubicles.drop.3,15.12,,,,,office,6.59,2.9,yes,278.04,233.15,drop-target,hit:0:office.cubicles.drop.3:2:2 + strike:office.cubicles.drop.3:2 + loot + drop-target,coins + drop-target,"named by the sim, with no touching pair of bodies behind it"
+39,event,5786,0,1028,17.133,,,clear,target (drop),office.cubicles.drop.4,15.41,,,,,office,6.47,3.06,yes,270.07,233.68,drop-target,hit:0:office.cubicles.drop.4:2:2 + strike:office.cubicles.drop.4:2 + loot + drop-target,coins + drop-target,"named by the sim, with no touching pair of bodies behind it"
+40,hit,5787,0,1029,17.150,,,clear,building,office.cubicles,15.71,9.19,,,12.43,office,6.36,3.21,yes,255.76,240.17,drop-target,hit:0:office.cubicles.drop.5:2:2 + strike:office.cubicles.drop.5:2 + loot + drop-target,coins + drop-target,
+41,hit,5798,0,1040,17.333,,,clear,sling,office.sling.left,17.67,,,,12,office,6.98,5.95,yes,251.71,287.53,sling,hit:0:office.sling.left:1:0 + strike:office.sling.left:1 + sling,sling,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+42,hit,5808,4.17,1050,17.504,,,clear,bumper,office.bumper.3,11.81,,,,18,office,8.97,5.88,yes,411.21,283.88,bumper,hit:0:office.bumper.3:2:1 + strike:office.bumper.3:2 + loot + flasher,coins + flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+43,hit,5813,12.5,1055,17.596,,,clear,post,office.sling.post.left.c,19.66,19.25,,,10.3,office,7.71,6.94,yes,300.78,313.06,,,none,
+44,hit,5829,0,1071,17.850,,,clear,bumper,office.bumper.3,4.63,,,,18,office,8.77,5.5,yes,405.28,280.6,bumper,hit:0:office.bumper.3:2:1 + strike:office.bumper.3:2 + loot + bumper,coins + bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+45,hit,5835,0,1077,17.950,,,clear,sling,office.sling.left.face,12,11.66,,,11.96,office,7.15,6.24,yes,269.86,297.16,sling,hit:0:office.sling.left:1:0 + strike:office.sling.left:1 + sling,sling,
+46,hit,5844,12.5,1086,18.113,,,clear,bumper,office.bumper.3,11.24,,,,18,office,9.03,5.95,yes,419.81,289.55,bumper,hit:0:office.bumper.3:2:1 + strike:office.bumper.3:2 + loot + bumper,coins + bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+47,hit,5850,4.17,1092,18.204,,,clear,post,office.sling.post.left.c,19.78,19.44,,,10.53,office,7.84,7.1,yes,317.33,321.29,,,none,
+48,hit,5878,8.33,1120,18.675,,,clear,bat,office.flipper.right,13.88,13.28,,,6.09,office,12.41,8.5,yes,896.58,390.78,,,none,bat still
+49,hit,5884,4.17,1126,18.771,,,clear,post,office.sling.post.right.c,3.43,3.43,,,3.31,office,12.5,8.07,yes,876.05,363.32,,,none,
+50,hit,5892,4.17,1134,18.904,,,clear,bat,office.flipper.right,5.33,4.32,,,2.64,office,12.41,8.48,yes,898.15,393.23,,,none,bat still
+51,hit,5899,4.17,1141,19.021,,,clear,bat,office.flipper.right,3.86,1.3,,,3.95,office,12.11,8.63,yes,861.2,405.27,,,none,bat still
+52,span,5899,4.17,1141,19.021,5902,19.071,clear,along bat,office.flipper.right,3.86,,6.27,20.44,20.34,office,12.11,8.63,yes,,,,,none,touching on 13 of 13 steps of 1/240 s; in the lens on 4 of 4 frames read
+53,event,5901,12.5,1143,19.063,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+54,hit,5903,12.5,1145,19.096,,,clear,bat,office.flipper.right,19.71,17.48,,,24.9,office,11.65,8.17,yes,730.74,357.29,,,none,bat moving
+55,span,5903,12.5,1145,19.096,5906,19.133,clear,along bat,office.flipper.right,19.71,,25.9,30.05,18.98,office,11.65,8.17,yes,,,,,none,touching on 12 of 10 steps of 1/240 s; in the lens on 3 of 3 frames read
+56,hit,5905,12.5,1147,19.129,,,clear,bat (shot),right,30,,,,30.04,office,11.39,7.28,yes,664.35,306.68,shot,,none,"named by the sim, with no touching pair of bodies behind it"
+57,hit,5910,0,1152,19.200,,,clear,bumper,office.bumper.3,17.95,11.46,,,17.9,office,10.75,6.09,yes,580.43,270.5,bumper,hit:0:office.bumper.3:2:1 + strike:office.bumper.3:2 + loot + bumper,coins + bumper,
+58,event,5916,8.33,1158,19.308,,,clear or none,page event,frenzy-on,,,,,,,,,yes,777.62,275.32,,frenzy-on,flasher,"said by the page, not by the sim"
+59,hit,5916,8.33,1158,19.308,,,clear,sling,office.sling.right,17.71,,,,7.7,office,12.7,6.38,yes,777.62,275.32,sling,hit:0:office.sling.right:3:1 + strike:office.sling.right:3 + loot + sling,coins + sling,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+60,hit,5927,8.33,1169,19.492,,,clear,sling,office.sling.left.face,32.9,21.61,,,32.78,office,7.58,6.89,yes,220.15,272.16,sling,hit:0:office.sling.left:3:1 + strike:office.sling.left:3 + loot + sling,coins + sling,
+61,hit,5927,8.33,1169,19.492,,,clear,post,office.sling.post.left.c,32.9,31.65,,,32.78,office,7.58,6.89,yes,220.15,272.16,,,none,
+62,hit,5933,0,1175,19.583,,,clear,bumper,office.bumper.1,30.62,2.47,,,30.72,office,7.93,4.02,yes,318.76,215.57,bumper,hit:0:office.bumper.1:3:1 + strike:office.bumper.1:3 + loot + bumper,coins + bumper,
+63,hit,5935,12.5,1177,19.629,,,clear,bumper,office.bumper.3,32.15,15.65,,,32.05,office,8.75,5.19,yes,353.12,238.43,bumper,hit:0:office.bumper.3:3:1 + strike:office.bumper.3:3 + loot + bumper,coins + bumper,
+64,hit,5937,12.5,1179,19.663,,,clear,bumper,office.bumper.1,31.24,,,,32.85,office,8.09,4.2,yes,330.87,214.42,bumper,hit:0:office.bumper.1:3:1 + strike:office.bumper.1:3 + loot + bumper,coins + bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+65,hit,5940,12.5,1182,19.712,,,clear,bumper,office.bumper.3,32.14,15.71,,,32.04,office,8.75,5.19,yes,352.26,235.76,bumper,hit:0:office.bumper.3:3:1 + strike:office.bumper.3:3 + loot + bumper,coins + bumper,
+66,hit,5942,12.5,1184,19.746,,,clear,bumper,office.bumper.1,31.23,,,,33.51,office,8.09,4.2,yes,328.89,220.14,bumper,hit:0:office.bumper.1:3:1 + strike:office.bumper.1:3 + loot + bumper,coins + bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+67,hit,5945,12.5,1187,19.796,,,clear,bumper,office.bumper.3,32.14,15.71,,,32.04,office,8.75,5.19,yes,360.95,226.79,bumper,hit:0:office.bumper.3:3:1 + strike:office.bumper.3:3 + loot + bumper,coins + bumper,
+68,hit,5947,12.5,1189,19.829,,,clear,bumper,office.bumper.1,31.23,,,,34.18,office,8.09,4.2,yes,328.28,217.04,bumper,hit:0:office.bumper.1:3:1 + strike:office.bumper.1:3 + loot + bumper,coins + bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+69,hit,5950,12.5,1192,19.879,,,clear,bumper,office.bumper.3,32.14,15.71,,,32.04,office,8.75,5.19,yes,367.41,237.54,bumper,hit:0:office.bumper.3:3:1 + strike:office.bumper.3:3 + loot + bumper,coins + bumper,
+70,hit,5952,12.5,1194,19.913,,,clear,bumper,office.bumper.1,31.23,,,,34.84,office,8.09,4.2,yes,334.41,215.14,bumper,hit:0:office.bumper.1:3:1 + strike:office.bumper.1:3 + loot + bumper,coins + bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+71,hit,5955,12.5,1197,19.962,,,clear,bumper,office.bumper.3,30.91,19.48,,,31.01,office,8.75,5.19,yes,353.9,241.83,bumper,hit:0:office.bumper.3:3:1 + strike:office.bumper.3:3 + loot + bumper,coins + bumper,
+72,hit,5959,12.5,1201,20.029,,,clear,post,office.sling.post.left.c,32.44,16.97,,,32.42,office,7.57,6.94,yes,231.85,294,,,none,
+73,hit,5959,12.5,1201,20.029,,,clear,sling,office.sling.left.face,32.44,29.05,,,32.42,office,7.57,6.94,yes,231.85,294,sling,hit:0:office.sling.left:3:1 + strike:office.sling.left:3 + loot + sling,coins + sling,
+74,event,5962,8.33,1204,20.075,,,none,"bat (stroke, no ball needed)",left,,,,,,,6.53,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+75,hit,5969,4.17,1211,20.188,,,clear,sling,office.sling.right.face,34.14,24.86,,,34.02,office,12.66,6.6,yes,826.02,282.84,sling,hit:0:office.sling.right:3:1 + strike:office.sling.right:3 + loot + sling,coins + sling,
+76,hit,5974,4.17,1216,20.271,,,clear,bumper,office.bumper.2,32.08,2.5,,,32.18,office,12.05,3.93,yes,676.57,205.23,bumper,hit:0:office.bumper.2:3:1 + strike:office.bumper.2:3 + loot + bumper,coins + bumper,
+77,hit,5977,0,1219,20.317,,,clear,bumper,office.bumper.3,32.18,15.64,,,32.08,office,11.25,5.19,yes,639.15,240.22,bumper,hit:0:office.bumper.3:3:1 + strike:office.bumper.3:3 + loot + bumper,coins + bumper,
+78,event,5978,12.5,1220,20.346,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+79,hit,5979,0,1221,20.350,,,clear,bumper,office.bumper.2,31.27,,,,38.32,office,11.91,4.2,yes,674.88,215.9,bumper,hit:0:office.bumper.2:3:1 + strike:office.bumper.2:3 + loot + bumper,coins + bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+80,hit,5982,0,1224,20.400,,,clear,bumper,office.bumper.3,32.14,15.71,,,32.04,office,11.25,5.19,yes,639.36,229.05,bumper,hit:0:office.bumper.3:3:1 + strike:office.bumper.3:3 + loot + bumper,coins + bumper,
+81,hit,5984,0,1226,20.433,,,clear,bumper,office.bumper.2,31.23,,,,38.98,office,11.91,4.2,yes,680.57,215.65,bumper,hit:0:office.bumper.2:3:1 + strike:office.bumper.2:3 + loot + bumper,coins + bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+82,hit,5987,0,1229,20.483,,,clear,bumper,office.bumper.3,32.14,15.71,,,32.04,office,11.25,5.19,yes,631.73,238.38,bumper,hit:0:office.bumper.3:3:1 + strike:office.bumper.3:3 + loot + bumper,coins + bumper,
+83,hit,5989,0,1231,20.517,,,clear,bumper,office.bumper.2,31.23,,,,39.65,office,11.91,4.2,yes,682.78,211.67,bumper,hit:0:office.bumper.2:3:1 + strike:office.bumper.2:3 + loot + bumper,coins + bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+84,hit,5992,0,1234,20.567,,,clear,bumper,office.bumper.3,32.14,15.71,,,32.04,office,11.25,5.19,yes,629.07,235.63,bumper,hit:0:office.bumper.3:3:1 + strike:office.bumper.3:3 + loot + bumper,coins + bumper,
+85,hit,5994,0,1236,20.600,,,clear,bumper,office.bumper.2,31.23,,,,40.31,office,11.91,4.2,yes,678.47,216.42,bumper,hit:0:office.bumper.2:3:1 + strike:office.bumper.2:3 + loot + bumper,coins + bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+86,hit,5997,0,1239,20.650,,,clear,bumper,office.bumper.3,32.75,24.44,,,32.84,office,11.25,5.19,yes,644.97,233.86,bumper,hit:0:office.bumper.3:3:1 + strike:office.bumper.3:3 + loot + bumper,coins + bumper,
+87,hit,6000,4.17,1242,20.704,,,clear,sling,office.sling.right,34,,,,22.51,office,12.58,6.61,yes,805.72,276.66,sling,hit:0:office.sling.right:3:1 + strike:office.sling.right:3 + loot + sling,coins + sling,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+88,event,6000,8.33,1242,20.708,,,clear or none,page event,frenzy-hold,,,,,,,,,yes,836.04,289.75,,frenzy-hold,none,"said by the page, not by the sim"
+89,span,6004,4.17,1246,20.771,6084,22.104,clear,floor,office,36.53,,30.99,63.89,10.12,office,12.43,6.61,yes,,,,,none of its own (see the table of kinds),in the lens on 80 of 80 frames read
+90,turn,6004,4.17,1246,20.771,,,clear,no thing touched,nearest office.flipper.right,22.51,,,,36.53,office,12.58,6.61,yes,830.02,285.96,,,none,the page turns the ball 126 degrees; nearest thing bat office.flipper.right at 0 balls from the ball's skin
+91,hit,6012,8.33,1254,20.908,,,clear,sling,office.sling.left,36.69,,,,26.83,office,7.56,6.81,yes,256.92,280.23,sling,hit:0:office.sling.left:3:1 + strike:office.sling.left:3 + loot + sling,coins + sling,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+92,hit,6020,12.5,1262,21.046,,,clear,sling,office.sling.right.face,37.4,31.93,,,37.39,office,12.48,6.81,yes,787.3,281.22,sling,hit:0:office.sling.right:3:1 + strike:office.sling.right:3 + loot + sling,coins + sling,
+93,hit,6028,12.5,1270,21.179,,,clear,sling,office.sling.left.face,37.94,32.37,,,37.93,office,7.5,6.82,yes,256.52,278.09,sling,hit:0:office.sling.left:3:1 + strike:office.sling.left:3 + loot + sling,coins + sling,
+94,hit,6036,12.5,1278,21.313,,,clear,sling,office.sling.right.face,38.92,33.17,,,38.91,office,12.55,6.82,yes,804.39,291.59,sling,hit:0:office.sling.right:3:1 + strike:office.sling.right:3 + loot + sling,coins + sling,
+95,hit,6036,12.5,1278,21.313,,,clear,post,office.sling.post.right.c,38.92,7.93,,,38.91,office,12.55,6.82,yes,804.39,291.59,,,none,
+96,hit,6044,8.33,1286,21.442,,,clear,sling,office.sling.left.face,39.36,33.28,,,39.35,office,7.53,6.82,yes,282.33,270.12,sling,hit:0:office.sling.left:3:1 + strike:office.sling.left:3 + loot + sling,coins + sling,
+97,event,6052,0,1294,21.567,,,clear,page strike,office.rail,,,,,,,,,yes,832.53,278.15,,hit:0:office.rail:3:0,none,a strike the page tells of with no touching pair read in the same step
+98,hit,6052,0,1294,21.567,,,clear,sling,office.sling.right.face,29.78,21.71,,,35.89,office,12.45,6.87,yes,832.53,278.15,sling,hit:0:office.sling.right:3:1 + strike:office.sling.right:3 + loot + sling,coins + sling,
+99,hit,6052,0,1294,21.567,,,clear,post,office.sling.post.right.c,29.78,5.39,,,35.89,office,12.45,6.87,yes,832.53,278.15,,,none,
+100,event,6054,8.33,1296,21.608,,,clear or none,page event,frenzy-off,,,,,,,,,yes,705.52,226.51,,frenzy-off,none,"said by the page, not by the sim"
+101,hit,6056,8.33,1298,21.642,,,clear,bumper,office.bumper.2,29.09,,,,26.18,office,11.52,4.43,yes,673.48,216.5,bumper,hit:0:office.bumper.2:2:0 + strike:office.bumper.2:2 + bumper,bumper,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+102,hit,6062,4.17,1304,21.738,,,clear,sling,office.sling.right,28.86,,,,20.87,office,12.33,6.94,yes,819.31,288.36,sling,hit:0:office.sling.right:1:0 + strike:office.sling.right:1 + sling,sling,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+103,hit,6062,8.33,1304,21.742,,,clear,post,office.sling.post.right.c,20.87,16.86,,,16.61,office,12.33,6.94,yes,810.21,294.76,,,none,
+104,hit,6081,0,1323,22.050,,,clear,bat,office.flipper.left,18.84,15.65,,,13.87,office,7.23,8.33,yes,82.13,348.68,,,none,bat still
+105,hit,6084,4.17,1326,22.104,,,clear,sling,office.sling.left.back,12.73,6.72,,,10.42,office,6.77,7.79,yes,67.92,315.47,,,none,
+106,span,6084,4.17,1326,22.104,6116,22.642,clear,drawn to a place,hold:office.inbox,16,,15.98,16,13.03,office,6.79,7.75,yes,,,,,none of its own (see the table of kinds),in the lens on 33 of 33 frames read
+107,span,6102,12.5,1344,22.413,6192,23.904,steel.1,floor,office,10.33,,23.69,25.78,15.69,office,14.56,4.35,part,,,,,none of its own (see the table of kinds),in the lens on 79 of 90 frames read
+108,event,6103,0,1345,22.417,,,clear or none,page event,ball-drop,,,,,,,,,yes,480.85,228.63,,ball-drop,ball-drop,"said by the page, not by the sim"
+109,turn,6103,4.17,1345,22.421,,,steel.1,no thing touched,nearest office.inbox,10.34,,,,24.11,office,14.51,4.36,yes,826.71,102.11,,,none,the page turns the ball 13 degrees; nearest thing building office.inbox at 0.19 balls from the ball's skin
+110,turn,6106,8.33,1348,22.475,,,steel.1,no thing touched,nearest office.coffee.standup,23.94,,,,25.69,office,13.22,4.22,yes,629.29,115.25,,,none,the page turns the ball 81 degrees; nearest thing target office.coffee.standup at 0.63 balls from the ball's skin
+111,span,6108,12.5,1350,22.512,6192,23.904,steel.2,floor,office,24.1,,23.96,25.34,23.36,office,14.5,4.34,part,,,,,none of its own (see the table of kinds),in the lens on 72 of 84 frames read
+112,turn,6108,12.5,1350,22.512,,,steel.2,no thing touched,nearest office.inbox,10.01,,,,24.11,office,14.6,4.35,yes,756.39,156.99,,,none,the page turns the ball 10 degrees; nearest thing building office.inbox at 0.1 balls from the ball's skin
+113,event,6109,0,1351,22.517,,,clear or none,page event,ball-drop,,,,,,,,,yes,569.15,232.01,,ball-drop,ball-drop,"said by the page, not by the sim"
+114,turn,6112,4.17,1354,22.571,,,steel.2,no thing touched,nearest office.coffee.standup,23.94,,,,25.42,office,13.21,4.21,yes,586.75,176.69,,,none,the page turns the ball 82 degrees; nearest thing target office.coffee.standup at 0.64 balls from the ball's skin
+115,turn,6112,12.5,1354,22.579,,,steel.1,no thing touched,nearest office.coffee.roof,22.64,,,,24.44,office,13.02,1.71,yes,515.67,2.03,,,none,the page turns the ball 74 degrees; nearest thing guide office.coffee.roof at 0.89 balls from the ball's skin
+116,span,6114,12.5,1356,22.613,6192,23.904,steel.3,floor,office,24.1,,23.87,26.87,18.82,office,14.5,4.34,part,,,,,none of its own (see the table of kinds),in the lens on 50 of 78 frames read
+117,turn,6114,12.5,1356,22.613,,,steel.3,no thing touched,nearest office.inbox,9.7,,,,24.11,office,14.6,4.35,yes,702.43,204.59,,,none,the page turns the ball 8 degrees; nearest thing building office.inbox at 0.1 balls from the ball's skin
+118,event,6115,0,1357,22.617,,,clear or none,page event,ball-drop,,,,,,,,,yes,675.33,220.41,,ball-drop,ball-drop,"said by the page, not by the sim"
+119,event,6116,8.33,1358,22.642,,,clear,cup (taken in),office.inbox,16,,,,,office,14.6,4.35,yes,692.98,222.54,scoop-in,inbox-take,inbox-take,"named by the sim, with no touching pair of bodies behind it"
+120,span,6116,8.33,1358,22.642,6116,22.646,clear,cup (held),office.inbox,0,,0,0,0,office,14.6,4.35,yes,,,,,none of its own (see the table of kinds),in the lens on 1 of 1 frames read
+121,event,6116,12.5,1358,22.646,,,clear,cup (thrown out),office.inbox,10.87,,,,,office,14.6,4.35,yes,692.98,222.54,eject,,none,"named by the sim, with no touching pair of bodies behind it"
+122,span,6116,12.5,1358,22.646,6186,23.804,clear,floor,office,33.84,,37.92,40.82,31.95,office,14.49,4.43,yes,,,,,none of its own (see the table of kinds),in the lens on 70 of 70 frames read
+123,hit,6117,0,1359,22.650,,,clear + steel.3,another ball,clear on steel.3,24.01,7.95,,,32.49,office,14.6,4.35,yes,692.98,222.54,ball-hit,hit:0:steel.3:2:0 + strike:steel.3:2 + flasher,flasher,speeds 39.44 and 24
+124,span,6117,0,1359,22.650,6118,22.671,clear + steel.3,another ball (staying together),clear on steel.3,39.44,,33.77,39.44,32.79,office,14.6,4.35,yes,,,,,none,touching on 6 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+125,turn,6117,8.33,1359,22.658,,,steel.2,no thing touched,nearest office.coffee.standup,22.85,,,,24.45,office,13.02,2.11,yes,477.88,45.98,,,none,the page turns the ball 56 degrees; nearest thing target office.coffee.standup at 0.73 balls from the ball's skin
+126,hit,6118,12.5,1360,22.679,,,clear,post,office.sling.post.right.a,32.94,15.86,,,28.54,office,13.84,4.94,yes,585.85,279.15,,,none,
+127,turn,6120,12.5,1362,22.712,,,steel.2,no thing touched,nearest office.bumper.2,23.73,,,,23.55,office,11.86,1.52,yes,491.56,137.56,,,none,the page turns the ball 46 degrees; nearest thing bumper office.bumper.2 at 0.59 balls from the ball's skin
+128,hit,6123,8.33,1365,22.758,,,steel.2,bumper,office.bumper.2,24.06,,,,21.65,office,10.85,1.93,yes,491.83,147.56,bumper,hit:2:office.bumper.2:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+129,turn,6123,12.5,1365,22.762,,,clear,no thing touched,nearest office.bumper.3,28.35,,,,39.59,office,11.37,4.77,yes,597.59,286.49,,,none,the page turns the ball 122 degrees; nearest thing bumper office.bumper.3 at 0.16 balls from the ball's skin
+130,turn,6124,4.17,1366,22.771,,,steel.3,no thing touched,nearest office.coffee.roof,23.92,,,,23.6,office,13.01,1.72,yes,718.26,148.48,,,none,the page turns the ball 110 degrees; nearest thing guide office.coffee.roof at 0.9 balls from the ball's skin
+131,turn,6125,4.17,1367,22.788,,,clear,no thing touched,nearest office.bumper.3,40.23,,,,39.71,office,11.86,5.64,yes,631.97,326.41,,,none,the page turns the ball 33 degrees; nearest thing bumper office.bumper.3 at 0.69 balls from the ball's skin
+132,hit,6127,4.17,1369,22.821,,,clear,sling,office.sling.right.face,40.49,40.49,,,40.42,office,12.88,6.21,yes,733.74,347.65,sling,hit:0:office.sling.right:3:0 + strike:office.sling.right:3 + sling,sling,
+133,hit,6127,4.17,1369,22.821,,,steel.3,bumper,office.bumper.2,24.18,,,,21.76,office,11.91,2.19,yes,500.56,113.2,bumper,hit:3:office.bumper.2:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+134,turn,6127,4.17,1369,22.821,,,steel.1,no thing touched,nearest office.top,24.1,,,,22.18,office,7.23,1.43,yes,50.71,101.65,,,none,the page turns the ball 85 degrees; nearest thing wall office.top at 0.63 balls from the ball's skin
+135,turn,6129,4.17,1371,22.854,,,steel.2,no thing touched,nearest office.bumper.1,23.76,,,,23.43,office,8.6,1.43,yes,291.34,132.28,,,none,the page turns the ball 155 degrees; nearest thing bumper office.bumper.1 at 0.54 balls from the ball's skin
+136,turn,6130,0,1372,22.867,,,steel.3,no thing touched,nearest office.top,23.7,,,,23.46,office,12.82,1.57,yes,719.93,144.88,,,none,the page turns the ball 180 degrees; nearest thing wall office.top at 0.77 balls from the ball's skin
+137,hit,6130,4.17,1372,22.871,,,clear,bumper,office.bumper.3,40.45,21.87,,,40.34,office,11.2,5.1,yes,589.51,303.53,bumper,hit:0:office.bumper.3:3:0 + strike:office.bumper.3:3 + flasher,flasher,
+138,hit,6131,12.5,1373,22.896,,,clear,bumper,office.bumper.2,39.54,18.68,,,39.64,office,11.75,4.26,yes,600.45,261.88,bumper,hit:0:office.bumper.2:3:0 + strike:office.bumper.2:3 + flasher,flasher,
+139,hit,6131,12.5,1373,22.896,,,steel.2,bumper,office.bumper.1,24.15,,,,21.73,office,9.4,2.02,yes,369.41,148.45,bumper,hit:2:office.bumper.1:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+140,hit,6133,4.17,1375,22.921,,,clear,bumper,office.bumper.3,40.46,19.3,,,40.35,office,11.26,5.13,yes,591.26,304.55,bumper,hit:0:office.bumper.3:3:0 + strike:office.bumper.3:3 + flasher,flasher,
+141,hit,6133,4.17,1375,22.921,,,steel.3,bumper,office.bumper.2,24.49,23.43,,,24.42,office,11.84,2.24,yes,627.72,162.02,bumper,hit:3:office.bumper.2:1:2 + flasher,flasher,
+142,turn,6134,0,1376,22.933,,,steel.1,no thing touched,nearest office.bumper.1,25.49,,,,23.88,office,7.25,4.11,yes,41.87,225.84,,,none,the page turns the ball 83 degrees; nearest thing bumper office.bumper.1 at 0.64 balls from the ball's skin
+143,hit,6134,12.5,1376,22.946,,,clear,bumper,office.bumper.2,39.53,18.5,,,39.64,office,11.76,4.26,yes,598.69,259.59,bumper,hit:0:office.bumper.2:3:0 + strike:office.bumper.2:3 + flasher,flasher,
+144,turn,6136,0,1378,22.967,,,steel.3,no thing touched,nearest office.top,23.66,,,,23.79,office,12.83,1.56,yes,724.64,141.28,,,none,the page turns the ball 96 degrees; nearest thing wall office.top at 0.76 balls from the ball's skin
+145,hit,6136,4.17,1378,22.971,,,clear,bumper,office.bumper.3,40.46,19.46,,,40.35,office,11.26,5.12,yes,600.14,302.5,bumper,hit:0:office.bumper.3:3:0 + strike:office.bumper.3:3 + flasher,flasher,
+146,hit,6136,4.17,1378,22.971,,,steel.1,bumper,office.bumper.1,24.03,,,,21.63,office,8.14,4.24,yes,173.97,231.32,bumper,hit:1:office.bumper.1:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+147,turn,6136,12.5,1378,22.979,,,steel.2,no thing touched,nearest office.bumper.2,23.74,,,,23.44,office,11.33,1.46,yes,532.39,134.88,,,none,the page turns the ball 157 degrees; nearest thing bumper office.bumper.2 at 0.5 balls from the ball's skin
+148,turn,6136,12.5,1378,22.979,,,steel.3,no thing touched,nearest office.coffee.roof,24.12,,,,22.42,office,12.96,1.83,yes,700.53,147.57,,,none,the page turns the ball 31 degrees; nearest thing guide office.coffee.roof at 0.9 balls from the ball's skin
+149,hit,6137,12.5,1379,22.996,,,clear,bumper,office.bumper.2,39.53,18.33,,,39.64,office,11.76,4.25,yes,606.11,255.37,bumper,hit:0:office.bumper.2:3:0 + strike:office.bumper.2:3 + flasher,flasher,
+150,hit,6139,0,1381,23.017,,,steel.2,bumper,office.bumper.2,24.1,,,,21.69,office,10.62,2,yes,508.7,155.18,bumper,hit:2:office.bumper.2:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+151,hit,6139,4.17,1381,23.021,,,clear,bumper,office.bumper.3,40.46,19.63,,,40.35,office,11.26,5.12,yes,596.25,307.49,bumper,hit:0:office.bumper.3:3:0 + strike:office.bumper.3:3 + flasher,flasher,
+152,hit,6139,4.17,1381,23.021,,,steel.1,bumper,office.bumper.3,24.33,12.88,,,21.14,office,8.75,5.14,yes,212.71,297.4,,,none,
+153,hit,6140,12.5,1382,23.046,,,clear,bumper,office.bumper.2,38.84,36.62,,,38.95,office,11.76,4.25,yes,616.27,257,bumper,hit:0:office.bumper.2:3:0 + strike:office.bumper.2:3 + flasher,flasher,
+154,event,6141,4.17,1383,23.054,,,none,"bat (stroke, no ball needed)",left,,,,,,,6.53,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+155,turn,6141,8.33,1383,23.058,,,steel.1,no thing touched,nearest office.bumper.3,22.19,,,,24.79,office,8.5,5.99,yes,44.29,359.22,,,none,the page turns the ball 178 degrees; nearest thing bumper office.bumper.3 at 0.49 balls from the ball's skin
+156,turn,6142,8.33,1384,23.075,,,steel.3,no thing touched,nearest office.bumper.2,25.23,,,,23.24,office,12.77,4.1,yes,684.89,232.78,,,none,the page turns the ball 54 degrees; nearest thing bumper office.bumper.2 at 0.65 balls from the ball's skin
+157,hit,6143,8.33,1385,23.092,,,steel.1,bumper,office.bumper.3,23.84,,,,21.46,office,8.73,5.21,yes,78.98,229.09,bumper,hit:1:office.bumper.3:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+158,turn,6144,0,1386,23.100,,,steel.2,no thing touched,nearest office.bumper.1,23.75,,,,23.44,office,8.69,1.46,yes,228.75,63.69,,,none,the page turns the ball 156 degrees; nearest thing bumper office.bumper.1 at 0.5 balls from the ball's skin
+159,hit,6145,0,1387,23.117,,,clear,post,office.sling.post.right.c,40.37,27.45,,,40.34,office,12.38,7,yes,736.3,394.12,,,none,
+160,hit,6145,0,1387,23.117,,,clear,sling,office.sling.right.face,40.37,37.17,,,40.34,office,12.38,7,yes,736.3,394.12,sling,hit:0:office.sling.right:3:0 + strike:office.sling.right:3 + sling,sling,
+161,hit,6146,0,1388,23.133,,,steel.1,bumper,office.bumper.1,23.73,,,,21.36,office,8.27,4.31,yes,153.54,141.9,bumper,hit:1:office.bumper.1:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+162,hit,6146,12.5,1388,23.146,,,steel.2,bumper,office.bumper.1,24.18,4.93,,,24.48,office,9.47,2.07,yes,439.97,63.07,bumper,hit:2:office.bumper.1:1:2 + flasher,flasher,
+163,hit,6147,0,1389,23.150,,,steel.3,bumper,office.bumper.3,24.46,,,,22.01,office,11.28,5.09,yes,635.54,219.52,bumper,hit:3:office.bumper.3:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+164,hit,6148,4.17,1390,23.171,,,steel.1,bumper,office.bumper.3,24.21,,,,21.79,office,8.72,5.08,yes,313.82,194.87,bumper,hit:1:office.bumper.3:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+165,hit,6149,8.33,1391,23.192,,,steel.3,bumper,office.bumper.2,23.25,11.46,,,23.36,office,11.73,4.3,yes,895.71,246.65,bumper,hit:3:office.bumper.2:1:2 + flasher,flasher,
+166,hit,6151,8.33,1393,23.225,,,steel.3,bumper,office.bumper.3,24.2,,,,21.78,office,11.28,5.07,no,1038.23,329.76,bumper,hit:3:office.bumper.3:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+167,turn,6151,8.33,1393,23.225,,,steel.2,no thing touched,nearest office.bumper.2,23.68,,,,23.46,office,11.34,1.48,yes,913.53,142.21,,,none,the page turns the ball 163 degrees; nearest thing bumper office.bumper.2 at 0.49 balls from the ball's skin
+168,turn,6151,12.5,1393,23.229,,,steel.1,no thing touched,nearest office.bumper.1,23.71,,,,25.86,office,7.45,4.48,yes,426.92,200.01,,,none,the page turns the ball 59 degrees; nearest thing bumper office.bumper.1 at 0.69 balls from the ball's skin
+169,hit,6153,0,1395,23.250,,,clear,sling,office.sling.left.face,40.49,40.48,,,40.42,office,7.1,6.2,yes,319.24,320.33,sling,hit:0:office.sling.left:3:0 + strike:office.sling.left:3 + sling,sling,
+170,hit,6153,12.5,1395,23.262,,,steel.2,bumper,office.bumper.2,24.1,,,,21.69,office,10.62,2,yes,820.84,184.75,bumper,hit:2:office.bumper.2:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+171,hit,6154,0,1396,23.267,,,steel.3,bumper,office.bumper.2,23.78,11.48,,,20.97,office,11.74,4.28,no,1066.41,322.17,,,none,
+172,hit,6156,0,1398,23.300,,,clear,bumper,office.bumper.3,40.45,21.19,,,40.35,office,8.78,5.11,yes,467.5,288.65,bumper,hit:0:office.bumper.3:3:0 + strike:office.bumper.3:3 + flasher,flasher,
+173,turn,6156,4.17,1398,23.304,,,steel.3,no thing touched,nearest office.bumper.2,20.77,,,,23.85,office,12.57,4.09,no,1064.96,301.48,,,none,the page turns the ball 179 degrees; nearest thing bumper office.bumper.2 at 0.47 balls from the ball's skin
+174,hit,6157,8.33,1399,23.325,,,clear,bumper,office.bumper.1,39.54,18.68,,,39.64,office,8.25,4.26,yes,465.48,267.78,bumper,hit:0:office.bumper.1:3:0 + strike:office.bumper.1:3 + flasher,flasher,
+175,hit,6158,0,1400,23.333,,,steel.3,bumper,office.bumper.2,24.01,,,,21.61,office,11.89,4.23,no,987.17,300.42,bumper,hit:3:office.bumper.2:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+176,turn,6158,12.5,1400,23.346,,,steel.1,no thing touched,nearest office.cubicles.roof,22.47,,,,23.57,office,7.04,1.7,yes,415.09,137.55,,,none,the page turns the ball 141 degrees; nearest thing guide office.cubicles.roof at 0.63 balls from the ball's skin
+177,turn,6158,12.5,1400,23.346,,,steel.2,no thing touched,nearest office.bumper.1,23.75,,,,23.44,office,8.69,1.46,yes,568.66,143.27,,,none,the page turns the ball 156 degrees; nearest thing bumper office.bumper.1 at 0.5 balls from the ball's skin
+178,hit,6159,0,1401,23.350,,,clear,bumper,office.bumper.3,40.46,19.29,,,40.35,office,8.74,5.13,yes,466.41,286.2,bumper,hit:0:office.bumper.3:3:0 + strike:office.bumper.3:3 + flasher,flasher,
+179,hit,6160,8.33,1402,23.375,,,clear,bumper,office.bumper.1,39.53,18.51,,,39.64,office,8.24,4.26,yes,468.6,267.68,bumper,hit:0:office.bumper.1:3:0 + strike:office.bumper.1:3 + flasher,flasher,
+180,turn,6160,12.5,1402,23.379,,,steel.1,no thing touched,nearest office.bumper.1,24.24,,,,24.48,office,7.63,2.24,yes,454.39,153.5,,,none,the page turns the ball 171 degrees; nearest thing bumper office.bumper.1 at 0.35 balls from the ball's skin
+181,hit,6161,0,1403,23.383,,,steel.3,bumper,office.bumper.3,24.46,21.5,,,24.4,office,11.26,5.12,yes,932.85,357.84,bumper,hit:3:office.bumper.3:1:2 + flasher,flasher,
+182,hit,6161,0,1403,23.383,,,steel.2,bumper,office.bumper.1,24.11,,,,21.7,office,9.4,2.01,yes,635.77,164.66,bumper,hit:2:office.bumper.1:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+183,hit,6162,0,1404,23.400,,,clear,bumper,office.bumper.3,40.46,19.46,,,40.35,office,8.74,5.12,yes,460.27,288.31,bumper,hit:0:office.bumper.3:3:0 + strike:office.bumper.3:3 + flasher,flasher,
+184,turn,6162,12.5,1404,23.413,,,steel.1,no thing touched,nearest office.cubicles.roof,23.72,,,,23.52,office,7.13,1.61,yes,455.04,131.88,,,none,the page turns the ball 178 degrees; nearest thing guide office.cubicles.roof at 0.76 balls from the ball's skin
+185,hit,6163,8.33,1405,23.425,,,clear,bumper,office.bumper.1,38.84,36.7,,,38.96,office,8.24,4.25,yes,449.05,264.53,bumper,hit:0:office.bumper.1:3:0 + strike:office.bumper.1:3 + flasher,flasher,
+186,turn,6164,4.17,1406,23.438,,,steel.3,no thing touched,nearest office.bumper.2,23.7,,,,25.6,office,12.52,4.5,no,1168.66,349.61,,,none,the page turns the ball 56 degrees; nearest thing bumper office.bumper.2 at 0.68 balls from the ball's skin
+187,turn,6164,12.5,1406,23.446,,,steel.1,no thing touched,nearest office.bumper.1,24.26,,,,24.47,office,7.64,2.21,yes,502.23,158.58,,,none,the page turns the ball 180 degrees; nearest thing bumper office.bumper.1 at 0.35 balls from the ball's skin
+188,turn,6166,0,1408,23.467,,,steel.2,no thing touched,nearest office.bumper.2,23.74,,,,23.44,office,11.32,1.46,yes,911.83,151.93,,,none,the page turns the ball 157 degrees; nearest thing bumper office.bumper.2 at 0.5 balls from the ball's skin
+189,turn,6166,8.33,1408,23.475,,,steel.1,no thing touched,nearest office.cubicles.roof,23.81,,,,23.56,office,7.19,1.67,yes,508.95,63.39,,,none,the page turns the ball 180 degrees; nearest thing guide office.cubicles.roof at 0.78 balls from the ball's skin
+190,hit,6167,12.5,1409,23.496,,,clear,post,office.sling.post.left.c,40.31,29.9,,,40.27,office,7.62,7.01,yes,276.57,350.55,,,none,
+191,hit,6167,12.5,1409,23.496,,,clear,sling,office.sling.left.back,40.31,29.9,,,40.27,office,7.62,7.01,yes,276.57,350.55,sling,hit:0:office.sling.left:3:0 + strike:office.sling.left:3 + sling,sling,
+192,hit,6167,12.5,1409,23.496,,,clear,sling,office.sling.left.face,40.31,38.32,,,40.27,office,7.62,7.01,yes,276.57,350.55,,,none,
+193,hit,6168,4.17,1410,23.504,,,steel.2,bumper,office.bumper.2,24.1,,,,21.69,office,10.61,2,yes,842.08,75.58,bumper,hit:2:office.bumper.2:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+194,turn,6168,4.17,1410,23.504,,,steel.1,no thing touched,nearest office.bumper.1,24.21,,,,24.47,office,7.64,2.21,yes,503.89,48.05,,,none,the page turns the ball 180 degrees; nearest thing bumper office.bumper.1 at 0.35 balls from the ball's skin
+195,turn,6170,0,1412,23.533,,,steel.1,no thing touched,nearest office.cubicles.roof,23.81,,,,23.55,office,7.19,1.67,yes,370.76,51.95,,,none,the page turns the ball 180 degrees; nearest thing guide office.cubicles.roof at 0.78 balls from the ball's skin
+196,turn,6171,4.17,1413,23.554,,,steel.3,no thing touched,nearest office.coffee.roof,23.93,,,,23.6,office,12.98,1.73,yes,897.76,103.42,,,none,the page turns the ball 116 degrees; nearest thing guide office.coffee.roof at 0.92 balls from the ball's skin
+197,hit,6171,8.33,1413,23.558,,,clear,bumper,office.bumper.3,40.08,1.92,,,40.07,office,10.04,6.36,yes,548.89,371.11,bumper,hit:0:office.bumper.3:3:0 + strike:office.bumper.3:3 + flasher,flasher,
+198,turn,6171,12.5,1413,23.563,,,steel.1,no thing touched,nearest office.bumper.1,24.21,,,,24.46,office,7.64,2.2,yes,265.25,85.55,,,none,the page turns the ball 180 degrees; nearest thing bumper office.bumper.1 at 0.36 balls from the ball's skin
+199,turn,6173,4.17,1415,23.587,,,steel.2,no thing touched,nearest office.bumper.1,23.75,,,,23.44,office,8.68,1.46,yes,346.98,76.42,,,none,the page turns the ball 157 degrees; nearest thing bumper office.bumper.1 at 0.5 balls from the ball's skin
+200,turn,6173,8.33,1415,23.592,,,steel.1,no thing touched,nearest office.cubicles.roof,23.81,,,,23.55,office,7.18,1.66,yes,122.04,93.03,,,none,the page turns the ball 180 degrees; nearest thing guide office.cubicles.roof at 0.78 balls from the ball's skin
+201,hit,6174,4.17,1416,23.604,,,steel.3,bumper,office.bumper.2,24.19,,,,21.77,office,11.89,2.2,yes,591.21,104.87,bumper,hit:3:office.bumper.2:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+202,turn,6175,4.17,1417,23.621,,,steel.1,no thing touched,nearest office.bumper.1,24.21,,,,24.46,office,7.63,2.2,yes,62.07,109.74,,,none,the page turns the ball 180 degrees; nearest thing bumper office.bumper.1 at 0.37 balls from the ball's skin
+203,hit,6175,8.33,1417,23.625,,,steel.2,bumper,office.bumper.1,24.11,,,,21.7,office,9.39,2,yes,289.65,101.03,bumper,hit:2:office.bumper.1:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+204,hit,6175,12.5,1417,23.629,,,clear,sling,office.sling.right.face,39.97,32.83,,,39.97,office,12.87,6.21,yes,733.49,359.73,sling,hit:0:office.sling.right:3:0 + strike:office.sling.right:3 + sling,sling,
+205,turn,6177,0,1419,23.650,,,steel.1,no thing touched,nearest office.cubicles.roof,23.8,,,,23.55,office,7.18,1.66,yes,112.74,87.85,,,none,the page turns the ball 180 degrees; nearest thing guide office.cubicles.roof at 0.78 balls from the ball's skin
+206,turn,6177,0,1419,23.650,,,steel.3,no thing touched,nearest office.top,23.71,,,,23.46,office,12.8,1.58,yes,663.12,86.41,,,none,the page turns the ball 180 degrees; nearest thing wall office.top at 0.78 balls from the ball's skin
+207,turn,6178,12.5,1420,23.679,,,steel.1,no thing touched,nearest office.bumper.1,24.2,,,,24.46,office,7.63,2.19,yes,266.61,91.78,,,none,the page turns the ball 180 degrees; nearest thing bumper office.bumper.1 at 0.37 balls from the ball's skin
+208,hit,6179,0,1421,23.683,,,clear,bumper,office.bumper.3,40.02,,,,41.5,office,10.54,6.28,yes,551.93,374.23,bumper,hit:0:office.bumper.3:3:0 + strike:office.bumper.3:3 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+209,hit,6179,12.5,1421,23.696,,,steel.3,bumper,office.bumper.2,24.22,,,,21.8,office,11.89,2.2,yes,733.54,62.98,bumper,hit:3:office.bumper.2:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+210,turn,6180,8.33,1422,23.708,,,steel.1,no thing touched,nearest office.cubicles.roof,23.8,,,,23.55,office,7.18,1.65,no,229.04,-3.85,,,none,the page turns the ball 180 degrees; nearest thing guide office.cubicles.roof at 0.77 balls from the ball's skin
+211,hit,6180,12.5,1422,23.712,,,steel.2 + steel.3,another ball,steel.2 on steel.3,47.69,16.64,,,23.51,office,11.32,1.46,no,454.65,-16.71,,,none,speeds 23.44 and 24.25
+212,turn,6182,4.17,1424,23.738,,,steel.1,no thing touched,nearest office.bumper.1,24.2,,,,24.45,office,7.62,2.19,no,253.91,-0.41,,,none,the page turns the ball 180 degrees; nearest thing bumper office.bumper.1 at 0.38 balls from the ball's skin
+213,turn,6182,8.33,1424,23.742,,,steel.3,no thing touched,nearest office.top,23.71,,,,23.46,office,12.81,1.57,no,536.03,-14.36,,,none,the page turns the ball 180 degrees; nearest thing wall office.top at 0.77 balls from the ball's skin
+214,hit,6182,12.5,1424,23.746,,,steel.2,bumper,office.bumper.2,24.1,,,,21.69,office,10.61,2,no,420.68,-5.49,bumper,hit:2:office.bumper.2:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+215,turn,6184,0,1426,23.767,,,steel.1,no thing touched,nearest office.cubicles.roof,23.8,,,,23.54,office,7.17,1.65,no,228.7,-11.71,,,none,the page turns the ball 180 degrees; nearest thing guide office.cubicles.roof at 0.77 balls from the ball's skin
+216,hit,6185,4.17,1427,23.788,,,steel.3,bumper,office.bumper.2,24.22,,,,21.8,office,11.9,2.19,no,510.5,-15.09,bumper,hit:3:office.bumper.2:1:2 + flasher,flasher,"thrown by the bumper at a gap of at most 0.05 balls, before the bodies touch"
+217,turn,6185,12.5,1427,23.796,,,steel.1,no thing touched,nearest office.bumper.1,24.2,,,,24.45,office,7.62,2.18,no,244.28,-6.31,,,none,the page turns the ball 180 degrees; nearest thing bumper office.bumper.1 at 0.39 balls from the ball's skin
+218,span,6186,4.17,1428,23.804,6190,23.879,clear,gate (drawn in),gate:1,14.7,,15.35,26.45,26.45,office,10.18,9.97,yes,,,,,none of its own (see the table of kinds),in the lens on 5 of 5 frames read
+219,event,6190,12.5,1432,23.879,,,clear,fall to the next floor,office.gate,14.7,,,,,office,10,11.05,yes,501.07,257.24,tier-fall,tier-fall,tier-fall,"named by the sim, with no touching pair of bodies behind it"
+220,hit,6190,12.5,1432,23.879,,,steel.1,wall,office.top,22.7,16.55,,,15.38,office,6.39,0.78,no,170.68,-43.29,,,none,
+221,span,6190,12.5,1432,23.879,6207,24.158,clear,tube (chute),chute.office,5.12,,5.33,5.66,0,office,10,11.07,yes,,,,,none of its own (see the table of kinds),in the lens on 17 of 17 frames read
+222,hit,6192,4.17,1434,23.904,,,steel.3,wall,office.top,22.7,10.9,,,19.32,office,14.14,0.78,no,600.74,-67.68,,,none,
+223,event,6207,8.33,1449,24.158,,,clear,rail end (onto the floor),chute.office,4.08,,,,,street,10,0.9,yes,497.97,322.8,rail-out,,none,"named by the sim, with no touching pair of bodies behind it"
+224,span,6207,8.33,1449,24.158,6514,29.267,clear,floor,street,4.15,,38.22,47.07,35.55,street,10,0.92,yes,,,,,none of its own (see the table of kinds),in the lens on 307 of 307 frames read
+225,event,6211,4.17,1453,24.221,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+226,turn,6216,4.17,1458,24.304,,,clear,no thing touched,nearest street.top,8.33,,,,38.25,street,10.12,1.8,yes,486.03,271.29,,,none,the page turns the ball 28 degrees; nearest thing wall street.top at 1 balls from the ball's skin
+227,event,6216,8.33,1458,24.308,,,clear or none,page event,frenzy-on,,,,,,,,,yes,500.71,277.62,,frenzy-on,flasher,"said by the page, not by the sim"
+228,hit,6224,0,1466,24.433,,,clear,sling,street.sling.right,41.46,,,,30.98,street,12.86,6.15,yes,701.77,360.87,sling,hit:0:street.sling.right:3:0 + strike:street.sling.right:3 + sling,sling,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+229,hit,6235,4.17,1477,24.621,,,clear,building,street.firehouse,39.51,7.83,,,38.06,street,5.75,4.27,yes,200.42,315.54,,,none,
+230,event,6236,4.17,1478,24.637,,,clear,target (drop),street.bank.drop.2,38.11,,,,,street,4.96,4.33,yes,156.39,315.94,drop-target,hit:0:street.bank.drop.2:2:0 + strike:street.bank.drop.2:2 + hit:0:street.bank.drop.3:2:0 + strike:street.bank.drop.3:2 + hit:0:street.bank.drop.4:2:0 + strike:street.bank.drop.4:2 + drop-target,drop-target,"named by the sim, with no touching pair of bodies behind it"
+231,event,6236,4.17,1478,24.637,,,clear,target (drop),street.bank.drop.3,38.11,,,,,street,4.96,4.33,yes,156.39,315.94,drop-target,drop-target,drop-target,"named by the sim, with no touching pair of bodies behind it"
+232,event,6236,4.17,1478,24.637,,,clear,target (drop),street.bank.drop.4,38.11,,,,,street,4.96,4.33,yes,156.39,315.94,drop-target,drop-target,drop-target,"named by the sim, with no touching pair of bodies behind it"
+233,hit,6248,12.5,1490,24.846,,,clear,sling,street.sling.right.face,41.5,18.17,,,41.38,street,12.91,6.19,yes,694.81,350.12,sling,hit:0:street.sling.right:3:0 + strike:street.sling.right:3 + sling,sling,
+234,event,6252,12.5,1494,24.913,,,clear,gate (spinner),street.spinner,39.44,,,,,street,13.34,3.36,yes,663.4,293.49,spinner,hit:0:street.spinner:1:0 + strike:street.spinner:1 + spinner,spinner,"named by the sim, with no touching pair of bodies behind it"
+235,turn,6256,4.17,1498,24.971,,,clear,no thing touched,street.top,39.41,,,,37.03,street,13.71,1.04,yes,654.6,264.13,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 153 degrees; nearest thing wall street.top at 0.24 balls from the ball's skin
+236,event,6269,0,1511,25.183,,,none,"bat (stroke, no ball needed)",left,,,,,,,6.53,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+237,turn,6270,0,1512,25.200,,,clear,thrown on from a touch,street.flipper.left,41.5,,,,41.5,street,8.68,8.63,yes,326.35,458.27,,hit:0:street.flipper.left:3:0 + strike:street.flipper.left:3,none,the page turns the ball 140 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+238,hit,6270,4.17,1512,25.204,,,clear,bat,street.flipper.left,41.5,38.58,,,41.38,street,8.68,8.63,yes,326.35,458.27,,,none,bat moving
+239,turn,6282,0,1524,25.400,,,clear,no thing touched,street.top,35.7,,,,39.91,street,7.44,1.01,yes,324.15,262.23,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 99 degrees; nearest thing wall street.top at 0.21 balls from the ball's skin
+240,turn,6293,8.33,1535,25.592,,,clear,no thing touched,street.police.roof,40.26,,,,40.18,street,15.09,1.49,yes,691.36,264.33,,hit:0:street.police.roof:3:0 + strike:street.police.roof:3,none,the page turns the ball 178 degrees; nearest thing guide street.police.roof at 0.11 balls from the ball's skin
+241,turn,6308,12.5,1550,25.846,,,clear,no thing touched,street.firehouse.roof,40.17,,,,40.37,street,4.93,1.49,yes,188.3,276.46,,hit:0:street.firehouse.roof:3:0 + strike:street.firehouse.roof:3,none,the page turns the ball 176 degrees; nearest thing guide street.firehouse.roof at 0.12 balls from the ball's skin
+242,hit,6318,8.33,1560,26.008,,,clear,wall,street.top,39.88,1.92,,,39.87,street,11.23,0.82,yes,523.81,257.76,,,none,
+243,span,6318,8.33,1560,26.008,6320,26.033,clear,along wall,street.top,39.88,,39.35,39.88,36.91,street,11.23,0.82,yes,,,,,none,touching on 7 of 7 steps of 1/240 s; in the lens on 2 of 2 frames read
+244,turn,6319,12.5,1561,26.029,,,clear,thrown on from a touch,street.top,39.71,,,,36.91,street,12.23,0.82,yes,542.21,258.15,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 115 degrees; nearest thing wall street.top at 0.02 balls from the ball's skin
+245,event,6331,8.33,1573,26.225,,,none,"bat (stroke, no ball needed)",left,,,,,,,6.53,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+246,event,6331,8.33,1573,26.225,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+247,turn,6332,12.5,1574,26.246,,,clear,thrown on from a touch,street.flipper.left,41.5,,,,41.5,street,8.64,8.63,yes,307.59,448.12,,hit:0:street.flipper.left:3:0 + strike:street.flipper.left:3,none,the page turns the ball 175 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+248,hit,6333,0,1575,26.250,,,clear,bat,street.flipper.left,41.5,39.56,,,41.39,street,8.64,8.63,yes,307.59,448.12,,,none,bat moving
+249,span,6333,0,1575,26.250,6334,26.275,clear,along bat,street.flipper.left,41.5,,41.33,41.5,41.38,street,8.64,8.63,yes,,,,,none,touching on 10 of 7 steps of 1/240 s; in the lens on 2 of 2 frames read
+250,hit,6345,12.5,1587,26.462,,,clear,wall,street.top,36.17,33.92,,,16.37,street,11.43,0.81,yes,330.74,238.1,,,none,
+251,turn,6349,8.33,1591,26.525,,,clear,no thing touched,nearest street.top,17.93,,,,40.44,street,12.04,1.71,yes,378.68,217.91,,,none,the page turns the ball 98 degrees; nearest thing wall street.top at 0.91 balls from the ball's skin
+252,turn,6351,8.33,1593,26.558,,,clear,no thing touched,street.top,39.83,,,,36.9,street,13.09,0.88,yes,373.2,203.15,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 140 degrees; nearest thing wall street.top at 0.08 balls from the ball's skin
+253,event,6362,4.17,1604,26.738,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+254,hit,6363,8.33,1605,26.758,,,clear,bat,street.flipper.right,41.5,37.96,,,40.92,street,11.53,8.48,yes,762.6,287.7,,,none,bat moving
+255,span,6363,8.33,1605,26.758,6365,26.792,clear,along bat,street.flipper.right,41.5,,41.36,41.5,41.28,street,11.53,8.48,yes,,,,,none,touching on 12 of 9 steps of 1/240 s; in the lens on 3 of 3 frames read
+256,turn,6363,8.33,1605,26.758,,,clear,thrown on from a touch,street.flipper.right,41.5,,,,40.92,street,11.47,8.42,yes,762.6,287.7,,hit:0:street.flipper.right:3:0 + strike:street.flipper.right:3,none,the page turns the ball 35 degrees; nearest thing bat street.flipper.right at 0 balls from the ball's skin
+257,turn,6373,4.17,1615,26.921,,,clear,no thing touched,nearest street.firehouse,37.85,,,,38.63,street,8.09,2.93,yes,377.52,386.2,,,none,the page turns the ball 133 degrees; nearest thing building street.firehouse at 1.84 balls from the ball's skin
+258,hit,6378,12.5,1620,27.012,,,clear,sling,street.sling.left.face,41.5,39.85,,,41.41,street,7.11,6.22,yes,587.64,463.23,sling,hit:0:street.sling.left:3:0 + strike:street.sling.left:3 + sling,sling,
+259,turn,6389,4.17,1631,27.188,,,clear,no thing touched,street.top,37.58,,,,36.95,street,11.83,0.95,yes,302.3,228.1,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 160 degrees; nearest thing wall street.top at 0.15 balls from the ball's skin
+260,event,6400,12.5,1642,27.379,,,none,"bat (stroke, no ball needed)",left,,,,,,,6.53,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+261,hit,6402,0,1644,27.400,,,clear,bat,street.flipper.left,41.5,41.1,,,41.5,street,8.67,8.53,yes,740.02,404.91,,,none,bat moving
+262,turn,6402,0,1644,27.400,,,clear,thrown on from a touch,street.flipper.left,41.5,,,,41.5,street,8.63,8.43,yes,740.02,404.91,,hit:0:street.flipper.left:3:0 + strike:street.flipper.left:3,none,the page turns the ball 13 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+263,turn,6413,12.5,1655,27.596,,,clear,no thing touched,street.top,35.83,,,,36.93,street,9.96,0.98,yes,240.68,276.24,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 157 degrees; nearest thing wall street.top at 0.18 balls from the ball's skin
+264,event,6424,8.33,1666,27.775,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+265,turn,6425,8.33,1667,27.792,,,clear,thrown on from a touch,street.flipper.right,41.5,,,,41.5,street,11.41,8.61,yes,682.42,286.89,,hit:0:street.flipper.right:3:0 + strike:street.flipper.right:3,none,the page turns the ball 161 degrees; nearest thing bat street.flipper.right at 0 balls from the ball's skin
+266,hit,6425,12.5,1667,27.796,,,clear,bat,street.flipper.right,41.5,39.91,,,41.39,street,11.41,8.61,yes,682.42,286.89,,,none,bat moving
+267,turn,6439,8.33,1681,28.025,,,clear,no thing touched,street.top,35.66,,,,38.03,street,6.72,0.94,yes,335.63,263,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 161 degrees; nearest thing wall street.top at 0.14 balls from the ball's skin
+268,hit,6452,0,1694,28.233,,,clear,sling,street.sling.right.face,40.67,38.24,,,40.64,street,12.92,6.22,yes,702.75,353.94,sling,hit:0:street.sling.right:3:0 + strike:street.sling.right:3 + sling,sling,
+269,event,6464,0,1706,28.433,,,clear,target (drop),street.bank.drop.5,39.6,,,,,street,4.88,4.76,yes,154.45,323.58,drop-target,hit:0:street.bank.drop.5:2:0 + strike:street.bank.drop.5:2 + drop-target,drop-target,"named by the sim, with no touching pair of bodies behind it"
+270,hit,6476,8.33,1718,28.642,,,clear,sling,street.sling.right.face,41.5,41.07,,,41.42,street,12.92,6.2,yes,696.55,350.12,sling,hit:0:street.sling.right:3:0 + strike:street.sling.right:3 + sling,sling,
+271,turn,6489,0,1731,28.850,,,clear,no thing touched,street.top,37.55,,,,38.02,street,6.43,0.89,yes,336.21,258.02,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 180 degrees; nearest thing wall street.top at 0.09 balls from the ball's skin
+272,hit,6501,8.33,1743,29.058,,,clear,sling,street.sling.right,41.5,,,,29.67,street,12.86,6.16,yes,798.2,428.57,sling,hit:0:street.sling.right:3:0 + strike:street.sling.right:3 + sling,sling,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+273,event,6514,0,1756,29.267,,,clear,cup (taken in),street.firehouse,4,,,,,street,5.52,4.52,yes,104.46,291,scoop-in,firehouse-take,firehouse-take,"named by the sim, with no touching pair of bodies behind it"
+274,span,6514,0,1756,29.267,6524,29.446,clear,cup (held),street.firehouse,9.63,,4.69,9.63,0,street,5.5,4.49,yes,,,,,none of its own (see the table of kinds),in the lens on 11 of 11 frames read
+275,event,6524,4.17,1766,29.438,,,clear or none,page event,frenzy-off,,,,,,,,,yes,391.78,291.05,,frenzy-off,none,"said by the page, not by the sim"
+276,event,6524,12.5,1766,29.446,,,clear,cup (thrown out),street.firehouse,4.24,,,,,street,5.05,3.9,yes,409.92,299.25,scoop-kick,hit:0:street.firehouse:2:0 + strike:street.firehouse:2 + scoop-kick,scoop-kick,"named by the sim, with no touching pair of bodies behind it"
+277,span,6524,12.5,1766,29.446,6527,29.492,clear,floor,street,4.31,,4.89,5.48,5.48,street,5.06,3.92,yes,,,,,none of its own (see the table of kinds),in the lens on 3 of 3 frames read
+278,span,6527,8.33,1769,29.492,6531,29.558,clear,drawn to a place,rail:highway,30,,29.26,30,18.19,street,5.23,4.17,yes,,,,,none of its own (see the table of kinds),in the lens on 4 of 4 frames read
+279,event,6531,8.33,1773,29.558,,,clear,ramp (start),highway,30,,,,,street,6.9,4.9,yes,656.19,458.07,ramp-roll,ramp-roll,ramp-roll,"named by the sim, with no touching pair of bodies behind it"
+280,span,6531,8.33,1773,29.558,6556,29.971,clear,ramp (highway),highway,27.35,,23.34,27.35,13.67,street,6.96,4.84,yes,,,,,none of its own (see the table of kinds),in the lens on 25 of 25 frames read
+281,event,6556,4.17,1798,29.971,,,clear,ramp (spiral start),street.garage,14,,,,,street,14.45,5,yes,515.04,212.64,spiral,spiral,spiral,"named by the sim, with no touching pair of bodies behind it"
+282,span,6556,4.17,1798,29.971,6597,30.658,clear,ramp (spiral),spiral,19.67,,18.2,47.61,37.37,street,14.45,5.07,yes,,,,,none of its own (see the table of kinds),in the lens on 42 of 42 frames read
+283,event,6597,8.33,1839,30.658,,,clear,rail end (onto the floor),spiral,3,,,,,street,14.6,6.7,yes,858.92,387.29,rail-out,,none,"named by the sim, with no touching pair of bodies behind it"
+284,span,6597,8.33,1839,30.658,6659,31.688,clear,floor,street,39.76,,36.71,41.58,20.95,street,14.6,6.87,yes,,,,,none of its own (see the table of kinds),in the lens on 62 of 62 frames read
+285,event,6597,12.5,1839,30.663,,,clear or none,page event,frenzy-on,,,,,,,,,yes,858.92,387.29,,frenzy-on,flasher,"said by the page, not by the sim"
+286,hit,6599,4.17,1841,30.688,,,clear,rail (guide),street.inlane.floor.right,40.42,39.22,,,14.37,street,14.6,7.7,yes,888.44,412.27,,,none,
+287,span,6599,4.17,1841,30.688,6601,30.725,clear,along rail (guide),street.inlane.floor.right,40.42,,36.34,40.42,39.32,street,14.6,7.7,yes,,,,,none,touching on 8 of 10 steps of 1/240 s; in the lens on 3 of 3 frames read
+288,hit,6601,8.33,1843,30.725,,,clear,wall,street.shoulder.step.right,39.32,0.06,,,39.35,street,13.43,7.99,yes,752.38,429.65,,,none,
+289,event,6603,0,1845,30.750,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+290,hit,6604,4.17,1846,30.771,,,clear,bat,street.flipper.right,39.64,1.12,,,41.5,street,11.68,8.42,yes,637.29,444.95,,,none,bat moving
+291,turn,6604,4.17,1846,30.771,,,clear,thrown on from a touch,street.flipper.right,41.5,,,,41.5,street,11.52,8.39,yes,637.29,444.95,,hit:0:street.flipper.right:3:0 + strike:street.flipper.right:3,none,the page turns the ball 33 degrees; nearest thing bat street.flipper.right at 0 balls from the ball's skin
+292,span,6606,4.17,1848,30.804,6907,35.821,steel.1,floor,street,41.2,,32.54,45.23,8.52,street,5.74,4.54,part,,,,,none of its own (see the table of kinds),in the lens on 286 of 301 frames read
+293,turn,6606,4.17,1848,30.804,,,steel.1,no thing touched,nearest street.sling.post.left.a,12.81,,,,41.32,street,5.8,4.7,not drawn,,,,,none,the page turns the ball 161 degrees; nearest thing post street.sling.post.left.a at 0.27 balls from the ball's skin
+294,hit,6607,4.17,1849,30.821,,,steel.1,building,street.firehouse,40.97,35.83,,,21.1,street,5.63,4.21,yes,184.76,313.64,,,none,
+295,hit,6610,4.17,1852,30.871,,,steel.1,building,street.bank,21.8,18.28,,,41.35,street,4.73,4.72,yes,114.98,323.83,drop-target,hit:1:street.bank.drop.1:1:0,none,
+296,span,6610,4.17,1852,30.871,6611,30.892,steel.1,along building,street.bank,21.8,,37.82,41.35,40.77,street,4.73,4.72,yes,,,,,none,touching on 6 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+297,hit,6611,8.33,1853,30.892,,,steel.1,building,street.firehouse,40.77,26.26,,,30.12,street,4.73,4.08,yes,157.14,308.42,,,none,
+298,hit,6612,12.5,1854,30.913,,,steel.1,building,street.firehouse,29.88,25.87,,,40.96,street,5.24,3.74,yes,168.34,303.46,,,none,
+299,span,6612,12.5,1854,30.913,6616,30.971,steel.1,along building,street.firehouse,29.88,,19.11,40.96,16.12,street,5.24,3.74,yes,,,,,none,touching on 17 of 15 steps of 1/240 s; in the lens on 4 of 4 frames read
+300,hit,6615,8.33,1857,30.958,,,steel.1,building,street.firehouse,39.22,37.58,,,16,street,5.32,3.82,yes,161.14,308.59,,,none,struck again while still touching
+301,turn,6618,0,1860,31.000,,,clear,no thing touched,street.top,35.84,,,,36.92,street,6.73,0.95,yes,297.72,261.53,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 158 degrees; nearest thing wall street.top at 0.15 balls from the ball's skin
+302,hit,6618,4.17,1860,31.004,,,steel.1,building,street.bank,16.67,13.63,,,39.37,street,4.75,4.23,yes,122.95,316,,,none,
+303,span,6618,4.17,1860,31.004,6907,35.821,steel.2,floor,street,39.41,,30.82,44.29,0.31,street,5.91,4.82,part,,,,,none of its own (see the table of kinds),in the lens on 283 of 289 frames read
+304,turn,6618,4.17,1860,31.004,,,steel.2,no thing touched,nearest street.sling.post.left.a,12.81,,,,39.32,street,5.8,4.7,not drawn,,,,,none,the page turns the ball 3 degrees; nearest thing post street.sling.post.left.a at 0.27 balls from the ball's skin
+305,hit,6619,0,1861,31.017,,,steel.2,post,street.sling.post.left.a,39.5,31,,,26.86,street,6.02,4.95,yes,189.13,330.73,,,none,
+306,hit,6619,8.33,1861,31.025,,,steel.1 + steel.2,another ball,steel.1 on steel.2,30.15,28.34,,,22.95,street,5.4,4.37,yes,187.47,314.18,,,none,speeds 39.45 and 26.78
+307,hit,6620,4.17,1862,31.038,,,steel.1,building,street.firehouse,22.9,5.22,,,21.87,street,5.7,4.32,yes,187.47,314.18,,,none,
+308,hit,6623,0,1865,31.083,,,clear + steel.1,another ball,clear on steel.1,36.36,30.55,,,36.81,street,7.43,3.88,yes,300.98,310.3,ball-hit,hit:0:steel.1:2:0 + strike:steel.1:2 + flasher,flasher,speeds 38.06 and 22.02
+309,turn,6623,12.5,1865,31.096,,,steel.2,no thing touched,nearest street.flipper.left,37.18,,,,39.29,street,8.95,4.56,yes,381.96,326.36,,,none,the page turns the ball 143 degrees; nearest thing bat street.flipper.left at 2.31 balls from the ball's skin
+310,hit,6624,8.33,1866,31.108,,,clear + steel.2,another ball,clear on steel.2,41.95,40.92,,,36.51,street,7.71,4.76,yes,303.96,334.55,,,none,speeds 37.39 and 39.45
+311,hit,6624,8.33,1866,31.108,,,steel.1,post,street.sling.post.left.a,31.8,27.9,,,19.3,street,6.5,5.12,yes,226.8,333.98,,,none,
+312,event,6629,4.17,1871,31.188,,,none,"bat (stroke, no ball needed)",left,,,,,,,6.53,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+313,turn,6630,0,1872,31.200,,,steel.2,no thing touched,nearest street.flipper.right,37.75,,,,40.48,street,11.04,7.33,yes,546.87,398.43,,,none,the page turns the ball 150 degrees; nearest thing bat street.flipper.right at 0.22 balls from the ball's skin
+314,span,6630,4.17,1872,31.204,6907,35.821,steel.3,floor,street,41.43,,32.21,45,13.38,street,5.94,4.6,part,,,,,none of its own (see the table of kinds),in the lens on 267 of 277 frames read
+315,turn,6630,4.17,1872,31.204,,,steel.3,no thing touched,nearest street.sling.post.left.a,12.81,,,,41.5,street,5.8,4.7,not drawn,,,,,none,the page turns the ball 87 degrees; nearest thing post street.sling.post.left.a at 0.27 balls from the ball's skin
+316,hit,6630,8.33,1872,31.208,,,clear,bat,street.flipper.left,39.28,36.18,,,41.5,street,8.39,8.49,yes,327.54,431.62,,,none,bat moving
+317,turn,6630,8.33,1872,31.208,,,clear,thrown on from a touch,street.flipper.left,41.5,,,,41.5,street,8.42,8.41,yes,327.54,431.62,,hit:0:street.flipper.left:3:0 + strike:street.flipper.left:3,none,the page turns the ball 13 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+318,hit,6632,8.33,1874,31.242,,,clear + steel.2,another ball,clear on steel.2,63.58,60.48,,,34.79,street,9.01,7.37,yes,393.39,383.52,,,none,speeds 40.76 and 40.16
+319,span,6632,8.33,1874,31.242,6634,31.279,clear + steel.2,another ball (staying together),clear on steel.2,40.76,,34.8,40.76,33.45,street,9.01,7.37,yes,,,,,none,touching on 10 of 10 steps of 1/240 s; in the lens on 3 of 3 frames read
+320,hit,6633,12.5,1875,31.262,,,steel.1 + steel.2,another ball,steel.1 on steel.2,50.28,50.09,,,33.52,street,9.51,5.37,yes,431.54,337.55,,,none,speeds 39.69 and 41.06
+321,turn,6638,12.5,1880,31.346,,,steel.2,no thing touched,nearest street.sling.post.right.a,38.07,,,,41.5,street,13.19,5.42,yes,666.62,333.94,,,none,the page turns the ball 114 degrees; nearest thing post street.sling.post.right.a at 0.15 balls from the ball's skin
+322,turn,6641,0,1883,31.383,,,steel.3,no thing touched,street.top,38.68,,,,39.83,street,11.85,0.85,yes,541.33,257.86,,hit:3:street.top:1:0,none,the page turns the ball 152 degrees; nearest thing wall street.top at 0.05 balls from the ball's skin
+323,turn,6641,4.17,1883,31.387,,,steel.1,no thing touched,nearest street.spinner,30.85,,,,40.69,street,12.38,2.39,yes,576.85,280.06,,,none,the page turns the ball 117 degrees; nearest thing target street.spinner at 0.49 balls from the ball's skin
+324,hit,6642,0,1884,31.400,,,clear + steel.1,another ball,clear on steel.1,67.68,62.43,,,34.32,street,11.38,2.81,yes,534.68,284.05,ball-hit,hit:0:steel.1:2:0 + strike:steel.1:2 + flasher,flasher,speeds 40.87 and 40.61
+325,span,6642,0,1884,31.400,6645,31.458,clear + steel.1,another ball (staying together),clear on steel.1,40.87,,34.24,40.87,28.5,street,11.38,2.81,yes,,,,,none,touching on 13 of 15 steps of 1/240 s; in the lens on 4 of 4 frames read
+326,hit,6642,4.17,1884,31.404,,,clear + steel.2,another ball,clear on steel.2,44.2,26.82,,,35.25,street,11.48,2.7,yes,534.68,284.05,,,none,speeds 34.32 and 40.17
+327,span,6642,4.17,1884,31.404,6907,35.821,steel.4,floor,street,41.43,,30.37,43.11,2.17,street,5.94,4.6,part,,,,,none of its own (see the table of kinds),in the lens on 257 of 265 frames read
+328,turn,6642,4.17,1884,31.404,,,steel.4,no thing touched,nearest street.sling.post.left.a,12.81,,,,41.5,street,5.8,4.7,not drawn,,,,,none,the page turns the ball 85 degrees; nearest thing post street.sling.post.left.a at 0.27 balls from the ball's skin
+329,hit,6644,8.33,1886,31.442,,,steel.1,wall,street.top,40.52,35.73,,,21.13,street,12.82,0.74,yes,607.88,255.66,,,none,
+330,span,6644,8.33,1886,31.442,6649,31.517,steel.1,along wall,street.top,40.52,,39.42,41.5,40.39,street,12.82,0.74,yes,,,,,none,touching on 19 of 19 steps of 1/240 s; in the lens on 5 of 5 frames read
+331,hit,6644,12.5,1886,31.446,,,clear + steel.1,another ball,clear on steel.1,43.9,35.43,,,28.71,street,12.27,1.45,yes,570.94,262.39,,,none,struck again while still touching; speeds 35.07 and 21.13
+332,hit,6646,8.33,1888,31.475,,,clear,wall,street.top,28.09,23.54,,,16.03,street,12.72,0.75,yes,589.34,257.24,,,none,
+333,turn,6647,4.17,1889,31.488,,,clear,thrown on from a touch,street.top,16.25,,,,36.89,street,12.94,0.87,yes,589.34,257.24,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 64 degrees; nearest thing wall street.top at 0.07 balls from the ball's skin
+334,hit,6649,0,1891,31.517,,,steel.2 + steel.4,another ball,steel.2 on steel.4,49.37,43.81,,,32.8,street,10.34,1.8,yes,465.69,274.35,,,none,speeds 20.44 and 39.8
+335,hit,6649,12.5,1891,31.529,,,steel.1,wall,street.wall.right,40.41,40.34,,,16.6,street,16.27,0.84,yes,749.5,251.97,,,none,
+336,hit,6650,12.5,1892,31.546,,,steel.2,wall,street.top,41.27,38.21,,,19.3,street,10.35,0.81,yes,456.18,261.73,,,none,
+337,turn,6651,8.33,1893,31.558,,,steel.3,no thing touched,street.firehouse.roof,40.29,,,,38.3,street,4.88,1.49,yes,184.82,273.43,,hit:3:street.firehouse.roof:1:0,none,the page turns the ball 145 degrees; nearest thing guide street.firehouse.roof at 0.11 balls from the ball's skin
+338,turn,6651,12.5,1893,31.563,,,steel.2,thrown on from a touch,street.top,19.69,,,,37.97,street,10.11,1.06,yes,453.72,264.09,,hit:2:street.top:1:0,none,the page turns the ball 67 degrees; nearest thing wall street.top at 0.26 balls from the ball's skin
+339,hit,6652,4.17,1894,31.571,,,steel.2 + steel.4,another ball,steel.2 on steel.4,32.85,30.13,,,16.61,street,10.18,1.2,yes,453.72,264.09,,,none,speeds 38.08 and 16.93
+340,hit,6652,8.33,1894,31.575,,,steel.3,rail (guide),street.firehouse.roof,38.46,9.34,,,36.52,street,5.31,1.7,yes,212.08,273.86,,,none,
+341,turn,6652,8.33,1894,31.575,,,steel.1,no thing touched,nearest street.top,16.97,,,,40.25,street,15.53,1.07,yes,701.03,257.14,,,none,the page turns the ball 25 degrees; nearest thing wall street.top at 0.27 balls from the ball's skin
+342,span,6654,4.17,1896,31.604,6907,35.821,steel.5,floor,street,41.44,,32,61.75,14.31,street,5.95,4.61,part,,,,,none of its own (see the table of kinds),in the lens on 227 of 253 frames read
+343,turn,6654,4.17,1896,31.604,,,steel.5,no thing touched,nearest street.sling.post.left.a,12.81,,,,41.5,street,5.8,4.7,not drawn,,,,,none,the page turns the ball 83 degrees; nearest thing post street.sling.post.left.a at 0.27 balls from the ball's skin
+344,turn,6656,4.17,1898,31.637,,,steel.4,no thing touched,nearest street.spinner,34.05,,,,41.17,street,12.43,3.54,yes,581.81,296.67,,,none,the page turns the ball 132 degrees; nearest thing target street.spinner at 0.42 balls from the ball's skin
+345,hit,6657,0,1899,31.650,,,steel.1,wall,street.top,40.06,2.53,,,40.05,street,12.7,0.82,yes,565.68,257.89,,,none,
+346,span,6657,0,1899,31.650,6658,31.671,steel.1,along wall,street.top,40.06,,39.87,40.06,39.79,street,12.7,0.82,yes,,,,,none,touching on 6 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+347,event,6658,0,1900,31.667,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+348,hit,6659,4.17,1901,31.688,,,clear,bat,street.flipper.right,41.5,38.24,,,45.71,street,11.52,8.5,yes,593.23,446.77,,,none,bat moving
+349,hit,6659,4.17,1901,31.688,,,steel.3 + steel.5,another ball,steel.3 on steel.5,27.24,17.07,,,41.5,street,9.38,2.43,yes,405.44,282.71,,,none,speeds 37.08 and 40.34
+350,span,6659,4.17,1901,31.688,6668,31.842,clear,drawn to a place,rail:highway,38,,37.48,38,18.75,street,11.35,8.33,yes,,,,,none of its own (see the table of kinds),in the lens on 10 of 10 frames read
+351,turn,6659,4.17,1901,31.688,,,clear,thrown on from a touch,street.flipper.right,41.5,,,,41.33,street,11.47,8.43,yes,593.23,446.77,,hit:0:street.flipper.right:3:0 + strike:street.flipper.right:3,none,the page turns the ball 27 degrees; nearest thing bat street.flipper.right at 0 balls from the ball's skin
+352,turn,6660,0,1902,31.700,,,steel.4,no thing touched,street.top,39.34,,,,37.93,street,12.4,1.03,yes,554.11,258.81,,hit:4:street.top:1:0,none,the page turns the ball 175 degrees; nearest thing wall street.top at 0.23 balls from the ball's skin
+353,hit,6662,8.33,1904,31.742,,,steel.3 + steel.4,another ball,steel.3 on steel.4,53.44,37.61,,,38.47,street,11.63,2.46,yes,544.74,287.21,,,none,speeds 41.5 and 39.03
+354,span,6662,8.33,1904,31.742,6664,31.767,steel.3 + steel.4,another ball (staying together),steel.3 on steel.4,41.5,,38.55,41.5,37.02,street,11.63,2.46,yes,,,,,none,touching on 6 of 7 steps of 1/240 s; in the lens on 2 of 2 frames read
+355,event,6663,0,1905,31.750,,,steel.4,gate (spinner),street.spinner,41.5,,,,,street,12.86,2.89,yes,604.12,288.01,spinner,hit:4:street.spinner:1:0,none,"named by the sim, with no touching pair of bodies behind it"
+356,turn,6663,0,1905,31.750,,,steel.2,no thing touched,nearest street.spinner,21,,,,39.06,street,12.08,4.09,yes,572.25,310.38,,,none,the page turns the ball 8 degrees; nearest thing target street.spinner at 1.03 balls from the ball's skin
+357,turn,6666,0,1908,31.800,,,steel.1,no thing touched,nearest street.top,40.11,,,,40.31,street,6.57,1.26,yes,935.51,292.88,,,none,the page turns the ball 124 degrees; nearest thing wall street.top at 0.46 balls from the ball's skin
+358,turn,6666,0,1908,31.800,,,steel.3,no thing touched,nearest street.spinner,38.11,,,,39.28,street,12.06,4.64,no,386.29,698.72,,,none,the page turns the ball 23 degrees; nearest thing target street.spinner at 1.46 balls from the ball's skin
+359,turn,6666,0,1908,31.800,,,steel.4,no thing touched,nearest street.sling.post.right.a,41.34,,,,39.34,street,13.24,4.87,no,238.23,912.9,,,none,the page turns the ball 27 degrees; nearest thing post street.sling.post.right.a at 0.37 balls from the ball's skin
+360,turn,6666,0,1908,31.800,,,steel.5,no thing touched,nearest street.spinner,27.53,,,,40.56,street,11.73,2.05,no,840.23,831.4,,,none,the page turns the ball 23 degrees; nearest thing target street.spinner at 1.23 balls from the ball's skin
+361,hit,6666,12.5,1908,31.813,,,steel.2,sling,street.sling.right.face,31.02,20.48,,,24.14,street,12.91,6.26,no,81.94,694.9,sling,hit:2:street.sling.right:1:0 + flasher,flasher,
+362,hit,6666,12.5,1908,31.813,,,steel.3 + steel.4,another ball,steel.3 on steel.4,28.83,26.69,,,31.13,street,12.21,4.93,no,294.04,687.22,,,none,speeds 39.49 and 39.58
+363,span,6666,12.5,1908,31.813,6668,31.846,steel.3 + steel.4,another ball (staying together),steel.3 on steel.4,39.49,,34.29,39.49,36.84,street,12.21,4.93,no,,,,,none,touching on 7 of 9 steps of 1/240 s; in the lens on 0 of 3 frames read
+364,hit,6667,0,1909,31.817,,,steel.1,wall,street.top,39.99,35.59,,,20.45,street,6.79,0.81,no,991.77,320.6,,,none,
+365,hit,6667,4.17,1909,31.821,,,steel.2 + steel.4,another ball,steel.2 on steel.4,41.9,12.38,,,31.78,street,12.77,6.38,no,81.94,694.9,,,none,speeds 24.2 and 41.5
+366,hit,6667,8.33,1909,31.825,,,steel.4,sling,street.sling.right.face,34.65,28.39,,,23.17,street,13.25,5.67,no,115.82,799.79,,,none,
+367,hit,6668,4.17,1910,31.837,,,steel.2 + steel.3,another ball,steel.2 on steel.3,8.84,7.61,,,34.11,street,12.36,6.7,no,88,620.17,,,none,speeds 32.01 and 32.95
+368,span,6668,4.17,1910,31.837,6670,31.867,steel.2 + steel.3,another ball (staying together),steel.2 on steel.3,32.01,,26.85,41.39,9.7,street,12.36,6.7,no,,,,,none,touching on 6 of 8 steps of 1/240 s; in the lens on 0 of 2 frames read
+369,event,6668,8.33,1910,31.842,,,clear,ramp (start),highway,38,,,,,street,6.9,4.9,yes,585.77,229.26,ramp-roll,ramp-roll,ramp-roll,"named by the sim, with no touching pair of bodies behind it"
+370,span,6668,8.33,1910,31.842,6702,32.404,clear,ramp (highway),highway,19.18,,17.11,19.18,12.59,street,6.94,4.86,yes,,,,,none of its own (see the table of kinds),in the lens on 34 of 34 frames read
+371,turn,6668,12.5,1910,31.846,,,steel.5,no thing touched,street.top,39.75,,,,38.02,street,13.2,0.94,no,1119.97,1357.46,,hit:5:street.top:1:0,none,the page turns the ball 179 degrees; nearest thing wall street.top at 0.14 balls from the ball's skin
+372,turn,6669,4.17,1911,31.854,,,steel.1,no thing touched,nearest street.top,21.23,,,,38.16,street,7.41,1.36,yes,937.07,340.43,,,none,the page turns the ball 8 degrees; nearest thing wall street.top at 0.56 balls from the ball's skin
+373,turn,6671,0,1913,31.883,,,steel.2,no thing touched,nearest street.flipper.right,9.67,,,,41.5,street,11.56,6.88,yes,151.06,511.02,,,none,the page turns the ball 61 degrees; nearest thing bat street.flipper.right at 0.12 balls from the ball's skin
+374,turn,6671,4.17,1913,31.887,,,steel.3,no thing touched,nearest street.flipper.right,41.25,,,,41.5,street,10.25,5.81,yes,346.7,437.53,,,none,the page turns the ball 47 degrees; nearest thing bat street.flipper.right at 1.8 balls from the ball's skin
+375,hit,6674,4.17,1916,31.938,,,steel.1 + steel.5,another ball,steel.1 on steel.5,60.14,57.12,,,38.85,street,9.78,3.32,yes,671.94,469.59,,,none,speeds 39.65 and 39.64
+376,hit,6674,4.17,1916,31.938,,,steel.1 + steel.3,another ball,steel.1 on steel.3,78.51,36.28,,,38.85,street,9.78,3.32,yes,671.94,469.59,,,none,speeds 39.65 and 40.3
+377,hit,6674,4.17,1916,31.938,,,steel.4 + steel.5,another ball,steel.4 on steel.5,42.48,42.08,,,25.02,street,10.57,4,yes,559.05,524.95,,,none,speeds 30.04 and 39.64
+378,hit,6674,8.33,1916,31.942,,,steel.1 + steel.4,another ball,steel.1 on steel.4,54.33,48.13,,,13.16,street,9.8,3.35,yes,687.17,457.46,,,none,speeds 38.85 and 25.02
+379,hit,6674,8.33,1916,31.942,,,steel.2 + steel.4,another ball,steel.2 on steel.4,45.27,45.1,,,18.41,street,10.49,4.94,yes,448.09,451.52,,,none,speeds 40.11 and 25.02
+380,span,6674,8.33,1916,31.942,6677,31.996,steel.1 + steel.4,another ball (staying together),steel.1 on steel.4,38.85,,25.81,38.85,25.37,street,9.8,3.35,yes,,,,,none,touching on 14 of 14 steps of 1/240 s; in the lens on 4 of 4 frames read
+381,hit,6680,12.5,1922,32.046,,,steel.3,building,street.firehouse,31.28,16.37,,,25.84,street,6.04,4.2,yes,653.14,173.76,,,none,
+382,turn,6682,8.33,1924,32.075,,,steel.3,no thing touched,nearest street.sling.post.left.a,26.5,,,,41.5,street,5.47,4.85,yes,643.9,153.25,,,none,the page turns the ball 168 degrees; nearest thing post street.sling.post.left.a at 0.29 balls from the ball's skin
+383,turn,6683,0,1925,32.083,,,steel.1,no thing touched,nearest street.top,23.91,,,,38.18,street,6.88,1.37,yes,932.49,283.24,,,none,the page turns the ball 175 degrees; nearest thing wall street.top at 0.57 balls from the ball's skin
+384,turn,6683,4.17,1925,32.087,,,steel.5,no thing touched,nearest street.top,18.25,,,,38.18,street,12.93,1.38,no,975.6,1151.44,,,none,the page turns the ball 174 degrees; nearest thing wall street.top at 0.58 balls from the ball's skin
+385,hit,6683,12.5,1925,32.096,,,steel.3,building,street.firehouse,41.06,35.3,,,21.9,street,5.78,4.24,yes,660.45,167.39,,,none,
+386,turn,6684,4.17,1926,32.104,,,steel.2,no thing touched,nearest street.flipper.left,21.39,,,,41.5,street,7.92,6.96,yes,383.22,212.47,,,none,the page turns the ball 135 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+387,hit,6684,8.33,1926,32.108,,,steel.4,building,street.firehouse,27,26.49,,,40.55,street,6.17,2.76,yes,811.95,209.97,,,none,
+388,span,6684,8.33,1926,32.108,6685,32.129,steel.4,along building,street.firehouse,27,,25.39,40.55,18.15,street,6.17,2.76,yes,,,,,none,touching on 11 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+389,hit,6685,4.17,1927,32.121,,,steel.4,rail (guide),street.firehouse.roof,22.34,11.61,,,18.24,street,6.19,2.57,yes,811.95,209.97,,,none,
+390,hit,6687,12.5,1929,32.163,,,steel.2 + steel.3,another ball,steel.2 on steel.3,56.64,1.46,,,40.05,street,7.95,4.75,yes,606.14,255.4,,,none,speeds 39.91 and 22.96
+391,hit,6688,8.33,1930,32.175,,,steel.1 + steel.5,another ball,steel.1 on steel.5,61.9,61.8,,,30.27,street,9.6,3.42,yes,633.6,384.32,,,none,speeds 39.73 and 39.68
+392,turn,6690,0,1932,32.200,,,steel.4,no thing touched,nearest street.top,16.62,,,,40.4,street,7.21,1.54,yes,333.56,268.17,,,none,the page turns the ball 88 degrees; nearest thing wall street.top at 0.74 balls from the ball's skin
+393,hit,6691,12.5,1933,32.229,,,steel.4,wall,street.top,39.83,30.7,,,25.47,street,6.57,0.76,yes,297.87,258.75,,,none,
+394,turn,6692,0,1934,32.233,,,steel.4,thrown on from a touch,street.top,25.53,,,,37.99,street,6.38,0.81,yes,297.87,258.75,,hit:4:street.top:1:0,none,the page turns the ball 115 degrees; nearest thing wall street.top at 0.01 balls from the ball's skin
+395,hit,6692,8.33,1934,32.242,,,steel.1 + steel.3,another ball,steel.1 on steel.3,70.47,63.14,,,41.5,street,8.76,5.27,yes,398.98,329.13,,,none,speeds 31.92 and 41.38
+396,turn,6693,4.17,1935,32.254,,,steel.2,no thing touched,street.top,37.36,,,,39.9,street,8.09,1.04,yes,379.72,263.71,,hit:2:street.top:1:0,none,the page turns the ball 88 degrees; nearest thing wall street.top at 0.24 balls from the ball's skin
+397,hit,6695,8.33,1937,32.292,,,steel.3,sling,street.sling.left.face,39.76,0.74,,,39.86,street,6.93,5.94,yes,258.35,364.85,sling,hit:3:street.sling.left:1:0 + flasher,flasher,
+398,span,6695,8.33,1937,32.292,6697,32.321,steel.3,along sling,street.sling.left.face,39.76,,40.05,40.39,40.39,street,6.93,5.94,yes,,,,,none,touching on 8 of 8 steps of 1/240 s; in the lens on 2 of 2 frames read
+399,hit,6696,8.33,1938,32.308,,,steel.1 + steel.4,another ball,steel.1 on steel.4,65.83,43.19,,,41.5,street,9.42,2.83,yes,466.98,281.33,,,none,speeds 39.73 and 39.25
+400,hit,6697,4.17,1939,32.321,,,steel.3,post,street.sling.post.left.c,40.39,21.4,,,34.05,street,7.59,6.9,yes,276.2,382.87,,,none,
+401,hit,6697,4.17,1939,32.321,,,steel.5,post,street.sling.post.right.c,40.37,29.4,,,40.35,street,12.35,7.02,yes,671.87,385.9,,,none,
+402,hit,6697,4.17,1939,32.321,,,steel.5,sling,street.sling.right.face,40.37,37.24,,,40.35,street,12.35,7.02,yes,671.87,385.9,sling,hit:5:street.sling.right:1:0 + flasher,flasher,
+403,turn,6698,4.17,1940,32.337,,,steel.3,no thing touched,nearest street.flipper.left,34.09,,,,40.38,street,8.28,7,yes,317.13,389.11,,,none,the page turns the ball 150 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+404,hit,6700,0,1942,32.367,,,steel.1 + steel.2,another ball,steel.1 on steel.2,22.39,6.04,,,36.35,street,11.5,1.65,yes,558.5,267.3,,,none,speeds 40.8 and 40.03
+405,hit,6700,12.5,1942,32.379,,,steel.3,sling,street.sling.left.face,39.77,15.05,,,36.16,street,7.03,6.16,yes,237.53,355.1,,,none,
+406,turn,6702,0,1944,32.400,,,steel.1,no thing touched,nearest street.top,35.91,,,,40.12,street,12.72,1.03,yes,607.59,261.31,,,none,the page turns the ball 148 degrees; nearest thing wall street.top at 0.23 balls from the ball's skin
+407,event,6702,4.17,1944,32.404,,,clear,ramp (spiral start),street.garage,14,,,,,street,14.45,5,yes,805.14,12.56,spiral,spiral,spiral,"named by the sim, with no touching pair of bodies behind it"
+408,span,6702,4.17,1944,32.404,6739,33.017,clear,ramp (spiral),spiral,22.42,,20.42,47.61,13.69,street,14.45,5.08,yes,,,,,none of its own (see the table of kinds),in the lens on 37 of 37 frames read
+409,turn,6703,0,1945,32.417,,,steel.3,no thing touched,nearest street.sling.post.left.a,35.13,,,,39.33,street,6.46,4.8,yes,228.92,326.27,,,none,the page turns the ball 177 degrees; nearest thing post street.sling.post.left.a at 0.24 balls from the ball's skin
+410,turn,6703,12.5,1945,32.429,,,steel.2,no thing touched,street.police.roof,41.5,,,,38.25,street,15.18,1.35,yes,727.6,265.6,,hit:2:street.police.roof:1:0,none,the page turns the ball 150 degrees; nearest thing guide street.police.roof at 0.23 balls from the ball's skin
+411,hit,6704,12.5,1946,32.446,,,steel.3 + steel.5,another ball,steel.3 on steel.5,69.46,68.56,,,10.33,street,6.88,5.7,yes,230.33,349.98,,,none,speeds 40 and 39.79
+412,hit,6704,12.5,1946,32.446,,,steel.3,sling,street.sling.left,19.01,,,,10.33,street,6.84,5.75,yes,230.33,349.98,sling,hit:3:street.sling.left:1:0 + flasher,flasher,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+413,hit,6705,8.33,1947,32.458,,,steel.2,building,street.police,38.58,17.78,,,35.02,street,14.32,1.78,yes,672.93,268.83,,,none,
+414,hit,6705,8.33,1947,32.458,,,steel.2,rail (guide),street.police.roof,38.58,10.01,,,35.02,street,14.32,1.78,yes,672.93,268.83,,,none,
+415,hit,6705,8.33,1947,32.458,,,steel.5,sling,street.sling.left.face,30.88,20.57,,,23.91,street,7.31,6.57,yes,266.52,378.52,,,none,
+416,hit,6705,12.5,1947,32.462,,,steel.1,wall,street.top,39.96,2.85,,,37.89,street,10.4,0.82,yes,474.43,259.03,,,none,
+417,hit,6705,12.5,1947,32.462,,,steel.4,sling,street.sling.right.face,39.52,38.91,,,22.45,street,12.85,6.35,yes,680.03,363.42,,,none,
+418,turn,6705,12.5,1947,32.462,,,steel.1,thrown on from a touch,street.top,39.95,,,,37.89,street,10.23,0.81,yes,474.43,259.03,,hit:1:street.top:1:0,none,the page turns the ball 62 degrees; nearest thing wall street.top at 0.01 balls from the ball's skin
+419,turn,6707,8.33,1949,32.492,,,steel.4,no thing touched,nearest street.flipper.right,22.22,,,,39.99,street,12.2,6.2,yes,658.48,360.45,,,none,the page turns the ball 167 degrees; nearest thing bat street.flipper.right at 0.33 balls from the ball's skin
+420,turn,6707,8.33,1949,32.492,,,steel.5,no thing touched,nearest street.flipper.left,24.38,,,,41.5,street,8.07,7.02,yes,327.34,381.85,,,none,the page turns the ball 70 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+421,hit,6708,12.5,1950,32.513,,,steel.4,sling,street.sling.right.face,30.55,21.78,,,22.58,street,12.87,6.22,yes,685.67,353.94,sling,hit:4:street.sling.right:1:0 + flasher,flasher,
+422,turn,6711,0,1953,32.550,,,steel.4,no thing touched,nearest street.sling.post.right.a,21.48,,,,41.5,street,12.96,5.33,yes,669.44,336.46,,,none,the page turns the ball 64 degrees; nearest thing post street.sling.post.right.a at 0.39 balls from the ball's skin
+423,hit,6713,4.17,1955,32.587,,,steel.4 + steel.5,another ball,steel.4 on steel.5,67.9,67.48,,,22.51,street,11.75,4.68,yes,573.47,323,,,none,speeds 41.03 and 39.79
+424,hit,6715,8.33,1957,32.625,,,steel.1,sling,street.sling.left.face,41.5,39.83,,,41.41,street,7.07,6.27,yes,260.6,353.63,sling,hit:1:street.sling.left:1:0 + flasher,flasher,
+425,hit,6717,0,1959,32.650,,,steel.3,building,street.police,38.88,29.19,,,25.15,street,13.8,2.15,yes,659.49,274.5,,,none,
+426,hit,6717,0,1959,32.650,,,steel.3,rail (guide),street.police.roof,38.88,29.19,,,25.15,street,13.8,2.15,yes,659.49,274.5,,,none,
+427,event,6718,8.33,1960,32.675,,,steel.4,gate (spinner),street.spinner,20.44,,,,,street,12.84,3.08,yes,597.47,288.12,spinner,hit:4:street.spinner:1:0,none,"named by the sim, with no touching pair of bodies behind it"
+428,hit,6720,8.33,1962,32.708,,,steel.3,wall,street.top,23.57,23.32,,,39.65,street,13.64,0.76,yes,642.9,258.31,,,none,
+429,turn,6720,8.33,1962,32.708,,,steel.2,no thing touched,nearest street.top,34.39,,,,37.95,street,5.58,1.06,yes,221.07,269.15,,,none,the page turns the ball 106 degrees; nearest thing wall street.top at 0.26 balls from the ball's skin
+430,hit,6722,0,1964,32.733,,,steel.1 + steel.4,another ball,steel.1 on steel.4,68.57,67.4,,,19.82,street,9.92,2.97,yes,442.31,288.74,,,none,speeds 39.09 and 40.33
+431,hit,6722,0,1964,32.733,,,steel.2,building,street.firehouse,38.53,34.83,,,18.53,street,5.82,1.82,yes,223.76,274.8,,,none,
+432,hit,6722,0,1964,32.733,,,steel.2,rail (guide),street.firehouse.roof,38.53,33.53,,,18.53,street,5.82,1.82,yes,223.76,274.8,,,none,
+433,turn,6723,0,1965,32.750,,,steel.3,no thing touched,street.police.roof,40.15,,,,40.3,street,15.13,1.44,yes,708.51,263.98,,hit:3:street.police.roof:1:0,none,the page turns the ball 176 degrees; nearest thing guide street.police.roof at 0.15 balls from the ball's skin
+434,hit,6723,12.5,1965,32.763,,,steel.5,wall,street.top,26.37,19.66,,,17.47,street,7.93,0.77,yes,334.41,260.65,,,none,
+435,span,6723,12.5,1965,32.763,6725,32.783,steel.5,along wall,street.top,26.37,,33.86,39.83,39.83,street,7.93,0.77,yes,,,,,none,touching on 6 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+436,turn,6725,8.33,1967,32.792,,,steel.3,no thing touched,street.top,39.87,,,,38,street,13.57,0.85,yes,608.47,259.78,,hit:3:street.top:1:0,none,the page turns the ball 56 degrees; nearest thing wall street.top at 0.05 balls from the ball's skin
+437,hit,6725,12.5,1967,32.796,,,steel.4,wall,street.top,28.24,27.79,,,39.78,street,10.97,0.79,yes,482.99,258.42,,,none,
+438,hit,6727,0,1969,32.817,,,steel.4 + steel.5,another ball,steel.4 on steel.5,79.52,79.36,,,17.89,street,10.32,0.83,yes,457.46,259.57,,,none,speeds 39.81 and 39.87
+439,hit,6728,12.5,1970,32.846,,,steel.2,wall,street.top,16.83,7.86,,,37.84,street,7.49,0.8,yes,312.97,262.84,,,none,
+440,turn,6729,0,1971,32.850,,,steel.1,no thing touched,nearest street.top,18.67,,,,40.58,street,7.8,2.15,yes,317.34,279.32,,,none,the page turns the ball 145 degrees; nearest thing wall street.top at 1.35 balls from the ball's skin
+441,hit,6729,12.5,1971,32.862,,,steel.1 + steel.2,another ball,steel.1 on steel.2,66.27,14.51,,,41.5,street,8.12,2.03,yes,354.1,276.51,,,none,speeds 40.5 and 38.21
+442,hit,6730,4.17,1972,32.871,,,steel.1 + steel.5,another ball,steel.1 on steel.5,59.86,28.29,,,36.45,street,8.46,1.98,yes,354.1,276.51,,,none,speeds 41.49 and 18.61
+443,hit,6732,0,1974,32.900,,,steel.5,wall,street.top,39.79,1.71,,,39.8,street,8.45,0.78,yes,365.73,260.12,,,none,
+444,hit,6737,0,1979,32.983,,,steel.2,post,street.sling.post.left.a,34.24,32.24,,,18.88,street,6.4,5.06,yes,177.92,339.2,,,none,
+445,turn,6737,12.5,1979,32.996,,,steel.4,no thing touched,nearest street.police.roof,18.99,,,,40,street,13.52,1.54,yes,619.79,265.49,,,none,the page turns the ball 21 degrees; nearest thing guide street.police.roof at 0.56 balls from the ball's skin
+446,turn,6738,4.17,1980,33.004,,,steel.1,no thing touched,nearest street.spinner,38.19,,,,41.42,street,13.06,4.22,yes,614.2,308.49,,,none,the page turns the ball 136 degrees; nearest thing target street.spinner at 0.68 balls from the ball's skin
+447,hit,6738,8.33,1980,33.008,,,steel.3,sling,street.sling.left.face,41.5,41.5,,,41.43,street,7.03,6.26,yes,236.47,359.56,sling,hit:3:street.sling.left:1:0 + flasher,flasher,
+448,event,6739,0,1981,33.017,,,clear,rail end (onto the floor),spiral,3,,,,,street,14.6,6.7,yes,792.57,366.27,rail-out,,none,"named by the sim, with no touching pair of bodies behind it"
+449,span,6739,0,1981,33.017,6907,35.821,clear,floor,street,39.76,,36.08,41.58,25.66,street,14.6,6.87,yes,,,,,none of its own (see the table of kinds),in the lens on 169 of 169 frames read
+450,turn,6739,8.33,1981,33.025,,,steel.2,no thing touched,nearest street.sling.post.left.a,18.33,,,,41.5,street,7.12,4.73,yes,252.79,325.12,,,none,the page turns the ball 15 degrees; nearest thing post street.sling.post.left.a at 0.73 balls from the ball's skin
+451,turn,6740,4.17,1982,33.038,,,steel.4,thrown on from a touch,street.police.roof,40,,,,38.32,street,15.18,1.54,yes,685.16,264.71,,hit:4:street.police.roof:1:0,none,the page turns the ball 154 degrees; nearest thing guide street.police.roof at 0.04 balls from the ball's skin
+452,hit,6740,12.5,1982,33.046,,,clear,rail (guide),street.inlane.floor.right,40.42,39.22,,,14.37,street,14.6,7.7,yes,823.62,401.9,,,none,
+453,hit,6740,12.5,1982,33.046,,,steel.4 + steel.5,another ball,steel.4 on steel.5,75.11,67.32,,,12.64,street,15.04,1.61,yes,687.16,265.72,,,none,speeds 38.38 and 40.2
+454,hit,6740,12.5,1982,33.046,,,steel.4,rail (guide),street.police.roof,38.38,8.76,,,12.64,street,15.04,1.61,yes,687.16,265.72,,,none,
+455,span,6740,12.5,1982,33.046,6743,33.083,clear,along rail (guide),street.inlane.floor.right,40.42,,36.34,40.42,39.32,street,14.6,7.7,yes,,,,,none,touching on 8 of 10 steps of 1/240 s; in the lens on 3 of 3 frames read
+456,turn,6742,4.17,1984,33.071,,,steel.4,no thing touched,nearest street.police.roof,12.34,,,,38.31,street,15.32,1.49,yes,696.35,262.58,,,none,the page turns the ball 177 degrees; nearest thing guide street.police.roof at 0.06 balls from the ball's skin
+457,hit,6743,0,1985,33.083,,,clear,wall,street.shoulder.step.right,39.32,0.06,,,39.35,street,13.43,7.99,yes,727.06,418.24,,,none,
+458,hit,6743,0,1985,33.083,,,steel.1 + steel.5,another ball,steel.1 on steel.5,45.47,32.04,,,41.5,street,12.17,1.33,yes,528.7,262.55,,,none,speeds 39.31 and 40.02
+459,hit,6743,0,1985,33.083,,,steel.4,rail (guide),street.police.roof,38.41,8.74,,,36.66,street,15.03,1.63,yes,676.55,265.8,,,none,
+460,turn,6743,4.17,1985,33.087,,,steel.1,thrown on from a touch,street.top,41.42,,,,39.91,street,11.94,1.07,yes,528.7,262.55,,hit:1:street.top:1:0,none,the page turns the ball 43 degrees; nearest thing wall street.top at 0.27 balls from the ball's skin
+461,event,6744,8.33,1986,33.108,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+462,hit,6745,12.5,1987,33.129,,,clear,bat,street.flipper.right,39.64,1.12,,,41.5,street,11.68,8.42,yes,568.55,439.06,,,none,bat moving
+463,turn,6745,12.5,1987,33.129,,,clear,thrown on from a touch,street.flipper.right,41.5,,,,41.5,street,11.52,8.39,yes,568.55,439.06,,hit:0:street.flipper.right:3:0 + strike:street.flipper.right:3,none,the page turns the ball 33 degrees; nearest thing bat street.flipper.right at 0 balls from the ball's skin
+464,hit,6747,8.33,1989,33.158,,,steel.2 + steel.5,another ball,steel.2 on steel.5,52.58,45.38,,,40.37,street,11.25,1.57,yes,494.33,264.13,,,none,speeds 39.19 and 17.51
+465,span,6747,8.33,1989,33.158,6748,33.179,steel.2 + steel.5,another ball (staying together),steel.2 on steel.5,39.19,,23.66,40.37,15.43,street,11.25,1.57,yes,,,,,none,touching on 6 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+466,hit,6747,12.5,1989,33.163,,,steel.3 + steel.4,another ball,steel.3 on steel.4,75.32,11.78,,,36.88,street,12.34,3.03,yes,573.74,283.77,,,none,speeds 39.14 and 37.03
+467,hit,6747,12.5,1989,33.163,,,steel.5,wall,street.top,28.43,27.94,,,20.6,street,11.81,0.78,yes,519.48,254.37,,,none,
+468,hit,6748,0,1990,33.167,,,steel.2 + steel.4,another ball,steel.2 on steel.4,53.07,40.93,,,15.62,street,11.39,1.54,yes,494.33,264.13,,,none,speeds 15.86 and 37.4
+469,event,6748,8.33,1990,33.175,,,steel.3,gate (spinner),street.spinner,36.78,,,,,street,12.93,2.86,yes,599.96,285.67,spinner,hit:3:street.spinner:1:0,none,"named by the sim, with no touching pair of bodies behind it"
+470,turn,6749,8.33,1991,33.192,,,steel.2,no thing touched,nearest street.top,15.05,,,,40.21,street,11.14,1.22,yes,261.32,231.84,,,none,the page turns the ball 111 degrees; nearest thing wall street.top at 0.42 balls from the ball's skin
+471,hit,6750,4.17,1992,33.204,,,steel.3,building,street.police,40.21,35.16,,,21.25,street,13.81,2.36,yes,370.45,174.24,,,none,
+472,hit,6750,4.17,1992,33.204,,,steel.3,rail (guide),street.police.roof,40.21,37.53,,,21.25,street,13.81,2.36,yes,370.45,174.24,,,none,
+473,hit,6750,12.5,1992,33.212,,,steel.2 + steel.5,another ball,steel.2 on steel.5,28.2,15.8,,,29.64,street,11.77,1,yes,290.15,218.09,,,none,speeds 40.05 and 21.16
+474,hit,6751,8.33,1993,33.225,,,steel.3 + steel.5,another ball,steel.3 on steel.5,51.56,42.73,,,40.24,street,13.55,2.04,yes,375.14,176.24,,,none,speeds 20.89 and 32.27
+475,span,6751,8.33,1993,33.225,6753,33.258,steel.3 + steel.5,another ball (staying together),steel.3 on steel.5,20.89,,31.58,40.24,28.18,street,13.55,2.04,yes,,,,,none,touching on 7 of 9 steps of 1/240 s; in the lens on 3 of 3 frames read
+476,turn,6751,8.33,1993,33.225,,,steel.2,thrown on from a touch,street.top,29.48,,,,37.84,street,12.23,0.79,yes,304.56,213.4,,hit:2:street.top:1:0,none,the page turns the ball 109 degrees; nearest thing wall street.top at 0 balls from the ball's skin
+477,hit,6751,12.5,1993,33.229,,,steel.2,wall,street.top,37.84,37.53,,,37.96,street,12.23,0.79,yes,304.56,213.4,,,none,
+478,hit,6752,4.17,1994,33.237,,,steel.3,building,street.police,40.17,21.33,,,32.84,street,13.86,1.96,yes,375.14,176.24,,,none,
+479,hit,6752,4.17,1994,33.237,,,steel.3,rail (guide),street.police.roof,40.17,21.33,,,32.84,street,13.86,1.96,yes,375.14,176.24,,,none,
+480,hit,6753,4.17,1995,33.254,,,steel.5,wall,street.top,24.91,22.43,,,39.84,street,13.56,0.75,yes,314.3,175.9,,,none,
+481,span,6753,4.17,1995,33.254,6757,33.317,steel.5,along wall,street.top,24.91,,38.92,39.88,39.88,street,13.56,0.75,yes,,,,,none,touching on 16 of 16 steps of 1/240 s; in the lens on 4 of 4 frames read
+482,turn,6753,12.5,1995,33.263,,,steel.1,no thing touched,street.firehouse.roof,40.22,,,,38.3,street,4.95,1.49,no,96.32,571.71,,hit:1:street.firehouse.roof:1:0,none,the page turns the ball 147 degrees; nearest thing guide street.firehouse.roof at 0.12 balls from the ball's skin
+483,hit,6754,12.5,1996,33.279,,,steel.1,rail (guide),street.firehouse.roof,38.46,9.51,,,36.47,street,5.38,1.7,yes,148.24,524.82,,,none,
+484,hit,6756,0,1998,33.300,,,steel.3,wall,street.top,27.4,16.93,,,20.98,street,15.17,0.75,yes,341.9,139.93,,,none,
+485,hit,6757,4.17,1999,33.321,,,clear + steel.1,another ball,clear on steel.1,71.22,68.82,,,34.76,street,7.59,2.18,yes,258.6,405.09,ball-hit,hit:0:steel.1:2:0 + strike:steel.1:2 + flasher,flasher,speeds 40.59 and 36.63
+486,hit,6758,0,2000,33.333,,,steel.3,wall,street.top,39.93,1.05,,,39.93,street,14.84,0.82,yes,340.59,152.62,,,none,
+487,span,6758,0,2000,33.333,6762,33.404,steel.3,along wall,street.top,39.93,,39.92,39.93,39.93,street,14.84,0.82,yes,,,,,none,touching on 18 of 18 steps of 1/240 s; in the lens on 5 of 5 frames read
+488,turn,6759,0,2001,33.350,,,steel.4,no thing touched,nearest street.flipper.left,27.97,,,,39.96,street,9.31,6.11,yes,577.11,351.27,,,none,the page turns the ball 58 degrees; nearest thing bat street.flipper.left at 1.28 balls from the ball's skin
+489,turn,6759,12.5,2001,33.362,,,clear,thrown on from a touch,street.top,33.69,,,,36.87,street,6.83,0.79,yes,151.18,431.33,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 164 degrees; nearest thing wall street.top at 0 balls from the ball's skin
+490,hit,6760,0,2002,33.367,,,clear,wall,street.top,36.87,35.93,,,36.98,street,6.83,0.79,yes,151.18,431.33,,,none,
+491,hit,6760,0,2002,33.367,,,steel.2,sling,street.sling.right.face,41.5,41.5,,,41.43,street,12.89,6.23,yes,599.57,223.18,sling,hit:2:street.sling.right:1:0 + flasher,flasher,
+492,hit,6761,8.33,2003,33.392,,,steel.1,wall,street.top,40.71,15.64,,,36.56,street,4.28,0.77,no,-35.58,679.11,,,none,
+493,hit,6762,4.17,2004,33.404,,,steel.4,sling,street.sling.left,40.04,,,,30.32,street,7.15,6.21,yes,585.94,461.39,sling,hit:4:street.sling.left:1:0 + flasher,flasher,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+494,hit,6763,0,2005,33.417,,,steel.1,lift door (shut),street.lift,36.7,36.02,,,16.02,street,3.23,0.94,no,-77.79,762.69,,,none,the sim turns the ball back with no body there and says nothing
+495,hit,6765,12.5,2007,33.462,,,steel.2 + steel.4,another ball,steel.2 on steel.4,64.12,58.23,,,39.9,street,9.6,4.14,yes,442.5,322.26,,,none,speeds 39.99 and 40.39
+496,turn,6766,4.17,2008,33.471,,,steel.5,thrown on from a touch,street.firehouse.roof,40.36,,,,38.29,street,4.94,1.48,no,121.3,570.64,,hit:5:street.firehouse.roof:1:0,none,the page turns the ball 145 degrees; nearest thing guide street.firehouse.roof at 0.13 balls from the ball's skin
+497,hit,6766,8.33,2008,33.475,,,steel.1 + steel.5,another ball,steel.1 on steel.5,21.62,20.8,,,16.83,street,4.01,1.36,no,65.27,662.83,,,none,speeds 16.77 and 38.29
+498,hit,6767,0,2009,33.483,,,steel.1,rail (guide),street.firehouse.roof,16.9,5.53,,,38.31,street,4.13,1.43,no,65.27,662.83,,,none,
+499,span,6767,0,2009,33.483,6770,33.533,steel.1,along rail (guide),street.firehouse.roof,16.9,,35.47,38.31,36.97,street,4.13,1.43,part,,,,,none,touching on 13 of 13 steps of 1/240 s; in the lens on 1 of 4 frames read
+500,hit,6767,4.17,2009,33.487,,,steel.5,rail (guide),street.firehouse.roof,38.46,9.52,,,36.45,street,5.37,1.69,no,155.89,554.56,,,none,
+501,hit,6769,8.33,2011,33.525,,,steel.3 + steel.5,another ball,steel.3 on steel.5,76.06,38.91,,,29.74,street,7.19,1.16,yes,176.67,438.39,,,none,speeds 40.18 and 36.6
+502,hit,6770,0,2012,33.533,,,steel.1,building,street.firehouse,36.97,2.78,,,36.9,street,5.85,1.81,yes,210.69,508.09,,,none,
+503,event,6770,12.5,2012,33.546,,,none,"bat (stroke, no ball needed)",left,,,,,,,6.53,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+504,hit,6770,12.5,2012,33.546,,,steel.3,wall,street.top,29.44,17.8,,,22.84,street,6.68,0.82,yes,155.27,462.57,,,none,
+505,hit,6771,0,2013,33.550,,,steel.2,wall,street.top,39.23,38.19,,,16.2,street,10.31,0.71,yes,274.35,275.22,,,none,
+506,hit,6772,0,2014,33.567,,,clear,bat,street.flipper.left,41.5,37.86,,,41.5,street,8.48,8.55,yes,805.14,419.3,,,none,bat moving
+507,turn,6772,0,2014,33.567,,,clear,thrown on from a touch,street.flipper.left,41.5,,,,41.5,street,8.51,8.47,yes,805.14,419.3,,hit:0:street.flipper.left:3:0 + strike:street.flipper.left:3,none,the page turns the ball 12 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+508,turn,6775,8.33,2017,33.625,,,steel.3,no thing touched,street.firehouse.roof,23.67,,,,38.29,street,4.87,1.46,no,180.83,579.04,,hit:3:street.firehouse.roof:1:0,none,the page turns the ball 130 degrees; nearest thing guide street.firehouse.roof at 0.13 balls from the ball's skin
+509,turn,6776,4.17,2018,33.638,,,steel.4,thrown on from a touch,street.top,30.69,,,,37.95,street,12.94,0.78,yes,350.43,201.04,,hit:4:street.top:1:0,none,the page turns the ball 179 degrees; nearest thing wall street.top at 0 balls from the ball's skin
+510,hit,6776,8.33,2018,33.642,,,steel.3,rail (guide),street.firehouse.roof,38.45,9.41,,,36.62,street,5.3,1.67,yes,223.55,530.94,,,none,
+511,hit,6776,8.33,2018,33.642,,,steel.4,wall,street.top,37.95,24.21,,,38.03,street,12.94,0.78,yes,355.04,206.68,,,none,
+512,hit,6776,12.5,2018,33.646,,,clear + steel.5,another ball,clear on steel.5,67.95,17.23,,,41.5,street,10.01,5.82,yes,594.82,312.21,ball-hit,hit:0:steel.5:2:0 + strike:steel.5:2 + flasher,flasher,speeds 41.39 and 37.83
+513,hit,6777,0,2019,33.650,,,steel.1 + steel.2,another ball,steel.1 on steel.2,77.94,54.55,,,29.36,street,10.08,2.8,yes,420.82,297.03,,,none,speeds 37.65 and 40.37
+514,hit,6779,4.17,2021,33.688,,,clear + steel.1,another ball,clear on steel.1,67.38,16.94,,,40.43,street,10.96,4.4,yes,532.19,275.76,,,none,speeds 40.58 and 30.34
+515,hit,6780,12.5,2022,33.712,,,steel.2,wall,street.top,24.98,24.49,,,39.75,street,10.5,0.75,yes,307.35,280.23,,,none,
+516,span,6780,12.5,2022,33.712,6782,33.733,steel.2,along wall,street.top,24.98,,37.31,39.79,39.79,street,10.5,0.75,yes,,,,,none,touching on 6 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+517,turn,6782,0,2024,33.733,,,steel.5,no thing touched,nearest street.flipper.left,27.23,,,,40.73,street,8.95,7.95,yes,801.29,393.68,,,none,the page turns the ball 120 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+518,turn,6784,8.33,2026,33.775,,,steel.1,no thing touched,nearest street.flipper.left,25.58,,,,39.77,street,8.66,5.55,yes,631.69,372.48,,,none,the page turns the ball 125 degrees; nearest thing bat street.flipper.left at 1.31 balls from the ball's skin
+519,hit,6786,4.17,2028,33.804,,,clear,wall,street.top,37.83,29.1,,,24.25,street,13.78,0.8,yes,386.6,178.46,,,none,
+520,turn,6788,0,2030,33.833,,,clear,no thing touched,nearest street.top,24.67,,,,40.18,street,14.49,1.15,yes,418.74,163.08,,,none,the page turns the ball 166 degrees; nearest thing wall street.top at 0.35 balls from the ball's skin
+521,hit,6788,8.33,2030,33.842,,,steel.4,sling,street.sling.left.face,41.5,36.31,,,41.39,street,7.09,6.21,yes,665.37,472.54,sling,hit:4:street.sling.left:1:0 + flasher,flasher,
+522,hit,6788,12.5,2030,33.846,,,steel.5,sling,street.sling.right.face,41.5,40.83,,,41.41,street,12.92,6.19,yes,669.9,230.13,sling,hit:5:street.sling.right:1:0 + flasher,flasher,
+523,event,6789,0,2031,33.850,,,steel.3,gate (spinner),street.spinner,37.92,,,,,street,13,3.38,yes,524.89,207.23,spinner,hit:3:street.spinner:1:0,none,"named by the sim, with no touching pair of bodies behind it"
+524,turn,6789,4.17,2031,33.854,,,steel.2,no thing touched,street.firehouse.roof,40.29,,,,40.32,street,4.87,1.49,no,230.89,593.37,,hit:2:street.firehouse.roof:1:0,none,the page turns the ball 168 degrees; nearest thing guide street.firehouse.roof at 0.1 balls from the ball's skin
+525,hit,6789,8.33,2031,33.858,,,steel.1 + steel.5,another ball,steel.1 on steel.5,77.67,59.3,,,41.5,street,11.79,6,yes,659.32,267.89,,,none,speeds 40.1 and 41.24
+526,turn,6790,0,2032,33.867,,,clear,thrown on from a touch,street.top,39.92,,,,36.87,street,13.2,0.8,yes,388.67,195.42,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 92 degrees; nearest thing wall street.top at 0 balls from the ball's skin
+527,hit,6790,4.17,2032,33.871,,,clear,wall,street.top,36.87,35.9,,,36.99,street,13.2,0.8,yes,388.67,195.42,,,none,
+528,hit,6790,12.5,2032,33.879,,,steel.3 + steel.5,another ball,steel.3 on steel.5,75.86,75.73,,,18.56,street,12.96,4.35,yes,579.47,208.91,,,none,speeds 39.52 and 37.3
+529,turn,6791,12.5,2033,33.896,,,steel.2,no thing touched,street.top,39.86,,,,38.01,street,6.42,0.86,yes,260.58,474.64,,hit:2:street.top:1:0,none,the page turns the ball 57 degrees; nearest thing wall street.top at 0.06 balls from the ball's skin
+530,hit,6794,8.33,2036,33.942,,,steel.3,building,street.police,17.37,12.9,,,38.88,street,13.75,3.64,yes,568.08,197.73,,,none,
+531,hit,6795,4.17,2037,33.954,,,steel.1 + steel.4,another ball,steel.1 on steel.4,43.47,14.11,,,29.32,street,9.57,3.12,yes,493.49,331.36,,,none,speeds 39.37 and 38.57
+532,hit,6795,8.33,2037,33.958,,,steel.5,sling,street.sling.right.face,20.4,10.31,,,17.61,street,12.67,6.55,yes,735.38,242.68,,,none,
+533,hit,6796,0,2038,33.967,,,steel.1 + steel.2,another ball,steel.1 on steel.2,68.16,65.89,,,22.4,street,9.31,2.84,yes,476.39,336.93,,,none,speeds 29.14 and 39.19
+534,span,6796,0,2038,33.967,6797,33.992,steel.1 + steel.2,another ball (staying together),steel.1 on steel.2,29.14,,29.23,30.66,30.66,street,9.31,2.84,yes,,,,,none,touching on 7 of 7 steps of 1/240 s; in the lens on 2 of 2 frames read
+535,hit,6797,4.17,2039,33.987,,,clear + steel.3,another ball,clear on steel.3,4.45,4.44,,,38.75,street,12.22,5.18,yes,644.72,247.3,ball-hit,hit:0:steel.3:2:0 + strike:steel.3:2 + flasher,flasher,speeds 38.53 and 40.04
+536,span,6797,4.17,2039,33.987,6798,34.013,clear + steel.3,another ball (staying together),clear on steel.3,38.53,,38.9,39.35,39.35,street,12.22,5.18,yes,,,,,none,touching on 5 of 7 steps of 1/240 s; in the lens on 2 of 2 frames read
+537,hit,6797,8.33,2039,33.992,,,steel.4,wall,street.top,40.57,38.48,,,37.87,street,9.68,0.76,yes,373.19,303.04,,,none,
+538,turn,6797,8.33,2039,33.992,,,steel.4,thrown on from a touch,street.top,18.85,,,,37.87,street,9.73,0.76,yes,373.19,303.04,,hit:4:street.top:1:0,none,the page turns the ball 3 degrees; nearest thing wall street.top at 0 balls from the ball's skin
+539,event,6798,4.17,2040,34.004,,,clear or none,page event,riot-blackout,,,,,,,,,yes,688.63,254.16,,riot-blackout,none,"said by the page, not by the sim"
+540,hit,6798,8.33,2040,34.008,,,steel.3,sling,street.sling.right.face,41.5,41.05,,,41.42,street,13.08,5.95,yes,675.28,230.08,sling,hit:3:street.sling.right:1:0 + flasher,flasher,
+541,hit,6799,0,2041,34.017,,,clear + steel.5,another ball,clear on steel.5,26.97,25.66,,,36.92,street,11.98,6.29,yes,729.8,259.56,,,none,speeds 39.52 and 18.61
+542,span,6799,0,2041,34.017,6800,34.042,clear + steel.5,another ball (staying together),clear on steel.5,39.52,,36.51,39.52,30.23,street,11.98,6.29,yes,,,,,none,touching on 7 of 7 steps of 1/240 s; in the lens on 2 of 2 frames read
+543,event,6801,4.17,2043,34.054,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+544,hit,6801,12.5,2043,34.063,,,steel.2 + steel.3,another ball,steel.2 on steel.3,71.47,54.87,,,24.08,street,10.56,4.39,yes,617.02,303.79,,,none,speeds 31.86 and 39.62
+545,hit,6802,0,2044,34.067,,,steel.5,bat,street.flipper.right,41.5,38.72,,,41.5,street,10.95,9.03,yes,916.36,318.46,,,none,bat moving
+546,span,6802,0,2044,34.067,6803,34.087,steel.5,along bat,street.flipper.right,41.5,,41.47,41.5,41.43,street,10.95,9.03,yes,,,,,none,touching on 11 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+547,hit,6802,8.33,2044,34.075,,,clear + steel.5,another ball,clear on steel.5,69.76,38.97,,,24.99,street,11.51,8.17,yes,868.04,292.75,,,none,speeds 31.18 and 41.38
+548,hit,6802,8.33,2044,34.075,,,steel.3 + steel.4,another ball,steel.3 on steel.4,56.43,55.84,,,27.91,street,11.57,4.18,yes,613.86,255.95,,,none,speeds 23.59 and 39.86
+549,hit,6802,12.5,2044,34.079,,,steel.1 + steel.4,another ball,steel.1 on steel.4,77.3,51.89,,,20.29,street,12.34,3.39,yes,546.38,234.23,,,none,speeds 41.05 and 38.83
+550,hit,6803,0,2045,34.083,,,clear,bat,street.flipper.right,25.11,24.64,,,41.5,street,11.49,8.39,yes,868.04,292.75,,,none,bat moving
+551,turn,6803,0,2045,34.083,,,clear,thrown on from a touch,street.flipper.right,41.5,,,,41.5,street,11.48,8.29,yes,868.04,292.75,,hit:0:street.flipper.right:3:0 + strike:street.flipper.right:3,none,the page turns the ball 4 degrees; nearest thing bat street.flipper.right at 0 balls from the ball's skin
+552,hit,6807,0,2049,34.150,,,clear + steel.4,another ball,clear on steel.4,70.78,7.7,,,39.16,street,11.01,5.8,yes,705.08,294.34,,,none,speeds 39.69 and 36.28
+553,hit,6807,0,2049,34.150,,,steel.3,sling,street.sling.right.face,32.86,32.04,,,18.12,street,13.22,5.84,yes,709.19,221.18,,,none,
+554,hit,6807,4.17,2049,34.154,,,steel.2 + steel.4,another ball,steel.2 on steel.4,14.26,14.14,,,40.01,street,9.07,6.08,yes,749.09,384.05,,,none,speeds 25.98 and 39.85
+555,hit,6809,0,2051,34.183,,,steel.5,sling,street.sling.left.face,41.5,21.66,,,41.38,street,7.09,6.17,yes,764.64,507.32,sling,hit:5:street.sling.left:1:0 + flasher,flasher,
+556,hit,6810,4.17,2052,34.204,,,steel.3 + steel.4,another ball,steel.3 on steel.4,57.51,45.42,,,22.33,street,12.37,5.57,yes,696.99,243.29,,,none,speeds 17.64 and 39.99
+557,hit,6811,4.17,2053,34.221,,,steel.1,wall,street.top,16.28,16.13,,,40.05,street,12.6,0.81,yes,425.4,214.59,,,none,
+558,span,6811,4.17,2053,34.221,6813,34.263,steel.1,along wall,street.top,16.28,,37.69,40.05,39.82,street,12.6,0.81,yes,,,,,none,touching on 11 of 11 steps of 1/240 s; in the lens on 3 of 3 frames read
+559,turn,6813,4.17,2055,34.254,,,steel.3,no thing touched,nearest street.sling.post.right.a,21.18,,,,41.5,street,13.05,4.66,yes,648.3,220.25,,,none,the page turns the ball 94 degrees; nearest thing post street.sling.post.right.a at 0.64 balls from the ball's skin
+560,turn,6813,8.33,2055,34.258,,,steel.2,no thing touched,nearest street.flipper.right,22.36,,,,41.5,street,10.27,7.96,yes,866.14,348.93,,,none,the page turns the ball 175 degrees; nearest thing bat street.flipper.right at 0.65 balls from the ball's skin
+561,hit,6813,12.5,2055,34.263,,,steel.4,post,street.sling.post.right.c,22.41,18.67,,,17.37,street,12.12,7.12,yes,804.42,265.85,,,none,
+562,hit,6814,0,2056,34.267,,,clear + steel.1,another ball,clear on steel.1,46.56,0.79,,,37.24,street,10.23,1.49,yes,445.43,297.56,ball-hit,hit:0:steel.1:2:0 + strike:steel.1:2 + flasher,flasher,speeds 37.12 and 39.82
+563,turn,6816,8.33,2058,34.308,,,steel.5,no thing touched,street.top,37.71,,,,38.07,street,6.82,1.06,yes,329.73,264.35,,hit:5:street.top:1:0,none,the page turns the ball 130 degrees; nearest thing wall street.top at 0.26 balls from the ball's skin
+564,hit,6818,4.17,2060,34.337,,,steel.1 + steel.5,another ball,steel.1 on steel.5,73.16,30,,,27.46,street,8.14,0.98,yes,387.73,262.13,,,none,speeds 39.94 and 38.52
+565,turn,6818,12.5,2060,34.346,,,steel.1,thrown on from a touch,street.top,27.36,,,,37.87,street,7.81,0.85,yes,368.5,260.04,,hit:1:street.top:1:0,none,the page turns the ball 108 degrees; nearest thing wall street.top at 0.05 balls from the ball's skin
+566,hit,6819,0,2061,34.350,,,clear + steel.4,another ball,clear on steel.4,73.57,23.41,,,39.67,street,9.49,4.59,yes,443.27,323.39,,,none,speeds 39.5 and 39.69
+567,hit,6823,4.17,2065,34.421,,,steel.2,building,street.firehouse,37.95,25.61,,,27.08,street,6.21,3.16,yes,261,292.7,,,none,
+568,event,6823,12.5,2065,34.429,,,none,"bat (stroke, no ball needed)",left,,,,,,,6.53,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+569,turn,6824,0,2066,34.433,,,steel.3,no thing touched,street.top,38.71,,,,37.99,street,6.97,0.86,yes,332.19,259.37,,hit:3:street.top:1:0,none,the page turns the ball 170 degrees; nearest thing wall street.top at 0.06 balls from the ball's skin
+570,hit,6825,0,2067,34.450,,,clear,bat,street.flipper.left,41.5,41.46,,,41.5,street,8.36,8.52,yes,322.94,446,,,none,bat moving
+571,turn,6825,0,2067,34.450,,,clear,thrown on from a touch,street.flipper.left,41.5,,,,41.5,street,8.36,8.44,yes,322.94,446,,hit:0:street.flipper.left:3:0 + strike:street.flipper.left:3,none,the page turns the ball 35 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+572,hit,6826,12.5,2068,34.479,,,clear + steel.5,another ball,clear on steel.5,70.84,56.43,,,34.79,street,9.05,7.67,yes,413.73,398.62,,,none,speeds 40.95 and 41.5
+573,hit,6827,0,2069,34.483,,,clear,bat,street.flipper.left,34.79,24.56,,,41.5,street,9.15,7.56,yes,413.73,398.62,,,none,bat moving
+574,hit,6827,4.17,2069,34.487,,,steel.1,sling,street.sling.left.face,41.5,41.5,,,41.43,street,7.1,6.29,yes,255.61,360.6,sling,hit:1:street.sling.left:1:0 + flasher,flasher,
+575,hit,6828,12.5,2070,34.513,,,steel.4,wall,street.top,24.35,21.96,,,40.04,street,12.14,0.8,yes,586.78,261.44,,,none,
+576,span,6828,12.5,2070,34.513,6831,34.554,steel.4,along wall,street.top,24.35,,38.45,40.04,39.85,street,12.14,0.8,yes,,,,,none,touching on 11 of 11 steps of 1/240 s; in the lens on 3 of 3 frames read
+577,hit,6829,4.17,2071,34.521,,,steel.2,wall,street.top,24.47,22.5,,,39.68,street,7.13,0.76,yes,343.09,260.51,,,none,
+578,hit,6830,12.5,2072,34.546,,,steel.5,sling,street.sling.right,41.12,,,,33.59,street,12.54,6.62,yes,687.87,369.37,sling,hit:5:street.sling.right:1:0 + flasher,flasher,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+579,hit,6831,8.33,2073,34.558,,,clear + steel.3,another ball,clear on steel.3,52.84,52.36,,,38.25,street,10.63,4.9,yes,558.74,326.61,ball-hit,hit:0:steel.3:2:0 + strike:steel.3:2 + flasher,flasher,speeds 41.37 and 40.31
+580,turn,6833,0,2075,34.583,,,steel.2,no thing touched,street.firehouse.roof,40.22,,,,40.18,street,4.79,1.5,yes,218.22,266.51,,hit:2:street.firehouse.roof:1:0,none,the page turns the ball 167 degrees; nearest thing guide street.firehouse.roof at 0.08 balls from the ball's skin
+581,hit,6833,4.17,2075,34.587,,,clear + steel.5,another ball,clear on steel.5,51.82,35.91,,,38.2,street,11.58,4.33,yes,591.98,315.6,,,none,speeds 37.88 and 40.48
+582,hit,6834,4.17,2076,34.604,,,clear + steel.1,another ball,clear on steel.1,5.53,4.58,,,38.83,street,12.09,3.94,yes,623.25,306.17,,,none,speeds 38.56 and 39.67
+583,turn,6834,12.5,2076,34.612,,,steel.4,no thing touched,street.top,39.94,,,,39.86,street,8.21,0.94,yes,409.44,261.21,,hit:4:street.top:1:0,none,the page turns the ball 175 degrees; nearest thing wall street.top at 0.14 balls from the ball's skin
+584,turn,6835,4.17,2077,34.621,,,steel.5,no thing touched,nearest street.spinner,15.28,,,,41.5,street,11.71,4.69,yes,607.94,326.28,,,none,the page turns the ball 6 degrees; nearest thing target street.spinner at 1.72 balls from the ball's skin
+585,event,6835,12.5,2077,34.629,,,clear,gate (spinner),street.spinner,38.39,,,,,street,12.99,3.26,yes,677.26,294.74,spinner,hit:0:street.spinner:1:0 + strike:street.spinner:1 + spinner,spinner,"named by the sim, with no touching pair of bodies behind it"
+586,hit,6837,4.17,2079,34.654,,,steel.3,wall,street.top,39.26,32.26,,,23.09,street,12.73,0.79,yes,630,258.04,,,none,
+587,hit,6837,8.33,2079,34.658,,,clear,building,street.police,40.29,32.36,,,23.95,street,13.8,2.65,yes,700.95,281.71,,,none,
+588,hit,6838,0,2080,34.667,,,clear + steel.1,another ball,clear on steel.1,40.33,40.15,,,22.03,street,13.75,2.48,yes,700.95,281.71,,,none,speeds 23.85 and 33.93
+589,hit,6839,0,2081,34.683,,,clear + steel.3,another ball,clear on steel.3,58.46,55.19,,,38.47,street,13.61,2.14,yes,691.08,277.76,,,none,speeds 21.69 and 38.06
+590,hit,6840,0,2082,34.700,,,steel.3,wall,street.top,41.23,30.26,,,27.82,street,12.77,0.8,yes,628.72,258.66,,,none,
+591,span,6840,0,2082,34.700,6841,34.721,steel.3,along wall,street.top,41.23,,22.76,41.23,16.67,street,12.77,0.8,yes,,,,,none,touching on 6 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+592,hit,6840,4.17,2082,34.704,,,steel.1 + steel.4,another ball,steel.1 on steel.4,68.16,39.92,,,17.95,street,11.99,1.92,yes,602.56,273.56,,,none,speeds 30.02 and 39.98
+593,hit,6840,4.17,2082,34.704,,,steel.3 + steel.4,another ball,steel.3 on steel.4,65.52,64.52,,,17.55,street,12.66,0.8,yes,628.72,258.66,,,none,speeds 27.82 and 39.98
+594,hit,6840,8.33,2082,34.708,,,steel.2 + steel.5,another ball,steel.2 on steel.5,66.35,65.86,,,18.78,street,9.62,1.25,yes,477.22,261.42,,,none,speeds 40 and 39.25
+595,hit,6841,0,2083,34.717,,,clear + steel.1,another ball,clear on steel.1,21.53,11.94,,,38.38,street,12.6,2.62,yes,637.11,286.29,,,none,speeds 38.89 and 18.12
+596,hit,6841,4.17,2083,34.721,,,steel.4 + steel.5,another ball,steel.4 on steel.5,43.92,43.41,,,24.52,street,11.53,1,yes,573.95,261.37,,,none,speeds 16.06 and 33.13
+597,hit,6842,0,2084,34.733,,,steel.4,wall,street.top,24.32,19.76,,,39.71,street,11.67,0.77,yes,583.09,259.48,,,none,
+598,hit,6842,4.17,2084,34.737,,,steel.1 + steel.5,another ball,steel.1 on steel.5,26.28,14.48,,,20.24,street,11.27,2.13,yes,566.27,277.8,,,none,speeds 27.24 and 38.38
+599,hit,6842,4.17,2084,34.737,,,steel.2,wall,street.top,18.07,17.56,,,39.75,street,9.56,0.75,yes,474.99,258.62,,,none,
+600,span,6842,4.17,2084,34.737,6843,34.758,steel.2,along wall,street.top,18.07,,36.15,39.79,39.79,street,9.56,0.75,yes,,,,,none,touching on 6 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+601,hit,6843,8.33,2085,34.758,,,steel.3 + steel.4,another ball,steel.3 on steel.4,22.97,22.52,,,32.92,street,13.5,0.91,yes,695.56,261.44,,,none,speeds 16.84 and 39.82
+602,turn,6844,0,2086,34.767,,,steel.1,no thing touched,nearest street.top,20.66,,,,40.41,street,10.66,2.45,yes,535.24,281.66,,,none,the page turns the ball 163 degrees; nearest thing wall street.top at 1.65 balls from the ball's skin
+603,hit,6847,0,2089,34.817,,,steel.1 + steel.2,another ball,steel.1 on steel.2,13.46,13.41,,,39.4,street,12.46,2.05,yes,643.94,276.42,,,none,speeds 40.11 and 39.99
+604,hit,6848,8.33,2090,34.842,,,steel.4,rail (guide),street.police.roof,25.4,15.85,,,18.94,street,14.46,1.76,yes,755.86,271.77,,,none,
+605,hit,6848,12.5,2090,34.846,,,steel.1 + steel.4,another ball,steel.1 on steel.4,25.39,17.07,,,28.2,street,13.61,2.09,yes,714.68,278.67,,,none,speeds 39.44 and 18.94
+606,hit,6848,12.5,2090,34.846,,,steel.3,wall,street.wall.right,33.16,32.86,,,38.05,street,16.35,1.19,yes,830.17,268.29,,,none,
+607,hit,6849,4.17,2091,34.854,,,steel.1,building,street.police,28.23,27.89,,,40.28,street,13.85,2.14,yes,714.68,278.67,,,none,
+608,hit,6849,4.17,2091,34.854,,,steel.1,rail (guide),street.police.roof,28.23,27.89,,,40.28,street,13.85,2.14,yes,714.68,278.67,,,none,
+609,hit,6849,4.17,2091,34.854,,,steel.3,rail (guide),street.police.roof,38.15,25.03,,,27.54,street,16.25,1.35,yes,830.17,268.29,,,none,
+610,hit,6849,8.33,2091,34.858,,,steel.2 + steel.4,another ball,steel.2 on steel.4,14.22,14.19,,,33.1,street,14.16,0.93,yes,729.59,259.18,,,none,speeds 39.67 and 31.06
+611,span,6849,8.33,2091,34.858,6854,34.933,steel.2 + steel.4,another ball (staying together),steel.2 on steel.4,39.67,,21.87,39.67,26.45,street,14.16,0.93,yes,,,,,none,touching on 17 of 19 steps of 1/240 s; in the lens on 5 of 5 frames read
+612,turn,6849,12.5,2091,34.862,,,steel.4,thrown on from a touch,street.police.roof,36.84,,,,38.32,street,15.17,1.54,yes,772.6,270.94,,hit:4:street.police.roof:1:0,none,the page turns the ball 163 degrees; nearest thing guide street.police.roof at 0.05 balls from the ball's skin
+613,hit,6850,0,2092,34.867,,,steel.3 + steel.4,another ball,steel.3 on steel.4,19.88,11.31,,,27.52,street,15.92,1.35,yes,806.01,267.11,,,none,speeds 27.53 and 38.32
+614,hit,6850,0,2092,34.867,,,steel.5,sling,street.sling.left.face,41.5,38.08,,,41.42,street,6.27,5.1,yes,257.22,326.69,sling,hit:5:street.sling.left:1:0 + flasher,flasher,
+615,hit,6850,0,2092,34.867,,,steel.5,sling,street.sling.left.back,41.5,38.08,,,41.42,street,6.27,5.1,yes,257.22,326.69,,,none,
+616,hit,6850,0,2092,34.867,,,steel.5,post,street.sling.post.left.a,41.5,38.08,,,41.42,street,6.27,5.1,yes,257.22,326.69,,,none,
+617,span,6850,0,2092,34.867,6852,34.904,steel.3 + steel.4,another ball (staying together),steel.3 on steel.4,27.53,,21.58,40.24,10.02,street,15.92,1.35,yes,,,,,none,touching on 10 of 10 steps of 1/240 s; in the lens on 3 of 3 frames read
+618,hit,6850,4.17,2092,34.871,,,steel.2,wall,street.top,27.53,23.44,,,39.6,street,14.52,0.78,yes,729.59,259.18,,,none,
+619,hit,6850,4.17,2092,34.871,,,steel.4,rail (guide),street.police.roof,35.22,26.19,,,25.68,street,15.07,1.64,yes,772.6,270.94,,,none,
+620,span,6850,4.17,2092,34.871,6854,34.946,steel.2,along wall,street.top,27.53,,21.19,39.6,37.97,street,14.52,0.78,yes,,,,,none,touching on 19 of 19 steps of 1/240 s; in the lens on 5 of 5 frames read
+621,span,6850,4.17,2092,34.871,6853,34.917,steel.4,along rail (guide),street.police.roof,35.22,,24.36,38.37,34.15,street,15.07,1.64,yes,,,,,none,touching on 12 of 12 steps of 1/240 s; in the lens on 3 of 3 frames read
+622,hit,6850,8.33,2092,34.875,,,steel.1 + steel.4,another ball,steel.1 on steel.4,40.67,36.83,,,24.25,street,14.01,1.74,yes,708.92,268.73,,,none,speeds 25.22 and 25.68
+623,hit,6851,0,2093,34.883,,,clear,sling,street.sling.left.face,41.11,41.04,,,23.2,street,7.17,6.39,yes,285.24,364.34,,,none,
+624,hit,6851,4.17,2093,34.888,,,steel.1 + steel.2,another ball,steel.1 on steel.2,19.8,10.2,,,23.9,street,13.86,1.5,yes,708.92,268.73,,,none,speeds 24.05 and 9.23
+625,span,6851,4.17,2093,34.888,6859,35.025,steel.1 + steel.2,another ball (staying together),steel.1 on steel.2,24.05,,25.47,40.13,15.82,street,13.86,1.5,yes,,,,,none,touching on 31 of 34 steps of 1/240 s; in the lens on 9 of 9 frames read
+626,hit,6851,8.33,2093,34.892,,,steel.2 + steel.3,another ball,steel.2 on steel.3,21.2,20.69,,,19.21,street,14.49,0.78,yes,719.19,261.65,,,none,speeds 5.93 and 26.92
+627,hit,6852,12.5,2094,34.913,,,steel.4,building,street.police,35.64,7.66,,,34.15,street,14.31,1.8,yes,722.67,273.7,,,none,
+628,turn,6853,0,2095,34.917,,,clear,no thing touched,nearest street.flipper.left,22.86,,,,39.96,street,7.9,6.15,yes,345.52,358.11,,,none,the page turns the ball 166 degrees; nearest thing bat street.flipper.left at 0.42 balls from the ball's skin
+629,hit,6853,8.33,2095,34.925,,,steel.2 + steel.3,another ball,steel.2 on steel.3,21.29,21.29,,,34.33,street,13.9,0.79,yes,684.86,259.54,,,none,speeds 18.92 and 40.1
+630,hit,6853,12.5,2095,34.929,,,steel.1 + steel.2,another ball,steel.1 on steel.2,11,10.8,,,33.02,street,12.84,1.18,yes,639.2,263.5,,,none,struck again while still touching; speeds 25.93 and 34.33
+631,hit,6854,8.33,2096,34.942,,,clear,sling,street.sling.left.face,40.01,34.98,,,24.91,street,7.07,6.22,yes,288.71,353.2,,,none,
+632,hit,6854,12.5,2096,34.946,,,steel.1 + steel.4,another ball,steel.1 on steel.4,72.92,30.66,,,22.12,street,12.61,1.07,yes,633.75,263.41,,,none,speeds 40.13 and 33.45
+633,hit,6855,0,2097,34.950,,,steel.2 + steel.3,another ball,steel.2 on steel.3,43.96,43.94,,,12.56,street,13.34,0.83,yes,674.17,261.48,,,none,speeds 19.48 and 24.54
+634,span,6855,0,2097,34.950,6860,35.046,steel.2 + steel.3,another ball (staying together),steel.2 on steel.3,19.48,,23.96,38.19,38.19,street,13.34,0.83,yes,,,,,none,touching on 24 of 24 steps of 1/240 s; in the lens on 6 of 6 frames read
+635,turn,6856,12.5,2098,34.979,,,clear,no thing touched,nearest street.sling.post.left.a,23.85,,,,39.5,street,7.29,5.29,yes,312.9,338.43,,,none,the page turns the ball 174 degrees; nearest thing post street.sling.post.left.a at 0.65 balls from the ball's skin
+636,hit,6858,4.17,2100,35.004,,,steel.1 + steel.2,another ball,steel.1 on steel.2,4.04,2.28,,,40,street,11.19,0.87,yes,568.6,260.59,,,none,struck again while still touching; speeds 26.42 and 23.99
+637,hit,6858,4.17,2100,35.004,,,steel.1 + steel.5,another ball,steel.1 on steel.5,61.54,48.64,,,40,street,11.19,0.87,yes,568.6,260.59,,,none,speeds 26.42 and 39.02
+638,hit,6858,8.33,2100,35.008,,,clear,sling,street.sling.left.face,40.22,28.72,,,29.89,street,7.1,6.27,yes,304.47,366.73,,,none,
+639,hit,6858,8.33,2100,35.008,,,steel.1,wall,street.top,40,0.6,,,4.3,street,11.11,0.78,yes,559.96,259.2,,,none,
+640,span,6858,8.33,2100,35.008,6863,35.096,steel.1,along wall,street.top,40,,26.19,40.01,28.81,street,11.11,0.78,yes,,,,,none,touching on 22 of 22 steps of 1/240 s; in the lens on 6 of 6 frames read
+641,hit,6859,12.5,2101,35.029,,,steel.2 + steel.5,another ball,steel.2 on steel.5,39.85,36.94,,,9.79,street,11.76,1.31,yes,598.46,267.48,,,none,speeds 32.29 and 22.9
+642,span,6859,12.5,2101,35.029,6861,35.054,steel.2 + steel.5,another ball (staying together),steel.2 on steel.5,32.29,,22.21,38.27,29.91,street,11.76,1.31,yes,,,,,none,touching on 6 of 7 steps of 1/240 s; in the lens on 2 of 2 frames read
+643,hit,6860,8.33,2102,35.042,,,steel.4 + steel.5,another ball,steel.4 on steel.5,24.18,12.93,,,35.41,street,10.96,3.29,yes,550.88,302.09,,,none,speeds 28.58 and 32.58
+644,turn,6860,12.5,2102,35.046,,,clear,no thing touched,nearest street.flipper.left,30.35,,,,40.29,street,8.19,6.83,yes,375.61,378.72,,,none,the page turns the ball 36 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+645,hit,6861,0,2103,35.050,,,steel.1 + steel.2,another ball,steel.1 on steel.2,72.4,14.63,,,29.15,street,11.01,0.79,yes,567.98,259.48,,,none,speeds 39.91 and 38.27
+646,hit,6862,0,2104,35.067,,,steel.4 + steel.5,another ball,steel.4 on steel.5,15.1,0.81,,,35.96,street,10.36,3.94,yes,527.44,310.38,,,none,speeds 35.87 and 36.92
+647,hit,6863,12.5,2105,35.096,,,steel.2 + steel.5,another ball,steel.2 on steel.5,72.23,72.23,,,21.23,street,11.02,2.92,yes,574.01,288.81,,,none,speeds 31.06 and 41.2
+648,turn,6865,4.17,2107,35.121,,,steel.1,no thing touched,street.top,28.86,,,,38,street,13.18,0.86,yes,667.93,261.49,,hit:1:street.top:1:0,none,the page turns the ball 138 degrees; nearest thing wall street.top at 0.06 balls from the ball's skin
+649,turn,6865,4.17,2107,35.121,,,steel.5,no thing touched,nearest street.spinner,12.09,,,,41.05,street,10.61,4.05,yes,551.64,309.88,,,none,the page turns the ball 102 degrees; nearest thing target street.spinner at 2.28 balls from the ball's skin
+650,hit,6867,4.17,2109,35.154,,,steel.1 + steel.2,another ball,steel.1 on steel.2,57.04,52.05,,,38.25,street,12.3,1.56,yes,636.29,270.36,,,none,speeds 38.53 and 19.78
+651,span,6867,4.17,2109,35.154,6869,35.183,steel.1 + steel.2,another ball (staying together),steel.1 on steel.2,38.53,,34.13,38.53,32.91,street,12.3,1.56,yes,,,,,none,touching on 8 of 8 steps of 1/240 s; in the lens on 2 of 2 frames read
+652,turn,6867,8.33,2109,35.158,,,steel.4,no thing touched,nearest street.flipper.left,38.02,,,,40.22,street,8.08,6.64,yes,333.43,372.36,,,none,the page turns the ball 75 degrees; nearest thing bat street.flipper.left at 0.08 balls from the ball's skin
+653,hit,6868,4.17,2110,35.171,,,clear,sling,street.sling.right.face,41.5,40.95,,,41.42,street,12.98,6.19,yes,740.78,369.51,sling,hit:0:street.sling.right:3:0 + strike:street.sling.right:3 + sling,sling,
+654,hit,6869,4.17,2111,35.188,,,clear + steel.3,another ball,clear on steel.3,60.44,53.24,,,35.35,street,12.48,5.72,yes,700.87,348.98,ball-hit,hit:0:steel.3:2:0 + strike:steel.3:2 + flasher,flasher,speeds 41.16 and 27.72
+655,span,6869,4.17,2111,35.188,6870,35.208,clear + steel.3,another ball (staying together),clear on steel.3,41.16,,36.18,41.16,35.01,street,12.48,5.72,yes,,,,,none,touching on 6 of 6 steps of 1/240 s; in the lens on 2 of 2 frames read
+656,hit,6869,8.33,2111,35.192,,,steel.4,sling,street.sling.left.face,34.92,9.45,,,32.98,street,7.05,6.14,yes,284.52,346.49,sling,hit:4:street.sling.left:1:0 + flasher,flasher,
+657,hit,6871,4.17,2113,35.221,,,steel.4,post,street.sling.post.left.a,32.32,1.05,,,32.1,street,6.62,5.3,yes,281.37,336.26,,,none,
+658,hit,6872,12.5,2114,35.246,,,steel.5,building,street.firehouse,39.62,27.19,,,28.05,street,6.15,2.09,yes,293.08,184.54,,,none,
+659,hit,6872,12.5,2114,35.246,,,steel.5,rail (guide),street.firehouse.roof,39.62,25.81,,,28.05,street,6.15,2.09,yes,293.08,184.54,,,none,
+660,turn,6872,12.5,2114,35.246,,,steel.2,no thing touched,nearest street.top,31.05,,,,40.59,street,8.62,2.16,yes,420.35,187.95,,,none,the page turns the ball 169 degrees; nearest thing wall street.top at 1.36 balls from the ball's skin
+661,hit,6873,0,2115,35.250,,,clear + steel.1,another ball,clear on steel.1,46.72,27.26,,,31.08,street,10.86,4.25,yes,521.97,227.68,,,none,speeds 34.2 and 34.27
+662,hit,6873,0,2115,35.250,,,steel.1 + steel.3,another ball,steel.1 on steel.3,39.14,14.84,,,41.5,street,10.05,3.7,yes,474.08,218.11,,,none,speeds 34.27 and 40.97
+663,hit,6874,12.5,2116,35.279,,,steel.1 + steel.4,another ball,steel.1 on steel.4,75.34,75.13,,,25.39,street,8.87,3.54,yes,423.07,208.14,,,none,speeds 41.38 and 40.59
+664,hit,6875,8.33,2117,35.292,,,clear + steel.1,another ball,clear on steel.1,34.53,33.56,,,27.34,street,9.89,3.42,yes,464.72,207.08,,,none,speeds 30.36 and 25.17
+665,hit,6875,12.5,2117,35.296,,,steel.5,wall,street.top,26.7,26.64,,,39.62,street,6.02,0.74,yes,297.27,167.2,,,none,
+666,hit,6877,8.33,2119,35.325,,,steel.3,sling,street.sling.left.face,40.61,40.16,,,22.19,street,7.1,6.21,yes,316.75,276,,,none,
+667,turn,6877,12.5,2119,35.329,,,steel.5,no thing touched,street.firehouse.roof,40.12,,,,38.27,street,4.87,1.41,yes,253.95,175.38,,hit:5:street.firehouse.roof:1:0,none,the page turns the ball 123 degrees; nearest thing guide street.firehouse.roof at 0.18 balls from the ball's skin
+668,hit,6879,0,2121,35.350,,,steel.5,rail (guide),street.firehouse.roof,38.49,9.68,,,36.52,street,5.45,1.7,yes,277.18,180.87,,,none,
+669,span,6879,0,2121,35.350,6880,35.375,steel.5,along rail (guide),street.firehouse.roof,38.49,,34.04,38.49,38.04,street,5.45,1.7,yes,,,,,none,touching on 6 of 7 steps of 1/240 s; in the lens on 2 of 2 frames read
+670,turn,6879,8.33,2121,35.358,,,steel.2,no thing touched,street.top,39.63,,,,37.98,street,12.93,0.85,yes,609.95,168.62,,hit:2:street.top:1:0,none,the page turns the ball 155 degrees; nearest thing wall street.top at 0.05 balls from the ball's skin
+671,hit,6879,12.5,2121,35.362,,,steel.1 + steel.5,another ball,steel.1 on steel.5,74.39,54.06,,,35.56,street,6.71,1.49,yes,336.86,171.07,,,none,speeds 40.29 and 36.55
+672,span,6879,12.5,2121,35.362,6882,35.400,steel.1 + steel.5,another ball (staying together),steel.1 on steel.5,40.29,,33.15,40.29,39.76,street,6.71,1.49,yes,,,,,none,touching on 9 of 10 steps of 1/240 s; in the lens on 3 of 3 frames read
+673,turn,6879,12.5,2121,35.362,,,steel.3,no thing touched,nearest street.flipper.left,21.68,,,,39.79,street,7.83,5.84,yes,347.44,269.61,,,none,the page turns the ball 179 degrees; nearest thing bat street.flipper.left at 0.67 balls from the ball's skin
+674,hit,6880,0,2122,35.367,,,steel.5,building,street.firehouse,16.24,15.52,,,38.4,street,5.94,1.84,yes,296,181.18,,,none,
+675,hit,6880,12.5,2122,35.379,,,steel.4,building,street.firehouse,20.35,19.67,,,40.96,street,6.23,3.09,yes,302.12,204.45,,,none,
+676,hit,6881,0,2123,35.383,,,steel.4 + steel.5,another ball,steel.4 on steel.5,55.87,54.72,,,41.5,street,6.23,3.07,yes,302.12,204.45,,,none,speeds 40.96 and 41.5
+677,hit,6881,4.17,2123,35.388,,,steel.3,sling,street.sling.left.face,28.19,27.79,,,16.98,street,7.1,6.22,yes,306.07,278.74,sling,hit:3:street.sling.left:1:0 + flasher,flasher,
+678,hit,6881,8.33,2123,35.392,,,clear + steel.1,another ball,clear on steel.1,47.41,46.4,,,20.69,street,7.91,1.66,yes,386.58,173.96,,,none,speeds 25.47 and 22.96
+679,turn,6883,4.17,2125,35.421,,,clear,no thing touched,nearest street.top,20.1,,,,40.22,street,7.4,1.19,yes,375.51,172.77,,,none,the page turns the ball 15 degrees; nearest thing wall street.top at 0.39 balls from the ball's skin
+680,turn,6883,8.33,2125,35.425,,,steel.3,no thing touched,nearest street.sling.left,16.03,,,,41.5,street,7.39,5.67,yes,354.07,255.92,,,none,the page turns the ball 9 degrees; nearest thing sling street.sling.left at 0.54 balls from the ball's skin
+681,hit,6883,12.5,2125,35.429,,,steel.1,wall,street.top,39.39,16.67,,,34.67,street,5.72,0.77,yes,289.74,164.81,,,none,
+682,hit,6884,8.33,2126,35.442,,,steel.3 + steel.4,another ball,steel.3 on steel.4,57.82,48.87,,,12.97,street,7.73,5.28,yes,375.71,250.58,,,none,speeds 41.22 and 41.5
+683,hit,6885,0,2127,35.450,,,clear,wall,street.top,39.89,17.41,,,34.86,street,6.51,0.75,yes,334.57,162.69,,,none,
+684,hit,6886,4.17,2128,35.471,,,steel.2 + steel.4,another ball,steel.2 on steel.4,77.35,60.93,,,38.95,street,9.75,3.63,yes,483.99,215.22,,,none,speeds 40.07 and 41.42
+685,hit,6887,0,2129,35.483,,,steel.3 + steel.4,another ball,steel.3 on steel.4,69.11,5.3,,,40.94,street,8.57,4.61,yes,427.21,233.32,,,none,speeds 41.03 and 40.46
+686,turn,6887,0,2129,35.483,,,clear,no thing touched,nearest street.top,35.07,,,,40.1,street,5.22,1,yes,284.41,167.3,,,none,the page turns the ball 176 degrees; nearest thing wall street.top at 0.2 balls from the ball's skin
+687,hit,6887,4.17,2129,35.487,,,steel.2 + steel.3,another ball,steel.2 on steel.3,76.62,76.06,,,19.26,street,9.36,3.94,yes,465.91,221.42,,,none,speeds 35.89 and 40.94
+688,hit,6887,12.5,2129,35.496,,,steel.1,wall,street.wall.left.lower,35.07,21.47,,,26.93,street,3.45,1.25,yes,195.73,167.6,,,none,
+689,hit,6888,0,2130,35.500,,,steel.1,lift door (shut),street.lift,26.85,19.91,,,19.69,street,3.27,1.13,yes,195.73,167.6,,,none,the sim turns the ball back with no body there and says nothing
+690,turn,6889,0,2131,35.517,,,clear,thrown on from a touch,street.top,39.96,,,,26.34,street,6.54,0.8,yes,347.67,164.43,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 61 degrees; nearest thing wall street.top at 0 balls from the ball's skin
+691,hit,6889,4.17,2131,35.521,,,clear,wall,street.top,26.34,21.12,,,26.44,street,6.54,0.8,yes,347.67,164.43,,,none,
+692,hit,6889,4.17,2131,35.521,,,steel.1,wall,street.wall.left.upper,19.24,14.36,,,31.1,street,3.4,0.83,yes,207.92,163.91,,,none,
+693,turn,6889,4.17,2131,35.521,,,steel.2,no thing touched,nearest street.top,18.72,,,,18.29,street,9.89,3.59,yes,493.4,215.07,,,none,the page turns the ball 86 degrees; nearest thing wall street.top at 2.79 balls from the ball's skin
+694,turn,6889,4.17,2131,35.521,,,steel.3,no thing touched,nearest street.sling.post.left.a,17,,,,41.5,street,8.13,4.59,yes,401.9,234.89,,,none,the page turns the ball 77 degrees; nearest thing post street.sling.post.left.a at 1.67 balls from the ball's skin
+695,turn,6889,4.17,2131,35.521,,,steel.4,no thing touched,nearest street.flipper.right,41.5,,,,41.5,street,10.24,6.4,yes,514.63,279.97,,,none,the page turns the ball 77 degrees; nearest thing bat street.flipper.right at 1.41 balls from the ball's skin
+696,turn,6889,4.17,2131,35.521,,,steel.5,no thing touched,nearest street.firehouse,20.45,,,,41.5,street,8.72,3.51,yes,432.27,211.02,,,none,the page turns the ball 63 degrees; nearest thing building street.firehouse at 2.47 balls from the ball's skin
+697,hit,6889,8.33,2131,35.525,,,steel.1,wall,street.top,31.1,24.62,,,31.1,street,3.44,0.81,yes,225.07,172.27,,,none,
+698,turn,6890,0,2132,35.533,,,steel.5,no thing touched,nearest street.sling.post.left.a,41.5,,,,13.25,street,8.65,4.02,yes,437.39,227.48,,,none,the page turns the ball 0 degrees; nearest thing post street.sling.post.left.a at 2.39 balls from the ball's skin
+699,turn,6890,4.17,2132,35.538,,,steel.3,no thing touched,nearest street.flipper.left,41.5,,,,2.81,street,8.16,5.28,yes,403.4,252.34,,,none,the page turns the ball 0 degrees; nearest thing bat street.flipper.left at 1.32 balls from the ball's skin
+700,turn,6890,12.5,2132,35.546,,,steel.4,no thing touched,nearest street.flipper.left,41.5,,,,1.75,street,9.4,7.01,yes,461.55,298.66,,,none,the page turns the ball 0 degrees; nearest thing bat street.flipper.left at 0.77 balls from the ball's skin
+701,hit,6891,0,2133,35.550,,,steel.1,rail (guide),street.firehouse.roof,31.09,19.95,,,31.31,street,3.92,1.43,yes,223.41,168.46,,,none,
+702,span,6891,0,2133,35.550,6897,35.654,steel.1,along rail (guide),street.firehouse.roof,31.09,,34.81,39.47,39.47,street,3.92,1.43,yes,,,,,none,touching on 26 of 26 steps of 1/240 s; in the lens on 7 of 7 frames read
+703,hit,6892,4.17,2134,35.571,,,steel.3 + steel.5,another ball,steel.3 on steel.5,10.5,10.18,,,2.73,street,8.17,5.37,yes,402.89,256.03,,,none,speeds 2.8 and 13.24
+704,span,6892,4.17,2134,35.571,6905,35.783,steel.3 + steel.5,another ball (staying together),steel.3 on steel.5,2.8,,4.04,13.19,13.19,street,8.17,5.37,yes,,,,,none,touching on 52 of 52 steps of 1/240 s; in the lens on 13 of 13 frames read
+705,hit,6895,8.33,2137,35.625,,,steel.1,building,street.firehouse,36.33,34.38,,,36.91,street,5.61,1.8,yes,256.87,270.6,,,none,
+706,span,6895,8.33,2137,35.625,6897,35.654,steel.1,along building,street.firehouse,36.33,,37.86,39.47,39.47,street,5.61,1.8,yes,,,,,none,touching on 12 of 8 steps of 1/240 s; in the lens on 2 of 2 frames read
+707,hit,6901,0,2143,35.717,,,steel.4 + steel.5,another ball,steel.4 on steel.5,13.38,9.68,,,1.68,street,9.17,7.19,yes,422.95,395.8,,,none,speeds 1.71 and 14.73
+708,span,6901,0,2143,35.717,6905,35.796,steel.4 + steel.5,another ball (staying together),steel.4 on steel.5,1.71,,3.85,7.21,7.21,street,9.17,7.19,yes,,,,,none,touching on 20 of 20 steps of 1/240 s; in the lens on 5 of 5 frames read
+709,hit,6902,8.33,2144,35.742,,,steel.1 + steel.3,another ball,steel.1 on steel.3,37.85,35.92,,,40.2,street,7.72,5.16,yes,191.36,294.84,,,none,speeds 39.42 and 5.25
+710,span,6902,8.33,2144,35.742,6905,35.788,steel.1 + steel.3,another ball (staying together),steel.1 on steel.3,39.42,,41.17,41.5,41.5,street,7.72,5.16,yes,,,,,none,touching on 12 of 12 steps of 1/240 s; in the lens on 3 of 3 frames read
+711,hit,6903,0,2145,35.750,,,steel.2,post,street.sling.post.right.c,18.2,18.18,,,19.08,street,12.31,6.93,yes,820.38,315.86,,,none,
+712,span,6903,0,2145,35.750,6907,35.821,steel.2,along post,street.sling.post.right.c,18.2,,31.4,41.5,41.5,street,12.31,6.93,yes,,,,,none,touching on 18 of 18 steps of 1/240 s; in the lens on 5 of 5 frames read
+713,hit,6903,8.33,2145,35.758,,,steel.2,sling,street.sling.right,2.65,,,,11.22,street,12.34,6.92,yes,781.98,278.64,sling,hit:2:street.sling.right:1:0 + flasher,flasher,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+714,hit,6904,12.5,2146,35.779,,,steel.1 + steel.5,another ball,steel.1 on steel.5,29.45,20.05,,,41.5,street,8.53,6.07,yes,99.98,313.83,,,none,speeds 41.5 and 17.41
+715,span,6904,12.5,2146,35.779,6907,35.821,steel.1 + steel.5,another ball (staying together),steel.1 on steel.5,41.5,,41.5,41.5,41.5,street,8.53,6.07,part,,,,,none,touching on 11 of 11 steps of 1/240 s; in the lens on 1 of 3 frames read
+716,hit,6905,4.17,2147,35.788,,,steel.2,sling,street.sling.right.face,32.49,29.92,,,35.7,street,12.4,6.9,yes,702.1,241.16,,,none,
+717,span,6905,4.17,2147,35.788,6907,35.821,steel.2,along sling,street.sling.right.face,32.49,,39.65,41.5,41.5,street,12.4,6.9,yes,,,,,none,touching on 9 of 9 steps of 1/240 s; in the lens on 3 of 3 frames read
+718,event,6905,12.5,2147,35.796,,,none,"bat (stroke, no ball needed)",right,,,,,,,13.47,,,,,flipper,flipper,flipper,the stroke of the bat itself; its place is not read against the lens
+719,hit,6905,12.5,2147,35.796,,,steel.1 + steel.4,another ball,steel.1 on steel.4,47.14,46.94,,,41.5,street,8.8,6.59,yes,-23.41,348.93,,,none,speeds 41.5 and 7.21
+720,span,6905,12.5,2147,35.796,6907,35.821,steel.1 + steel.4,another ball (staying together),steel.1 on steel.4,41.5,,41.5,41.5,41.5,street,8.8,6.59,no,,,,,none,touching on 7 of 7 steps of 1/240 s; in the lens on 0 of 2 frames read
+721,hit,6907,4.17,2149,35.821,,,clear,bat,street.flipper.right,33.82,32.23,,,48.95,street,11.27,8.47,yes,548.52,284.22,,,none,bat moving
+722,event,6907,8.33,2149,35.825,,,clear,page strike,street.flipper.right,,,,,,,,,yes,515.85,272.47,,hit:0:street.flipper.right:3:0,none,a strike the page tells of with no touching pair read in the same step
+723,event,6907,8.33,2149,35.825,,,clear or none,page event,flipper-save,,,,,,,,,yes,515.85,272.47,,flipper-save,flipper-save,"said by the page, not by the sim"
+724,event,6907,12.5,2149,35.829,,,steel.1,page strike,steel.1.burst,,,,,,,,,not drawn,,,,hit:1:steel.1.burst:1:3,none,a strike the page tells of with no touching pair read in the same step
+725,event,6910,4.17,2152,35.871,,,steel.2,page strike,steel.2.burst,,,,,,,,,yes,343.43,185.79,,hit:2:steel.2.burst:0:3,none,a strike the page tells of with no touching pair read in the same step
+726,event,6912,4.17,2154,35.904,,,steel.3,page strike,steel.3.burst,,,,,,,,,no,-1293.78,640.23,,hit:3:steel.3.burst:2:3,none,a strike the page tells of with no touching pair read in the same step
+727,event,6914,4.17,2156,35.938,,,steel.4,page strike,steel.4.burst,,,,,,,,,no,-89.58,491.72,,hit:4:steel.4.burst:2:3,none,a strike the page tells of with no touching pair read in the same step
+728,event,6915,4.17,2157,35.954,,,steel.5,page strike,steel.5.burst,,,,,,,,,no,-1163.18,1090.2,,hit:5:steel.5.burst:3:3,none,a strike the page tells of with no touching pair read in the same step
+729,span,6916,4.17,2158,35.971,6997,37.321,clear,floor,street,40.28,,38.78,41.43,35.31,street,11.31,8.19,yes,,,,,none of its own (see the table of kinds),in the lens on 81 of 81 frames read
+730,turn,6916,4.17,2158,35.971,,,steel.1,no thing touched,nearest street.flipper.left,8.46,,,,41.5,street,8.77,6.99,not drawn,,,,,none,the page turns the ball 81 degrees; nearest thing bat street.flipper.left at 0.27 balls from the ball's skin
+731,turn,6916,4.17,2158,35.971,,,steel.2,no thing touched,nearest street.flipper.right,1.96,,,,41.5,street,12.4,6.91,not drawn,,,,,none,the page turns the ball 82 degrees; nearest thing bat street.flipper.right at 0 balls from the ball's skin
+732,turn,6916,4.17,2158,35.971,,,steel.3,no thing touched,nearest street.flipper.left,13.36,,,,8.07,street,8.1,6.15,not drawn,,,,,none,the page turns the ball 1 degrees; nearest thing bat street.flipper.left at 0.51 balls from the ball's skin
+733,turn,6916,4.17,2158,35.971,,,steel.4,no thing touched,nearest street.flipper.left,0.75,,,,37.17,street,9.26,7.73,not drawn,,,,,none,the page turns the ball 60 degrees; nearest thing bat street.flipper.left at 0.29 balls from the ball's skin
+734,turn,6916,4.17,2158,35.971,,,steel.5,no thing touched,nearest street.flipper.left,14.36,,,,8.53,street,8.13,7.79,not drawn,,,,,none,the page turns the ball 0 degrees; nearest thing bat street.flipper.left at 0 balls from the ball's skin
+735,hit,6916,8.33,2158,35.975,,,clear,bat,street.flipper.right,40.4,38.47,,,40.28,street,11.29,8.36,yes,480.86,270.15,,,none,bat still
+736,turn,6928,0,2170,36.167,,,clear,no thing touched,street.top,34.7,,,,38.05,street,12.35,1.09,yes,480.23,270.08,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 140 degrees; nearest thing wall street.top at 0.29 balls from the ball's skin
+737,hit,6939,0,2181,36.350,,,clear,sling,street.sling.left,40.4,,,,28.8,street,7.14,6.16,yes,481.03,266.5,sling,hit:0:street.sling.left:3:0 + strike:street.sling.left:3 + sling,sling,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+738,turn,6947,8.33,2189,36.492,,,clear,no thing touched,street.top,36.58,,,,37.98,street,8.93,0.99,yes,477.17,276.89,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 120 degrees; nearest thing wall street.top at 0.19 balls from the ball's skin
+739,hit,6957,12.5,2199,36.663,,,clear,sling,street.sling.right.face,41.5,36.3,,,40.4,street,12.93,6.25,yes,719.56,227.62,sling,hit:0:street.sling.right:3:0 + strike:street.sling.right:3 + sling,sling,
+740,turn,6966,12.5,2208,36.813,,,clear,no thing touched,street.top,36.51,,,,37.96,street,10.13,1.02,yes,367.26,291.6,,hit:0:street.top:3:0 + strike:street.top:3,none,the page turns the ball 118 degrees; nearest thing wall street.top at 0.22 balls from the ball's skin
+741,hit,6975,12.5,2217,36.962,,,clear,sling,street.sling.left,40.4,,,,30.19,street,7.13,6.15,yes,650.63,482.12,sling,hit:0:street.sling.left:3:0 + strike:street.sling.left:3 + sling,sling,"thrown by the sling at a gap of at most 0.06 balls, before the bodies touch"
+742,hit,6984,12.5,2226,37.112,,,clear,sling,street.sling.right.face,39.49,38.71,,,39.4,street,12.97,6.2,yes,579.58,215.15,sling,hit:0:street.sling.right:3:0 + strike:street.sling.right:3 + sling,sling,
+743,span,6997,4.17,2239,37.321,7014,37.612,clear,gate (drawn in),gate:2,36.33,,36.32,36.33,35.96,street,7.16,1,yes,,,,,none of its own (see the table of kinds),in the lens on 18 of 18 frames read
+744,event,6997,8.33,2239,37.325,,,clear,page strike,street.top,,,,,,,,,yes,72.84,402.61,,hit:0:street.top:3:0,none,a strike the page tells of with no touching pair read in the same step
+745,event,6997,8.33,2239,37.325,,,clear or none,page event,last-shot,,,,,,,,,yes,72.84,402.61,,last-shot,none,"said by the page, not by the sim"
+746,event,6997,8.33,2239,37.325,,,clear or none,page event,frenzy-off,,,,,,,,,yes,72.84,402.61,,frenzy-off,none,"said by the page, not by the sim"
+747,event,7014,12.5,2256,37.612,,,clear,drain,street.gate,36.33,,,,,street,10,11.05,yes,729.8,336.88,drain,drain,drain,"named by the sim, with no touching pair of bodies behind it"
+748,span,7014,12.5,2256,37.612,7074,38.604,clear,drain (trough),drain,13,,13.76,18.93,4.95,street,10,11.1,part,,,,,none of its own (see the table of kinds),in the lens on 41 of 60 frames read
+749,event,7074,4.17,2316,38.604,,,clear,drain (outlet),outlet,13,,,,,apron,3.05,55.38,yes,145.42,208.85,at-outlet,,none,"named by the sim, with no touching pair of bodies behind it"
+750,span,7074,4.17,2316,38.604,7086,38.800,clear,cup (held),outlet,0,,0,0,0,apron,3.05,55.38,part,,,,,none of its own (see the table of kinds),in the lens on 11 of 12 frames read
+751,event,7086,0,2328,38.800,,,clear or none,page event,ball-open,,,,,,,,,not drawn,,,,ball-open,ball-open,"said by the page, not by the sim"
+752,event,7086,0,2328,38.800,,,clear or none,page event,flatten,,,,,,,,,not drawn,,,,flatten,flatten,"said by the page, not by the sim"
+753,event,7116,4.17,2358,39.304,,,clear or none,page event,peel-up,,,,,,,,,not drawn,,,,peel-up,peel-up,"said by the page, not by the sim"
+754,event,7218,4.17,2460,41.004,,,clear or none,page event,button-press,,,,,,,,,not drawn,,,,button-press,button-press,"said by the page, not by the sim"
+755,event,7248,4.17,2490,41.504,,,clear or none,page event,page-turn,,,,,,,,,not drawn,,,,page-turn,page-turn,"said by the page, not by the sim"

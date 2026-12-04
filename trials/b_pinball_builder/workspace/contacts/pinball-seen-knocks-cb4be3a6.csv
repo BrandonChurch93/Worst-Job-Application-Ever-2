@@ -1,0 +1,48 @@
+# Pinball scene, the seen knocks: events of the film's page for turns the eye reads as a knock and the list of true hits lacks. Written 2026-12-02 09:40Z. Join cb4be3a6 plus the tap, the hit events and src/pages/step3/seen.ts, switch on. Film frames 4758 to 7277. No frame changed. This file replaces the one of 09:22Z (37 rows): the throw of steel.2 by the right sling post at film frame 6916 is out, since that ball is taken off the table in the same step and is not drawn.
+# One row is one event. Name: seen:<kind>:<thing>:<ball>:<speed>:<step of the throw>. The true hits keep their name touch:<kind>:<thing>:<ball>:<speed>; the first word tells the two sorts apart.
+# The page throws a ball again on its route with no body touched. It is a seen knock when the throw turns the ball by 30 degrees or more and either
+#   sort ball: another ball's skin is within 0.1 ball widths at the throw or in the 4 steps after it, the two do not touch at the throw, and no true hit of the two lies within 16 steps before or after; or
+#   sort thing: a thing that is no ball is within 0.3 ball widths, the ball touches nothing at the throw, and no true hit of that ball on that thing lies within 24 steps before or after.
+# A throw that meets both is one event, of the nearer. No pair and no ball and thing is sent twice within those steps. A ball that is taken off the table within 4 steps of the throw has no knock.
+# TIME: the page can only know that no true hit follows once the steps are over, so it sends the event 24 steps (6 film frames, 0.1 s) after the throw. step, film_frame, ms_in_frame and scene_s here are the THROW's, where the sound belongs; sent_step is the step of the event on the stage. The last part of the name is the throw's step.
+# kind, thing, ball as in pinball-hit-events-cb4be3a6.csv (ball on ball: the lower ball, and the thing is the higher, steel.N). speed: ball widths a second, half the change of the ball's speed in the throw: what a true bounce that turns it so comes straight in at.
+# turn_deg, speed_before, speed_after: the throw. gap: ball widths between the two skins (sort ball: the least in the 4 steps) or from the ball's skin to the thing.
+# x, y: the place the stage gets, page px. page_word: what the page already says on that step for the same ball and thing (no cue in src/audio/cues.ts). contacts_row: the row of that turn in pinball-contacts-cb4be3a6.csv, where it has one. seen_frame: the first film frame drawn after the throw; screen_x, screen_y: the ball's middle on that frame at 960 by 540; in_view: whether that lies in the picture.
+# COUNTS: 36 events. Per kind: wall 20, post 9, guide 5, ball 2. Per ball thrown: clear 12, steel.1 3, steel.2 8, steel.3 6, steel.4 3, steel.5 4. In the picture: yes 34, no 2. With a page word on the same step: 24; with none: 12.
+row,film_frame,ms_in_frame,step,scene_s,sent_step,event,sort,kind,thing,ball,speed,turn_deg,speed_before,speed_after,gap,x,y,page_word,contacts_row,seen_frame,screen_x,screen_y,in_view
+1,6256,8.3,5993,24.975,6017,seen:wall:street.top:0:37.16:5993,thing,wall,street.top,clear,37.16,153,39.4,37.0,0.24,1075.5,4642.4,hit:0:street.top:3:0 + strike:street.top:3,235,6257,639,270,yes
+2,6282,4.2,6096,25.404,6120,seen:wall:street.top:0:28.88:6096,thing,wall,street.top,clear,28.88,99,35.7,39.9,0.21,880.4,4641.4,hit:0:street.top:3:0 + strike:street.top:3,239,6283,351,258,yes
+3,6293,12.5,6142,25.596,6166,seen:guide:street.police.roof:0:40.21:6142,thing,guide,street.police.roof,clear,40.21,178,40.3,40.2,0.11,1118.5,4656.2,hit:0:street.police.roof:3:0 + strike:street.police.roof:3,240,6294,691,264,yes
+4,6309,0.0,6203,25.850,6227,seen:guide:street.firehouse.roof:0:40.25:6203,thing,guide,street.firehouse.roof,clear,40.25,176,40.2,40.4,0.12,802.0,4656.2,hit:0:street.firehouse.roof:3:0 + strike:street.firehouse.roof:3,,6309,188,276,yes
+5,6389,8.3,6525,27.192,6549,seen:wall:street.top:0:36.69:6525,thing,wall,street.top,clear,36.69,160,37.6,36.9,0.15,772.7,3896.0,hit:0:street.top:3:0 + strike:street.top:3,259,6390,311,240,yes
+6,6414,0.0,6623,27.600,6647,seen:wall:street.top:0:35.68:6623,thing,wall,street.top,clear,35.68,157,35.8,36.9,0.18,658.4,3914.1,hit:0:street.top:3:0 + strike:street.top:3,,6414,241,276,yes
+7,6439,12.5,6726,28.029,6750,seen:wall:street.top:0:36.35:6726,thing,wall,street.top,clear,36.35,161,35.7,38.0,0.14,857.9,4639.2,hit:0:street.top:3:0 + strike:street.top:3,267,6440,336,263,yes
+8,6489,4.2,6924,28.854,6948,seen:wall:street.top:0:37.79:6924,thing,wall,street.top,clear,37.79,180,37.6,38.0,0.09,973.6,4540.2,hit:0:street.top:3:0 + strike:street.top:3,271,6490,355,261,yes
+9,6606,8.3,7393,30.808,7417,seen:post:street.sling.post.left.a:1:26.78:7393,thing,post,street.sling.post.left.a,steel.1,26.78,161,12.8,41.3,0.27,829.2,4756.3,,293,6607,185,314,yes
+10,6618,4.2,7440,31.004,7464,seen:wall:street.top:0:35.73:7440,thing,wall,street.top,clear,35.73,158,35.8,36.9,0.15,858.3,4639.5,hit:0:street.top:3:0 + strike:street.top:3,301,6619,293,269,yes
+11,6630,8.3,7489,31.208,7513,seen:post:street.sling.post.left.a:3:21.38:7489,thing,post,street.sling.post.left.a,steel.3,21.38,87,12.8,41.5,0.27,829.2,4756.3,,315,6631,213,318,yes
+12,6639,0.0,7523,31.350,7547,seen:post:street.sling.post.right.a:2:33.40:7523,thing,post,street.sling.post.right.a,steel.2,33.40,114,38.1,41.5,0.15,1059.2,4778.8,,,6639,667,334,yes
+13,6641,4.2,7532,31.387,7556,seen:wall:street.top:3:38.11:7532,thing,wall,street.top,steel.3,38.11,152,38.7,39.8,0.05,1017.7,4636.6,hit:3:street.top:1:0,322,6642,510,259,yes
+14,6642,8.3,7537,31.408,7561,seen:post:street.sling.post.left.a:4:21.23:7537,thing,post,street.sling.post.left.a,steel.4,21.23,85,12.8,41.5,0.27,829.2,4756.3,,328,6643,199,322,yes
+15,6654,8.3,7585,31.608,7609,seen:post:street.sling.post.left.a:5:20.91:7585,thing,post,street.sling.post.left.a,steel.5,20.91,83,12.8,41.5,0.27,829.2,4756.3,,343,6655,191,322,yes
+16,6660,4.2,7608,31.704,7632,seen:wall:street.top:4:38.59:7608,thing,wall,street.top,steel.4,38.59,175,39.3,37.9,0.23,1249.3,3838.9,hit:4:street.top:1:0,352,6661,574,273,yes
+17,6669,0.0,7643,31.850,7667,seen:wall:street.top:5:38.89:7643,thing,wall,street.top,steel.5,38.89,179,39.8,38.0,0.14,1286.8,3834.7,hit:5:street.top:1:0,,6669,1120,1357,no
+18,6682,12.5,7698,32.079,7722,seen:post:street.sling.post.left.a:3:33.81:7698,thing,post,street.sling.post.left.a,steel.3,33.81,168,26.5,41.5,0.29,923.3,4018.6,,382,6683,644,153,yes
+19,6684,8.3,7705,32.108,7729,seen:post:street.sling.post.left.c:2:29.26:7705,thing,post,street.sling.post.left.c,steel.2,29.26,135,21.4,41.5,0.13,895.2,4826.6,,386,6685,424,216,yes
+20,6693,8.3,7741,32.258,7765,seen:ball:steel.4:2:26.74:7741,ball,ball,steel.4,steel.2,26.74,88,37.4,39.9,0.09,900.7,4642.4,,396,6694,405,262,yes
+21,6703,4.2,7780,32.421,7804,seen:post:street.sling.post.left.a:3:37.21:7780,thing,post,street.sling.post.left.a,steel.3,37.21,177,35.1,39.3,0.24,849.8,4759.3,,409,6704,234,342,yes
+22,6707,12.5,7798,32.496,7822,seen:post:street.sling.post.left.c:5:20.22:7798,thing,post,street.sling.post.left.c,steel.5,20.22,70,24.4,41.5,0.21,899.8,4828.6,,420,6708,327,382,yes
+23,6720,12.5,7850,32.712,7874,seen:wall:street.top:2:28.95:7850,thing,wall,street.top,steel.2,28.95,106,34.4,37.9,0.26,822.5,4642.8,,429,6721,221,269,yes
+24,6723,4.2,7860,32.754,7884,seen:guide:street.police.roof:3:40.21:7860,thing,guide,street.police.roof,steel.3,40.21,176,40.2,40.3,0.15,1119.7,4654.9,hit:3:street.police.roof:1:0,433,6724,673,262,yes
+25,6784,12.5,8106,33.779,8130,seen:ball:steel.4:1:29.11:8106,ball,ball,steel.4,steel.1,29.11,125,25.6,39.8,0.02,579.1,4121.7,,518,6785,632,372,yes
+26,6789,8.3,8125,33.858,8149,seen:guide:street.firehouse.roof:2:40.07:8125,thing,guide,street.firehouse.roof,steel.2,40.07,168,40.3,40.3,0.10,346.9,3864.2,hit:2:street.firehouse.roof:1:0,524,6790,230,572,no
+27,6792,0.0,8135,33.900,8159,seen:wall:street.top:2:18.62:8135,thing,wall,street.top,steel.2,18.62,57,39.9,38.0,0.06,441.7,3821.8,hit:2:street.top:1:0,,6792,261,475,yes
+28,6816,12.5,8234,34.312,8258,seen:wall:street.top:5:34.34:8234,thing,wall,street.top,steel.5,34.34,130,37.7,38.1,0.26,860.9,4643.1,hit:5:street.top:1:0,563,6817,330,264,yes
+29,6824,4.2,8264,34.438,8288,seen:wall:street.top:3:38.21:8264,thing,wall,street.top,steel.3,38.21,170,38.7,38.0,0.06,865.6,4636.9,hit:3:street.top:1:0,569,6825,355,264,yes
+30,6833,4.2,8300,34.587,8324,seen:guide:street.firehouse.roof:2:39.95:8300,thing,guide,street.firehouse.roof,steel.2,39.95,167,40.2,40.2,0.08,797.7,4656.6,hit:2:street.firehouse.roof:1:0,580,6834,256,264,yes
+31,6835,0.0,8307,34.617,8331,seen:wall:street.top:4:39.86:8307,thing,wall,street.top,steel.4,39.86,175,39.9,39.9,0.14,904.2,4639.3,hit:4:street.top:1:0,,6835,409,261,yes
+32,6865,8.3,8429,35.125,8453,seen:wall:street.top:1:31.25:8429,thing,wall,street.top,steel.1,31.25,138,28.9,38.0,0.06,1058.9,4636.8,hit:1:street.top:1:0,648,6866,658,265,yes
+33,6879,12.5,8486,35.362,8510,seen:wall:street.top:2:37.91:8486,thing,wall,street.top,steel.2,37.91,155,39.6,38.0,0.05,1107.1,4392.9,hit:2:street.top:1:0,670,6880,610,169,yes
+34,6928,4.2,8680,36.171,8704,seen:wall:street.top:0:34.22:8680,thing,wall,street.top,clear,34.22,140,34.7,38.1,0.29,323.2,5585.6,hit:0:street.top:3:0 + strike:street.top:3,736,6929,484,266,yes
+35,6947,12.5,8758,36.496,8782,seen:wall:street.top:0:32.35:8758,thing,wall,street.top,clear,32.35,120,36.6,38.0,0.19,595.1,3814.3,hit:0:street.top:3:0 + strike:street.top:3,738,6948,477,277,yes
+36,6967,0.0,8835,36.817,8859,seen:wall:street.top:0:31.96:8835,thing,wall,street.top,clear,31.96,118,36.5,38.0,0.22,668.8,3856.2,hit:0:street.top:3:0 + strike:street.top:3,,6967,367,292,yes

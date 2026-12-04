@@ -1,0 +1,169 @@
+
+--- a/src/pages/step3/hand.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/pages/step3/hand.ts	2026-12-01 23:35:45.947128846 +0000
+@@ -0,0 +1,8 @@
++import type { Shape } from '../../stage/types'
++import { frameOf, rowOf } from './hits'
++
++// The hand-over of what glows at a strike, in the film. `on`: 1 leaves out this page's own sparks, floor ring, white core, burst strips, hot edges and strike lamp at every handed strike, for the effects to draw them; 0 is the film as it stands. `from`: the kind of the scene's event from whose frame on strikes are handed over; empty is every strike of the scene.
++export const HAND = { on: 0, from: 'flipper-save' }
++
++// Whether the strike drawn as `s` at `time` (the page's seconds of the scene) is handed over.
++export const handed = (s: Shape, time: number): boolean => HAND.on === 1 && (rowOf(s, time)?.frame ?? -1) >= frameOf(HAND.from)
+
+--- a/src/pages/step3/hits.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/pages/step3/hits.ts	2026-12-01 23:35:45.935128846 +0000
+@@ -0,0 +1,40 @@
++import type { Shape } from '../../stage/types'
++import { BALL } from '../../table/layout'
++import list from './film-events.json'
++
++// The strikes of the scene as numbers, for whoever draws what glows at a hit. `id`: how a strike's shape is named, before its serial. `hero`: the one shape of that name that is no strike. `kind`: what a strike is called in the scene's events (`film-events.json`). `near`: how far, in balls, a strike's shape may lie from its event's place, which is written to a hundredth of a ball.
++export const HITS = { id: 'fx.', hero: 'fx.hero', kind: 'strike', near: 0.02 }
++
++// One strike alive at a frame. `frame`: the film frame it fell in, as the scene's events give it, or -1 when they name no such strike. `serial`: its number in the scene, counted up. `x`, `y`, `z`: where it fell, in pixels of the page. `hard`: 0 to 3. `loot`: 0 none, 1 coins, 2 paper, 3 a steel ball's burst. `age`: seconds since it fell, on the scene's own clock. `ball`: the ball that struck (0 the clear one, 1 and up the steel ones), or -1.
++export interface Hit { frame: number; serial: number; x: number; y: number; z: number; hard: number; loot: number; age: number; ball: number }
++
++interface Row { frame: number; kind: string; ball?: number; hard?: number; loot?: number; x?: number; y?: number }
++const ALL: Row[] = (list as { events: Row[] }).events
++const ROWS: Row[] = ALL.filter((e) => e.kind === HITS.kind)
++
++// The first film frame of the scene's event of kind `kind`, or the scene's first frame when `kind` is empty or no such event is listed.
++export const frameOf = (kind: string): number => ALL.find((e) => e.kind === kind)?.frame ?? list.first
++
++// The event of the strike drawn as `s` at `time` (the page's seconds of the scene): of the strikes listed at its place with its hardness and loot, the one whose frame lies nearest to the frame its age points back to.
++export function rowOf(s: Shape, time: number): Row | undefined {
++  const due = list.first + list.fps * (time - s.v![0]!)
++  let best: Row | undefined
++  for (const e of ROWS) {
++    if (e.hard !== s.v![1] || e.loot !== s.v![2] || Math.hypot((e.x ?? 0) * BALL - s.x, (e.y ?? 0) * BALL - s.y) > HITS.near * BALL) continue
++    if (!best || Math.abs(e.frame - due) < Math.abs(best.frame - due)) best = e
++  }
++  return best
++}
++
++export const isHit = (s: Shape): boolean => s.id.startsWith(HITS.id) && s.id !== HITS.hero && s.v !== undefined && s.v.length >= 4
++
++// The strikes among `shapes` (the page's list of a frame) as rows, in the order they are listed. `time`: the page's seconds of the scene at that frame.
++export function hitsOf(shapes: readonly Shape[], time: number): Hit[] {
++  const out: Hit[] = []
++  for (const s of shapes) {
++    if (!isHit(s)) continue
++    const row = rowOf(s, time)
++    out.push({ frame: row?.frame ?? -1, serial: s.v![3]!, x: s.x, y: s.y, z: s.z0 ?? 0, hard: s.v![1]!, loot: s.v![2]!, age: s.v![0]!, ball: row?.ball ?? -1 })
++  }
++  return out
++}
+
+--- a/src/pages/step3/index.ts	2026-12-01 21:34:22.471128846 +0000
++++ b/src/pages/step3/index.ts	2026-12-01 23:35:45.963128846 +0000
+@@ -35,6 +35,7 @@
+ import { between, keep, type Seen } from './lens'
+ import { cupsOn, faceIn, STORM, STORM_END, STORM_RUN, stormRun } from './storm'
+ import { pinfxShapes, pinfxStep } from './pinfx'
++import { handed } from './hand'
+ import { inBox, nextLeg, rampSpeed, RICOCHET, throwTo, type Join } from './ricochet'
+ import { Machine, prepare as startPhysics, type MachineState, type TableEvent } from '../../table/physics'
+ import { videoFresh, videoFrom, videoOn, videoPush, videoStep, videoWanted, type VideoState } from './video/phase'
+@@ -1660,7 +1661,7 @@
+       const lies = seen3()
+       for (const shape of movingShapes(mc, lit(), false, general(), drawn(), s.shut, website())) out.push(shape.id === 'ball.clear' ? { ...shape, x: px(lies.x - 0.5), y: px(lies.y - 0.5), z0: px(lies.z), z1: px(lies.z) + BALL, v: shell } : shape)
+       const hits = strikeShapes(s.fx, s.t)
+-      if (s.mode === 'film') for (const h of hits) h.v!.push(1)
++      if (s.mode === 'film') for (const h of hits) h.v!.push(1, ...(handed(h, s.time) ? [1] : []))
+       for (const shape of hits) out.push(shape)
+       const b0 = machine().balls[0]
+       const paid = !!b0 && b0.mode === 'rail' && !!RUN.ids[b0.rail]
+
+--- a/src/table/handed.ts	1970-01-01 00:00:00.000000000 +0000
++++ b/src/table/handed.ts	2026-12-01 23:32:41.995128846 +0000
+@@ -0,0 +1,2 @@
++// Where a strike's shape says that what glows at it is drawn by the effects and not here. `at`: the place in the strike's `v` of that mark (1 when handed over), right after the film's own mark. `edges`: the place in a burst's row, as the shell is posed, of whether its pieces' hot edges are drawn (0 leaves them out).
++export const HANDED = { at: 6, edges: 5 }
+
+--- a/src/table/real/lights/fx.ts	2026-12-01 21:00:14.259128846 +0000
++++ b/src/table/real/lights/fx.ts	2026-12-01 23:32:42.031128846 +0000
+@@ -5,6 +5,7 @@
+ import { zoneAt } from '../../draw'
+ import { BALL } from '../../layout'
+ import { BURST, LAMP, shardLife } from '../../burst'
++import { HANDED } from '../../handed'
+ import { SPARK } from '../../spark'
+ import { HEAT } from '../../show'
+ import { lit } from '../light'
+@@ -307,14 +308,15 @@
+     const heat = Math.max(0, Math.min(1, s.v![4] ?? 0))
+     const warm = HOT[serial % HOT.length]!
+     const hot = warm.map((c, i) => c + (FIERCE[i]! - c) * HEAT.tint * heat)
+-    if (age < FX.lightSeconds) {
++    const own = s.v![HANDED.at] !== 1
++    if (own && age < FX.lightSeconds) {
+       const k = 1 - age / FX.lightSeconds
+       ctx.light({ x: s.x, y: s.y, z: s.z0 + BALL * 0.7, colour: GLOW, power: FX.light[hard]! * k * k * (burst ? BURST.light : s.v![5] === 1 ? SPARK.glow : 1), reach: FX.lightReach * BALL })
+     }
+     const film = s.v![5] === 1
+     const thrownOut = film ? Math.ceil(FX.sparks[hard]! * SPARK.share) : FX.sparks[hard]!
+     const life = burst ? BURST.flash : film ? SPARK.seconds : FX.sparkSeconds
+-    if (age < life) {
++    if (own && age < life) {
+       const k = 1 - age / life
+       for (let i = 0; i < thrownOut; i++) {
+         const way = 6.283185307179586 * chance(serial, i)
+@@ -334,7 +336,7 @@
+         f.sparks.setColorAt(sparks++, tint.setRGB(hot[0]! * lit, hot[1]! * lit, hot[2]! * lit))
+       }
+     }
+-    if (film && !burst && age < SPARK.ember) {
++    if (own && film && !burst && age < SPARK.ember) {
+       const fade = Math.min(1, (SPARK.ember - age) / SPARK.fade)
+       const u = age / SPARK.ember
+       for (let i = 0; i < Math.ceil(thrownOut * SPARK.hot) && sparks < f.sparks.instanceMatrix.count; i++) {
+@@ -355,7 +357,7 @@
+         f.sparks.setColorAt(sparks++, tint.setRGB((SPARK.warm[0]! + (SPARK.cold[0]! - SPARK.warm[0]!) * u) * lit, (SPARK.warm[1]! + (SPARK.cold[1]! - SPARK.warm[1]!) * u) * lit, (SPARK.warm[2]! + (SPARK.cold[2]! - SPARK.warm[2]!) * u) * lit))
+       }
+     }
+-    if (age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
++    if (own && age < FX.ringSeconds && ringed.has(serial) && hard > 0 && !burst) {
+       const u = age / FX.ringSeconds
+       const r = (0.4 + (FX.ringTo[hard]! * (1 + (HEAT.ring - 1) * heat) - 0.4) * (1 - (1 - u) * (1 - u))) * BALL
+       turn.setFromAxisAngle(UP, serial * SOFT.turn)
+@@ -363,7 +365,7 @@
+       f.rings.setColorAt(rings++, tint.setRGB(hot[0]! * (1 - u) * 0.3 * SOFT.level, hot[1]! * (1 - u) * 0.3 * SOFT.level, hot[2]! * (1 - u) * 0.3 * SOFT.level))
+     }
+     const flash = burst ? BURST.flash : film ? SPARK.seconds : FX.coreSeconds
+-    if (age < flash && hard > 0) {
++    if (own && age < flash && hard > 0) {
+       const u = age / flash
+       const r = (burst ? BURST.cores[hard]! : FX.core[hard]! * (1 + (HEAT.core - 1) * heat) * (film ? SPARK.core : 1)) * (0.5 + 0.5 * u) * BALL
+       turn.identity()
+@@ -389,8 +391,8 @@
+       }
+     }
+     if (burst && age < BURST.seconds) {
+-      bursts.push([age, serial, p[0], p[1], p[2]])
+-      for (let i = 0; i < BURST.shards && sparks < f.sparks.instanceMatrix.count; i++) {
++      bursts.push([age, serial, p[0], p[1], p[2], own ? 1 : 0])
++      for (let i = 0; own && i < BURST.shards && sparks < f.sparks.instanceMatrix.count; i++) {
+         const life = shardLife(chance(serial, i + 680))
+         if (age >= life) continue
+         const fade = Math.min(1, (life - age) / BURST.fade) * BURST.dim
+
+--- a/src/table/real/lights/shell.ts	2026-12-01 21:00:14.259128846 +0000
++++ b/src/table/real/lights/shell.ts	2026-12-01 23:32:42.031128846 +0000
+@@ -1,6 +1,7 @@
+ import * as THREE from 'three'
+ import { studio } from '../../../post/studio'
+ import { BURST, shardLife } from '../../burst'
++import { HANDED } from '../../handed'
+ import { BALL } from '../../layout'
+ import { lit } from '../light'
+ import type { Zone } from '../zone'
+@@ -88,7 +89,7 @@
+       own.compose(place, turn, size.set(k, k, k))
+       s.pieces.setMatrixAt(n++, own)
+       const u = age / life
+-      for (const [from, till] of BURST.edges) {
++      for (const [from, till] of b[HANDED.edges] === 0 ? [] : BURST.edges) {
+         corner(from!, mid)
+         corner(till!, way)
+         const long = way.sub(mid).length()

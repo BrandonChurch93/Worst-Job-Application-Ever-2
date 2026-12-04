@@ -1,0 +1,58 @@
+20,21c20,21
+< describe('ruling on the bursts: a white core for 2 frames, pieces that die at unequal times inside 10 to 14 frames, a few dark pieces of the steel shell with hot edges', () => {
+<   it('draws the white core for 2 frames and every piece for 10 to 14, not all the same', () => {
+---
+> describe('ruling on the bursts: a white core for 2 frames, pieces that die at unequal times inside 2 frames, a few dark pieces of the steel shell with hot edges', () => {
+>   it('draws the white core for 2 frames and every piece for 1 to 1.5, not all the same', () => {
+25,26c25,26
+<     expect(shardLife(0) / FRAME).toBeCloseTo(10, 9)
+<     expect(shardLife(1) / FRAME).toBeCloseTo(14, 9)
+---
+>     expect(shardLife(0) / FRAME).toBeCloseTo(1, 9)
+>     expect(shardLife(1) / FRAME).toBeCloseTo(1.5, 9)
+28,30c28,30
+<       const lives = Array.from({ length: BURST.shards }, (_, i) => Math.ceil(shardLife(chance(serial, i + 680)) / FRAME))
+<       expect(Math.min(...lives)).toBeGreaterThanOrEqual(10)
+<       expect(Math.max(...lives)).toBeLessThanOrEqual(14)
+---
+>       const lives = Array.from({ length: BURST.shards }, (_, i) => shardLife(chance(serial, i + 680)) / FRAME)
+>       expect(Math.min(...lives)).toBeGreaterThanOrEqual(1)
+>       expect(Math.max(...lives)).toBeLessThanOrEqual(2)
+35c35
+<   it('throws a few dark pieces, each with its hot sides, and none is left at the 14th frame', () => {
+---
+>   it('throws a few dark pieces, each with its hot sides, and none is left at the 2nd frame', () => {
+44,45c44,45
+<     for (let f = 0; f <= 14; f++) {
+<       poseShell(s, [[f * FRAME, 9, 100, 200, 0]], all)
+---
+>     for (let f = 0; f <= 8; f++) {
+>       poseShell(s, [[f * FRAME / 4, 9, 100, 200, 0]], all)
+52,53c52,53
+<     expect(seen[9]).toBe(BURST.pieces)
+<     expect(seen[14]).toBe(0)
+---
+>     expect(seen[3]).toBe(BURST.pieces)
+>     expect(seen[8]).toBe(0)
+58c58
+<   it('sends each piece out from the burst, up and then down again while it is drawn', () => {
+---
+>   it('sends each piece out from the burst and up while it is drawn', () => {
+62,63c62,63
+<     for (let f = 0; f < 10; f++) {
+<       poseShell(s, [[f * FRAME, 9, 100, 200, 0]], all)
+---
+>     for (let f = 0; f < 4; f++) {
+>       poseShell(s, [[f * FRAME / 4, 9, 100, 200, 0]], all)
+71,72c71,72
+<       for (let f = 1; f < 10; f++) expect(out[i]![f]!).toBeGreaterThan(out[i]![f - 1]!)
+<       expect(Math.max(...high[i]!)).toBeGreaterThan(high[i]![9]!)
+---
+>       for (let f = 1; f < 4; f++) expect(out[i]![f]!).toBeGreaterThan(out[i]![f - 1]!)
+>       expect(high[i]![3]!).toBeGreaterThan(high[i]![0]!)
+80,81c80,81
+<     for (const f of [0, 4, 8]) {
+<       poseShell(s, [[f * FRAME, 9, 100, 200, 0]], all)
+---
+>     for (const f of [0, 1, 2]) {
+>       poseShell(s, [[f * FRAME / 4, 9, 100, 200, 0]], all)

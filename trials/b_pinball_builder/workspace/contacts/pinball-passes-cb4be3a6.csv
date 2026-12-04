@@ -1,0 +1,149 @@
+# Pinball scene, passes of a ball on a floor through a drawn part the run has no body for. Written 2026-12-02 11:11Z. Join cb4be3a6 (the run and every frame as they are; nothing changed). Film frames of the join.
+# MEASURED by /tmp/n74/pass.mjs and passes2.py: at each of the 10,883 steps (240 a second) in which a ball rolls on a floor, the nearest point of every drawn mesh of the machine (193 meshes, 406,895 triangles) to the ball's middle. One row is one pass: steps in a row in which a part reaches 10 px or more inside the ball's skin (the ball is 96 px wide) and the run has no body within 48 px of that point. Two meshes of one part count once.
+# deep_px: how far inside the skin at the deepest step (48 is the ball's middle). part_x, part_y: page px of that point; up_px: its height over the floor. nearest_body, body_px: the nearest body of the run and its distance. turn_inside: the page throws that ball by 30 degrees or more inside the pass. in_view: the ball's middle in the picture at 960 by 540 on the middle frame. moving: the part moves in the run (door, spinner, flap); its body was read from a machine at rest, so those rows are not counted.
+row,first_frame,last_frame,first_step,last_step,ball,part,mesh,deep_px,part_x,part_y,up_px,nearest_body,body_px,turn_inside,in_view,screen_x,screen_y,moving
+1,5666,5671,3633,3653,clear,revolving.glass.corporate,revolving.glass.corporate,47,876,2081,48,corporate.globe.left,134,no,unknown,,,yes
+2,5667,5671,3638,3653,clear,revolving.rotor.corporate,revolving.rotor.corporate,18,908,2061,48,corporate.globe.left,125,no,unknown,,,yes
+3,5668,5671,3639,3652,clear,revolving.screws.corporate,revolving.screws.corporate,16,902,2066,26,corporate.globe.left,127,no,unknown,,,yes
+4,5688,5697,3721,3756,clear,revolving.glass.corporate,revolving.glass.corporate,29,961,2005,48,corporate.hq,109,no,unknown,,,yes
+5,5714,5723,3823,3859,clear,revolving.glass.corporate,revolving.glass.corporate,42,961,2005,48,corporate.hq,109,no,yes,479,202,yes
+6,6219,6221,5843,5851,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,1106,4006,50,street.police,263,no,yes,575,308,no
+7,6231,6234,5892,5906,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,47,738,4073,48,street.sling.post.left.a,166,no,yes,320,324,no
+8,6237,6241,5918,5931,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,46,724,4084,49,street.sling.post.left.a,149,no,yes,304,325,no
+9,6252,6254,5977,5983,clear,play.targets.spinner.street.spinner,play.targets.spinner.street.spinner,32,1285,3912,33,street.police,83,no,yes,662,291,yes
+10,6252,6253,5978,5982,clear,play.targets.fixed.street,play.targets.fixed.street,26,1269,3912,33,street.police,99,no,yes,662,291,no
+11,6260,6262,6010,6018,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,43,1104,4020,48,street.sling.post.right.a,261,no,yes,557,309,no
+12,6275,6277,6069,6075,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,14,740,4063,58,street.sling.post.left.a,173,no,yes,326,322,no
+13,6322,6323,6258,6262,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,17,1108,3907,53,street.top,254,no,yes,508,284,no
+14,6339,6340,6324,6329,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,38,977,4015,48,street.top,362,no,yes,449,311,no
+15,6370,6373,6448,6459,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,44,844,4028,48,street.sling.post.left.a,282,yes,yes,472,366,no
+16,6374,6377,6466,6478,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,47,723,4086,48,street.sling.post.left.a,147,no,yes,497,440,no
+17,6379,6383,6484,6499,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,48,841,4034,48,street.sling.post.left.a,276,yes,yes,465,363,no
+18,6384,6385,6504,6510,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,42,961,3908,48,street.top,255,no,yes,385,302,no
+19,6394,6395,6544,6548,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,22,977,4015,47,street.top,362,no,yes,455,287,no
+20,6416,6419,6633,6643,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,21,968,3911,48,street.top,258,no,yes,349,279,no
+21,6432,6435,6697,6708,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,43,845,4028,48,street.sling.post.left.a,282,no,yes,404,311,no
+22,6445,6447,6748,6756,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,24,975,4012,50,street.top,359,no,yes,503,303,no
+23,6459,6462,6805,6817,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,36,717,4123,54,street.sling.post.left.a,128,no,yes,324,332,no
+24,6465,6468,6829,6841,clear,the wire ramp (trestles; wires; hoops),play.ramps.flap,36,716,4122,55,street.sling.post.left.a,128,no,yes,329,332,yes
+25,6480,6482,6890,6897,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,28,975,4012,49,street.top,359,no,yes,526,309,no
+26,6496,6497,6951,6955,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,30,975,4012,49,street.top,359,no,unknown,,,no
+27,6509,6513,7006,7020,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,48,713,4087,48,street.sling.post.left.a,138,no,unknown,,,no
+28,6611,6613,7411,7422,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,37,816,3942,48,street.firehouse,264,no,yes,372,298,no
+29,6618,6624,7441,7464,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.flap,46,738,4072,48,street.sling.post.left.a,167,yes,yes,305,328,yes
+30,6620,6629,7450,7483,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,44,624,4047,50,street.firehouse,93,no,yes,232,322,no
+31,6622,6625,7456,7469,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,48,727,4039,48,street.sling.post.left.a,176,no,yes,303,316,no
+32,6630,6635,7489,7508,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,36,616,4048,45,street.firehouse,87,yes,yes,212,323,no
+33,6637,6640,7518,7528,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,46,1111,3933,50,street.police,257,no,yes,542,293,no
+34,6640,6642,7529,7537,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,28,1108,3907,53,street.top,254,no,yes,529,286,no
+35,6642,6645,7535,7548,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,1111,3920,50,street.police,257,no,yes,540,292,no
+36,6642,6647,7537,7556,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,38,616,4048,45,street.firehouse,87,yes,yes,210,319,no
+37,6653,6655,7581,7588,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fine,42,1116,3906,48,street.police,252,no,yes,540,289,no
+38,6654,6659,7585,7605,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.fixed,41,616,4048,46,street.firehouse,87,yes,yes,203,321,no
+39,6658,6662,7599,7618,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,46,1111,3932,50,street.police,257,no,yes,526,292,no
+40,6661,6662,7612,7617,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.fixed,13,964,3906,45,street.top,254,no,yes,442,288,no
+41,6662,6665,7615,7628,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,26,1119,3909,53,street.police,250,yes,yes,549,290,no
+42,6662,6663,7618,7622,steel.4,play.targets.fixed.street,play.targets.fixed.street,18,1260,3912,33,street.police,108,yes,yes,606,291,no
+43,6663,6663,7619,7622,steel.4,play.targets.spinner.street.spinner,play.targets.spinner.street.spinner,13,1265,3912,33,street.police,103,yes,yes,606,291,yes
+44,6673,6675,7661,7668,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,12,961,3914,50,street.top,262,yes,yes,672,469,no
+45,6674,6676,7663,7671,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,34,972,4010,49,street.top,358,yes,yes,590,482,no
+46,6674,6680,7664,7690,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,48,705,4020,48,street.firehouse,156,no,yes,641,259,no
+47,6678,6680,7679,7687,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,46,817,3944,48,street.firehouse,265,no,yes,700,348,no
+48,6684,6690,7703,7728,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,43,710,4134,47,street.sling.left.face,120,no,yes,539,204,no
+49,6686,6688,7713,7721,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,23,740,4067,57,street.sling.post.left.a,171,no,yes,590,254,no
+50,6690,6691,7727,7731,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,13,847,4035,45,street.sling.post.left.a,281,no,yes,425,318,no
+51,6693,6694,7741,7745,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,30,848,4032,47,street.sling.post.left.a,284,no,yes,414,315,no
+52,6694,6697,7746,7756,steel.2,hardware.static,hardware.static,14,905,3702,24,street.top,49,no,yes,447,260,no
+53,6699,6700,7764,7770,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,34,975,4012,49,street.top,359,no,yes,488,306,no
+54,6701,6711,7771,7811,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.flap,42,713,4135,46,street.sling.left.face,121,yes,yes,282,340,yes
+55,6709,6714,7806,7825,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,37,717,4135,45,street.sling.left.face,125,no,yes,286,340,no
+56,6712,6713,7816,7822,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,46,1111,3929,50,street.police,257,no,yes,549,294,no
+57,6714,6717,7824,7838,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.fixed,31,961,3914,49,street.top,261,no,yes,450,292,no
+58,6716,6719,7832,7846,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,46,846,4029,48,street.sling.post.left.a,283,no,yes,375,315,no
+59,6718,6718,7839,7842,steel.4,play.targets.fixed.street,play.targets.fixed.street,16,1260,3913,33,street.police,108,yes,yes,616,291,no
+60,6718,6718,7840,7841,steel.4,play.targets.spinner.street.spinner,play.targets.spinner.street.spinner,11,1265,3913,32,street.police,103,yes,yes,616,291,yes
+61,6719,6721,7846,7851,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,33,1115,3904,51,street.top,252,no,yes,546,286,no
+62,6721,6723,7852,7859,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,40,959,3911,48,street.top,258,no,yes,443,290,no
+63,6731,6735,7893,7907,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,21,847,4035,45,street.sling.post.left.a,281,no,yes,365,322,no
+64,6732,6736,7897,7912,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,1109,3951,50,street.police,260,no,yes,526,297,no
+65,6734,6743,7903,7939,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,724,4045,49,street.sling.post.left.a,170,no,yes,266,322,no
+66,6736,6737,7913,7916,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,11,720,4139,33,street.sling.left.face,125,no,yes,259,352,no
+67,6743,6747,7940,7955,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,43,1112,3953,51,street.police,256,no,yes,521,296,no
+68,6744,6744,7944,7946,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,10,961,3908,45,street.top,255,no,yes,412,287,no
+69,6745,6747,7947,7956,steel.1,hardware.static,hardware.static,12,1016,3703,23,street.top,50,no,yes,458,267,no
+70,6748,6749,7960,7966,steel.3,play.targets.spinner.street.spinner,play.targets.spinner.street.spinner,20,1265,3911,32,street.police,103,no,yes,593,287,yes
+71,6748,6749,7960,7964,steel.3,play.targets.fixed.street,play.targets.fixed.street,24,1262,3908,33,street.police,106,no,yes,596,280,no
+72,6749,6751,7963,7973,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,32,1109,3906,47,street.top,253,no,yes,356,242,no
+73,6752,6755,7977,7988,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,37,816,3942,48,street.firehouse,264,no,yes,362,371,no
+74,6753,6755,7981,7987,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,16,975,4018,46,street.top,365,no,yes,459,291,no
+75,6761,6766,8014,8033,steel.1,lift.flap,lift.flap,47,344,3732,48,street.wall.left.lower,64,no,no,-22,723,yes
+76,6762,6765,8016,8027,steel.1,lift.static,lift.static,23,318,3717,73,street.wall.left.upper,60,no,no,-69,756,no
+77,6763,6763,8019,8020,steel.1,lift.tube,lift.tube,11,274,3714,53,street.wall.left.upper,68,no,no,-78,763,no
+78,6763,6763,8020,8022,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,11,720,4139,33,street.sling.left.face,125,no,yes,540,430,no
+79,6764,6767,8024,8036,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,46,730,4045,49,street.sling.post.left.a,175,no,yes,444,427,no
+80,6764,6765,8024,8028,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,20,972,4019,46,street.top,366,no,yes,480,310,no
+81,6765,6767,8029,8035,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,32,847,4035,47,street.sling.post.left.a,281,yes,yes,473,356,no
+82,6766,6768,8034,8039,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,28,959,3911,48,street.top,258,no,yes,389,309,no
+83,6768,6770,8042,8048,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,28,967,3914,49,street.top,261,no,yes,413,292,no
+84,6774,6774,8063,8066,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.fixed,12,841,4035,46,street.sling.post.left.a,276,no,yes,503,382,no
+85,6776,6780,8071,8090,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,969,4014,48,street.top,361,no,yes,502,312,no
+86,6779,6781,8084,8094,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,46,1109,3969,50,street.police,259,no,yes,495,252,no
+87,6781,6782,8092,8097,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,28,967,3914,49,street.top,261,no,yes,453,298,no
+88,6783,6784,8102,8106,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,14,964,3906,45,street.top,254,no,yes,428,299,no
+89,6784,6785,8103,8107,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,35,847,4035,47,street.sling.post.left.a,281,no,yes,536,367,no
+90,6786,6787,8111,8117,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,47,1117,3910,48,street.police,251,no,yes,478,248,no
+91,6786,6787,8113,8117,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,15,720,4138,35,street.sling.left.face,125,no,yes,640,448,no
+92,6788,6789,8122,8123,steel.3,play.targets.fixed.street,play.targets.fixed.street,10,1262,3916,33,street.police,106,yes,yes,518,210,no
+93,6789,6793,8123,8142,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,47,822,3946,48,street.firehouse,270,yes,yes,487,373,no
+94,6792,6795,8138,8147,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,36,977,4015,48,street.top,362,no,yes,552,305,no
+95,6796,6798,8153,8160,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,967,3908,48,street.top,255,no,yes,495,310,no
+96,6799,6801,8165,8172,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,44,1113,3937,51,street.police,255,no,yes,536,258,no
+97,6799,6801,8165,8172,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,975,4012,48,street.top,359,no,yes,576,315,no
+98,6801,6803,8172,8179,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,40,1106,4020,51,street.sling.post.right.a,259,no,yes,597,261,no
+99,6801,6803,8173,8182,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,32,1106,3954,51,street.police,262,yes,yes,549,263,no
+100,6809,6812,8204,8217,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.flap,47,670,4037,48,street.firehouse,128,yes,yes,612,490,yes
+101,6815,6819,8228,8243,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,44,1106,3970,51,street.police,262,no,yes,572,301,no
+102,6815,6818,8229,8239,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,35,959,3911,48,street.top,258,no,yes,472,289,no
+103,6819,6821,8243,8254,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,44,732,4074,48,street.sling.post.left.a,161,no,yes,322,324,no
+104,6820,6822,8248,8258,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.fixed,34,841,4035,47,street.sling.post.left.a,276,no,yes,394,317,no
+105,6822,6824,8257,8263,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,15,1108,3907,53,street.top,254,no,yes,554,288,no
+106,6823,6826,8259,8272,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,707,4019,49,street.firehouse,158,no,yes,318,310,no
+107,6829,6831,8284,8292,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,17,961,3914,50,street.top,261,no,yes,477,293,no
+108,6832,6836,8295,8311,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,1111,3952,51,street.police,257,no,yes,587,296,no
+109,6832,6833,8297,8302,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,27,1106,4020,51,street.sling.post.right.a,259,no,yes,592,316,no
+110,6832,6834,8297,8303,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,26,1108,3907,53,street.top,254,no,yes,566,288,no
+111,6835,6837,8309,8316,clear,play.targets.fixed.street,play.targets.fixed.street,33,1266,3913,35,street.police,102,no,yes,684,293,no
+112,6835,6837,8309,8317,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.fixed,46,1100,4014,48,street.sling.post.right.a,267,no,yes,584,311,no
+113,6835,6837,8310,8318,clear,play.targets.spinner.street.spinner,play.targets.spinner.street.spinner,32,1288,3907,32,street.police,80,no,yes,690,291,yes
+114,6841,6845,8334,8350,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,44,1107,3942,51,street.police,260,no,yes,588,296,no
+115,6845,6854,8347,8386,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.fixed,47,818,3939,48,street.firehouse,266,yes,yes,414,295,no
+116,6855,6857,8388,8397,clear,the wire ramp (trestles; wires; hoops),play.ramps.flap,39,709,4130,47,street.sling.post.left.a,119,yes,yes,318,335,yes
+117,6857,6859,8398,8406,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,42,1110,3906,48,street.top,253,no,yes,597,290,no
+118,6861,6863,8413,8419,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,43,974,4019,48,street.top,366,no,yes,521,312,no
+119,6864,6866,8426,8433,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.fixed,30,975,4012,49,street.top,359,yes,yes,531,308,no
+120,6867,6869,8438,8443,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.fixed,32,820,3938,47,street.firehouse,268,no,yes,428,295,no
+121,6869,6874,8446,8463,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.flap,46,716,4036,49,street.sling.post.left.a,170,yes,yes,353,315,yes
+122,6871,6873,8454,8459,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,16,972,4010,51,street.top,357,no,yes,479,213,no
+123,6873,6873,8459,8462,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,20,847,4035,45,street.sling.post.left.a,281,yes,yes,426,235,no
+124,6873,6876,8461,8472,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,19,975,4012,49,street.top,359,no,yes,500,219,no
+125,6874,6876,8465,8472,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,23,823,3939,46,street.firehouse,271,no,yes,415,202,no
+126,6882,6885,8495,8510,steel.4,the wire ramp (trestles; wires; hoops),play.ramps.fixed,34,708,4018,52,street.firehouse,159,no,yes,355,223,no
+127,6883,6885,8499,8508,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,31,718,4136,42,street.sling.left.face,125,yes,yes,354,256,no
+128,6884,6885,8505,8509,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,26,967,3914,49,street.top,261,no,yes,510,205,no
+129,6886,6891,8513,8531,steel.1,lift.flap,lift.flap,48,338,3712,48,street.top,59,yes,yes,210,164,yes
+130,6886,6889,8514,8526,steel.3,the wire ramp (trestles; wires; hoops),play.ramps.fixed,30,841,4035,47,street.sling.post.left.a,276,yes,yes,428,232,no
+131,6887,6890,8515,8527,steel.1,lift.static,lift.static,23,320,3740,73,street.wall.left.lower,48,yes,yes,198,169,no
+132,6887,6893,8515,8542,steel.5,the wire ramp (trestles; wires; hoops),play.ramps.fixed,47,818,3945,48,street.firehouse,266,yes,yes,433,214,no
+133,6889,6892,8523,8537,steel.2,the wire ramp (trestles; wires; hoops),play.ramps.fixed,44,975,4012,48,street.top,359,yes,yes,522,229,no
+134,6895,6898,8547,8562,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,847,4029,48,street.sling.post.left.a,284,no,yes,408,312,no
+135,6899,6902,8565,8578,steel.1,the wire ramp (trestles; wires; hoops),play.ramps.fixed,46,720,4078,49,street.sling.post.left.a,149,yes,yes,249,297,no
+136,6922,6925,8657,8667,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,15,1109,4017,53,street.sling.post.right.a,257,no,yes,488,274,no
+137,6932,6933,8695,8700,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,34,968,3912,48,street.top,259,no,yes,459,275,no
+138,6934,6936,8706,8711,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,39,847,4035,47,street.sling.post.left.a,281,no,yes,466,275,no
+139,6937,6938,8716,8720,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,17,719,4138,36,street.sling.left.face,125,no,yes,413,283,no
+140,6939,6944,8726,8744,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,715,4125,49,street.sling.post.left.a,126,yes,yes,409,300,no
+141,6950,6951,8769,8773,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,16,967,3908,46,street.top,255,no,yes,522,302,no
+142,6952,6954,8778,8784,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,38,1102,4020,51,street.sling.post.right.a,262,no,yes,619,271,no
+143,6960,6963,8810,8821,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,45,1109,3971,51,street.police,259,no,yes,563,262,no
+144,6970,6975,8849,8867,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,36,717,4135,43,street.sling.left.face,125,no,yes,618,452,no
+145,6988,6992,8920,8935,clear,the wire ramp (trestles; wires; hoops),play.ramps.fixed,26,961,3914,49,street.top,261,no,yes,347,301,no

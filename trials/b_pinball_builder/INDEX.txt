@@ -22,3 +22,6 @@ Checks before this push, on /tmp/c1 with the three uncommitted files in place: t
 
 worktrees/
   The uncommitted state of five older work trees, each as one patch on the head in its name: /tmp/c4, /tmp/c6, /tmp/wt-m, /tmp/wt-p and the main tree /home/user/workspace/wjae. Untracked files over 400,000 bytes and build folders are left out. The files of the effects helper in the c6 patch came from a local merge for measuring.
+
+workspace/
+  The folders /home/user/workspace/handover and /home/user/workspace/contacts as they stood: drafts of pieces, and tables of contacts, hits, passes and spans measured on cb4be3a6.
