@@ -2,7 +2,8 @@
 // The sounds' names are the sound helper's (list 4, 2:39 AM MT Dec 4); the places are the take's, through the table of names in table.ts.
 import type { Cue } from '../contract'
 import { ringBefore } from '../switches'
-import { E } from './table'
+import { has } from '../clock'
+import { E, LATER } from './table'
 
 export const cues: readonly Cue[] = [
   { at: E.cupCatch, name: 'cup-drop' },
@@ -12,7 +13,9 @@ export const cues: readonly Cue[] = [
   { at: E.lampStreet, name: 'relay-clunk' },
   { at: E.lampOffice, name: 'relay-clunk' },
   { at: E.lampCorporate, name: 'relay-clunk' },
-  { at: E.launch, name: 'spring-bang' },
+  // THE BANG IS ON THE BLOW (T103 h: "the sound's bang peaks on the strike"): on the take's own name for it where the take has one (the 694
+  // clock's plungerBlow), on the release's name on an older clock.
+  { at: has(LATER.plungerBlow) ? LATER.plungerBlow : E.launch, name: 'spring-bang' },
   // The bed of his roll starts at the launch and follows his speed; it runs on into sequence 2.
   { at: E.launch, name: 'roll' },
   { at: E.sling1, name: 'sling-crack' },

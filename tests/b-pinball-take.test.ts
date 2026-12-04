@@ -78,6 +78,20 @@ describe('the pinball take', () => {
     expect(timeAt(at)).toBeCloseTo(at / take.fps, 9)
   })
 
+  it('names the plunger\'s strike on the last frame he is at rest: two frames after the launch, its true time kept beside it, and he is off on the next', () => {
+    const blow = take.names.find((x) => x.name === 'plungerBlow')!
+    expect(blow.kind).toBe('blow')
+    expect(blow.id).toBe(take.names.find((x) => x.name === 'launch')!.id)
+    expect(blow.n).toBe(frameOf('launch') + 2)
+    expect(blow.t * take.fps).toBeGreaterThan(blow.n)
+    expect(blow.t * take.fps).toBeLessThan(blow.n + plan.blowShown!.v)
+    const rest = ballAt(frameOf('launch'))
+    const on = ballAt(blow.n)
+    expect(Math.hypot(on.x - rest.x, on.y - rest.y)).toBeLessThan(1e-6)
+    const off = ballAt(blow.n + 1)
+    expect(Math.hypot(off.x - on.x, off.y - on.y)).toBeGreaterThan(0.01)
+  })
+
   it('says what every number of the plan is', () => {
     for (const [k, v] of Object.entries(plan)) expect(v.what.length, k).toBeGreaterThan(10)
   })

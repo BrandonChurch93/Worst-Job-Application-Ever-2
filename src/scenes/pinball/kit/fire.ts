@@ -366,14 +366,17 @@ void main() {
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
     float n = fbm(q * 1.3 + seed * 9.0 + vec2(0.0, -uTime * 1.4));
     float d = max(0.0, 1.0 - length(q) * (0.85 + 0.4 * n));
-    rgb = (steel > 0.5 ? uSteel[2] : uClear[2]) * d * d * vQ.z * level;
+    // A roof's bed hands 1 in its last number, and 1 to 2 as its fire dies down to embers (eb 0 to 1): dark red then, no yellow heart.
+    float eb = clamp(vQ.w - 1.0, 0.0, 1.0);
+    float one = min(vQ.w, 1.0);
+    rgb = mix(steel > 0.5 ? uSteel[2] : uClear[2], vec3(0.9, 0.13, 0.02), eb) * d * d * vQ.z * level;
     // Over a roof that burns black the bed's light is taken down where the lens looks down onto the deck (vP.y, how much, is 0 on every other piece of heat), or it would wash the black out; a low lens sees no deck and keeps the whole glow.
-    rgb *= 1.0 - vP.y * vQ.w * smoothstep(${CHAR.down[0]!.toFixed(3)}, ${CHAR.down[1]!.toFixed(3)}, vDown);
+    rgb *= 1.0 - vP.y * one * smoothstep(${CHAR.down[0]!.toFixed(3)}, ${CHAR.down[1]!.toFixed(3)}, vDown);
     a = 0.0;
     // The bed of a roof fire, seen from above: a solid ragged patch, yellow in its heart and dark red at its edge, since light that is only added does not show on a bright roof.
-    float solid = vQ.w * smoothstep(0.45, 0.8, vDown);
+    float solid = one * smoothstep(0.45, 0.8, vDown);
     float laid = smoothstep(0.28, 0.6, d - 0.25 * fbm(q * 3.1 + seed * 23.0 + vec2(0.0, -uTime * 2.2))) * level * solid * 0.9;
-    rgb = rgb * (1.0 - laid) + ramp(uSteel, 0.15 + 0.85 * smoothstep(0.3, 0.9, d)) * laid;
+    rgb = rgb * (1.0 - laid) + ramp(uSteel, (0.15 + 0.85 * smoothstep(0.3, 0.9, d)) * (1.0 - 0.72 * eb)) * laid;
     a = laid;
   }
   // The ball with the arrow stays clear of it all.
@@ -1291,6 +1294,12 @@ function buildFloor(group: THREE.Object3D): Floor {
   return f
 }
 
+// A ROOF FIRE DIED DOWN TO EMBERS (the kit's `embers` 0 to 1 in roofFire, T88 M), all at embers 1: `short`: how much shorter the last flames are
+// (they also thin out to none); `smoke`: how much of the wisps of smoke goes (the column goes whole); `fewer`: the share of the rising sparks left
+// out; `low`: how much less they rise; `dim`: how much dimmer; `bed`: the bed's width against the fire's; `bedLevel`: its level; `light`: the
+// share of the fire's light on the table that is left; `coals`: how many coals lie on the bed, `coalWide` their half width in balls, `coalAge`
+// where on an ember's way from pale to red they stand (0.85: red, and faded, which `coalLevel` makes up for), `coalLevel` their level.
+const EMBERS_LOOK = { short: 0.7, smoke: 0.75, fewer: 0.7, low: 0.8, dim: 0.6, bed: 0.55, bedLevel: 0.75, light: 0.12, coals: 16, coalWide: 0.06, coalAge: 0.85, coalLevel: 2.4 }
 // The town on fire: the roofs that burn in this zone. One more mesh of the same pieces, drawn in a steel ball's orange so the clear ball stays the brightest thing; built only when the page hands over a shape `kitfx.roof.*`.
 const MOST_ROOF = 12 * (TOWN.tongues + TOWN.smoke + TOWN.column + TOWN.embers + 1)
 const roofed = new WeakMap<THREE.Object3D, Built>()
@@ -1331,6 +1340,8 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
       const gust = v[8]! > 0.5 ? Math.sin(Math.PI * (1 - level)) : 0
       const laid = v[8]! > 0.5 ? 1 - level : 0
       const at = local(z, s.x, s.y, s.z0)
+      // The fire died down to embers (the kit's `embers`, T88 M): 0 the fire as it was, 1 embers alone.
+      const e = Math.max(0, Math.min(1, v[10] ?? 0))
       // A place on the roof: on a round building its rim, on a square one its back part, away from the sign on its front.
       const place = (key: number): [number, number] => {
         if (round) {
@@ -1348,20 +1359,20 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
           if (a01 * life > since) continue
           const key = i + Math.floor(u) * 131
           const [px, py] = place(key)
-          put(at[0] + px * 0.5, at[1] + py * 0.5, at[2] + tall * 0.6 + TOWN.smokeClimb * BALL * a01 * life, (chance(key, 14) - 0.5) * 0.8 * BALL, 0, (1.2 + 1.2 * a01) * BALL, (0.12 + 0.16 * a01) * BALL, a01, chance(key, 13), 0, 1, TOWN.smokeDark * Math.max(level, gust * 0.8))
+          put(at[0] + px * 0.5, at[1] + py * 0.5, at[2] + tall * 0.6 + TOWN.smokeClimb * BALL * a01 * life, (chance(key, 14) - 0.5) * 0.8 * BALL, 0, (1.2 + 1.2 * a01) * BALL, (0.12 + 0.16 * a01) * BALL, a01, chance(key, 13), 0, 1, TOWN.smokeDark * Math.max(level, gust * 0.8) * (1 - EMBERS_LOOK.smoke * e))
         }
         // A column of dark smoke over the fire, lit orange from below.
         for (let i = 0; i < TOWN.column; i++) {
           const life = TOWN.columnLife * (0.85 + 0.3 * chance(i, m * 31 + 15))
           const u = time / life + chance(i, m * 31 + 16)
           const a01 = u - Math.floor(u)
-          if (a01 * life > since) continue
+          if (a01 * life > since || e >= 1) continue
           const key = i + Math.floor(u) * 131
           const [px, py] = place(key)
           const up = TOWN.columnClimb * BALL * a01 * life
           // The fire on the floor draws the air in: every column leans toward the middle of the table, so those of the buildings at the sides stand over the sky and not over one another.
           const draw = (at[0] < 0 ? 1 : -1) * (TOWN.columnDraw + (chance(key, 17) - 0.5) * 0.12)
-          put(at[0] + px * 0.2 + draw * up, at[1] + py * 0.2, at[2] + tall * 0.4 + up, draw * (1.4 + 1.4 * a01) * BALL, 0, (1.4 + 1.4 * a01) * BALL, span(TOWN.columnWide, a01) * BALL, a01, chance(key, 19), 0, 1, TOWN.columnDark * Math.max(level, gust * 0.8), 1)
+          put(at[0] + px * 0.2 + draw * up, at[1] + py * 0.2, at[2] + tall * 0.4 + up, draw * (1.4 + 1.4 * a01) * BALL, 0, (1.4 + 1.4 * a01) * BALL, span(TOWN.columnWide, a01) * BALL, a01, chance(key, 19), 0, 1, TOWN.columnDark * Math.max(level, gust * 0.8) * (1 - e), 1)
         }
         continue
       }
@@ -1371,29 +1382,42 @@ function roofs(group: THREE.Object3D, z: Zone, ctx: RealContext): void {
         const u = time / life + chance(i, m * 31 + 22)
         const a01 = u - Math.floor(u)
         const age = a01 * life
-        if (age > since) continue
+        if (age > since || chance(i, m * 31 + 41) < EMBERS_LOOK.fewer * e) continue
         const key = i + Math.floor(u) * 131
         const [px, py] = place(key)
         const drift = (chance(key, 23) - 0.35) * TOWN.emberDrift * BALL
         const sway = Math.sin(age * (2 + 3 * chance(key, 24)) + chance(key, 25) * 6.3) * 0.25 * BALL
-        put(at[0] + px + drift * age + sway, at[1] + py, at[2] + tall * 0.3 + span(TOWN.emberRise, chance(key, 26)) * BALL * age, 0, 0, 0, TOWN.emberWide * BALL * (0.5 + 1.3 * chance(key, 27) * chance(key, 28)), a01, chance(key, 29), 2, level * (0.3 + 0.7 * Math.pow(chance(key, 30), 3)), 0)
+        put(at[0] + px + drift * age + sway, at[1] + py, at[2] + tall * 0.3 * (1 - e) + span(TOWN.emberRise, chance(key, 26)) * BALL * age * (1 - EMBERS_LOOK.low * e), 0, 0, 0, TOWN.emberWide * BALL * (0.5 + 1.3 * chance(key, 27) * chance(key, 28)), a01, chance(key, 29), 2, level * (0.3 + 0.7 * Math.pow(chance(key, 30), 3)) * (1 - EMBERS_LOOK.dim * e), 0)
+      }
+      // The coals that lie on the roof once the flames are down: dull red dots that breathe, each on its own beat. They do not rise. They lie
+      // over the whole roof, out to its rim (not only under the flames, which stand behind the sign and the lamp), so that a low lens and a
+      // lens from the front both see some of them.
+      if (e > 0) for (let i = 0; i < EMBERS_LOOK.coals; i++) {
+        const px = (chance(i, m * 31 + 55) - 0.5) * w * 0.9
+        const py = (chance(i, m * 31 + 56) - 0.5) * h * 0.9
+        const beat = 0.5 + 0.5 * Math.sin(time * (1.6 + 2.2 * chance(i, m * 31 + 51)) + chance(i, m * 31 + 52) * 6.3)
+        put(at[0] + px, at[1] + py, at[2] + 0.06 * BALL, 0, 0, 0, EMBERS_LOOK.coalWide * BALL * (0.6 + 0.8 * chance(i, m * 31 + 53)), EMBERS_LOOK.coalAge, chance(i, m * 31 + 54), 2, level * e * EMBERS_LOOK.coalLevel * (0.45 + 0.55 * beat), 0)
       }
       for (let i = 0; i < TOWN.tongues; i++) {
         const life = TOWN.life * (0.7 + 0.6 * chance(i, m * 31 + 3))
         const u = time / life + chance(i, m * 31 + 4)
         const a01 = u - Math.floor(u)
-        if (a01 * life > since) continue
+        // Dying to embers the flames thin out and shorten, each to nothing in its turn: at 1 none is left.
+        if (a01 * life > since || chance(i, m * 31 + 43) < e) continue
         const key = i + Math.floor(u) * 131
         const [px, py] = place(key)
         const size = 0.45 + 0.55 * chance(key, 5) * chance(key, 5)
-        const long = tall * size * level * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.2 + a01)))
+        const long = tall * size * level * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.2 + a01))) * (1 - EMBERS_LOOK.short * e)
         // The gust that puts the town out lays the flames over as they die.
         put(at[0] + px, at[1] + py, at[2] - 2, (chance(key, 6) - 0.5) * long * 0.35 + laid * long, (chance(key, 7) - 0.5) * long * 0.35, long * (1 - 0.6 * laid), TOWN.wide * BALL * (0.6 + 0.5 * size), a01, chance(key, 8), 1, level, 0.25)
       }
-      const flick = 0.75 + 0.25 * Math.sin(time * 19 + m * 2.1 + Math.sin(time * 7.7 + m) * 2)
-      // The bed of the fire: a soft uneven glow on the roof, which is what the camera sees of it from above.
-      put(at[0], at[1] + (round ? 0 : (TOWN.share / 2 - 0.5) * h), at[2] + 0.1 * BALL, 0, 0, 0, TOWN.bed * Math.max(w, h), (1 - CHAR.bed) * ((v[9] ?? 0) > 0 ? Math.min(1, since / CHAR.grow) : 0), m * 0.37, 3, level, TOWN.bedPower * flick, 1)
-      ctx.light({ x: s.x, y: s.y, z: s.z0 + 0.6 * BALL, colour: LIGHT_STEEL, power: TOWN.light * level * flick, reach: TOWN.reach * BALL })
+      // A fire flickers; embers breathe slowly.
+      const quick = 0.75 + 0.25 * Math.sin(time * 19 + m * 2.1 + Math.sin(time * 7.7 + m) * 2)
+      const flick = quick + (0.8 + 0.2 * Math.sin(time * 2.3 + m) - quick) * e
+      // The bed of the fire: a soft uneven glow on the roof, which is what the camera sees of it from above. At embers it is smaller, dimmer and
+      // dark red (its last number over 1 tells the shader how far).
+      put(at[0], at[1] + (round ? 0 : (TOWN.share / 2 - 0.5) * h), at[2] + 0.1 * BALL, 0, 0, 0, TOWN.bed * Math.max(w, h) * (1 - (1 - EMBERS_LOOK.bed) * e), (1 - CHAR.bed) * ((v[9] ?? 0) > 0 ? Math.min(1, since / CHAR.grow) : 0), m * 0.37, 3, level * (1 - (1 - EMBERS_LOOK.bedLevel) * e), TOWN.bedPower * flick, 1 + e)
+      ctx.light({ x: s.x, y: s.y, z: s.z0 + 0.6 * BALL, colour: LIGHT_STEEL, power: TOWN.light * level * flick * (1 - (1 - EMBERS_LOOK.light) * e), reach: TOWN.reach * BALL })
     }
   }
   for (const name of ['aAt', 'aAxis', 'aP', 'aQ']) (b.geo.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true
