@@ -48,12 +48,18 @@ export const bareAt = (n: number): number => {
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const LEAN = { on: false as boolean } as const
-export const DEATH = { on: true as boolean, strike: false as boolean, from: '35.1', at: '53.3', over: 6, late: { at: '53.4', lamps: [0, 6], eye: [6, 12] } } as const
+export const DEATH = { on: true as boolean, strike: false as boolean, from: '35.1', at: '53.3', over: 6, late: { at: '53.4', lamps: [0, 6], eye: [6, 12], back: '54.1' } } as const
 const part = (k: number, a: number, b: number): number => Math.min(1, Math.max(0, (k - a) / (b - a)))
 const past = (burst: number, beat: string): number => burst * GRID.fps - (at(beat) - at(DEATH.from))
 const late = (burst: number, struck?: number): number => struck ?? past(burst, DEATH.late.at)
 export const darkOf = (burst: number, struck?: number): number => !DEATH.on ? 0 : DEATH.strike ? part(late(burst, struck), DEATH.late.lamps[0], DEATH.late.lamps[1]) : part(past(burst, DEATH.at), 0, DEATH.over)
 export const eyeDarkOf = (burst: number, struck?: number): number => DEATH.on && DEATH.strike ? part(late(burst, struck), DEATH.late.eye[0], DEATH.late.eye[1]) : 0
+export const cardsOf = (burst: number, struck?: number): number => {
+  if (!DEATH.on || !DEATH.strike) return 1
+  const k = late(burst, struck)
+  return k >= at(DEATH.late.back) - at(DEATH.late.at) ? 1 : 1 - part(k, DEATH.late.lamps[0], DEATH.late.lamps[1])
+}
+export const CARDS = [50, 52] as const
 export const LIFT = { reach: 0.8 } as const
 export const EYE_OUT = { on: true as boolean, line: false as boolean, from: '35.1', by: '51.3', over: 8 } as const
 export const shutOf = (burst: number): number => EYE_OUT.on && !(DEATH.on && DEATH.strike) ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(EYE_OUT.by) - at(EYE_OUT.from)) + EYE_OUT.over) / EYE_OUT.over)) : 0
@@ -140,6 +146,8 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   }
   const chips = object.getObjectByName('boss-look1-fx')?.children[1] as THREE.InstancedMesh | undefined
   if (!chips || !chips.isInstancedMesh) throw new Error('machine states: the old chips not found')
+  const cards = CARDS.map((order) => object.getObjectByName('boss-look1-fx')?.children.find((c) => (c as THREE.InstancedMesh).isInstancedMesh && c.renderOrder === order) as THREE.InstancedMesh | undefined)
+  if (cards.some((c) => !c)) throw new Error('machine states: the old glow and bar cards not found')
   const legs = [0, 1, 2, 3].map((i) => ({ upper: figure.getObjectByName(`thigh.${i}`), lower: figure.getObjectByName(`shin.${i}`), foot: figure.getObjectByName(`foot.${i}`) }))
   if (legs.some((l) => !l.upper || !l.lower || !l.foot)) throw new Error('machine states: legs not found')
 
@@ -230,6 +238,14 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       coreMat.color.setRGB(C.dim[0] * base + (C.white[0] - C.dim[0]) * c, C.dim[1] * base + (C.white[1] - C.dim[1]) * c, C.dim[2] * base + (C.white[2] - C.dim[2]) * c)
     }
     if (s.chips !== true) chips.visible = false
+    const burn = cardsOf(s.burst, s.struck)
+    if (burn < 1) for (const c of cards) {
+      const a = c!.instanceColor
+      if (!a) continue
+      const v = a.array as Float32Array
+      for (let i = 0; i < c!.count * 3; i++) v[i] = v[i]! * burn
+      a.needsUpdate = true
+    }
     const t = s.burst
     const thrown = t >= 0
     const shown = figure.visible && body.visible && button.visible

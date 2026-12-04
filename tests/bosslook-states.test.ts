@@ -5,7 +5,7 @@ import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { GRID, at } from '../src/scenes/fight/clock'
-import { BARE, CALM, DEATH, EYE_OUT, LAMP, LID, PRESS, bareAt, darkOf, eyeDarkOf, lineOf, machineStates, shutOf } from '../src/scenes/fight/kit/machine-states'
+import { BARE, CALM, CARDS, DEATH, EYE_OUT, LAMP, LID, PRESS, bareAt, cardsOf, darkOf, eyeDarkOf, lineOf, machineStates, shutOf } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -204,6 +204,42 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
       for (let k = 1; k <= span; k++) expect(lineOf(1 - k / span, eye, k / span)).toBeCloseTo(1 - k / span, 6)
       expect(lineOf(0, eye, 1)).toBe(0)
       for (const lids of [1, 0.75, 0.5, 0.25, 0]) expect(lineOf(lids, eye, 0)).toBe(EYE_OUT.line ? Math.min(1, lids * eye) : 1)
+    }
+  })
+  it('the old glow and bar cards go out with the lamps on the strike and are given back from 54.1, and nothing else of the old effects is touched', () => {
+    const struck = DEATH.on && DEATH.strike
+    const [l0, l1] = DEATH.late.lamps
+    const back = at(DEATH.late.back) - at(DEATH.late.at)
+    expect(at(DEATH.late.back) + 7004).toBe(12605)
+    expect(back).toBe(29)
+    for (const any of [-1, 0, 90]) {
+      if (!struck) { for (const k of [-5, 0, 3, 9, 28, 29, 200]) expect(cardsOf(any, k)).toBe(1); continue }
+      expect([cardsOf(any, -40), cardsOf(any, l0), cardsOf(any, back), cardsOf(any, back + 200)]).toEqual([1, 1, 1, 1])
+      for (let k = l0; k <= back - 1; k++) expect(cardsOf(any, k)).toBeCloseTo(1 - darkOf(any, k), 6)
+      expect([cardsOf(any, l1), cardsOf(any, back - 1)]).toEqual([0, 0])
+    }
+    const since = (n: number): number => (n - at(DEATH.from)) / GRID.fps
+    for (const n of [at('35.1'), at('51.3'), at(DEATH.late.at), at(DEATH.late.back), at('55.4')]) expect(cardsOf(since(n))).toBe(1)
+    expect(cardsOf(since(at(DEATH.late.at) + l1))).toBe(struck ? 0 : 1)
+    const m = make()
+    const fx = m.look.object.getObjectByName('boss-look1-fx')!
+    const all = fx.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]
+    const mine = CARDS.map((order) => all.filter((c) => c.renderOrder === order))
+    expect(mine.map((x) => x.length)).toEqual([1, 1])
+    expect(mine.map((x) => (x[0]!.material as THREE.MeshBasicMaterial).blending)).toEqual([THREE.AdditiveBlending, THREE.AdditiveBlending])
+    const paint = (): void => { for (const c of all) { c.count = 2; c.setColorAt(0, new THREE.Color(0.5, 0.25, 1)); c.setColorAt(1, new THREE.Color(1, 0.5, 0.75)) } }
+    const read = (): number[][] => all.map((c) => Array.from((c.instanceColor!.array as Float32Array).slice(0, 9)))
+    paint()
+    const clean = read()
+    for (const k of [-3, 0, 3, 6, 20, 28, 29, 300]) {
+      paint()
+      m.states.set({ ...CALM, burst: 0, struck: k })
+      const lit = cardsOf(0, k)
+      const got = read()
+      all.forEach((c, i) => {
+        const dim = CARDS.includes(c.renderOrder as 50 | 52) ? lit : 1
+        clean[i]!.forEach((v, j) => expect(got[i]![j]).toBeCloseTo(j < 6 ? v * dim : v, 6))
+      })
     }
   })
   it('a lift is a sag below zero: the body rises, no foot sinks, a far lift takes the feet off the floor, and the false win never asks for one', () => {
