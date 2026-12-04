@@ -1,4 +1,4 @@
-// scratch, unread, NOT DRAWN: would replace src/scenes/pinball/s05/hero.ts (md5 5e90e4d2fd984dab9075e97a4f76c314); under this line the trial as it stands in work
+// scratch, unread, drawn in part only: would replace src/scenes/pinball/s05/hero.ts (md5 5e90e4d2fd984dab9075e97a4f76c314); under this line the trial as it stands in work
 // PINBALL SCENE, THE COMET, the hero layer: the arrow sealed in his ball, and which act of the pose kit he does on which frame. A plain function of the frame.
 // The acts are the pose builders' (kit/poses-2.ts, kit/seat.ts): a seat is a turn and a place in the glass, never a size, so nothing here stretches, squashes
 // or scales him. The eye handed to every act is the eye of the lens that draws the frame (this sequence's own lens cell), on every frame, never another.
@@ -13,7 +13,6 @@ import { EV, type P3 } from '../kit/s05-shape'
 import { spanTake } from '../kit/s05-standin-take'
 import { hqDoor } from '../kit/standin-s04'
 import { lens } from './lens'
-import { table } from '../../../table/layout'
 
 // The ball's middle over its foot, balls.
 const HALF = 0.5
@@ -42,11 +41,11 @@ export const H = {
   // falls from the roof to the landing he opens to the lens until this share of his length is seen, his white face whole, his point down the
   // picture to the drain; he keeps it to the cut into the pipe. A turn only.
   open: 0.95,
-  // HIS TURN DOWN AT THE ROOF HAS A CAUSE THAT IS SEEN (rulings T121 B 2, T121 Q, R 3). He climbs point up and strikes the roof's underside
-  // with his crown on the take's last window (`name`; a take without it: the first frame he no longer rises): on that frame he is still point
-  // up and the blow rings in him (`hard`, `ring`: as the door's blow, along the way he came). From it his point goes round in the picture's own
-  // plane, from up, by the picture's right, to down, at one even rate, and FROM THE FIRST FRAME HIS MIDDLE IS OUT BEFORE THE HOUSE'S FRONT his
-  // point lies along the way he flies (told from the take and the house's own box; no frame typed). A turn only.
+  // HIS TURN DOWN AT THE ROOF HAS A CAUSE THAT IS SEEN (rulings T121 B 2, T121 Q, R 3 and T119 o). He climbs point up and strikes the roof's
+  // underside with his crown on the take's last window (`name`; a take without it: the first frame he no longer rises): on that frame he is
+  // still point up and the blow rings in him (`hard`, `ring`: as the door's blow, along the way he came). From it to his landing his point goes
+  // round in the picture's own plane, from up, by the picture's right, to down, AT ONE EVEN RATE, the whole of the fall, so that no frame's
+  // step is larger than another's (the half turn over the frames the take gives the fall). On the landing he is on his way. A turn only.
   over: { name: 'window.6', hard: 0.35, ring: 3 }
 }
 // A place of the table (balls) in the stage's world, as the pose kit lays the ball's middle there.
@@ -120,15 +119,13 @@ export const cursor: Cursor = (at) => {
     return glassOf({ ...b, x: b.x - b.vx * t, y: b.y - b.vy * t, z: b.z - b.vz * t - HALF })
   }
   const roof = spanTake.frameOf(EV.roof)
-  // The frame of the roof's strike, and the first frame his middle is out before the house's front.
+  // The frame of the roof's strike.
   let struck = roof
   while (struck > spanTake.frameOf(EV.window) && !(spanTake.ballAt(struck).vz > 0)) struck--
   struck = has(H.over.name) ? spanTake.frameOf(H.over.name) : struck + 1
-  const HQ = table.models.find((x) => x.id === 'corporate.hq')!
-  let free = roof
-  while (free < cut && !(spanTake.ballAt(free).y > HQ.box[1] + HQ.box[3])) free++
-  // On the way down he is open to the lens (see `open`) from the frame he is out of the house.
-  const open = n >= cut || n < free ? 0 : 1
+  const land = spanTake.frameOf(EV.winLand)
+  // On the way down he is open to the lens (see `open`) from his landing, where his turn ends.
+  const open = n >= cut || n < land ? 0 : 1
   const rode = ride(n, glass, eye, { path: (m) => (n >= cut && m < cut ? back(m) : glassAt(m)).at, show: SHOW + (H.open - SHOW) * open })
   // In the pipe's bend he comes round to the turn Thursday's film takes him over with: a way in the picture's own plane, told from the lens of this frame.
   const left = spanTake.frameOf(EV.cutPage) - n
@@ -141,8 +138,8 @@ export const cursor: Cursor = (at) => {
   // He point first along his heading on frame `m`, from the eye of the lens that draws that frame.
   const rideAt = (m: number, on: Parameters<Cursor>[0]): ReturnType<typeof ride> => ride(m, glassAt(m), lens(on)!.eye as V3, { path: (j) => (m >= cut && j < cut ? back(j) : glassAt(j)).at })
   const first = spends ? (n > lid ? turned(inPicture(at, tumbled(at, (m) => drooped(rideAt(m, { ...at, n: m }), spending(m, lid)))), sub(eye, glass.at)) : rode) : laid
-  // At the roof he turns over in the picture, from point up on the strike's frame to his way on the first frame he is out of the house.
-  const t = free > struck ? (n - struck) / (free - struck) : 1
+  // At the roof he turns over in the picture, from point up on the strike's frame to point down on his landing.
+  const t = land > struck ? (n - struck) / (land - struck) : 1
   const round = t >= 0 && t < 1 ? turned(inPicture(at, Math.PI * (0.5 - t)), sub(eye, glass.at), 1) : first
   // Over the flight his tip is held on HQ's door (act 1 as one held point); it never turns to the beach.
   const seat = h.want > 0 ? mixSeat(round, held(n, glass, eye, world(h.aim)), h.want) : round
