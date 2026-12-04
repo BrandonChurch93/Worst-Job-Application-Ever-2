@@ -141,7 +141,14 @@ export const killLow = (): { tall: number; wide: number; from: number; until: nu
   for (let n = Math.ceil(exact(LOW_HITS[0])); n < exact(LOW_HITS[1]); n++) lines.push({ state: wreckStateOn(n), at: killMachine(n) })
   return { tall: LOW_TALL, wide: LOW_WIDE, from: secondsOf(LOW_HITS[0]) - first, until: secondsOf(LOW_HITS[1]) - first, lines }
 }
-export const lastBeam = (): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear>; dust: { far: number[]; thin: ReturnType<typeof dustThin> }; dusk: ReturnType<typeof duskFrom>; sight: ReturnType<typeof killSight>; low: ReturnType<typeof killLow> } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: capClear(), dust: { far: farAt(), thin: dustThin() }, dusk: duskFrom(), sight: killSight(), low: killLow() })
+// THE FOUR KINDS OF CHANGE TO THE WRECK UNDER THE LAST BEAM, EACH BEHIND ITS OWN SWITCH, ALL FOUR OFF AS SHIPPED (the lead's hold, 9:57 AM MT, December 4, by the
+// fight director, 9:58 AM MT: no join carries a kind before the lead has ruled on it, kind by kind). Off, every piece of the old wreck is drawn, none is sunk, the last
+// spray's stones leave the floor where and as the old film throws them, and the dust is as wide and as strong as the old film has it.
+// `sight`: the pieces kept out of the lens's sight on the kill (killSight). `low`: the rubble by the hull kept low (killLow). `cap`: the five tall stones of the last
+// spray moved behind the machine (capClear). `thin`: the dust thinned and split from DUST_THIN_HIT on (dustThin). All four on is the wreck as head ccfa9af0 drew it.
+export interface WreckOn { sight: boolean; low: boolean; cap: boolean; thin: boolean }
+export const WRECK_ON: Readonly<WreckOn> = { sight: false, low: false, cap: false, thin: false }
+export const lastBeam = (on: Readonly<WreckOn> = WRECK_ON): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear> | null; dust: { far: number[]; thin: ReturnType<typeof dustThin> | null }; dusk: ReturnType<typeof duskFrom>; sight: ReturnType<typeof killSight> | null; low: ReturnType<typeof killLow> | null } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: on.cap ? capClear() : null, dust: { far: farAt(), thin: on.thin ? dustThin() : null }, dusk: duskFrom(), sight: on.sight ? killSight() : null, low: on.low ? killLow() : null })
 
 // The wreck of the acted frame `n` as one shape: an anchor over the whole page, with the state as its numbers. The last number: 1 from the place the wreck is settled.
 export function wreckShape(n: number): Shape {
