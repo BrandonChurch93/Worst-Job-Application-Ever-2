@@ -44,15 +44,15 @@ const drawnOut = (keys: readonly number[], i: number, count: number): number => 
 const between = (a: Place, b: Place, k: number): Place => ({ x: mix(a.x, b.x, k), y: mix(a.y, b.y, k), z: mix(a.z, b.z, k) })
 const apart = (a: Place, b: Place): number => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z)
 
-// THE STAND-INS, from the plan's rows of bars 42 to 53 (his places are today's keys and the rows' NEW ones; the machine's
-// are the rows'; SINK is PICKED): where each is ON a place of the music, straight between. He fires in his crater, is driven back on his heels
-// from 46.4 to his stand on 47.3+, leaves the ground there on 49.1, is highest on the hit of 49.2, and hangs from 49.4 where the carried bars
-// begin with him (MEASURED on acting's keys). The machine stands on the middle slab, goes down through it on 48.4+ and is driven up the room
-// from 49.2+ to the upper right crater on 49.3. His hands lie `palm` before and over his feet, his heels `heel` behind them, the bores `bore`
-// before and over the machine's middle (PICKED).
+// THE STAND-INS, from the plan's rows of bars 42 to 53 as mended (he fights from the flat floor the power-up cleared; every figure is the
+// plan's or the clock's row; SINK is PICKED): where each is ON a place of the music, straight between. He fires where he rose, is driven
+// back on his heels from 46.4 until a heel jams on 47.3+, leaps from there on 49.1 up and forward at the machine, is highest on the hit of
+// 49.2, settles back and down, and hangs from 49.4 where the carried bars begin with him (MEASURED on acting's keys). The machine stands
+// on the middle slab, goes down through it on 48.4+ and is driven up the room from 49.2+ to the upper right crater on 49.3. His hands lie
+// `palm` before and over his feet, his heels `heel` behind them, the bores `bore` before and over the machine's middle (PICKED).
 type Key = readonly [string, number, number, number]
 const SINK = 60
-const HE: readonly Key[] = [['46.1', 620, 640, 0], ['46.4', 620, 640, 0], ['47.3+', 550, 650, 0], ['49.1', 550, 650, 0], ['49.1+', 590, 630, 300], ['49.2', 640, 600, 520], ['49.2+', 590, 620, 400], ['49.3', 520, 640, 260], ['49.4', 478, 650, 176], ['50.1', 478, 650, 176]]
+const HE: readonly Key[] = [['46.1', 275, 517, 0], ['46.4', 275, 517, 0], ['47.3+', 213, 560, 0], ['49.1', 213, 560, 0], ['49.1+', 360, 570, 200], ['49.2', 500, 640, 380], ['49.2+', 495, 644, 300], ['49.3', 485, 648, 230], ['49.4', 478, 650, 176], ['50.1', 478, 650, 176]]
 const IT: readonly Key[] = [['46.1', 829, 544, 0], ['48.4+', 829, 544, 0], ['49.1', 829, 544, -SINK], ['49.2+', 829, 544, -SINK], ['49.3', 1316, 369, 0], ['50.1', 1316, 369, 0]]
 const OFF = { palm: { out: 70, up: 110 }, heel: 20, bore: { out: 90, up: 110 } } as const
 function along(keys: readonly Key[], n: number, at: (place: string) => number): Place {
@@ -74,10 +74,11 @@ const BAND = { core: 14, light: 2.2, k: 0.4, run: 0.5, hits: ['46.1', '46.1+', '
 const CARRIED = { half: 110, core: 26, k: 0.55, flare: { wider: 0.35, stronger: 0.6 }, open: 0.55, head: 22, deep: 0.4 } as const
 const JOLT = 3
 // THE BALL: its radius is `share` of the way between his hands and the hull, at least `least` and at most `most` px. It is born halfway on
-// 46.1; from 46.3+ the thick band drives it down on to his fists, which it slams on 46.4; it stays on them to 48.1, leaves them on that beat
+// 46.1 and gains on him evenly until on 46.3+ it stands `lunge` px off his hands; the thick band then drives it that last stretch on to
+// his fists, which it slams on 46.4; it stays on them to 48.1, leaves them on that beat
 // eating the machine's beam (`eats`: so much larger by the time it lands) and strikes the hull beside the button on 48.3; it is pressed there
 // until the hit of 49.2 drives it through the hull, gone within `gone` frames. ON his fists and ON the hull: its own radius from them.
-const BALL = { share: 0.104, least: 19, most: 46, eats: 0.5, gone: 4 } as const
+const BALL = { share: 0.104, least: 19, most: 46, eats: 0.5, gone: 4, lunge: 70 } as const
 // THE LAMPS NEAR HIM (the ban on a brighter face): with the ball on his fists the layer's lamps are no more than `near` of their power, and
 // whole once the ball stands `clear` of its own radii off his hands (PICKED). Through bar 46 they are held down as the finish cell holds
 // them under a near lens. THE LIGHT AT HIS HANDS in bar 46, as in the film: what gathered in bar 45, carried on as the root of his beam,
@@ -130,10 +131,12 @@ export function beamsOfBlast(n: number, clock: Clock, who: Who = {}, on: boolean
   const r0 = clamp(BALL.share * room, BALL.least, BALL.most)
   const fly = ramp('48.1', '48.3') ** 2
   const r = r0 * (1 + BALL.eats * fly) * (1 + BAND.more * fire)
-  // Its share of the way from his hands (0) to the hull (1): halfway, jolted toward him on the hits; slammed down on to his fists over the
-  // eighth before 46.4, faster and faster; across to the hull from 48.1 to 48.3, faster and faster.
+  // Its share of the way from his hands (0) to the hull (1): halfway on 46.1, gaining on him evenly to the lunge's length off his hands on
+  // 46.3+, jolted toward him on the hits; slammed down on to his fists over the eighth before 46.4, faster and faster; across to the hull
+  // from 48.1 to 48.3, faster and faster.
   const down = ramp('46.3+', '46.4') ** 2
-  const share = mix(mix(0.5 - BAND.kick * fire * (1 - down), 0, down), 1, fly)
+  const gain = mix(0.5, Math.min(0.5, BALL.lunge / room), ramp('46.1', '46.3+'))
+  const share = mix(mix(gain - BAND.kick * fire * (1 - down), 0, down), 1, fly)
   const rest = Math.min(0.5, r / room)
   const mid = between(palms, hull, clamp(share, rest, 1 - rest))
   const gone = clamp(since('49.2') / BALL.gone, 0, 1)

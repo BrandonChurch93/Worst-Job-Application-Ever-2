@@ -28,10 +28,18 @@ describe('the beams of bars 46 to 49 under the clock of 53 bars (the finish help
       expect(v(n)).toEqual(list)
     }
   })
-  it('bears the ball halfway, slams it on to his fists on 46.4, holds it there to 48.1 and lays it on the hull from 48.3 to the hit', () => {
-    // Between the hits of bar 46 (each jolts it toward him) it stands halfway: his beam and the machine's, each ending in it, are as long.
-    const born = v(at('46.3') - 1)
-    expect(far(born, MID, born, HIS)).toBeCloseTo(far(born, MID, born, ITS), 6)
+  it('bears the ball halfway, lets it gain on him evenly to 46.3+, slams it on to his fists on 46.4, holds it there to 48.1 and lays it on the hull from 48.3 to the hit', () => {
+    // It is born halfway: his beam and the machine's, each ending in it, are as long (but for the jolt of the hit it is born on).
+    const born = v(at('46.1'))
+    expect(Math.abs(far(born, MID, born, HIS) - far(born, MID, born, ITS))).toBeLessThan(0.12 * (far(born, MID, born, HIS) + far(born, MID, born, ITS)))
+    // Between the hits it comes nearer his hands by the same length each frame, and on 46.3+ it stands the lunge's 70 off them.
+    const off = (n: number): number => far(v(n), MID, v(n), HIS)
+    const a = at('46.2') + 8, step = off(a) - off(a + 1)
+    expect(step).toBeGreaterThan(0)
+    for (let n = a; n < a + 20; n++) expect(off(n) - off(n + 1)).toBeCloseTo(step, 6)
+    expect(off(at('46.3+') - 1)).toBeLessThan(off(at('46.1') + 20))
+    expect(off(at('46.3+') - 1)).toBeGreaterThan(70)
+    expect(off(at('46.3+') - 1)).toBeLessThan(70 + 2 * step + 1)
     expect(v(at('46.1'))[MID]).toBe(1)
     for (const n of [at('46.4'), at('47.1'), at('47.3+'), at('48.1')]) {
       const list = v(n)
