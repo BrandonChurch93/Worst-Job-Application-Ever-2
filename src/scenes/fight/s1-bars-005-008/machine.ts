@@ -30,7 +30,7 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
   const eye = k < 0 ? 1 : mix(R.hot, R.eye, roar)
   return {
     stand: { x: mix(E.socket.x, E.stand.x, flown), y: mix(E.socket.y, E.stand.y, flown), heading: E.stand.heading, form, turret, rise, stage: 0, him: E.him, time: n / 60 },
-    states: { ...CALM, eye, roar, glass: 0 }
+    states: { ...CALM, eye, roar, glass: 0, chips: n < at('7.1') }
   }
 }
 

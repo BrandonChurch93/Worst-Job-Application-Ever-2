@@ -16,6 +16,22 @@ const SETS = {
     { label: `old frame ${borrow}, stage 0, calm`, layer: 's1', place: '9.1', borrow, stage: 0, more: { eye: 1 }, cam: low(1150, 560, 2, 50, -35) },
     { label: `old frame ${borrow}, stage 0, calm`, layer: 's1', place: '9.1', borrow, stage: 0, more: { eye: 1 }, cam: top(1150, 560, 2.2) }
   ]) },
+  turn: { cols: 4, w: 640, h: 360, shots: [180, 135, 90, 0].flatMap((deg) => [
+    { label: `heading ${deg}, glass 0.5, bores lit`, layer: 's5', place: '33.1', heading: (deg * Math.PI) / 180, more: { glass: 0.5, sag: 0, bores: [1, 1, 1], white: 1, core: 1 }, cam: low(1040, 550, 2, 50, -35) },
+    { label: `heading ${deg}, glass 1`, layer: 's5', place: '33.1', heading: (deg * Math.PI) / 180, more: { glass: 1, sag: 0 }, cam: top(1040, 550, 2.2) }
+  ]) },
+  round1: { cols: 4, w: 640, h: 360, shots: [
+    ...[[0, 0, 0], [1, 0, 0], [1, 1, 0], [1, 0, 0.3], [1, 0, 0.6], [0, 0, 1]].map(([hover, press, glass]) => ({ label: `hover ${hover} press ${press} glass ${glass}`, layer: 's1', place: '9.1', more: { hover, press, glass }, cam: low(1150, 560, 3.2, 38, -60) })),
+    ...[1, 1.35, 2, 0.5].map((eye) => ({ label: `eye ${eye}`, layer: 's1', place: '9.1', more: { eye }, cam: low(1150, 560, 2.2, 78, -90) }))
+  ] },
+  lid: { cols: 4, w: 640, h: 360, shots: [
+    ...[0, 0.4, 0.7, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: top(1040, 550, 5) })),
+    ...[0, 0.5, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: low(1040, 550, 4, 40, 25) })),
+    { label: 'hover 1, glass 0', layer: 's5', place: '33.1', more: { glass: 0, sag: 0, hover: 1 }, cam: top(1040, 550, 5) },
+    ...['33.4+', '34.3', '34.4', '34.4+'].map((place) => ({ label: place, layer: 's5', place, cam: top(1040, 550, 5) })),
+    { label: 'press 1, glass 0', layer: 's5', place: '33.1', more: { glass: 0, sag: 0, hover: 1, press: 1 }, cam: low(1040, 550, 4, 40, 25) },
+    { label: 'film lens, glass 1', layer: 's5', place: '33.1', cam: top(960, 540, 1) }
+  ] },
   kit: { cols: 4, w: 640, h: 360, shots: [
     ...[0, 0.5, 1].map((glass) => ({ label: `glass ${glass}`, layer: 's5', place: '33.1', more: { glass, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) })),
     { label: 'guard on', layer: 's5', place: '33.1', more: { glass: 1, guard: true, sag: 0 }, cam: low(1040, 550, 2.6, 50, 25) },
@@ -48,7 +64,7 @@ try {
     await sharp(sheet).resize({ width: 1400 }).png().toFile(file)
     console.log(`${name}: ${path.relative(at(), file)} in ${((Date.now() - t0) / 1000).toFixed(1)} s`)
   }
-  if (a.where) { await look.render({ layer: 's5', place: String(a.where), cam: top(960, 540, 1), width: 320, height: 180 }); console.log(JSON.stringify(await look.where(WHERE))) }
+  if (a.where) { await look.render({ layer: 's5', place: String(a.where), heading: a.heading === undefined ? undefined : (Number(a.heading) * Math.PI) / 180, cam: top(960, 540, 1), width: 320, height: 180 }); console.log(JSON.stringify(await look.where(WHERE))) }
   if (look.problems.length) console.log(`the page reported:\n- ${[...new Set(look.problems)].join('\n- ')}`)
 } finally {
   await look.close()
