@@ -6,7 +6,7 @@ import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
 import { NAMES, RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringFrom, ringGone, ringLit } from './table'
 
-const OFFICE = 1
+const OFFICE = 1, STREET = 2
 // WHERE HE TOUCHES A THING (rulings 4, L; T48, points 1, 4 and 6): the kit's flash of a blow (fx.blow: full on the blow's own frame and in the
 // picture on the next) and, on a slingshot's kick, the kit's quick burst of sparks after it. For each: its number on the list, the flash's size
 // (a share, 1 about a ball and a half across) and how many frames the flash and the burst are drawn; no speck drifts on after. The Street
@@ -20,7 +20,9 @@ const HIT = {
   crack: { id: 901, size: 1, flash: 6, burst: 12 },
   office: { id: 910, size: 0.6, flash: 4, burst: 8 },
   knock: { id: 902, size: 0.8, flash: 2 },
-  wire: { id: 900, size: 0.5, flash: 2 }
+  wire: { id: 900, size: 0.5, flash: 2 },
+  // His landing on the Street: the kit's puff of dust on the floor under him (it spreads low and is gone in 6 frames).
+  dust: { id: 903 }
 }
 // The coins a cup pays on a blow: how many, and their size against the table's coin.
 const COIN = { count: 4, size: 0.7 }
@@ -90,7 +92,7 @@ export const draw: Draw = ({ n }, out) => {
   // 6. WHERE HE TOUCHES A THING (he touches no rail in this fall): a flash at his place on the blow's own frame, and from a slingshot a burst of
   //    sparks: the Office's slingshots on the way round the cups (slingOffice.N), the dead flipper's tip (try2Pass), the right Street slingshot
   //    (slingCrack; T35, point 1: the quarter turn has its cause seen), the wire's foot (wireHop). The slingshot's lamp left lit behind him and the
-  //    firehouse's red are the table lights'; nothing here lights them. The puff of dust on streetLand waits for the kit's puff.
+  //    firehouse's red are the table lights'; nothing here lights them. On streetLand the kit's puff of dust on the floor under him.
   const flash = (id: number, m: number, size: number, frames: number): void => {
     if (n < m || n >= m + frames) return
     // The thing lies against the turn it gave him: the turn is his heading after the blow less his heading before it.
@@ -110,5 +112,7 @@ export const draw: Draw = ({ n }, out) => {
   flash(HIT.knock.id, frame('knock'), HIT.knock.size, HIT.knock.flash)
   flash(HIT.crack.id, crack, HIT.crack.size, HIT.crack.flash)
   burst(HIT.crack.id, crack, HIT.crack.burst)
+  const land = frame('streetLand'), ground = ballAt(land)
+  fx.dust(out, { id: HIT.dust.id, from: { x0: ground.x, x1: ground.x, y: ground.y, z: floorZ(STREET) }, age: n - land, puff: true })
   if (has(NAMES.wireHop)) flash(HIT.wire.id, at(NAMES.wireHop), HIT.wire.size, HIT.wire.flash)
 }
