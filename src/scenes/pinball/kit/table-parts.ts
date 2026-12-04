@@ -58,7 +58,8 @@ const FLIP_HIGH = 44
 // would cut through his glass on every frame he is in the door. So the struck wing leaps ahead of him: over `frames` frames from his blow the door
 // gains `lead` on the take's track (on the blow's own frame it has turned about 39 degrees, the track's 27 and the leap's 12) and keeps it from then
 // on, the wings 45 degrees ahead of him and behind him. At rest and before the blow nothing changes; `lead` 0 gives the take's track bare.
-export const DOOR_SEAT = { lead: 52.2 * DEG, frames: 4 }
+// SINCE THE TAKE b1e1e57e THE TRACK SEATS HIM ITSELF (T30 b point 4): the lead is 0 and the door turns by the take's track bare.
+export const DOOR_SEAT = { lead: 0, frames: 4 }
 // A dead flipper sags under him by this many degrees (the old flipper hangs at FLIP.rest); a raised flipper holds at FLIP.up.
 export const SAG = 5
 
