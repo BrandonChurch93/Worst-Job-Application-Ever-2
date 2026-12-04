@@ -150,13 +150,14 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     m.look.dispose()
   })
   it('the bare face is on through the fight from 5.1, off on the three spans of the cannon, and on where the button lies', () => {
+    const on = BARE.whole ? 1 : 0
     expect(bareAt(at('5.1') - 1)).toBe(0)
-    expect([at('5.1'), at('7.1'), at('10.1'), at('20.1'), at('34.1'), at('46.1'), at('55.3'), at('55.4')].map(bareAt)).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
+    expect([at('5.1'), at('7.1'), at('10.1'), at('20.1'), at('34.1'), at('46.1'), at('55.3'), at('55.4')].map(bareAt)).toEqual([on, on, on, on, on, on, 1, 1])
     for (const [a, b] of BARE.not) for (let n = at(a); n <= at(b); n++) expect(bareAt(n)).toBe(0)
-    expect(bareAt(at('8.1') - BARE.blend)).toBe(1)
-    expect(bareAt(at('9.1') + BARE.blend)).toBe(1)
+    expect(bareAt(at('8.1') - BARE.blend)).toBe(on)
+    expect(bareAt(at('9.1') + BARE.blend)).toBe(on)
     expect(entrance(at('8.2')).states.bare).toBe(0)
-    expect(falseWin(at('34.1')).states.bare).toBe(1)
+    expect(falseWin(at('34.1')).states.bare).toBe(on)
   })
 
 })
