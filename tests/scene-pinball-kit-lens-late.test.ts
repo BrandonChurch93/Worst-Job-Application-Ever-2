@@ -18,9 +18,9 @@ const him = (n: number): [number, number, number] => {
 }
 
 describe('the lens of sequences 4 and 5', () => {
-  it('the shots follow one another by the take\'s names from shot4.1 to out, with no hole', () => {
+  it('the shots follow one another by the take\'s names from shot4.4 to out, with no hole', () => {
     for (let i = 1; i < LATE_SHOTS.length; i++) expect(LATE_SHOTS[i]!.from).toBe(LATE_SHOTS[i - 1]!.to)
-    const from = take.frameOf(NAMES.wire)
+    const from = take.frameOf(NAMES.dark)
     const to = take.frameOf(NAMES.out)
     expect(lateLensAt(from - 1)).toBeNull()
     expect(lateLensAt(to)).toBeNull()
@@ -124,7 +124,11 @@ describe('the lens of sequences 4 and 5', () => {
     for (let n = from; n < to; n += 0.5) {
       const v = tubeRide(win, n)
       const s = seen(v, him(Math.min(n, to - 1)))
-      expect(s.x * 960, `n ${n}`).toBeCloseTo(472, 0)
+      // across: on Thursday's place, or (on the last straight, where the rail runs left of it) up to 5 pixels left of it, the page then standing where Thursday has it
+      expect(s.x * 960, `n ${n}`).toBeLessThan(472.5)
+      expect(s.x * 960, `n ${n}`).toBeGreaterThan(467)
+      expect(v.eye[0], `n ${n}`).toBeGreaterThanOrEqual(PIPE.eye[0])
+      if (v.eye[0] > PIPE.eye[0]) expect(s.x * 960, `n ${n}`).toBeCloseTo(472, 0)
       expect(s.y * 540, `n ${n}`).toBeCloseTo(312, 0)
       expect(s.ball, `n ${n}`).toBeGreaterThanOrEqual(0.125)
       // Thursday's lens and no other: its glass, its height over the page, its line; only moved level
@@ -137,9 +141,9 @@ describe('the lens of sequences 4 and 5', () => {
       expect(Math.abs(up.x - s.x) * 960, `n ${n}`).toBeLessThan(1)
       expect(up.y).toBeLessThan(s.y)
     }
-    // what is left at the join is the distance from his last place to the place Thursday's page has him, and nothing else
+    // what is left at the join is the way down the page from his last place to the place Thursday's page has him, and nothing else (across, the lens is Thursday's own on the last straight)
     const last = tubeRide(win, to - 1), h = him(to - 1), home = pipeHome(h[2])
-    expect(last.eye[0] - PIPE.eye[0]).toBeCloseTo(h[0] - home[0], 9)
+    expect(last.eye[0] - PIPE.eye[0]).toBeCloseTo(Math.max(0, h[0] - home[0]), 9)
     expect(last.eye[1] - PIPE.eye[1]).toBeCloseTo(h[1] - home[1], 9)
   })
 })

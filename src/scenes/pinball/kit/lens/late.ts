@@ -4,7 +4,7 @@
 // builder's: z is the FLOOR under him, his middle half a ball higher. Views 11 to 15, 19 and 20 are taken over from pin_lens's views.ts at 0798c4fd as they
 // stood; view 16, the flight, is built anew (T22, T28, T29). Shot 5.4 CALLS pin_lens's door view (T29, point 1); it is not copied.
 //
-// THE CALL: `lateLensOf(take)(n)` gives the stage's camera for n from `shot4.1` to `out`, null outside. `take` is { frameOf(name), ballAt(n) }; a builder with
+// THE CALL: `lateLensOf(take)(n)` gives the stage's camera for n from `shot4.4` to `out`, null outside. `take` is { frameOf(name), ballAt(n) }; a builder with
 // a stand-in path hands in his own ballAt (z the floor under him). s04/lens.ts and s05/lens.ts call it on the take as it stands.
 import type { CameraPose } from '../../../../stage/types'
 import { APRON_Y, FLIP, MID, SPIRAL, TIER_Y, floorZ, table } from '../../../../table/layout'
@@ -327,15 +327,20 @@ export const tubeRide = (take: Take, n: number): View => {
   // The lens rides on his own place of the frame, not an evened one: he is held and the pipe moves. His place is read inside the shot only (before it
   // he is in HQ, far off).
   const c = ball(take, Math.min(b, Math.max(a, n)))
-  const d = sub(c, pipeHome(c[2]))
+  const way = sub(c, pipeHome(c[2]))
+  // The lens never goes to the left of Thursday's own place across the page: on the last straight, down the page into the outlet, the pipe's rail runs
+  // 0.034 of a ball left of Thursday's place for him (the layout's line), and a lens that followed it there would shift the page's left edge on the
+  // cut to Thursday's film (MEASURED on drawn frames: 69 pixels across on his row where Thursday has 62). So there the page stands where Thursday has
+  // it and he is 4 pixels left of Thursday's place.
+  const d: V3 = [Math.max(0, way[0]), way[1], way[2]]
   return { eye: add(PIPE.eye, d), at: add(PIPE.at, d), fov: PIPE.fov, sharp: c, open: 0 }
 }
 
 // THE SHOTS of sequences 4 and 5: each view, the name it begins on and the name it ends on (the next one's beginning).
+// THE WIRE RIDE AND THE COIL ARE CUT (rulings T87, T91 A 5): there is no cut from houseKick to signHit, and the first cut after click 1 is shot4.4.
+// So the shots here begin on `dark` (shot4.4); before it the lens is sequence 3's last view going on (../../s04/lens.ts hands it the frame). Views 11
+// to 13 (wireRide, coil, streetMid) stand above untouched and are in no shot.
 export const LATE_SHOTS: { view: string; shots: string; from: keyof typeof NAMES; to: keyof typeof NAMES; lens: (take: Take, n: number) => View }[] = [
-  { view: '11 wire-ride', shots: '4.1', from: 'wire', to: 'coil', lens: wireRide },
-  { view: '12 coil', shots: '4.2', from: 'coil', to: 'street', lens: coil },
-  { view: '13 street-mid', shots: '4.2 4.3', from: 'street', to: 'dark', lens: streetMid },
   { view: '14 dark-flipper', shots: '4.4', from: 'dark', to: 'shoulder', lens: darkFlipper },
   { view: '15 shoulder-ride', shots: '4.5 5.1', from: 'shoulder', to: 'flight', lens: shoulder },
   { view: '16 the-win', shots: '5.2 5.3 5.4 5.5', from: 'flight', to: 'tube', lens: winRide },
