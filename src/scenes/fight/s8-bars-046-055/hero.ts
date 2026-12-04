@@ -16,9 +16,12 @@ const lit = (a: At): number => 1 - Math.min(1, Math.max(0, (beat(a.bar, a.beat) 
 
 const lamp = (a: At): number => { const t = Math.min(1, Math.max(0, (beat(a.bar, a.beat) - beat(54, 1)) / (beat(54, 2) - beat(54, 1)))); return t * t * (3 - 2 * t) }
 
+const HANGS = { from: beat(54, 3), low: beat(54, 3.8), to: beat(55, 1), share: 0.5 }
+const own = (a: At): number => { const b = beat(a.bar, a.beat); if (b >= HANGS.to) return 1; const t = Math.min(1, Math.max(0, (b - HANGS.from) / (HANGS.low - HANGS.from))); return 1 - (1 - HANGS.share) * t * t * (3 - 2 * t) }
+
 export const draw: Draw = (a, out) => {
   heroCrater(since(a.n, '23.3+'), out)
-  heroShape(pose(a), { wear: 3, edge: lit(a), rim: lit(a), lamp: lamp(a) }, out)
+  heroShape(pose(a), { wear: 3, edge: lit(a), rim: lit(a), lamp: lamp(a), ownShare: own(a) }, out)
 }
 
 export const spot: Where = (a) => bodyAt(heroPosed(pose(a)))
