@@ -161,7 +161,7 @@ describe('his last pose of the fight, the border on bar line 56', () => {
   })
 })
 
-describe('his rise on 51.1: up and back over his stand, laid out along his beam', () => {
+describe('his rise on 51.1: up and back over his stand, stretched level on the line he fires along', () => {
   const stand = PLACES.stand
   const bore = [750, 665] as const
   const palms = (p: StandPose): { x: number; y: number; z: number } => toPage(p, (p.hands[0][0] + p.hands[1][0]) / 2, (p.hands[0][1] + p.hands[1][1]) / 2, (p.hands[0][2] + p.hands[1][2]) / 2)
