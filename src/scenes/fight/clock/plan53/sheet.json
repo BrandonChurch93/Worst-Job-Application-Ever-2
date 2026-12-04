@@ -110,22 +110,22 @@
         },
         {
           "at": "9.2+",
-          "do": "THE CLICK: his point presses the button and it dips; nothing happens for half a beat",
+          "do": "THE CLICK: his point presses the button and it dips under him and stays down; through the half beat the hull's lamps rise and the glass lid leans in over him in steps the eye can follow",
           "expect": "any"
         },
         {
           "at": "9.3",
-          "do": "THE FLING (not a knock): the glass flings him up past the lens, tumbling; on 9.4 a forefoot starts to rise",
+          "do": "THE FLING (not a knock): the face of the glass lid is on him on this frame, its swing at its fastest, and it is shut two frames after; flash and sparks where it meets him; it flings him tumbling, his fastest frame the one after contact, and he is inside the picture on every frame of his flight, his landing and his slide; low dust and a few small rocks where he lands and dust running with his slide, nothing that lasts",
           "expect": "any"
         },
         {
           "at": "10.1",
-          "do": "KNOCK 1, WIND-UP, at floor level and near: he hangs low at the end of the fling, turning slowly; straight above him the forefoot waits at its full height a beat and a half; the leg's lamps and the eye rise",
+          "do": "KNOCK 1, WIND-UP, at floor level and near: he lies where his slide left him and struggles to get up, his tip lifting, until the hit; over him the forefoot is seen to rise from this beat for about a beat, hangs at the top eight frames at most, and falls; the leg's lamps and the eye rise",
           "expect": "any"
         },
         {
           "at": "10.2+",
-          "do": "KNOCK 1, STRIKE AND LANDING, the slam at (1000,612): the foot falls from straight above and its sole meets him flat on, in the picture; the lamps drop; the frame after he is flat under it; the slab is dented round the foot: a ring, rocks, dust and light that dies; no hole that lasts",
+          "do": "KNOCK 1, STRIKE AND LANDING, the slam at (1000,612): the foot falls from straight above and its sole is on him on this frame, flat on, in the picture, the flash where it meets him; the lamps drop; he is flat under it from this frame, on (1000,612), the middle of the sole's print, his point and one wing outside the print; the slab is dented round the foot: a ring, rocks, dust and light that dies; no hole that lasts",
           "expect": "any"
         },
         {
@@ -140,22 +140,22 @@
         },
         {
           "at": "11.1",
-          "do": "WIND-UP, the view from above comes up here and eases with him through all three rockets, no cut: the three rockets leave the point on the machine's back in the picture and climb; he wobbles about 80 pixels left, away from the machine, to about (920,585), and looks up once; no ring and no red light on the floor",
+          "do": "WIND-UP, the view from above comes up here and eases with him through all three rockets, no cut: the three rockets leave the one point on the machine's back, (1255,501) 190 up, in the picture, on this beat and seven and fourteen frames after it, climb straight up and are gone above; each comes back for its last ten frames on a straight line at 40 pixels a frame, sinking the same each frame, its flame lit to the strike; he wobbles about 80 pixels left, away from the machine, to about (920,585), and looks up once; no ring and no red light on the floor",
           "expect": "any"
         },
         {
           "at": "11.2",
-          "do": "KNOCK 2, ROCKET ONE, STRIKE AND LANDING: it passes the lens large and comes straight down on his back at (920,585), in the picture; he is driven flat where he stands; a dip, rocks, dust and light that dies, no old wound spent",
+          "do": "KNOCK 2, ROCKET ONE, STRIKE AND LANDING: it comes from the machine's side, heading 185, from (1318,620) 550 up ten frames before the beat, down onto his back at (920,585), in the picture all the way; he is driven flat where he stands; a dip, rocks, dust and light that dies, no old wound spent",
           "expect": "any"
         },
         {
           "at": "11.3",
-          "do": "KNOCK 2, ROCKET TWO, STRIKE AND FLIGHT: it comes in low from the lower right along the line of his skid and takes him side on; he is knocked spinning flat along the floor 277 pixels up the page and left to the mark (715,399), and tips up on his tail there, swaying",
+          "do": "KNOCK 2, ROCKET TWO, STRIKE AND FLIGHT: it comes in low for its last ten frames along the way he is knocked, heading about 210, and takes him side on; he is knocked spinning flat along the floor about 152 pixels left and up the page, away from the machine, to (788,510), at rest about fourteen frames after the beat; there he stirs, and his tip is up off the floor when the third comes",
           "expect": "any"
         },
         {
           "at": "11.4",
-          "do": "KNOCK 2, ROCKET THREE, STRIKE, FLIGHT AND LANDING: straight down on him at the mark (715,399), where he stands tipped up on his tail; it throws him UP, 30 pixels or more on the first frame, one turn in the air, and he comes down flat on the mark by 12.1 with one small bounce; a dip, rocks, dust and light that dies; his wear is 2 from the frame after this contact; from 11.4+ smoke rolls off the two places, none on his white",
+          "do": "KNOCK 2, ROCKET THREE, STRIKE, FLIGHT AND LANDING: it is in the picture, in flight, from eight frames before the beat: it enters at (948,788), 120 up, and runs straight at him up the page and left at 40 pixels a frame, never slowing, sinking 10 a frame; on the beat its nose is on his tail end at (788,510), 40 up, flash and sparks at the nose on this frame and the next, no lamp on him; on the frame after he is gone ahead of it, flat, at 38 pixels a frame along the rocket's own line, its nose still on him, 115 pixels in three frames; on the third frame after the beat the rocket goes into the floor at (731,410) and bursts, and its crater opens there and lasts; THE BURST IS THE BLOW: from the frame after it he is thrown up off the floor from the crater's rim, turning, on up the page and left, away from where the rocket came, about 180 up at the top, and comes down flat on the mark (715,399), his tip toward the pillar, still from about twenty-six frames after the beat; rocks, dust and light that dies; his wear is 2 from the frame after this contact; from 11.4+ smoke rolls off the two places, none on his white",
           "expect": "any"
         },
         {
@@ -470,42 +470,42 @@
         },
         {
           "at": "32.3",
-          "do": "WIND-UP, both: he leaps out of the dust in one line back at the machine, low, 90 high; the lens goes with him in one eased move and is at rest at the foot's place, side on from the page's foot, before he arrives; the machine has walked to meet him, from (860,567) to its stand (660,704), heading 180, about 240 pixels, setting off early enough through its own falling barrage that the room's rocket at (1121,474) lands 90 or more behind its rear edge; its right forefoot is up over (479,516), underside 118 high, and waits in full view as he comes in under it; that leg's lamps and the eye rise through the wait",
+          "do": "WIND-UP, both: on this beat he crouches in the dust, a wind-up the eye can read, while the lens runs ahead in one eased move and comes to rest at the foot's place, side on from the page's foot; on 32.4 he leaves the floor and darts in one line back at the machine, low, 89 high, about 355 pixels in fourteen frames, about 25 a frame, into the resting picture; the machine has walked to meet him, from (860,567) to its stand (660,704), heading 180, about 240 pixels, setting off early enough through its own falling barrage that the room's rocket at (1121,474) lands 90 or more behind its rear edge; its right forefoot is up over (479,516), underside 118 high, and waits in full view as he comes in under it; that leg's lamps and the eye rise through the wait",
           "expect": "any"
         },
         {
           "at": "32.4+",
-          "do": "ITS STRIKE AND LANDING, the slam, one row: the sole meets his back in the air over (470,527), 89 up; flash and sparks at the sole, no lamp on him; the lamps drop to rest; the foot goes on 26 pixels down the page and left as it falls, and on the frame after he is flat on the floor under the landed sole at (444,561); the slab under him is driven down and held tilted, rocks, dust, cracks of light that die; he is whole under the foot, on his back, both hands and one shoe against the sole, a third of the frame; the pin is held two beats, over the bar line, at (444,561), and the heave of 33.2+ is there",
+          "do": "ITS STRIKE AND LANDING, the slam, one row: the sole meets his back in the air over (470,527), 89 up; flash and sparks at the sole, no lamp on him; the lamps drop to rest; the foot goes on 26 pixels down the page and left as it falls, and on the frame after he is flat on the floor under the landed sole at (444,561); the slab under him is driven down and held tilted, rocks, dust, cracks of light that die; he is whole under the foot, on his back, both hands and one shoe against the sole, which rests on his hands about 36 up and does not stand through him, a third of the frame; the pin is held two beats, over the bar line, at (444,561), and the heave of 33.2+ is there",
           "expect": "any"
         },
         {
           "at": "33.2+",
-          "do": "THE HEAVE, not a blow, in the pin's picture: the foot has borne down on him through 33.1 and 33.1+, his arms shaking; on this kick his arms go straight and the foot is thrown up off him; he comes up under it onto one knee as it rises, in one move; the tilted slab settles in dust; the lens eases in to the knee over him, no cut",
+          "do": "THE HEAVE, not a blow, in the pin's picture: the foot has borne down on him through 33.1 and 33.1+, his arms shaking; on this kick his arms go straight and the foot is thrown up off him; he comes up under it onto one knee as it rises, in one move; the tilted slab settles in dust; the lens eases to hold him and the thigh plate of the planted left foreleg, no cut",
           "expect": "any"
         },
         {
           "at": "33.3",
-          "do": "HIS WIND-UP: on one knee under the raised leg, both open palms lifted at its knee plate, the light growing between them, in full view, he large",
+          "do": "HIS WIND-UP: on his knees at (444,561) under the raised right foot, both open palms turned across, down the page, at the thigh plate of the planted left foreleg, the leg the machine stands on, about 220 pixels off, the light growing between them, in full view, he large",
           "expect": "any"
         },
         {
           "at": "33.4",
-          "do": "HIS STRIKE, the one blast, up into the knee plate: a white ball leaves his palms and is seen to reach the plate; flash and sparks on the plate on this frame and the next; the plate bursts off on the frame after contact, at once; the hull is driven back one foothold, 40 pixels, to about (700,704), fastest on that same frame; nothing breaks on this row",
+          "do": "HIS STRIKE, the one blast, across into the thigh plate of the planted left foreleg: a white ball leaves his palms and is seen to reach the plate; flash and sparks on the plate on this frame and the next; the plate bursts on the frame after contact and is gone at once; with its standing leg struck the hull is driven back one foothold, 40 pixels, to about (700,704), the right foot still in the air, fastest on that same frame; nothing breaks on this row",
           "expect": "any"
         },
         {
           "at": "33.4+",
-          "do": "LANDING, held to the bar line: the raised foot comes down a foothold back and stamps its slab down, held tilted, rocks, dust, cracks of light that die; the knee plate rings on the floor; the hull does not tip",
+          "do": "LANDING, held to the bar line: the raised right foot comes down a foothold back and stamps its slab down, held tilted, rocks, dust, cracks of light that die; the hull does not tip",
           "expect": "any"
         },
         {
           "at": "34.2+",
-          "do": "ITS STRIKE, on its deck, close, the view up on the bar line and standing to past 34.3+: he has run up the hull onto the deck on 34.1 as the cannon swings round at him; the swung barrel takes him across the chest, flash and sparks at the barrel, no lamp on him, and carries him off his feet round a half turn at three times his own pace; then both his shoes come down on the deck and bite, sparks streaming from under them and dying, his arms locked round the barrel at the pivot, and it stops dead; the dead stop jolts the whole hull once on its legs, if the body can do it; no part comes off",
+          "do": "ITS STRIKE, on its deck, close, the view up on the bar line and standing to past 34.3+: he has run up the hull onto the deck on 34.1 and the cannon has come up upright behind him; it falls forward on him like a mast, in six frames: the barrel is on his chest on this frame, falling its fastest, flash and sparks at the barrel, no lamp on him, and carries him forward and down at three times his own pace; then both his shoes bite the deck near the nose, sparks streaming from under them and dying, his arms locked round the barrel, and it stops dead about 25 degrees short of level; the dead stop jolts the whole hull once on its legs; no part comes off",
           "expect": "any"
         },
         {
           "at": "34.3",
-          "do": "HIS STRIKE, no cut: he heaves; the pivot tears with a white flash and sparks at the pivot on this frame and the next; on the frame after the cannon is seen to come away whole in his fists, cables bare and sparking",
+          "do": "HIS STRIKE, no cut: he heaves; the pivot tears with a white flash and sparks at the pivot on this frame and the next; on the frame after the cannon is seen to come away whole in his fists: the carriage is gone from the hull and the loose piece is in his hands",
           "expect": "any"
         },
         {
