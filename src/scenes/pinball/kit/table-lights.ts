@@ -108,7 +108,7 @@ export const LIGHT = {
   // tower's sides and front, the pixels its top stays under the next floor); the glow is by light only, `foot` of its level at the floor's foot and
   // `head` at its top, so a room reads behind the glass (T55 c). `roof`: how far the roof's burst on `windowsRoof` throws every lit floor up, dying
   // over `burst` frames: the largest light of the pay-out (T55 b).
-  windows: { floors: 4, steps: 5, power: 1.8, reach: 1.9, first: 2.15, under: 0.0625, behind: 0.2, flash: 0.9, fall: 8, pane: 0.34, foot: 0.22, head: 1.25, side: 9, front: 7, slab: 5, roof: 3.4, burst: 14 },
+  windows: { floors: 4, steps: 5, power: 1.8, reach: 1.9, first: 2.15, under: 0.0625, behind: 0.2, flash: 0.9, fall: 8, pane: 0.34, foot: 0.22, head: 1.25, side: 9, front: 7, slab: 5, roof: 3.4, burst: 14, after: 2 },
   // HIS LIGHT CLIMBING INSIDE HQ (T66 a): a white-gold core behind the front glass, `wide` balls across, at the floor he is passing: it rises from
   // the doorway's head on `windowFirst` through each floor on that floor's frame to the roof on `windowsRoof`, and is gone `out` frames after.
   // By light only: he is not drawn and his look is not touched.
@@ -491,11 +491,11 @@ function windowLights(out: DrawList, n: number): void {
   const w = LIGHT.windows, frames = floorFrames(), high = ((HQ.h - w.under - w.first) / w.floors) * BALL
   const colour = mix(CORPORATE_WINDOW, CORPORATE_GOLD, 0.75)
   floorPlaces().forEach((p, i) => {
-    const t = frames[i]!
+    // The floor's own blow is the pay-out kit's white flash, two frames, and his alone (T85 h: no floor flash of mine); the floor turns gold the
+    // frame after it, `after` frames from the floor's name, and with no spike of its own.
+    const t = frames[i]! + w.after
     if (n < t) return
-    // The band of glass under the roof is the top floor's own top: it flashes again on `window.6` where the take sets that blow before the roof's (T75 i).
-    const band = i === w.floors - 1 && has(TOP_BAND) && at(TOP_BAND) > t && at(TOP_BAND) < f('windowsRoof') ? w.flash * fall(n, at(TOP_BAND), w.fall) : 0
-    const level = 1 + w.flash * fall(n, t, w.fall) + band + w.roof * fall(n, f('windowsRoof'), w.burst)
+    const level = 1 + w.roof * fall(n, f('windowsRoof'), w.burst)
     light(out, `window.${i + 1}`, p.x, p.y - w.behind, p.z, w.power * level, colour, w.reach)
     put(out, { id: `${PART}.pane.${i + 1}`, part: PART, kind: 'box', x: px(HQ.box[0]), y: px(HQ.box[1]), w: px(HQ.box[2]), h: px(HQ.box[3]), z0: p.z - high / 2, z1: p.z + high / 2 - w.slab, tone: 'light', v: [w.pane * level, colour[0], colour[1], colour[2]] })
   })
@@ -599,7 +599,10 @@ export function all(out: DrawList, n: number): void {
   cupLight(out, n, l.dark)
   tubeLight(out, n, l.dark)
   flightLight(out, n)
-  apronShade(out, l.dark)
+  // While the table wakes the pale apron comes up with HOW MUCH of the table is lit (a third with each board), not all at once with the Street: until
+  // every board is lit it is not the brightest and largest thing of the opening (span 1's builder, 5:11 AM; T66 h: HQ is). Lit, it is as at rest.
+  const waking = n < f('lampCorporate') + LIGHT.wake.rise ? 1 - (l.banks[0] + l.banks[1] + l.banks[2]) / 3 : l.dark
+  apronShade(out, waking)
   // The plate's light is not lit in the jackpot: the table's pool of lights is small and HQ's floors need it.
   if (l.windows <= 0) plateLight(out, l.plate * (l.chase < 0 ? 1 : l.chase === 2 ? 1.5 : 0.7))
   doorLight(out, l.doorLamp, hqGoldDownAt(n), doorFarAt(n))
@@ -619,7 +622,7 @@ export function darkTable(out: DrawList, n: number): void {
   const w = wakeAt(n)
   fx.dark(out, { level: 1 - Math.max(...w.banks), keep: [...ANCHORS, ...out.filter((s) => s.id.startsWith('lamp.') || s.id.startsWith('insert.')).map((s) => s.id)] })
   cupLight(out, n, 1 - Math.max(...w.banks))
-  apronShade(out, 1 - Math.max(...w.banks))
+  apronShade(out, 1 - (w.banks[0] + w.banks[1] + w.banks[2]) / 3)
 }
 /** THE FOUR BANKS WAKING from the bottom up: the plate (`lampPlate`), the Street (`lampStreet`), the Office (`lampOffice`), Corporate with HQ's gold and the lamp over its door (`lampCorporate`). */
 export function wake(out: DrawList, n: number): void {
