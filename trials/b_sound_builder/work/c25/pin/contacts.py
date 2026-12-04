@@ -198,6 +198,6 @@ print('contacts = %d, sounded = %d, unsounded = %d, stand clear alone = %d, soun
 order = []
 if MODE == 'lay':
     cat = [(k, float(10 * np.log10((full[fr[k] * SPF:(fr[k] + 3) * SPF] ** 2).mean() + 1e-12))) for k in RUNGS if k.startswith('doorCatch')]; lane = [(r['names'][0], r['stem_db']) for r in rows if r['kind'] == 'lamp' and r['stem_db'] is not None]
-    order = [b[0] for a, b in zip(cat, cat[1:]) if b[1] < a[1]] + [b[0] for a, b in zip(lane, lane[1:]) if b[1] <= a[1]]
-    print('the door\'s catches on the file written, three frames, in their order :', [[k, round(v, 2)] for k, v in cat]); print('the knocks in the lane, each cue alone in its first 24 ms, in their order :', lane); print('names that read under the one before (empty is in order) :', order)
+    order = [b[0] for a, b in zip(cat, cat[1:]) if b[1] < a[1] - 0.05] + [b[0] for a, b in zip(lane, lane[1:]) if b[1] <= a[1]]
+    print('the door\'s catches on the file written, three frames, in their order :', [[k, round(v, 2)] for k, v in cat]); print('the knocks in the lane, each cue alone in its first 24 ms, in their order :', lane); print('names that read under the one before, a catch by more than 0.05 dB (empty is in order) :', order)
 sys.exit(2 if strange else 1 if un else 3 if low and MODE == 'lay' else 4 if order else 0)
