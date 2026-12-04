@@ -103,8 +103,9 @@ export const CRACKS53: readonly CrackSet[] = [
   { id: 'beam-run-far', at: [649, 377], rim: 10, hits: ['13.1+'], dies: '13.4', race: 0.1, lines: 5, far: [70, 180], step: 18, wide: [6, 1.5], seed: 5314 },
   // The power-up, as the 55 bars have it, four bars later.
   { id: 'power-up', at: [275, 517], rim: 60, hits: ['27.3+', '27.4', '27.4+', '28.1', '28.1+', '28.2'], dies: '29.1', race: 0.1, lines: 9, far: [380, 640], step: 26, wide: [9, 2], seed: 2351 },
-  // He comes down limp onto the flat floor of the cleared ring at (275,517): light runs out from under him and dies. Nothing that lasts.
-  { id: 'fall', at: [275, 517], rim: 22, hits: ['42.1'], dies: '42.3', race: 0.1, lines: 7, far: [100, 250], step: 20, wide: [6, 1.5], seed: 4211 },
+  // He comes down limp onto the flat floor at (350,517) and slides to the middle of the cleared ring, (275,517): light runs out from where he first touches, over
+  // the way of his slide and past it, and dies. Nothing that lasts.
+  { id: 'fall', at: [350, 517], rim: 22, hits: ['42.1'], dies: '42.3', race: 0.1, lines: 7, far: [100, 250], step: 20, wide: [6, 1.5], seed: 4211 },
   // He is ground back from (275,517) toward the pit (213,560): light over the floor round the way of his heels, none where he stands.
   { id: 'ground-back', at: [244, 538], rim: 44, hits: ['47.1'], dies: '47.3', race: 0.1, lines: 7, far: [110, 240], step: 18, wide: [6, 1.5], seed: 4711 },
   // His stamp, with the foot that stands in the pit (213,560): the light of the 55 bars' stamp, from the pit's rim.

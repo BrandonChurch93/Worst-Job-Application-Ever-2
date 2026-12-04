@@ -23,6 +23,9 @@ export interface WreckPose {
   faded?: Readonly<Record<string, number>> | null
   // The room's nine slab matrices as last posed (the order of SLABS). Left out: the old film's own slab table at the floor's frame.
   slabs?: readonly THREE.Matrix4[] | null
+  // The smoke's running frame (WreckMake.smoke 'runs'): a frame of the old film that goes on at the old film's own rate while the floor's is slowed or a group's
+  // rests. Left out, or null: the smoke of each body runs on that body's own frame, as the old film has it.
+  run?: number | null
 }
 export interface WreckBody {
   object: THREE.Group
@@ -179,6 +182,34 @@ export interface WreckMake {
   // beam (on the joined film the old pieces were one flat pale tone, paler than the sky behind them: `side` gives a piece the floor's own darkness, darker still on
   // its broken faces, with light on the side toward the beam alone).
   stone?: 'old' | 'side'
+  // The smoke over the big holes. 'old' (and left out): the old film's, each puff rising by the frame of the body that draws it; where the floor's frame is slowed
+  // the smoke crawls, and where a group's frame rests it stands still. 'runs': each puff rises by the running frame handed in with the pose (WreckPose.run), the
+  // same for the body and for every group, so the smoke rises at one rate everywhere and does not start again where a group is handed to the floor. How thick a
+  // column is, and when it first shows, stay with the wound's own age.
+  smoke?: 'old' | 'runs'
+}
+// The old film's line for where a puff of smoke is on its way up (arena/wounds/stuff.ts, the puffs), and ours for 'runs': the same with the body's lag behind the
+// running frame added to the wound's age. Changed in this body's own stuff only; the old file is not touched, and a body made without 'runs' is the old film's.
+const SMOKE_OLD = 'float ph = fract( age / period + aLife.z * 7.31 );'
+const SMOKE_RUNS = 'float ph = fract( ( age + uLag / 60.0 ) / period + aLife.z * 7.31 );'
+const SMOKE_HEAD = 'uniform vec2 uDust;'
+function smokeRuns(root: THREE.Object3D): { value: number }[] {
+  const lags: { value: number }[] = []
+  const done = new Set<THREE.Material>()
+  root.traverse((o) => {
+    const of = (o as THREE.Mesh).material
+    for (const m of Array.isArray(of) ? of : of ? [of] : []) {
+      const own = m as THREE.ShaderMaterial
+      if (done.has(m) || !own.isShaderMaterial || !own.vertexShader.includes(SMOKE_OLD) || !own.vertexShader.includes(SMOKE_HEAD)) continue
+      done.add(m)
+      const lag = { value: 0 }
+      own.vertexShader = own.vertexShader.replace(SMOKE_OLD, SMOKE_RUNS).replace(SMOKE_HEAD, `${SMOKE_HEAD}\nuniform float uLag;`)
+      own.uniforms.uLag = lag
+      own.needsUpdate = true
+      lags.push(lag)
+    }
+  })
+  return lags
 }
 // The old film's line for the beam's light on a thrown lump (arena/wounds/stuff.ts, beamLit), and ours for 'side'. Changed in this body's own stuff only, as it is compiled;
 // the old file is not touched, and a body made without 'side' is the old film's to the last number.
@@ -544,9 +575,16 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     if (t !== null && state.floor < CUE.WALK) for (const h of hidden) if (t >= h.from && t < h.until) { h.mesh.setMatrixAt(h.at, EMPTY); h.mesh.instanceMatrix.needsUpdate = true }
     // Last: what a group has is not drawn by this body while the groups stand apart.
     groupBodies?.main(apart)
+    // The smoke's running frame: each body's lag behind it, on this frame.
+    if (lags) {
+      const run = how.run ?? null
+      for (const u of lags.mine) u.value = run === null ? 0 : run - state.floor
+      lags.theirs.forEach((l, n) => { const f = groupBodies!.bodies[n]!.frame; for (const u of l) u.value = run === null || f === null ? 0 : run - f })
+    }
   }
   // (Made last of all, further down; the pose reads it, so it stands here, empty, before anything is posed.)
   let groupBodies: GroupBodies | null = null
+  let lags: { mine: { value: number }[]; theirs: { value: number }[][] } | null = null
 
   // (The list of the pieces kept out of the lens's sight is filled further down; the pose reads it, so it stands here, empty, before anything is posed.)
   const hidden: { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[] = []
@@ -637,6 +675,11 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
   }
 
   if (make.groups && make.groups.length) groupBodies = makeGroupBodies(seed, kit, into, wounds.object, { groups: make.groups, turn: make.sweep === 'left-first' ? turnSweepRound : null, pieceDim })
+  if (make.smoke === 'runs') {
+    const theirs = groupBodies ? groupBodies.bodies.map((b) => smokeRuns(b.object)) : [], mine = smokeRuns(wounds.object)
+    if (!mine.length || theirs.some((l) => !l.length)) throw new Error('wreck body: no smoke of the old film is found to run')
+    lags = { mine, theirs }
+  }
 
   return {
     object: wounds.object,
