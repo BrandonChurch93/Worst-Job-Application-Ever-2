@@ -48,3 +48,19 @@ probes/x8.ts   x7.ts with every frame read from the take's own names (the frames
 probes/ee.ts   the lens's travel and his own, frame by frame, about the click. bl.ts: where he is on each quarter frame about the top wall,
           in the Street and in the picture (he touches the wall half a frame before the frame that carries the wall's name).
 probes/drawoffd3.sh   drawoffd1.sh for D3. One frame drawn with the fire called off shows that the pale square under him is the fire's.
+
+ADDED Dec 4, 1:43 PM MT (rulings T127 ii 3, T127 oo, T127 ag; the takes: hammer bd211411, joined d3ca77be, second lay 9bb4861a):
+lays/click.D4.scratch.ts   the newest whole file; D3 and B2 are in it unchanged. D4 is D3 carried THROUGH the click: the first three places
+          are D3's; from the sixth frame after the top wall the lens no longer dies into the click's place but keeps going, with one place
+          more ON the click (`thru`), and joins the old view on the next blow after the click. By projection on the hammer take: the lens
+          travels 0.20 to 0.80 a frame on every frame from the leaving's end to that blow, 0.22 to 0.28 on the frames into the click, 0.26
+          on the click, 0.34 on the next; it closes on him no faster than he flies; the flipper's two ends are in the picture from two
+          frames before the landing to two after the click; turn at most 3.44 degrees a frame. Not a step: no read of it yet.
+trials/far_D4_T127ii.json, far_D4_terms.txt   D4's numbers (seven places: six as in D3 and the one on the click) and the search's terms.
+trials/far_D4_post-lost.json   a lay in which the trestle's post no longer stands beside him on the top wall's frames. What it costs: the
+          look down on the wall's frame is 3 degrees flatter, a rail crosses close about him on three frames, and he sits in the bottom
+          fifth of the picture on four frames. Not laid; kept for the record.
+probes/x8.ts   new terms: `flipw`, `flipM` (the weight and the margin of the flipper's ends), `closew` (the lens closes on him no faster
+          than he flies, from the landing to the click), `yw` (the lens's bound up the Street).
+probes/ld.ts   asks the lens file on every half frame from the kick to the view's end and counts answers that throw or are not finite;
+          0 on all three takes, with the far ball's switch off and on D4. rows.sh: x8's rows in short. strip4.py: strip3.py for D4.

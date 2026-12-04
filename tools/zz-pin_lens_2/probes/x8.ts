@@ -95,7 +95,7 @@ const evalP = (p: Pm | null, full: boolean, say = false) => {
     const mine = n > J && n < END
     if (mine) {
       if (e[2] < 0.75) pen += (0.75 - e[2]) * 2000
-      if (e[1] > 12.7) pen += (e[1] - 12.7) * 2000
+      if (e[1] > 12.7) pen += (e[1] - 12.7) * (o.yw ?? 2000)
       if (e[0] < 3.6 || e[0] > 16.4) pen += 500
       const td = tube(v.eye); if (td < (o.tubeMin ?? 0.72) && n <= (o.tubeTo ?? (o.thru ? END : C - 5))) pen += ((o.tubeMin ?? 0.72) - td) * 3000; if (o.tubeLast && n === C - 1 && td < o.tubeLast) pen += (o.tubeLast - td) * 3000; if (say) note += ` tube ${td.toFixed(2)}`; if (td < 0.62) note += ` within ${td.toFixed(2)} of the tube's middle line`
       least = Math.min(least, s.ball)
@@ -123,7 +123,7 @@ const evalP = (p: Pm | null, full: boolean, say = false) => {
       if (REF && n >= W - 4 && n <= W + 8) { const q = REF[n]!, d = Math.hypot(e[0] - q[0]!, e[1] - q[1]!, e[2] - q[2]!); pen += Math.max(0, d - (o.nr ?? 0.35)) * 3000 }
       if (n > J && n <= W && ps && Bm[n - 1]) { const dn = len(sub(b, v.eye)), dp = len(sub(Bm[n - 1]!, pv!.eye)); pen += Math.max(0, dp - dn + 0.02) * (o.cw ?? 3000) + Math.max(0, s.ball - ps.ball + 0.001) * (o.gw ?? 20000) }
       if (n > W && n < C - 3 && ps && Bm[n - 1]) { const dn = len(sub(b, v.eye)), dp = len(sub(Bm[n - 1]!, pv!.eye)); pen += Math.max(0, dp - dn - 0.5) * (o.cw ?? 3000) }
-      if (n >= W + 4 && n <= (o.flipTo ?? C + 2)) { const a = seen(v, FP), c = seen(v, FT); const m = Math.min(a.x, 1 - a.x, a.y, 1 - a.y, c.x, 1 - c.x, c.y, 1 - c.y) - (n >= LAND - 2 ? 0.035 : 0.02); if (!a.ahead || !c.ahead || m < 0) { pen += n >= LAND - 2 ? 300 - m * 3000 : (20 - m * 300) * (o.fsoft ?? 1); note += n >= LAND - 2 ? ' FLIPPER NOT WHOLE' : ' flipper not whole yet' } }
+      if (n >= W + 4 && n <= (o.flipTo ?? C + 2)) { const a = seen(v, FP), c = seen(v, FT); const m = Math.min(a.x, 1 - a.x, a.y, 1 - a.y, c.x, 1 - c.x, c.y, 1 - c.y) - (n >= LAND - 2 ? (o.flipM ?? 0.035) : 0.02); if (!a.ahead || !c.ahead || m < 0) { pen += n >= LAND - 2 ? (300 - m * 3000) * (o.flipw ?? 1) : (20 - m * 300) * (o.fsoft ?? 1); note += n >= LAND - 2 ? ' FLIPPER NOT WHOLE' : ' flipper not whole yet' } }
       if (n >= W - 2 && n <= W + 3) { const w = seen(v, WALLP), w2 = seen(v, [WALLP[0], WALLP[1], WALLP[2] + 1]); const m = Math.min(w.x, 1 - w.x, w.y, 1 - w.y, w2.y) - 0.03; if (!w.ahead || m < 0) { pen += 60 - m * 1000; note += ' WALL OUT' } }
     }
     const w = seen(v, WALLP), dw = Math.hypot(s.x - w.x, ((s.y - w.y) * 9) / 16)
@@ -142,6 +142,8 @@ const evalP = (p: Pm | null, full: boolean, say = false) => {
         pen += Math.abs(lp - pe) > (o.jerk ?? 0.12) ? (Math.abs(lp - pe) - (o.jerk ?? 0.12)) * 1500 : 0
         if (n >= (o.moveFrom ?? W - 2) && n <= (o.moveTo ?? W + 7)) { if (mv < minMove) { minMove = mv; minAt = n } pen += Math.max(0, (o.move ?? 0.0165) - mv) * (o.mw ?? 20000) }
         if (n >= W - 1 && n <= W) pen += Math.max(0, dw - pd + 0.002) * 4000
+        // he must fly across the picture on the way down, not ride with the lens: his move in the picture on these frames, and the lens no faster than he
+        if (o.ride && n >= W + (o.rideFrom ?? 4) && n <= W + (o.rideTo ?? 9)) pen += Math.max(0, o.ride - mv) * (o.ridew ?? 30000) + Math.max(0, lp - (o.rideGo ?? 0.6)) * 3000
         if (n >= W + 1 && n <= W + 3) pen += Math.max(0, pd - dw + 0.002) * 4000
         if (n < END && (say || (o.aw && n >= W - 1 && n <= (o.arTo ?? W + 9)))) { if (at > maxArrow) { maxArrow = at; arAt = n } pen += Math.max(0, at - (o.arrow ?? 42)) * (o.aw ?? 0) }
       }
@@ -160,6 +162,7 @@ const evalP = (p: Pm | null, full: boolean, say = false) => {
       }
     }
     if (say && o.wall && n >= W - 2 && n <= W + 3) { const w1 = seen(v, WALLP); note += ` | wall's point at ${w1.x.toFixed(3)} across ${w1.y.toFixed(3)} down` }
+    if (o.closew && pv && Bm[n - 1] && n > LAND && n <= C) pen += Math.max(0, len(sub(Bm[n - 1]!, pv.eye)) - len(sub(b, v.eye)) - len(sub(b, Bm[n - 1]!)) * (o.closeShare ?? 0.97)) * o.closew
     if (say && Bm[n - 1]) { const dn = len(sub(b, v.eye)), dp = len(sub(Bm[n - 1]!, viewOf(stateAt(p, n - 1)).eye)); note += ` | lens nearer him by ${(dp - dn).toFixed(2)}, he flew ${len(sub(b, Bm[n - 1]!)).toFixed(2)}`; if (n === SL || n === SL + 1) { const q = seen(v, SLP); note += ` | sling's point ${q.x.toFixed(2)} across ${q.y.toFixed(2)} down` } }
     if (say && n >= A) rows.push(`${n}: size ${s.ball.toFixed(3)}, at ${s.x.toFixed(2)} across ${s.y.toFixed(2)} down; lens ${e.map((x) => x.toFixed(2)).join(',')} glass ${v.fov.toFixed(1)};${note} [pen ${(pen - pen0).toFixed(0)}]`)
     pv = v; ps = s; pa = ar; pd = dw; pey = e[1]
