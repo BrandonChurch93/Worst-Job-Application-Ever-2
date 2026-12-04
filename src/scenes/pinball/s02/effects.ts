@@ -1,10 +1,10 @@
 // PINBALL SCENE, THE GRIND (sequence 2, pin_s02): the effects layer. Which effect on which frame; the effects themselves are the kit's (kit/fx.ts, the
 // effects helper's). Every frame is a name of the take, or a name and a named number of my own. Each call below is off alone by leaving it out.
-import { FLIP, FLIP_REACH, MID, TIER_Y, floorZ } from '../../../table/layout'
+import { MID, TIER_Y, floorZ } from '../../../table/layout'
 import { at, has } from '../clock'
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
-import { NAMES, RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringBefore, ringFrom, ringGone, ringLit } from './table'
+import { NAMES, RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringFrom, ringGone, ringLit } from './table'
 
 const OFFICE = 1
 // The wire's spark: its number among the bursts, and in how many frames it is past its peak.
@@ -20,16 +20,9 @@ const PAPER = { down: 5, share: 0.5, gone: 0.6, whole: 0.95, hangs: 6 }
 const BOLT = { least: 10 }
 // The cup a bolt jumps to from the cup that struck: the next of the three.
 const nextCup = (id: string): string => cups[(cups.findIndex((c) => c.id === id) + 1) % cups.length]!.id
-// The LEFT dead Office flipper's own box, in balls, for the pointer's ring: the one he knocks (T33, point 5).
+// The LEFT dead Office flipper, the one he knocks (T33, point 5): the pointer's ring is the effects kit's ring on a flipper (ruling T39), one closed
+// line round the flipper's top along its own outline, at the angle the parts kit hangs it at.
 const flipper = flipperOf('left')
-// The ring lies on the flipper's TOP (the effects kit lifts it by a flipper's own height) and a little outside its outline; and how thick its line
-// is against the form's own, for it is seen from far (T32, point 6).
-const RIM = { out: 0.22, wide: 2.6 }
-const flipperBox = (n: number): fx.Box => {
-  const a = (flipperDeg('left', n) * Math.PI) / 180, thick = FLIP.radius + FLIP.tip
-  const tip = [flipper.pivot[0] + FLIP_REACH * Math.cos(a), flipper.pivot[1] + FLIP_REACH * Math.sin(a)]
-  return { x: (flipper.pivot[0] + tip[0]!) / 2 - FLIP_REACH / 2 - RIM.out, y: (flipper.pivot[1] + tip[1]!) / 2 - thick / 2 - RIM.out, w: FLIP_REACH + 2 * RIM.out, h: thick + 2 * RIM.out, z: floorZ(OFFICE), turn: Math.atan2(tip[1]! - flipper.pivot[1], tip[0]! - flipper.pivot[0]) }
-}
 
 export const draw: Draw = ({ n }, out) => {
   const ball = ballAt(n)
@@ -69,11 +62,12 @@ export const draw: Draw = ({ n }, out) => {
 
   // 5. THE POINTER'S RING on the LEFT dead Office flipper (T32, point 3; T33, point 5; rulings 4, L): its first flicker as his point comes onto the
   //    flipper, LIT on the knock's own frame and above him as he falls; it DIES, flickering out, as the lens swings with him at the slingshot's
-  //    crack: he did not get hold of it. It lifts nothing. Behind the switch ringBefore: off, these calls alone are left out.
+  //    crack: he did not get hold of it. It lifts nothing. Behind the switch ringBefore, which the kit keeps (of: 'before'): off, the ring alone is not drawn.
   const crack = frame('crack')
-  if (ringBefore && n >= ringFrom() && n < ringLit()) fx.ring(out, { round: flipperBox(n), state: 'flicker', k: (n - ringFrom() + 1) / (ringLit() - ringFrom() + 1), n, of: 'before', wide: RIM.wide })
-  if (ringBefore && n >= ringLit() && n < crack) fx.ring(out, { round: flipperBox(n), state: 'lit', k: 1, n, of: 'before', wide: RIM.wide })
-  if (ringBefore && n >= crack && n < ringGone()) fx.ring(out, { round: flipperBox(n), state: 'out', k: (n - crack) / RING.die, n, of: 'before', wide: RIM.wide })
+  const ring = { flipper: flipper.index, deg: flipperDeg('left', n), n, of: 'before' as const }
+  if (n >= ringFrom() && n < ringLit()) fx.flipperRing(out, { ...ring, state: 'flicker', k: (n - ringFrom() + 1) / (ringLit() - ringFrom() + 1) })
+  if (n >= ringLit() && n < crack) fx.flipperRing(out, { ...ring, state: 'lit', k: 1 })
+  if (n >= crack && n < ringGone()) fx.flipperRing(out, { ...ring, state: 'out', k: (n - crack) / RING.die })
 
   // 6. THE WIRE'S SPARK: a burst at his place on the frame he crosses the wire's foot (wireHop), fullest on its own frame (rulings 4, L: sparks only
   //    where he touches a thing; he touches no rail in this fall). The firehouse's red is the table lights', on the slam; nothing here lights it.
