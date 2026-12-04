@@ -59,7 +59,7 @@ const names = []
 const tracks = {}
 const notes = []
 const causes = []
-const name = (n, t, kind, id) => names.push({ name: n, t, kind, ...(id ? { id } : {}) })
+const name = (n, t, kind, id, at) => names.push({ name: n, t, kind, ...(id ? { id } : {}), ...(at === undefined ? {} : { at }) })
 
 // A free roll under the slope from a to b at about `speed`: the time, the first velocity, the last velocity.
 const roll = (a, b, speed) => {
@@ -131,6 +131,7 @@ name('launch', tLaunch, 'blow', 'plunger')
 const tStroke = (2 * P.pull) / P.launchSpeed
 const kickAcc = P.launchSpeed / tStroke
 const tStrike = Math.sqrt((2 * (P.pull - P.housingRest)) / kickAcc)
+name('plungerBlow', tLaunch + tStrike, 'blow', 'plunger', frame(tLaunch + tStrike) - P.blowShown)
 legs.push({ t: tLaunch + tStrike, k: 'free', st: 'cup', p: [cup[0], cup[1] + P.housingRest], v: [0, -kickAcc * tStrike], acc: [0, -kickAcc], z: zStreet })
 notes.push(['plunger: he follows the tip back balls', P.housingRest, 'and rests against the housing from frame', f3(tFace * fps), 'the tip draws on to', P.pull, 'fires on', f3(tLaunch * fps), 'strikes him frames later', f3(tStrike * fps), 'at balls a second', f3(kickAcc * tStrike), 'he is on the lane at', f3((tLaunch + tStroke) * fps)])
 tracks.plunger.push({ t: tLaunch, a: [1, 0, -0.5 * kickAcc / P.pull] }, { t: tLaunch + tStroke, a: [0] })
@@ -679,7 +680,7 @@ notes.push(['edge crossed at x', f3(W.cross), 'cup met at', r4.p.map(f3), 'speed
 const length = frame(tEnd)
 const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tRail + ride(launch, 0, cup[1] - L.TIER_Y[2], P.launchSpeed, P.launchSpeed, 0).T), 'cut'], ['shot1.3', frame(tOut), 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border'], ['shot2.4', frame(tKick), 'cut'], ['shot2.5', frame(tEdge2), 'cue'], ['shot3.1', frame(tSlam) - P.slamAfter, 'cue'], ['s03', frame(tSlam) - P.slamAfter, 'border'], ['shot3.2', frame(tKick3), 'cut'], ['shot3.3', frame(tLand3), 'cue'], ['s04', nBorder4, 'border'], ['shot4.4', frame(tStop) - P.shot44Before, 'cut'], ['shot4.5', nClick2 + P.shot45After, 'cut'], ...s5.cuts]
 const targets = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-targets.json', 'utf8'))
-const built = [...names.map((e) => [e.name, frame(e.t)]), ...cuts.map(([n, f]) => [n, f])]
+const built = [...names.map((e) => [e.name, e.at ?? frame(e.t)]), ...cuts.map(([n, f]) => [n, f])]
 const early = built.find((b) => b[0] === P.builtBorder)[1] - P.builtUntil
 const frames = Object.fromEntries([...built, ...Object.entries(targets).filter(([k, v]) => v.seq > P.builtSeq && !built.some((b) => b[0] === k)).map(([k, v]) => [k, v.v + early])].sort((a, b) => a[1] - b[1]))
 const out = {
@@ -689,7 +690,7 @@ const out = {
   fps, length, slope: g, full: P.full, edge: P.edge,
   clock: clock.map((c) => ({ ...c, t: Math.round(c.t * 1e9) / 1e9 })),
   legs: legs.map((l) => JSON.parse(JSON.stringify(l, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)))),
-  names: [...names.map((e) => ({ ...e, n: frame(e.t), t: Math.round(e.t * 1e6) / 1e6 })), ...cuts.map(([n, f, kind]) => ({ name: n, n: f, t: Math.round(timeAt(f) * 1e6) / 1e6, kind }))].sort((a, b) => a.n - b.n),
+  names: [...names.map(({ at, ...e }) => ({ ...e, n: at ?? frame(e.t), t: Math.round(e.t * 1e6) / 1e6 })), ...cuts.map(([n, f, kind]) => ({ name: n, n: f, t: Math.round(timeAt(f) * 1e6) / 1e6, kind }))].sort((a, b) => a.n - b.n),
   tracks: JSON.parse(JSON.stringify(tracks, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))),
   steel: JSON.parse(JSON.stringify(steel, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v))),
   causes: causes.map((c) => ({ name: c.name, n0: frame(c.t0), n1: until(c.t1), t0: Math.round(c.t0 * 1e6) / 1e6, t1: Math.round(c.t1 * 1e6) / 1e6 })),
