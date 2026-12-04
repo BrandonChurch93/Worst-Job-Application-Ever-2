@@ -9,6 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const server = await createServer({ root, configFile: root + '/vite.config.ts', server: { middlewareMode: true, hmr: false, watch: null, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } })
 const L = await server.ssrLoadModule('/src/table/layout.ts')
 const lay = process.argv[2] ? '-' + process.argv[2] : ''
+const win = process.argv[3] ? '-' + process.argv[3] : ''
 const plan = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-plan' + lay + '.json', 'utf8'))
 const P = Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v.v]))
 const fps = P.fps
@@ -656,7 +657,7 @@ legs.push({ t: tClick2, k: 'carry', st: 'held', c: flipS.pivot, r: len(arm), z: 
 causes.push({ name: 'flipperCatch', t0: tClick2, t1: oneMove ? tClick3 : tClick2 + snap + 1 / fps })
 const th3 = turn(aThrow)
 const pClick3 = [flipS.pivot[0] + len(arm) * Math.cos(th3), flipS.pivot[1] + len(arm) * Math.sin(th3)]
-const s5 = span5({ L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3 }, { t: tClick3, p: pClick3, th: S.thing(2, flipS.id), n: lineAt(aThrow).n })
+const s5 = span5({ L, S, P, g, fps, R, legs, causes, notes, name, roll, frame, add, sub, len, unit, angle, root1, f3 }, { t: tClick3, p: pClick3, th: S.thing(2, flipS.id), n: lineAt(aThrow).n }, win ? 'take-plan-span5' + win + '.json' : undefined)
 const tEnd = s5.tEnd
 legs.push({ t: tEnd, k: 'hold', st: 'pipe', p: s5.pEnd })
 let nearSteel = 9
@@ -712,7 +713,7 @@ const out = {
   causes: causes.map((c) => ({ name: c.name, n0: frame(c.t0), n1: until(c.t1), t0: Math.round(c.t0 * 1e6) / 1e6, t1: Math.round(c.t1 * 1e6) / 1e6 })),
   fire: [{ n: 0, state: 'none' }]
 }
-writeFileSync(root + '/src/scenes/pinball/take' + lay + '.json', JSON.stringify(out, null, 1) + '\n')
+writeFileSync(root + '/src/scenes/pinball/take' + lay + win + '.json', JSON.stringify(out, null, 1) + '\n')
 for (const n of notes) say(n.join(' '))
 say('length', length)
 for (const e of out.names) say(String(e.n).padStart(5), e.kind.padEnd(6), e.name)
