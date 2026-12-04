@@ -300,6 +300,94 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
   })
 })
 
+describe('the beating, round one: what moves the hull where it stands', () => {
+  const one = roundOne(), S = ROUND_ONE.slam, Q = ROUND_ONE.press, R = ROUND_ONE.rockets, T = ROUND_ONE.turn
+  const f = figure()
+  const leant = (n: number): { fore: number; sag: number } | null => { const s = one.stance(n).states; return s?.tip ? { fore: s.tip[0], sag: s.sag ?? 0 } : null }
+  it('each rocket kicks the hull on the frame it leaves: tail down and sunk most on that frame, less on each frame after, level again when the frames of the kick are over', () => {
+    const [back, sinks, frames] = R.kicks!
+    for (const shot of R.shots) {
+      const n = at(shot.leaves)
+      expect(leant(n - 1)).toBeNull()
+      expect(leant(n)!.fore).toBeCloseTo(-back, 6)
+      expect(leant(n)!.sag).toBeCloseTo(sinks, 6)
+      for (let k = 1; k < frames; k++) { expect(leant(n + k)!.fore).toBeGreaterThan(leant(n + k - 1)!.fore); expect(leant(n + k)!.sag).toBeLessThan(leant(n + k - 1)!.sag) }
+      expect(leant(n + frames)).toBeNull()
+    }
+  })
+  it('under the sole the hull bears down on him in steps from the blow to the lift, never easing, and the foot does not move under it; it is up again when the foot is', () => {
+    const hit = at(S.lands), lift = at(S.lifts[0]), B = S.bears!
+    const foot = (n: number): ReturnType<typeof boxOf> => { f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true); return boxOf(f.look.object.getObjectByName('foot.1')!) }
+    expect(leant(hit)).toBeNull()
+    let rises = 0, held = 0, longest = 0
+    for (let n = hit + 1; n <= lift; n++) {
+      const d = leant(n)!.sag - (leant(n - 1)?.sag ?? 0)
+      expect(d).toBeGreaterThanOrEqual(-1e-9)
+      if (d > 0.05) { if (held > 0 || n === hit + 1) rises++; held = 0 } else { held++; longest = Math.max(longest, held) }
+    }
+    expect(rises).toBe(B.steps)
+    expect(longest).toBeLessThanOrEqual(8)
+    expect(leant(lift)!.sag).toBeCloseTo(B.sinks, 6)
+    const a = foot(hit), b = foot(lift)
+    expect(Math.hypot(a.x - b.x, a.y - b.y, a.low - b.low)).toBeLessThan(0.01)
+    expect(leant(at(S.lifts[1]))).toBeNull()
+  })
+  it('the hull rocks from the frame after the swing of the lid and on no frame before: tail down first, then nose down, then level', () => {
+    const off = at(Q.glass) + Q.swing.length - 1, [back, , frames] = Q.rocks!
+    for (let n = at('9.1'); n < off; n++) expect(leant(n)).toBeNull()
+    expect(leant(off)!.fore).toBeCloseTo(-back, 6)
+    let nose = 0
+    for (let k = 1; k < frames; k++) nose = Math.max(nose, leant(off + k)!.fore)
+    expect(nose).toBeGreaterThan(back / 8)
+    expect(leant(off + frames)).toBeNull()
+  })
+  it('turned onto the line of the cannon it settles nose down onto its feet and is level again before the cannon is up', () => {
+    const rows = T.squares!, low = rows.reduce((q, r) => (r[2] > q[2] ? r : q))
+    expect(leant(at(rows[0]![0]))).toBeNull()
+    expect(leant(at(low[0]))!.fore).toBeCloseTo(low[1], 6)
+    expect(leant(at(low[0]))!.sag).toBeCloseTo(low[2], 6)
+    expect(at(rows[rows.length - 1]![0])).toBeLessThan(at(ROUND_ONE.cannon.up))
+    for (let n = at(rows[rows.length - 1]![0]); n <= at(ROUND_ONE.cannon.up); n++) expect(leant(n)).toBeNull()
+  })
+  it('with no place of him handed in, the stretches on which no solid point of the machine moves 1 or more from the frame before for longer than 8 frames are the ones listed here and no others', () => {
+    const solid = (mesh: THREE.Mesh): boolean => { const ms = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; return !ms.every((q) => q.blending !== THREE.NormalBlending || !q.depthWrite) }
+    const shown = (o: THREE.Object3D): boolean => { let k: THREE.Object3D | null = o; while (k) { if (!k.visible) return false; k = k.parent } return true }
+    const meshes: THREE.Mesh[] = []
+    f.look.object.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh && mesh.geometry.getAttribute('position')) meshes.push(mesh) })
+    const was = meshes.map(() => new THREE.Matrix4()), seen = meshes.map(() => false), a = new THREE.Vector3(), b = new THREE.Vector3()
+    const counts = (mesh: THREE.Mesh): boolean => shown(mesh) && solid(mesh) && mesh.geometry.type !== 'CircleGeometry' && mesh.geometry.type !== 'PlaneGeometry'
+    const moved = (n: number): boolean => {
+      f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true)
+      let any = false
+      meshes.forEach((mesh, i) => {
+        const now = counts(mesh)
+        if (now !== seen[i]) any = true
+        else if (now && !any && !mesh.matrixWorld.equals(was[i]!)) {
+          if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+          const box = mesh.geometry.boundingBox!
+          let bound = 0
+          for (let c = 0; c < 8; c++) { a.set(c & 1 ? box.max.x : box.min.x, c & 2 ? box.max.y : box.min.y, c & 4 ? box.max.z : box.min.z); bound = Math.max(bound, b.copy(a).applyMatrix4(was[i]!).distanceTo(a.applyMatrix4(mesh.matrixWorld))) }
+          if (bound >= 1) {
+            const p = mesh.geometry.getAttribute('position') as THREE.BufferAttribute
+            for (let j = 0; j < p.count && !any; j++) { a.fromBufferAttribute(p, j); if (b.copy(a).applyMatrix4(was[i]!).distanceTo(a.applyMatrix4(mesh.matrixWorld)) >= 1) any = true }
+          }
+        }
+        seen[i] = now; was[i]!.copy(mesh.matrixWorld)
+      })
+      return any
+    }
+    const from = at('9.1'), to = at('21.1') - 1, rests: [number, number][] = []
+    moved(from)
+    let still = 0
+    for (let n = from + 1; n <= to + 1; n++) {
+      if (n <= to && !moved(n)) still++
+      else { if (still > 8) rests.push([n - still, n - 1]); still = 0 }
+    }
+    console.log('the machine at rest longer than 8 frames, first to last frame: ' + rests.map((r) => `${r[0]} to ${r[1]} (${r[1] - r[0] + 1})`).join('; '))
+    expect(rests).toEqual([[458, 500], [672, 685], [705, 786], [935, 1200], [1316, 1343], [1382, 1403], [1513, 1528], [1533, 1542], [1547, 1571], [1576, 1751]])
+  }, 120000)
+})
+
 describe('the beating, round one: the machine of bars 13 to 20', () => {
   const one = roundOne(), C = ROUND_ONE.cannon, P = ROUND_ONE.second, W = ROUND_ONE.swipe, A = ROUND_ONE.after, hit = at(P.lands), cut = at(W.cuts)
   const f = figure()
