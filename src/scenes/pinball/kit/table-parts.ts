@@ -469,8 +469,9 @@ export const leafOnHim = (n: number): { raise: number; lean: number } => {
   const d = (b.y - LEAF.y) * BALL
   const lean = Math.max(0, Math.min(LEAF.slot, d - LEAF.seat))
   const near = d >= 0 ? d - lean : Math.max(0, -d - LEAF.thick)
-  if (near >= r) return { raise: 0, lean: 0 }
-  return { raise: Math.min(HANGS, (r + Math.sqrt(r * r - near * near)) / OLD_LEAF.travel), lean }
+  // (Half a pixel of grace: at the mouth he stands a hair's breadth under the leaned foot, and the leaf is on him there, not past him.)
+  if (near >= r + 0.5) return { raise: 0, lean: 0 }
+  return { raise: Math.min(HANGS, (r + Math.sqrt(Math.max(0, r * r - near * near))) / OLD_LEAF.travel), lean }
 }
 /** The firehouse's door on a frame: how far it is raised (0 shut on the sill, 1 its whole travel up; it hangs at the old door's rest), its rattle
  *  0 to 1, radians it lies skewed, pixels its foot leans forward. */
