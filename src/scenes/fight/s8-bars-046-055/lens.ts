@@ -33,7 +33,7 @@ const TRIAL: readonly LensRow[] = [
   { id: 'FI-07', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '52.4', until: '53.1', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1250, 560], az: -150, el: 10, lift: 262, tall: 640, fov: 5, open: 0 } },
   { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.1', until: '53.2', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1250, 560], az: -150, el: 10, lift: 262, tall: 640, fov: 5, open: 0 } },
   { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.2', until: '53.3', he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1250, 560], az: -150, el: 10, lift: 262, tall: 640, fov: 5, open: 0 } },
-  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.3', until: '54.2', jolt: ['53.4'], joltBy: 1.85, he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1790, 483], az: -132, el: 35, lift: 215, tall: 580, fov: 8, open: 0 } }
+  { id: 'FI-08', keep: ['pane.1', 'pillar.4', 'pillar.5', 'pillar.6', 'pillar.7'], out: ['pillar.3'], from: '53.3', until: '54.2', jolt: ['53.4'], joltBy: 1.85, he: [[515, 650, 150], [515, 650, 150]], a: { on: 'arena', at: [1790, 483], az: -132, el: 35, lift: 170, tall: 620, fov: 8, open: 0 } }
 ]
 const TRIAL_ROWS: readonly LensRow[] = ROWS.map((r) => TRIAL.find((t) => t.from === r.from && t.until === r.until) ?? r)
 const plain = lensOf(ROWS), tried = lensOf(TRIAL_ROWS), plainFades = fadesOf(ROWS), triedFades = fadesOf(TRIAL_ROWS)
