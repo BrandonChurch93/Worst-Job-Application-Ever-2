@@ -2,7 +2,7 @@
 // in the approved blue-white of his beam (STAND-IN). The bores' lights are the machine's layer; the pebbles are out of the first pass.
 // What it may export (draw) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
 import { exact, ramp } from '../clock'
-import type { At, Cell, Draw, Spot } from '../contract'
+import type { At, Cell, Draw, Spot, Where } from '../contract'
 import { shapeOf } from '../kit/beams'
 import * as heroCell from './hero'
 
@@ -11,13 +11,19 @@ import * as heroCell from './hero'
 const STAND_IN: Spot = { x: 620, y: 640, z: 0 }
 const PALM = { out: 70, up: 110 }
 
+// A cell as its contract reads it: what it does not export yet is simply not there (and the build has nothing to warn of).
+const cellOf = (cell: object): Cell => cell
+
 export const draw: Draw = (at: At, out): void => {
   // His hands come together on 45.1 and the light grows over the bar of silence. If the cut drops bar 45, they meet on 44.4 (the director's page for
   // the dropped bar) and the light grows over that beat. Either way it is whole on 46.1, where he fires.
   const dropped = exact('45.1') >= exact('46.1')
   const k = ramp(at.n, dropped ? '44.4' : '45.1', '46.1')
   if (k <= 0) return
-  const he = (heroCell as Cell).spot?.(at) ?? STAND_IN
+  // Between his palms: the hero's cell says where they are (`palms`, acting's call); while it does not, a place before his middle.
+  const hero: Cell & { palms?: Where } = cellOf(heroCell)
+  const he = hero.spot?.(at) ?? STAND_IN
+  const hands = hero.palms?.(at) ?? { x: he.x + PALM.out, y: he.y - 10, z: he.z + PALM.up }
   const grown = 1 - (1 - k) ** 2
-  out.push(shapeOf({ his: null, its: null, ball: null, dome: null, white: null, spark: { x: he.x + PALM.out, y: he.y - 10, z: he.z + PALM.up, r: 6 + 20 * grown, k: 0.35 + 0.65 * grown } }))
+  out.push(shapeOf({ his: null, its: null, ball: null, dome: null, white: null, spark: { ...hands, r: 6 + 20 * grown, k: 0.35 + 0.65 * grown } }))
 }
