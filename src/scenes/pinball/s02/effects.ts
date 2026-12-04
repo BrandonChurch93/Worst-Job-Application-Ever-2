@@ -7,9 +7,10 @@ import * as fx from '../kit/fx'
 import { NAMES, RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringFrom, ringGone, ringLit } from './table'
 
 const OFFICE = 1
-// The sparks where he touches a thing: each burst's number among the bursts, and in how many frames it is past its peak. The slingshot's burst is the
-// crack's cause seen, quick so that it does not outshine the door, and each burst is drawn `...Lasts` frames and no longer (no specks drift on); the wire's is drawn on `wireLasts` frames only, its own and the next (T48, point 4:
-// the eye is on the door's leaf as it comes down; point 6: a flash is in the picture two frames running).
+// The sparks where he touches a thing: each burst's number among the bursts, in how many frames it is past its peak, and how many frames it is
+// drawn (no specks drift on after). The Street slingshot's burst is the crack's cause seen, quick so that it does not outshine the door; the Office
+// slingshots throw the same; the wire's is drawn on its own frame and the next only (T48, point 4: the eye is on the door's leaf as it comes
+// down; point 6: a flash is in the picture two frames running).
 const SPARK = { wire: 900, wireQuick: 1, wireLasts: 2, crack: 901, crackQuick: 3, crackLasts: 12, office: 910, officeLasts: 8 }
 // The smoulder in his glass: a wisp from the blow he first smokes at, rising to a glow through the storm; he carries the glow into the firehouse.
 const COAL = { wisp: 0.25, glow: 0.8 }
