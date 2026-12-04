@@ -5,7 +5,8 @@ export interface Piece { t: number; a: number[]; w?: number[] }
 export interface Leg { t: number; k: string; st: string; id?: string; p?: number[]; v?: number[]; acc?: number[]; c?: number[]; r?: number; z?: number; zy?: number[][]; fall?: number; s?: Piece[]; th?: Piece[]; off?: Piece[] }
 export interface Named { name: string; n: number; t: number; kind: string; id?: string }
 export interface Span { n: number; t: number; r0: number; r1: number; len: number }
-export interface Take { frames: Record<string, number>; fps: number; length: number; slope: number; full: number; edge: number; clock: Span[]; legs: Leg[]; names: Named[]; tracks: Record<string, Piece[]>; fire: { n: number; state: string }[] }
+export interface Cause { name: string; n0: number; n1: number; t0: number; t1: number }
+export interface Take { frames: Record<string, number>; fps: number; length: number; slope: number; full: number; edge: number; clock: Span[]; legs: Leg[]; names: Named[]; tracks: Record<string, Piece[]>; causes: Cause[]; fire: { n: number; state: string }[] }
 export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; speed: number; st: string; fire: string; rate: number }
 
 export const take = data as unknown as Take
