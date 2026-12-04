@@ -28,7 +28,7 @@ const roll = (a: V, b: V, speed: number) => {
   const v0 = [d[0]! / T, d[1]! / T - 0.5 * g * T]
   return { T, v0, v1: [v0[0]!, v0[1]! + g * T] }
 }
-interface Leg { t: number; k: string; st: string; id?: string; p?: V; v?: V; acc?: V; z?: number; zy?: V[] }
+interface Leg { t: number; k: string; st: string; id?: string; p?: V; v?: V; acc?: V; z?: number; zy?: V[]; s?: { t: number; a: number[] }[] }
 const reckon = (t0: number) => {
   const legs: Leg[] = []
   const names: { name: string; t: number; kind: string; id?: string }[] = []
@@ -227,8 +227,19 @@ describe('the pinball take, span 5: the flight from the third click to HQ\'s doo
     expect(r.out.bend.t).toBeLessThan(r.when('pipeIn') + plan5.pipeMore.v / fps)
     expect(r.out.bend.from).toBeGreaterThan(0)
     expect(r.out.bend.from).toBeLessThan(knee[1]! - rail[plan5.pipeBend.v - 1]![1]!)
-    const end = L.railOf(plan5.pipeRail.v).points.at(-1)!
-    expect(r.out.pEnd).toEqual([end[0], end[1], end[2]])
+    // the take ends on the pipe's last stretch, the plan's balls before its end, he still going (ruling T91 C)
+    const end = rail.at(-1)!
+    const before = rail.at(-2)!
+    expect(end[0]).toBe(before[0])
+    expect(r.out.pEnd[0]).toBeCloseTo(end[0]!, 9)
+    expect(r.out.pEnd[1]).toBeCloseTo(end[1]! - plan5.pipeEndBefore.v, 9)
+    expect(r.out.pEnd[2]).toBeCloseTo(end[2]! - (plan5.pipeEndBefore.v * (end[2]! - before[2]!)) / (end[1]! - before[1]!), 9)
+    expect(r.out.pEnd[1]!).toBeGreaterThan(before[1]!)
+    const s = pipe.s!.at(-1)!
+    const u = r.out.tEnd - s.t
+    const far = rail.slice(1).reduce((d, q, i) => d + Math.hypot(q[0]! - rail[i]![0]!, q[1]! - rail[i]![1]!), 0)
+    expect(s.a[0]! + s.a[1]! * u + s.a[2]! * u * u).toBeCloseTo(far - plan5.pipeEndBefore.v, 6)
+    expect(s.a[1]! + 2 * s.a[2]! * u).toBeGreaterThan(full / 2)
   })
 
   // read from the take itself as soon as it holds the flight
