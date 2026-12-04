@@ -62,6 +62,16 @@ describe('the light of a blow', () => {
     expect(onHim[onIt.length]).toBe(1)
     expect(onHim.slice(0, onIt.length)).toEqual(onIt)
   })
+  it('throws the sparks of a swept blow on along its way, and of any other blow square to it', () => {
+    const HITS = 63
+    const swept = numbers(strikesOf(1000, 60, [{ ...blow, sweep: true }])), plain = numbers(strikesOf(1000, 60, [blow]))
+    expect(plain[HITS + 4]).toBeCloseTo(Math.PI / 2)
+    expect(swept[HITS + 4]).toBeLessThan(0.01)
+    expect(swept[HITS + 7]).toBe(STRIKE.sparks.sweep)
+    expect(BLOWS[1]!.sweep).toBe(true)
+    // The knockdown's sparks head for the left of the page (the left pane), and up it a little.
+    expect(BLOWS[1]!.from.x).toBeGreaterThan(BLOWS[1]!.x)
+  })
   it('lets a blow say how long its sparks live', () => {
     const quick: Strike = { ...blow, frames: 12 }
     expect(strikesOf(1011, 60, [quick])).not.toBeNull()

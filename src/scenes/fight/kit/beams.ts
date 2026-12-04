@@ -135,12 +135,13 @@ export function shotsOf(n: number, fps: number, shots: readonly Shot[], landings
 // A strike as its owners name it: its frame (from the clock, never typed), the place of contact, and where the striker's blow comes from on
 // the page (the sparks fly on from the contact, away from there).
 // `him`: the blow lands on him, so the white is drawn with no lamp (his face is never brighter); left out, it lands on the machine and the lamp
-// lights it. `frames`: how long its sparks live; left out, STRIKE.sparks.frames.
-export interface Strike { frame: number; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number }
+// lights it. `frames`: how long its sparks live; left out, STRIKE.sparks.frames. `sweep`: the blow is swept across what it strikes, so its
+// sparks fly ON along its way in one fan, STRIKE.sparks.sweep radians to each side; left out, they leave square to its way, to both sides.
+export interface Strike { frame: number; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean }
 // `flash`: the white's radius and strength on the strike's frame and on the next, in px of the 1080 high picture as the lens sees it; never
 // wider on the page than `most` (a near lens) nor narrower than `least`. `sparks`: as the hit that wins throws them (the finish cell's HIT),
 // alive for `frames` frames. All PICKED; to be set on a strip in motion.
-export const STRIKE = { flash: { seen: [48, 36], alpha: [1, 0.55], least: 10, most: 120 }, sparks: { frames: 16, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: Math.PI / 2, fan: 0.5, glow: 0.8, heavy: 3, streak: 2 } } as const
+export const STRIKE = { flash: { seen: [48, 36], alpha: [1, 0.55], least: 10, most: 120 }, sparks: { frames: 16, r: 15, speed: 900, fast: [1, 12], big: [0.6, 6], split: Math.PI / 2, fan: 0.5, glow: 0.8, heavy: 3, streak: 2, sweep: 0.5 } } as const
 /** How many px of the 1080 high picture one page px is at a place, under a lens (eye, target, fov as the contract's camera gives them); 1 where there is no lens. */
 export function seenBy(pose: { eye: readonly number[]; target: readonly number[]; fov: number } | null | undefined, p: { x: number; y: number; z: number }): number {
   if (!pose) return 1
@@ -169,7 +170,7 @@ export function strikesOf(n: number, fps: number, strikes: readonly Strike[], se
   return shapeOf({
     his: null, its: null, ball: null, dome: null, spark: null, ...(last.him ? { whiteLamp: false } : {}),
     white: lit < F.seen.length ? { ...at, r: clamp(F.seen[lit]! / scale, F.least, F.most), alpha: F.alpha[lit]! } : null,
-    sparks: { ...at, back: Math.atan2(at.y - last.from.y, at.x - last.from.x), age: (n - last.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: S.split, fan: S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: life / fps } }
+    sparks: { ...at, back: Math.atan2(at.y - last.from.y, at.x - last.from.x), age: (n - last.frame) / fps, k: 1, burst: { streak: S.streak / fps, split: last.sweep ? 0.001 : S.split, fan: last.sweep ? S.sweep : S.fan, glow: S.glow, heavy: S.heavy, fast: clamp(S.speed / (200 * scale), S.fast[0], S.fast[1]), big: clamp(S.r / (6 * scale), S.big[0], S.big[1]), life: life / fps } }
   })
 }
 
@@ -177,14 +178,15 @@ export function strikesOf(n: number, fps: number, strikes: readonly Strike[], se
 // A blow as its two owners name it together (the striker's and the struck one's): its place in the music as the plan53 clock writes it
 // ('10.2+'), the place of contact on the page and over the floor, where the blow comes from on the page, and whether it lands on him.
 // The switch stays off until a strip in motion is asked for.
-export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number }
-// THE BEATING. The first two, as acting names them (by the director at 1:05 PM MT, December 4; the boss confirms or counters): blow 1, the
-// bat into the floor, and the knockdown (its place may move further from the glass). `from` is the hull's middle by the boss's own table of
-// places (machine-places-v1), the side the forelegs strike from: his to confirm with the contact.
-const HULL = { x: 1150, y: 560 }
+export interface Blow { on: string; x: number; y: number; z: number; from: { x: number; y: number }; him?: boolean; frames?: number; sweep?: boolean }
+// THE BEATING, the first two, both on him, by the boss's measure of its limbs (the director's word of 1:12 PM MT, December 4).
+// Blow 1: the foot comes from STRAIGHT ABOVE on to his top, 95 over the floor; on the page straight above lies up the page, so the sparks
+// leave to the left and the right of him. The knockdown: his middle, 162 over the floor, struck by the left foreleg swept along the
+// machine's front, so the sparks fly on along the sweep, toward the left pane (its near end at 372, 750 by acting's table of places). How
+// far off each `from` lies is of no weight (only the way counts): 100, PICKED.
 export const BLOWS: readonly Blow[] = [
-  { on: '10.2+', x: 1000, y: 612, z: 380, from: HULL, him: true },
-  { on: '20.2+', x: 850, y: 590, z: 250, from: HULL, him: true }
+  { on: '10.2+', x: 1000, y: 612, z: 95, from: { x: 1000, y: 512 }, him: true },
+  { on: '20.2+', x: 1025, y: 880, z: 162, from: { x: 1123, y: 900 }, him: true, sweep: true }
 ]
 export const LIGHT = { on: false }
 /**
@@ -194,7 +196,7 @@ export const LIGHT = { on: false }
  */
 export function lightOfBlows(n: number, clock: { at: (place: string) => number; fps: number }, pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null, blows: readonly Blow[] = BLOWS, on: boolean = LIGHT.on): Shape | null {
   if (!on || !blows.length) return null
-  return strikesOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames })), (p) => seenBy(pose, p))
+  return strikesOf(n, clock.fps, blows.map((b) => ({ frame: clock.at(b.on), x: b.x, y: b.y, z: b.z, from: b.from, him: b.him, frames: b.frames, sweep: b.sweep })), (p) => seenBy(pose, p))
 }
 
 // The age of a tube whose head's front lies `far` px from the hands with nothing to meet: the old headAt, turned round.
