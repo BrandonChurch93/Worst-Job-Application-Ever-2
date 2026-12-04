@@ -48,6 +48,18 @@ export const FX = {
   markFrames: 4,
   launchSize: 0.8,
   launchLight: 0.3,
+  // THE LAUNCH IS SEEN (T103 a, 6:32 AM MT Dec 4: "no flash at his back rim"; on launch and the two film pictures after, the plunger's tip strikes
+  // his back rim with a flash and sparks there): the flare this bright against the kit's usual (up to 2), living this many frames, so it is still
+  // in the picture four frames after the blow; a burst of sparks of this size at the same place, past its peak in `launchQuick` frames and gone by
+  // `launchSparks`. They stand where the tip struck: he flies on out of them. Its light on what stands by stays small (T75 d).
+  // SEEN at 6:36: at the usual `blowOff` the flare lay over his arrow on launch's frame and the next (the lens stands behind him there), so the
+  // launch's flare and sparks stand this many balls behind his middle, on the plunger's tip itself, clear of his arrow.
+  launchOff: 1,
+  launchLevel: 1.6,
+  launchFrames: 8,
+  launchBurst: 0.8,
+  launchQuick: 3,
+  launchSparks: 12,
   // The lobby's gold light at its fullest, against the kit's full flood, and how deep its doorway's box is, in balls.
   gold: 0.5,
   lobbyDeep: 0.3,
@@ -102,17 +114,19 @@ export const draw: Draw = (a, out) => {
   // first touches it (the frame before doorStrike, by the take), and the wing at his back slinging him out on doorThrow. Each is the kit's blow's
   // flash, standing where the wing meets his glass, `blowOff` balls from his middle along the way he goes: AHEAD of him at the strike (he pushes the
   // wing he strikes open ahead of him: the parts kit's doorPushed), BEHIND him at the throw. So it never lies over his arrow.
-  const blowAt = (frame: number, side: 1 | -1): { x: number; y: number; z: number } => {
+  const blowAt = (frame: number, side: 1 | -1, off: number = FX.blowOff): { x: number; y: number; z: number } => {
     const b0 = ballAt(frame)
     const b1 = ballAt(frame + 1)
     const d = Math.hypot(b1.x - b0.x, b1.y - b0.y) || 1
-    return { x: b0.x + ((b1.x - b0.x) / d) * FX.blowOff * side, y: b0.y + ((b1.y - b0.y) / d) * FX.blowOff * side, z: b0.z + 0.5 }
+    return { x: b0.x + ((b1.x - b0.x) / d) * off * side, y: b0.y + ((b1.y - b0.y) / d) * off * side, z: b0.z + 0.5 }
   }
   fx.blow(out, { id: 1, at: blowAt(f('doorStrike') - 1, 1), age: struck + 1, size: FX.strikeSize })
   fx.blow(out, { id: 2, at: blowAt(f('doorThrow'), -1), age: thrown, size: FX.blowSize })
   // EVERY BLOW'S FLASH HOLDS ON ITS NAME'S FRAME AND THE THREE AFTER, DYING (T48 point 6 made exact, 4:13 AM MT Dec 4): the plunger's blow at the
   // launch, at his back as he goes; the dead flipper's tip he clips, small, on the side the knock came from (against the way it turned him).
-  fx.blow(out, { id: 3, at: blowAt(f('launch'), -1), age: since('launch', n), size: FX.launchSize, light: FX.launchLight })
+  const tip = blowAt(f('launch'), -1, FX.launchOff)
+  fx.blow(out, { id: 3, at: tip, age: since('launch', n), size: FX.launchSize, light: FX.launchLight, level: FX.launchLevel, frames: FX.launchFrames })
+  if (since('launch', n) >= 0 && since('launch', n) < FX.launchSparks) fx.sparks(out, { id: 3, at: { x: tip.x, y: tip.y }, age: since('launch', n), quick: FX.launchQuick, size: FX.launchBurst, frames: FX.launchSparks })
   const t0 = f('tipTouch')
   const before = { x: ballAt(t0).x - ballAt(t0 - 1).x, y: ballAt(t0).y - ballAt(t0 - 1).y }
   const after = { x: ballAt(t0 + 1).x - ballAt(t0).x, y: ballAt(t0 + 1).y - ballAt(t0).y }

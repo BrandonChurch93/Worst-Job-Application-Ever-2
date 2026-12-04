@@ -10,7 +10,7 @@ import { ramp } from '../clock'
 import type { Cursor, Lens } from '../contract'
 import { ballAt } from '../kit/path'
 import { glassOf, knocked, passing, ride, strain, trembling, want, type Mark } from '../kit/poses-2'
-import { add, kept, mixSeat, mul, seatPose, smooth, sub, turned, unit, type Seat, type V3 } from '../kit/seat'
+import { add, kept, mixSeat, mul, seatPose, smooth, sub, swung, turned, unit, type Seat, type V3 } from '../kit/seat'
 import { plungerDraw } from '../kit/table-parts'
 import * as lensCell from './lens'
 import { E, f, since } from './table'
@@ -52,6 +52,11 @@ export const HERO = {
   // is still and his point is at HQ (T72 b).
   windBack: 6,
   windTremble: 0.8,
+  // SEEN at every frame on the 720 clock (6:30 AM MT Dec 4): the kit's tremble alone is hard to find at the picture's size. Over it he SHAKES
+  // about his own face, this many radians at the full draw (about 5 degrees to each side), rising with the square of the draw so it gathers in
+  // the last frames before the launch, at `windBeat` radians a frame. His point stays on HQ in the mean; no size changes.
+  windShake: 0.09,
+  windBeat: 2.4,
   // ACT 2: the beach draws his tip while it is nearer than this, and his tip lags his want by this many frames (pin_pose_2's two numbers, measured
   // by him on every frame 194 to 225 through the lens: his tip is on the beach while the beach is in the picture, 198 to 218).
   beachReach: 8.8,
@@ -152,7 +157,8 @@ function actAt(n: number, eye: V3): Seat {
   if (n < f('launch')) {
     const drawn = Math.max(0, plungerDraw(n)) * ramp(n, E.cupCatch, E.lampPlate)
     const back = mul(unit(glassOf(ballAt(f('launch') + 1)).v, [0, 1, 0]), -HERO.windBack * drawn)
-    const wound = trembling({ ...caught, shift: add(caught.shift, back) }, n, HERO.windTremble * drawn)
+    const trembles = trembling({ ...caught, shift: add(caught.shift, back) }, n, HERO.windTremble * drawn)
+    const wound = swung(trembles, trembles.face, HERO.windShake * drawn * drawn * Math.sin(n * HERO.windBeat))
     return { ...wound, shift: kept(wound.shift, wound.face) }
   }
   // SHOT 1.2: fired up the lane point first; on the arc the Retirement beach draws his tip and he trails it as he is carried by (ACT 2).
