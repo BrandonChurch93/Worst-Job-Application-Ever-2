@@ -9,7 +9,7 @@ export const ENTRANCE = {
   socket: { x: 960, y: 960 },
   stand: { x: 1150, y: 560, heading: Math.PI },
   him: { x: 420, y: 600 },
-  flash: { seconds: 0.12, frames: 8 },
+  flash: { seconds: 0.12, frames: 8, from: 0.3 },
   slam: { frames: 8, legs: FORM.legs[3] + FORM.legTime },
   form: { tear: FORM.launch, bare: FORM.clamp[0] + 0.006, clad: 0.2, land: FORM.land, built: 1 },
   hatch: { open: TURRET.rise[0] - 0.01 },
@@ -24,7 +24,7 @@ export function machineAt(n: number): { stand: Stand; states: MachineStates } {
   const E = ENTRANCE, F = E.form
   const torn = F.tear + E.flash.seconds / TIMES.form + 0.001
   const k5 = since(n, '5.1'), k7 = since(n, '7.1')
-  const form = k5 < E.flash.frames ? mix(F.tear, torn, Math.max(0, k5) / E.flash.frames)
+  const form = k5 < E.flash.frames ? mix(mix(F.tear, torn, E.flash.from), torn, Math.max(0, k5) / E.flash.frames)
     : n < at('6.1') ? mix(torn, F.bare, (k5 - E.flash.frames) / (at('6.1') - at('5.1') - E.flash.frames))
     : n < at('6.4') ? mix(F.bare, F.clad, ramp(n, '6.1', '6.4'))
     : n < at('7.1') ? mix(F.clad, F.land, ramp(n, '6.4', '7.1') ** 2)
