@@ -140,11 +140,11 @@ describe('his last pose of the fight, the border on bar line 56', () => {
     expect(p.scale).toBe(HERO.scale)
   })
 
-  it('stands him where the first fixed frame has him: the old film shoves his feet back from under his stand, and its arrow lies 5.6 right and 32.65 down of the stand on that frame', () => {
+  it('stands him where the first fixed frame has him: his feet are on the old film\'s own place on that frame, to the last digit', () => {
     const p = old()
     const mine = heroFinish(beat(56, 1))
-    expect(mine.x).toBeCloseTo(p.x + 5.6, 1)
-    expect(mine.y).toBeCloseTo(p.y + 32.65, 1)
+    expect(mine.x).toBe(p.x)
+    expect(mine.y).toBe(p.y)
     expect([mine.x, mine.y]).toEqual([LAST_FEET[0], LAST_FEET[1]])
   })
 
