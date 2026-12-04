@@ -1,0 +1,19 @@
+pin_s01, Dec 4, 8:23 AM MT. Trials in scratch on base 31a17d17 (kit/lens/views.ts e7c73758, pin_lens's file; put back after, never pushed).
+Ruled by the director 8:24 AM MT (T121 I): NEITHER IS TAKEN NOW.
+
+A. laneOut (144 on the scene's clock), the door view from above.
+   DOORV wide [0, 1.2, 8.5] to [0, 1.2, 6.5] and syOpen 0.6 to 0.8:
+     144: he at 0.14 across, 0.30 down, 0.162 of the height (base 0.20, 0.20, 0.134)
+     148: 0.20, 0.60, 0.189 (base 0.26, 0.46, 0.149)
+     150: 0.24, 0.77, 0.204
+     doorStrike 155: 0.48, 0.48, 0.203 (base 0.49, 0.42, 0.165)
+   Seen: on the cut the three bumpers leave the picture's foot, the left slingshot is cut by the left edge, HQ's roof plate by the top.
+   Milder, [0, 1.2, 7.0] with syOpen 0.75: 0.154 on 144 at 0.15, 0.28.
+   Height alone (7.0, syOpen 0.6) puts him out of the top on 144 (0.24, minus 0.07).
+
+B. The wait, lampOffice to lampCorporate (36, 42).
+   WAKING far [-4, 15, 19] to [-4, 15, 15]: he 0.204 of the height on 40 (base 0.161); HQ leaves the top of the picture on 36, 42.
+   WAKING far [-4, 28, 16]: he 0.19; HQ gone altogether; the plunger's housing still over the foot of his glass.
+
+C. Seen on pass 7's own frames: on 36 and 42 the plunger's housing stands over the foot of his glass and hides the lower half of his arrow;
+   on 30 and on 48 through launch the arrow is whole. Noted by the director as an open fault of the wait.
