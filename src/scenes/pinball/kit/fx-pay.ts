@@ -274,10 +274,12 @@ const BAND = { power: 1.6, reach: 3.2, before: 0.5 }
 const FLASH = { life: 9, size: 3.2, power: 7, reach: 7, hole: 0.62, round: 1.1 }
 // The white that opens from the blow (flash with `fill`): how far the round of white has run when it is whole, in half heights of the picture (half
 // way there it is a round of white about as high as the picture, soft to the corners; whole, it is the whole frame); where its soft edge begins,
-// against that; how much white it adds (enough to be white); and `open`: how much wider than the plain flash's the opening round him is; `lead`: the part of a frame by
+// against that; how much white it adds (enough to be white); `rim`: THE WHITE LEAVES OPEN NO MORE THAN HIS OWN GLASS (ruling T99 a): where the opening
+// ends and where the white is whole, in balls from his middle, seen at his own depth (what is seen INSIDE his glass is his glass's own draw: a
+// white laid behind him by this kit changes no pixel of the picture, measured December 4); `lead`: the part of a frame by
 // which the white is already on its way on the blow's own frame, so that the blow's frame shows a round of white and not rays alone; `rays`: how
 // much of the plain flash's rays stand in it.
-const FILL = { reach: 3, soft: 0.3, white: 2, open: 1.3, lead: 0.5, rays: 0.35 }
+const FILL = { reach: 3, soft: 0.3, white: 2, rim: [0.46, 0.52], lead: 0.5, rays: 0.35 }
 /** THE FLASH of a blow. `at`: the place of the blow; `age`: frames since it (it lives 9); `gold`: the gold flash at HQ; `ball` (optional): his place
  *  on the frame; `size`: against the plain flash (1); `life`: frames it lives, where it is to stand longer than the plain 9; `fill`: THE WHITE THAT OPENS FROM THE BLOW (ruling T64 d): the frames after the blow at which the white
  *  lies over the whole frame (it grows out of the blow's place till then, then holds, all white, as long as `life` says: give `life` the frames from
@@ -289,7 +291,9 @@ export function flash(out: DrawList, a: { at: Place; age: number; gold?: boolean
   const fade = filled ? Math.max(0, a.fade ?? 0) : 0
   if (a.age < 0 || a.age >= life + fade) return
   const at = { x: a.at.x, y: a.at.y, z: a.at.z + 0.5 }
-  out.push(mark(`flash.${Math.round(a.at.x * 10)}_${Math.round(a.at.y * 10)}`, at, [(a.age * FLASH.life) / life, a.gold ? 1 : 0, ...heroOf(at, a.ball), a.size ?? 1, filled ? (a.fill! > 0 ? Math.min(1, (a.age + FILL.lead) / (a.fill! + FILL.lead)) : 1) : -1, a.age < life ? 1 : 1 - (a.age - life + 1) / (fade + 1)]))
+  const v = [(a.age * FLASH.life) / life, a.gold ? 1 : 0, ...heroOf(at, a.ball), a.size ?? 1, filled ? (a.fill! > 0 ? Math.min(1, (a.age + FILL.lead) / (a.fill! + FILL.lead)) : 1) : -1, a.age < life ? 1 : 1 - (a.age - life + 1) / (fade + 1)]
+  const id = `flash.${Math.round(a.at.x * 10)}_${Math.round(a.at.y * 10)}`
+  out.push(mark(id, at, v))
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -737,6 +741,7 @@ uniform float uHalo;
 varying vec2 vUv;
 varying vec2 vHero;
 varying vec2 vFrame;
+varying float vDeep;
 void main() {
   vUv = position.xy;
   vFrame = vec2(0.0);
@@ -744,6 +749,8 @@ void main() {
   vec4 h = modelViewMatrix * vec4(uHero, 1.0);
   // His ball's middle on this sheet: where the line from the lens to him crosses it.
   vHero = (h.xy * (c.z / h.z) - c.xy) / (uSize * ${(FLASH.size * BALL).toFixed(1)});
+  // How much smaller a thing at his depth is seen than one on the sheet.
+  vDeep = h.z / c.z;
   // A flash that stands ROUND HIM: its middle is where the lens sees him, at the sheet's own depth.
   if (uHalo > 0.0) { c.xy = h.xy * (c.z / h.z); vHero = vec2(0.0); }
   gl_Position = projectionMatrix * vec4(c.xyz + vec3(position.xy * uSize * ${(FLASH.size * BALL).toFixed(1)}, 0.0), 1.0);
@@ -769,13 +776,14 @@ uniform float uHalo;
 varying vec2 vUv;
 varying vec2 vHero;
 varying vec2 vFrame;
+varying float vDeep;
 ${NOISE}
 void main() {
   float d = length(vUv);
   float a = atan(vUv.y, vUv.x);
   float u = uFill >= 0.0 ? 1.0 - uWhite : uAge / ${FLASH.life.toFixed(1)};
   float die = (1.0 - u) * (1.0 - u);
-  float hole = smoothstep(${(FLASH.hole / FLASH.size).toFixed(3)}, ${((FLASH.hole * 1.9) / FLASH.size).toFixed(3)}, length(vUv - vHero) * uSize / (uFill >= 0.0 ? ${FILL.open.toFixed(2)} : 1.0));
+  float hole = uFill >= 0.0 ? smoothstep(${FILL.rim[0].toFixed(2)}, ${FILL.rim[1].toFixed(2)}, length(vUv - vHero) * uSize * vDeep * ${FLASH.size.toFixed(2)}) : smoothstep(${(FLASH.hole / FLASH.size).toFixed(3)}, ${((FLASH.hole * 1.9) / FLASH.size).toFixed(3)}, length(vUv - vHero) * uSize);
   hole = mix(1.0, hole, uOpen);
   float core = exp(-d * d * mix(16.0, 7.0, u)) * die * 1.8;
   float ringAt = 0.2 + 0.8 * (1.0 - (1.0 - u) * (1.0 - u));
