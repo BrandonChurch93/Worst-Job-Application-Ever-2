@@ -96,14 +96,18 @@ const JACKPOT = {
   lobby: { burst: 8, flow: 0, way: { x: 0, y: 0.085, z: 0 }, up: 0.2, spread: 0.28 },
   // A floor's coins are seen `life` frames and are gone: with a floor every four frames no more than two floors' coins are in the air, so the
   // tower's face is seen through them on every frame (the sheet critic, 4:54 AM MT, December 4: "all coins are one cloud over the tower's face").
-  // They are flung OUTWARD AND DOWN, never up across the floors above (ruling T79 c).
-  floor: { burst: 9, flow: 0, way: { x: 0, y: 0.075, z: -0.06 }, up: 0.04, spread: 0.2, fan: 0.22, life: 7 },
+  // They are flung OUTWARD AND DOWN, never up across the floors above (ruling T79 c). They are small (`size` against the old table's coin) and
+  // go no faster than a third of their own width a frame, toward the lens least of all: a coin that flies at the lens is a pale disc before the
+  // picture, and a fast one is drawn double by the film's blur (the sheet critic, 5:40 AM MT, December 4: "stickers before the picture").
+  floor: { burst: 9, flow: 0, way: { x: 0, y: 0.04, z: -0.05 }, up: 0.04, spread: 0.14, fan: 0.1, life: 7, size: 0.7 },
   // THE RISING LADDER (ruling T66 c): every step is a blow, each larger than the one before it and the roof's the largest: step k (0 the lobby, 4
   // the top floor) has `more` times k more coins, thrown `far` times k farther, and a gold flash of its own, `flash` and `flashMore` times k against
   // the plain flash (so that none is larger than the plain flash of hqStrike). THE FLOOR'S FLASH IS WHITE, ROUND HIM AND OPEN AT HIS PLACE (ruling
   // T85 b 2): it stands `held` frames, moving on by `step` of the flash's nine frames from one to the next so that the two are not alike, with a
-  // ring of white `halo` strong close round his glass; the frame after, the floor is gold.
-  ladder: { more: 0.16, far: 0.1, flash: 0.5, flashMore: 0.05, held: 2, step: 1.5, halo: 0.75 },
+  // round of white close round his glass, `halo` strong on the last step, `haloLow` of that on the first floor of glass, rising evenly between, and `haloLobby` of it
+  // on the lobby (the lens is closest there, so the same light is the larger in the picture): THE LADDER
+  // RISES ON EVERY STEP, the lobby under the first floor (ruling T93 c); the frame after, the floor is gold.
+  ladder: { more: 0.16, far: 0.1, flash: 0.5, flashMore: 0.05, held: 2, step: 1.5, halo: 0.75, haloLobby: 0.12, haloLow: 0.66 },
   // The roof: its burst is the largest thing the pay-out does, to every side and high, with a flash that stands `flashLife` frames; nothing pours
   // after it (the coins that go down the table go with him: streamCoins).
   roof: { burst: 90, up: 1.9, spread: 1.15, wide: 1.6, flash: 2.6, flashLife: 18, flow: 0, way: { x: 0, y: 0.15, z: 0.1 }, flowUp: 0.8, flowSpread: 0.45 },
@@ -159,7 +163,7 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column
     if (t < 0 || t >= U.held) return
     const him = col ?? { x: at.x, y: at.y - 1, z: at.z - 0.5 }
     const mid2 = { x: him.x, y: at.y + 0.3, z: him.z + 0.5 }
-    out.push(mark(`flash.step${k}`, mid2, [t * U.step, 0, ...heroOf(mid2, him), U.flash + U.flashMore * k, -1, 1, U.halo]))
+    out.push(mark(`flash.step${k}`, mid2, [t * U.step, 0, ...heroOf(mid2, him), U.flash + U.flashMore * k, -1, 1, U.halo * (k === 0 ? U.haloLobby : U.haloLow + ((1 - U.haloLow) * (k - 1)) / Math.max(1, last - 1))]))
   }
   const lobby = { x: mid, y: front, z: ground + DOORS.h * 0.5 }
   stepFlash(0, lobby)
@@ -167,7 +171,7 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column
   const step = (k: number, id: number, at: Place, high: number): void => {
     const far = 1 + U.far * k
     stepFlash(k, at)
-    coins(out, { id, at, age: left(k), count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow, up: F.up * far, way: { x: F.way.x, y: F.way.y * far, z: F.way.z * far }, spread: F.spread * far, fan: F.fan * far, wide, bays, high, floor: ground, life: F.life, clear: JACKPOT.column, ball: a.ball })
+    coins(out, { id, at, age: left(k), count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow, up: F.up * far, way: { x: F.way.x, y: F.way.y * far, z: F.way.z * far }, spread: F.spread * far, fan: F.fan * far, wide, bays, high, floor: ground, life: F.life, size: F.size, clear: JACKPOT.column, ball: a.ball })
   }
   for (let k = 1; k <= JACKPOT.floors; k++) {
     const at = { x: mid, y: front, z: ground + glass0 + (k - 0.5) * fh }
@@ -254,15 +258,17 @@ export function goldFlood(out: DrawList, a: { from: Box; k: number }): void {
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // THE FLASH OF A BLOW
 
-// The flash: frames it lives, its size in balls, the true light it throws (power, reach in balls), and the radius of the opening in it, in balls (`round`: how much of that true light a flash that stands round him throws): it
+// The flash: frames it lives, its size in balls, the true light it throws (power, reach in balls), and the radius of the opening in it, in balls (`round`: how much of that true light a flash that stands round him throws, against its own strength): it
 // is a burst ROUND him, open where his ball is on every frame, so that it never hides him (ruling T28).
 // The gold in a floor's windows: the true light it throws (power, reach in balls, how far before the glass it stands).
 const BAND = { power: 1.6, reach: 3.2, before: 0.5 }
-const FLASH = { life: 9, size: 3.2, power: 7, reach: 7, hole: 0.62, round: 0.6 }
+const FLASH = { life: 9, size: 3.2, power: 7, reach: 7, hole: 0.62, round: 1.1 }
 // The white that opens from the blow (flash with `fill`): how far the round of white has run when it is whole, in half heights of the picture (half
 // way there it is a round of white about as high as the picture, soft to the corners; whole, it is the whole frame); where its soft edge begins,
-// against that; how much white it adds (enough to be white); and `open`: how much wider than the plain flash's the opening round him is.
-const FILL = { reach: 3, soft: 0.3, white: 2, open: 1.3 }
+// against that; how much white it adds (enough to be white); and `open`: how much wider than the plain flash's the opening round him is; `lead`: the part of a frame by
+// which the white is already on its way on the blow's own frame, so that the blow's frame shows a round of white and not rays alone; `rays`: how
+// much of the plain flash's rays stand in it.
+const FILL = { reach: 3, soft: 0.3, white: 2, open: 1.3, lead: 0.5, rays: 0.35 }
 /** THE FLASH of a blow. `at`: the place of the blow; `age`: frames since it (it lives 9); `gold`: the gold flash at HQ; `ball` (optional): his place
  *  on the frame; `size`: against the plain flash (1); `life`: frames it lives, where it is to stand longer than the plain 9; `fill`: THE WHITE THAT OPENS FROM THE BLOW (ruling T64 d): the frames after the blow at which the white
  *  lies over the whole frame (it grows out of the blow's place till then, then holds, all white, as long as `life` says: give `life` the frames from
@@ -274,7 +280,7 @@ export function flash(out: DrawList, a: { at: Place; age: number; gold?: boolean
   const fade = filled ? Math.max(0, a.fade ?? 0) : 0
   if (a.age < 0 || a.age >= life + fade) return
   const at = { x: a.at.x, y: a.at.y, z: a.at.z + 0.5 }
-  out.push(mark(`flash.${Math.round(a.at.x * 10)}_${Math.round(a.at.y * 10)}`, at, [(a.age * FLASH.life) / life, a.gold ? 1 : 0, ...heroOf(at, a.ball), a.size ?? 1, filled ? (a.fill! > 0 ? Math.min(1, a.age / a.fill!) : 1) : -1, a.age < life ? 1 : 1 - (a.age - life + 1) / (fade + 1)]))
+  out.push(mark(`flash.${Math.round(a.at.x * 10)}_${Math.round(a.at.y * 10)}`, at, [(a.age * FLASH.life) / life, a.gold ? 1 : 0, ...heroOf(at, a.ball), a.size ?? 1, filled ? (a.fill! > 0 ? Math.min(1, (a.age + FILL.lead) / (a.fill! + FILL.lead)) : 1) : -1, a.age < life ? 1 : 1 - (a.age - life + 1) / (fade + 1)]))
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -746,9 +752,9 @@ void main() {
   vec2 off = vUv - vHero;
   float torn = smoothstep(0.25, 0.8, noise(vec2(atan(off.y, off.x) * 5.0, 9.0 + floor(uAge) * 2.3)));
   float far = length(off) * uSize;
-  float halo = (far < 0.3 ? exp(-pow((far - 0.3) / 0.09, 2.0)) : exp(-(far - 0.3) / mix(0.04, 0.14, torn))) * die * uHalo * (0.2 + 0.8 * torn);
+  float halo = (far < 0.3 ? exp(-pow((far - 0.3) / 0.09, 2.0)) : exp(-(far - 0.3) / mix(0.04, 0.14, torn))) * die * uHalo * (0.2 + 0.8 * torn) * smoothstep(1.0, 0.7, d);
   // Round him the rays are short and thin: the ring is the light, the rays its edge.
-  float l = (core + rays * (uHalo > 0.0 ? 0.45 : 0.9) + ring * 0.8 + halo) * hole;
+  float l = (core + rays * (uHalo > 0.0 ? 0.45 : uFill >= 0.0 ? ${(0.9 * FILL.rays).toFixed(3)} : 0.9) + ring * 0.8 + halo) * hole;
   // The gold flash stays gold: it is never brighter than the gold of the doorway, so it does not burn out to white.
   l = mix(l, min(l, 0.85), uGold);
   vec3 hue = mix(vec3(1.5, 1.45, 1.32), vec3(1.0, 0.74, 0.27), uGold);
@@ -891,7 +897,7 @@ const maker: PartMaker = {
       u.uWhite!.value = v[8] ?? 1
       u.uOpen!.value = (v[5] ?? 0) > 1 ? 0 : 1
       u.uHalo!.value = v[9] ?? 0
-      const die = ((v[7] ?? -1) >= 0 ? 1 : Math.max(0, 1 - age / FLASH.life)) * ((v[9] ?? 0) > 0 ? FLASH.round : 1)
+      const die = ((v[7] ?? -1) >= 0 ? 1 : Math.max(0, 1 - age / FLASH.life)) * ((v[9] ?? 0) > 0 ? FLASH.round * (v[9] ?? 0) : 1)
       ctx.light({ x: s.x, y: s.y, z: s.z0, colour: (v[1] ?? 0) > 0 ? GOLD.colour : [1, 0.95, 0.85], power: FLASH.power * die * die * (v[6] ?? 1), reach: FLASH.reach * BALL * (v[6] ?? 1) })
     }
   },
