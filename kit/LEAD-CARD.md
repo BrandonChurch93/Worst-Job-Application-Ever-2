@@ -1,7 +1,7 @@
 # LEAD CARD: Worst Job Application Ever
 
 At the start of every turn and after a shortening the lead reads THIS CARD ALONE, then works. Before a step that commits, pushes, briefs a builder to build, or quotes him, the lead asks the reading clerk (/root/brief_clerk, HIGH) for the rows that bind that step; no answer in 5 minutes = act on the card and say so in the next status. A status may go on the card alone. Helpers' machines do not share my disk: files come as attachments. Helpers are mailed HIGH. Long reads, diffs, logs and pictures go to helpers.
-Last change: 3:47 AM MT Dec 4, reading clerk.
+Last change: 3:54 AM MT Dec 4, reading clerk.
 
 ## 1. His standing rules for this film
 1. No pause marks: "the slashes I'm assuming that means like a pause it makes the voice sound weird and that was a stupid idea. On my part. We should scrap that"
@@ -25,16 +25,16 @@ R6. Then choreography shot by shot, then the build; what serves the plan is used
 R7. He does not approve the plan: each plan on one short page in the next status, no answer awaited; a rough pass (every sixth frame) at once when it plays.
 R8. All trials on the old fight are stopped, the fall too.
 R9. No go to render final, publish, merge to main or freeze. ElevenLabs held.
-Both choreographies in. Bases: wip/scene-fight 8fdcbd99, wip/scene-pinball e218ee79. Rough pass 2 of the pinball scene is with him since 3:40 AM (Preview 59, Preview 60); the fight's pass 3 is drawing, files about 3:58 AM as an estimate. Thursday's film = laid-940b6514; main b66ff094.
+Both choreographies in. Bases: wip/scene-fight 8fdcbd99, wip/scene-pinball cb691638. Rough pass 2 of the pinball scene is with him since 3:40 AM (Preview 59, Preview 60); the fight's pass 3 is drawing, files about 3:58 AM as an estimate. Thursday's film = laid-940b6514; main b66ff094.
 
 ## 3. Promised to him
 - A status at least every 2 working hours, at every finished unit and phase gate, at once for a rough pass or a decision.
-- Open with him: jolt trial 3; Decision page A or B (Preview 47, 48); the ElevenLabs 403; shout S or R; shredder and turret lists (my pick 8 with 9); from 451: 'They turn back. One more round.' off the film, a larger STUDENT LOANS panel, the site's line 7; a hairline crack and a jolt on the form page before the fight; track under the form page; the bar of silence (55 or 54 bars); the four break-or-burn things; the ring on the sign; the pinball hand-back on played 5334; the hatch's glowing seam. Fixed list told in 512.
+- Open with him: jolt trial 3; Decision page A or B (Preview 47, 48); the ElevenLabs 403; shout S or R; shredder and turret lists (my pick 8 with 9); from 451: 'They turn back. One more round.' off the film, a larger STUDENT LOANS panel, the site's line 7; a hairline crack and a jolt on the form page before the fight; track under the form page; the bar of silence (55 or 54 bars); the four break-or-burn things; the ring on the sign; the pinball hand-back on played 5334; the hatch's glowing seam.
 
 ## 4. Credits
 ElevenLabs: 4,214 of 10,000 used in 255 calls (STATED); 0 today. HOLD on every paid call until his key card (the 403) is answered; ledger first before any spend; any spend of his is asked of him first.
 
 ## 5. Where
-Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: wja-scratch/s418/IN-FORCE.md. Push this card: bash wja-scratch/card-push.sh. 512 copy: wip/lead-plans-1204 08e142e3; 4,000 chars proved.
+Mail notes: wja-scratch/s418/mail-notes.md (tail only). Rules: wja-scratch/s418/IN-FORCE.md. Push this card: bash wja-scratch/card-push.sh.
 
-STATE: 512 SENT about 3:12 AM Dec 4; 513 by 4:00 AM. NEVER again: statuses to 512; Stills to 512-4; Previews to 60; clips A, B; the faults document. ORDERS to 681 sent; next 682. BREAKS to 137 named in 512; 138 to 143 to be named in 513; next 144. New files get short names (Worst Job Application Ever - Preview 61 - 960x540); the rest in the status text. AUTOMATION: a turn that ends in one line calls the suppress tool (exec, empty object) before it; a status with news is not suppressed. STATUS FORM: decisions first, phases (0 to 4 done, 5 in work, 6 films and delivery), landed, open, links, credits. Hours: 11:00 PM = 216.07, 181.72; one sixtieth a minute. DISK: draw 850, stop 800.
+STATE: 513 SENT about 3:57 AM Dec 4 (the lead's last act of this turn; set 3:54 AM, no LEFT mail); 514 at once when the fight's pass 3 plays, at the latest by 5:55 AM. NEVER again: statuses to 513; Stills to 512-4; Previews to 60; clips A, B; the faults document. ORDERS to 681 sent; next 682. BREAKS to 145 named in 513; next 146. New files get short names (Worst Job Application Ever - Preview 61 - 960x540); the rest in the status text. AUTOMATION: a turn that ends in one line calls the suppress tool (exec, empty object) before it; a status with news is not suppressed. STATUS FORM: decisions first, phases (0 to 4 done, 5 in work, 6 films and delivery), landed, open, links, credits. Hours: 11:00 PM = 216.07, 181.72; one sixtieth a minute. DISK: draw 850, stop 800.
