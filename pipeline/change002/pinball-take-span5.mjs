@@ -13,6 +13,7 @@
 // the strike and on the catch; those stands are the take's own clock's (the caller's stop), not a leg of his.
 import { readFileSync } from 'node:fs'
 import { bout, save } from './pinball-take-bout.mjs'
+import { ending } from './pinball-take-end.mjs'
 
 // The plan's numbers: called as it always was the span reads its first plan and lays the first take's span bit for bit; called with a plan's file name
 // as a third word it reads that plan (take-plan-span5-sling.json: the door's sling and the pipe's bend that gives, both behind that plan's switches).
@@ -179,7 +180,7 @@ export const span5 = (H, at, planFile = PLAN) => {
     const tan0 = [-Math.sin(thIn), Math.cos(thIn)]
     const own = dot(vStrike, tan0)
     const sense = Q.slingSense === 0 ? Math.sign(own) : Q.slingSense
-    const vOut = Q.slingOut * P.full
+    let vOut = Q.slingOut * P.full
     // where the last turn begins: at the strike, or (the backhand) where the next wing takes him
     let t0 = tStrike, th0 = thIn, z0 = Q.slingHigh ? zStrike : zTop, back = null, saved = null
     // where the wing lets him go: the one place on its circle from which, thrown along the circle at that speed, he rolls to the drain's head
@@ -283,7 +284,9 @@ export const span5 = (H, at, planFile = PLAN) => {
     let dOut = null
     for (let d = 0.02; d < 2 * Math.PI; d += 0.01) { const a = shot(d - 0.01), b = shot(d); if (a.ok && b.ok && a.miss * b.miss <= 0) { dOut = root1((x) => shot(x).miss, d - 0.01, d); break } }
     if (dOut === null) throw new Error('No place on the door\'s circle throws him at Corporate\'s drain')
-    const W = shot(dOut)
+    let W = shot(dOut)
+    const fin = saved ? ending(H, { c: door, r, sense, th0, head, z: zTop }, Q, P.endPlan) : null
+    if (fin) { dOut = fin.d; W = fin.W; vOut = fin.vOut }
     // the turn: his pace along the circle rises evenly from what the wing's blow leaves him to the throw's speed
     const turnFrames = saved ? Q.saveLastFrames : back ? Q.backFrames : Q.slingFrames, turnIn = back ? Q.backIn : Q.slingIn
     let T, vIn
@@ -302,9 +305,10 @@ export const span5 = (H, at, planFile = PLAN) => {
     const hit8 = S.fly(W.X, W.v, 0, tSling, W.u - 1 / (fps * 8), S.thing(0, 'corporate.revolving') ?? null)
     if (hit8 && !Q.outThrough.includes(hit8.th.id)) throw new Error('Slung, on the way down to Corporate\'s drain he strikes ' + hit8.th.id + ' at ' + hit8.p.map(f3) + ' frames after the throw ' + f3((hit8.t - tSling) * fps))
     legs.push({ t: tSling, k: 'free', st: 'roll', p: W.X, v: W.v, acc: [0, g], z: zTop })
-    uGate = W.u
-    tGate = tSling + W.u
-    const vEnd = [W.v[0], W.v[1] + g * W.u]
+    const laid = fin ? fin.lay(tSling) : null
+    uGate = laid ? laid.u : W.u
+    tGate = tSling + uGate
+    const vEnd = laid ? laid.v : [W.v[0], W.v[1] + g * W.u]
     vGate = vEnd[1]
     name('drainIn', tGate, 'blow', 'corporate.gate')
     // the tower pays out behind him: its steps and the roof's burst are names on HQ, no ball in them
