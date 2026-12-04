@@ -338,3 +338,10 @@ On the tree of `a2158a43`, the last change to any source file:
 49. The acting helper's mail of November 30 (its lines in `src/boss/finish/fx.ts` on `agent/c8s-acting`): the file is mine, so no answer was owed; I did not reshape the lines.
 50. Item 5 (capability notes) does not name the finish helper. I sent none.
 51. Disk cleared at 07:24Z (MEASURED with `df -m /`): 12,763 MB free before, 15,356 MB after. Deleted: `out/work` (harness shots, harness build, determinism pictures), `dist`, my pictures, logs and scripts in /tmp (the scripts are saved in `trials/b_finish_builder/`), the npm cache. Kept: the repo copy and its history, `node_modules` and the browser the harness draws with (needed for any next run), the raw proof shots in `pipeline/change002/proof/finish` (120 MB, not in git; the report pictures made from them are).
+
+## The fight director's first brief (`/root/fight_plan_judge`, read at 08:06Z on December 4)
+
+52. It asks for facts only, by 08:28Z, and says to build, push and publish nothing. Answered at 08:08Z in ten labelled lines. The answer's own heading says 08:11Z: I wrote that without reading the clock, against the rule; corrected to the director in one low line. I took it as a request any helper may answer: it asks for nothing but what I know.
+53. What I said of my role: I built the first version of `src/cursor/stand/*` and `src/boss/finish/*` up to November 28; on the laid base `940b6514` other helpers have since added 4,700 lines in 18 files there (MEASURED, git diff --stat), which I have read by interface and header only.
+54. MEASURED at 08:07Z on `940b6514` in a spare worktree (removed again): `npx vitest run tests/b-finish.test.ts` EXIT 0, 23 of 23, 5 s; `npx tsc --noEmit -p .` EXIT 0, 4 s.
+55. This note is committed here and not pushed, by the brief's word (written at 08:08Z).
