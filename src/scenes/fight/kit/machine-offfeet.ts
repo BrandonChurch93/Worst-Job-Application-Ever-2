@@ -15,7 +15,7 @@ export const OFFFEET = {
   yaw: 0,
   pivot: (HULL.top + HULL.belly) / 2,
   low: 300,
-  high: 90,
+  high: 150,
   bounce: { frames: 8, high: 22, rock: 0.1 },
   hop: 40,
   reach: 0.95,
@@ -78,7 +78,7 @@ const partsOf = (m: Machine): Parts => {
 
 const Q = new THREE.Quaternion(), QI = new THREE.Quaternion(), QY = new THREE.Quaternion(), Q0 = new THREE.Quaternion()
 const B0 = new THREE.Vector3(), P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), FORE = new THREE.Vector3(), DECK = new THREE.Vector3(), UP = new THREE.Vector3(0, 0, 1)
-const A = new THREE.Vector3(), D = new THREE.Vector3(), S = new THREE.Vector3(), T = new THREE.Vector3(), H = new THREE.Vector3()
+const A = new THREE.Vector3(), D = new THREE.Vector3(), S = new THREE.Vector3(), T = new THREE.Vector3(), H = new THREE.Vector3(), W = new THREE.Vector3()
 
 export function offFeet(n: number, m: Machine, s: Stance, c: OffFeetClock, w: OffFeetWay, light?: (e: Emitter) => void): boolean {
   const at = offFeetAt(n, c, w)
@@ -112,6 +112,8 @@ export function offFeet(n: number, m: Machine, s: Stance, c: OffFeetClock, w: Of
     const back = at.rise > 0 ? ease(under ? at.rise / O.rise.low : (at.rise - O.rise.high) / (1 - O.rise.high)) : 0
     const down = at.down * (1 - back), stood = 1 - at.air - down
     T.set(0, 0, 0).addScaledVector(S, stood).addScaledVector(A, at.air).addScaledVector(D, down)
+    const sunk = W.copy(T).applyQuaternion(Q).z + P1.z
+    if (sunk < 0) T.addScaledVector(W.copy(UP).applyQuaternion(QI), -sunk)
     T.z += LEG.ankle
     T.sub(H)
     if (T.length() > reach) T.setLength(reach)
