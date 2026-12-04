@@ -364,12 +364,15 @@ if (hC.th.id !== 'street.sling.right') throw new Error('On the Street he first m
 const tCrack = cur.t
 name('slingCrack', tCrack, 'blow', hC.th.id)
 const mouth = L.table.openings.find((o) => o.id === 'street.firehouse.door')
-const front = [(mouth.a[0] + mouth.b[0]) / 2, mouth.a[1] + R - P.houseIn]
+const stop = L.table.targets.find((x) => x.id === P.houseStop)
+const front = [stop.box[0] + stop.box[2] + R, mouth.a[1] + R - P.houseIn]
 const rC = roll(cur.p, front, P.full)
 if (angle(rC.v0, cur.n) > P.kickCone) throw new Error('The crack lies too far off the slingshot\'s square')
 legs.push({ t: tCrack, k: 'free', st: 'roll', p: cur.p, v: rC.v0, acc: [0, g], z: zStreet })
 const hF = S.fly(cur.p, rC.v0, 2, tCrack, rC.T - 1 / (fps * 8), cur.th)
 if (hF) throw new Error('On the way to the firehouse he strikes ' + hF.th.id + ' at ' + hF.p.map(f3))
+const hJ = S.fly(cur.p, rC.v0, 2, tCrack, rC.T + 1 / fps, cur.th)
+if (!hJ || hJ.th.id !== P.houseStop || Math.abs(hJ.T - rC.T) > 1 / (fps * 8)) throw new Error('At the firehouse he is not stopped by ' + P.houseStop + ' but by ' + (hJ ? hJ.th.id + ' at ' + hJ.p.map(f3) : 'nothing'))
 const wire = L.railOf('highway').points
 const xAt = (t) => cur.p[0] + rC.v0[0] * t
 const yAt = (t) => cur.p[1] + rC.v0[1] * t + 0.5 * g * t * t
@@ -396,9 +399,9 @@ const meet = (p, v, t, skip, want) => {
 }
 const turned = (h) => add(h.v, h.n, -2 * dot(h.v, h.n))
 const aKick = (P.loansOn ? P.houseKickAt : P.houseKickPlain) / deg
-const out3 = [front[0], front[1] + P.houseIn]
+const out3 = [(mouth.a[0] + mouth.b[0]) / 2, front[1] + P.houseIn]
 const tOut3 = (nSlam + P.houseHold - P.houseOut) / fps
-legs.push({ t: tOut3, k: 'free', st: 'house', p: front, v: [0, (P.houseIn * fps) / P.houseOutFrames], acc: [0, 0], z: zStreet })
+legs.push({ t: tOut3, k: 'free', st: 'house', p: front, v: [((out3[0] - front[0]) * fps) / P.houseOutFrames, (P.houseIn * fps) / P.houseOutFrames], acc: [0, 0], z: zStreet })
 legs.push({ t: tOut3 + P.houseOutFrames / fps, k: 'hold', st: 'house', p: [out3[0], out3[1], zStreet] })
 name('houseOut', tOut3 + P.houseOutFrames / fps, 'cue', 'street.firehouse')
 let at3 = { t: tKick3, p: out3, v: [Math.cos(aKick) * P.full, Math.sin(aKick) * P.full], th: null }
@@ -475,13 +478,42 @@ const snap = L.FLIP.seconds
 tracks['flipper.' + flipS.index] = [{ t: 0, a: [rest] }, { t: tLand3, a: cubic }, { t: tLand3 + tSag, a: [sagTo] }, { t: tClick, a: [sagTo, (L.FLIP.up - sagTo) / snap] }, { t: tClick + snap, a: [L.FLIP.up] }, { t: tClick + P.flipUp / fps, a: [L.FLIP.up, (rest - L.FLIP.up) / P.flipFall] }, { t: tClick + P.flipUp / fps + P.flipFall, a: [rest] }]
 let sagSlip = 0
 for (let i = 0; i <= 16; i++) { const u = (tSag * i) / 16; const a = cubic[0] + u * (cubic[1] + u * (cubic[2] + u * cubic[3])); sagSlip = Math.max(sagSlip, Math.abs(gapAt(add(hD.p, add(hD.v, accSag, u / 2), u), a))) }
-// the click bats him up the table; what he meets first ends what exists
-const aBat = P.batAt / deg
-const vBat = [Math.cos(aBat) * P.full, Math.sin(aBat) * P.full]
-legs.push({ t: tClick, k: 'free', st: 'roll', p: pClick, v: vBat, acc: [0, g], z: zStreet })
-const hB = S.fly(pClick, vBat, 2, tClick, 1, S.thing(2, flipS.id))
-if (!hB) throw new Error('Batted off the flipper he meets nothing')
-const tEnd = tClick + hB.T
+// the click bats him up the table: the top of the left Street slingshot kicks him onto the wire's foot, or he is batted straight to it; the wire, the coil, out of the coil's foot; what he meets first ends what exists
+const hw = L.railOf('highway')
+const coil = L.railOf('spiral')
+const foot = [hw.points[0][0], hw.points[0][1]]
+const wireWay = unit(sub(hw.points[1], hw.points[0]))
+let on4 = { t: tClick, p: pClick, th: S.thing(2, flipS.id), n: null, v: null }
+if (P.wireBank) {
+  const slW = L.table.slings.find((x) => x.id === 'street.sling.left')
+  const fd = unit(sub(slW.c, slW.a))
+  const vB = roll(pClick, add(add(slW.a, sub(slW.c, slW.a), P.wireBankAt), [fd[1], -fd[0]], R), P.full).v0
+  const hB = meet(pClick, vB, tClick, on4.th, slW.id)
+  name('slingWire', tClick + hB.T, 'blow', slW.id)
+  on4 = { t: tClick + hB.T, p: hB.p, th: hB.th, n: hB.n, v: vB }
+}
+const rW = roll(on4.p, foot, P.full)
+if (on4.n && angle(rW.v0, on4.n) > P.kickCone) throw new Error('The kick onto the wire lies too far off the slingshot\'s square')
+legs.push({ t: on4.t, k: 'free', st: 'roll', p: on4.p, v: rW.v0, acc: [0, g], z: zStreet })
+const hF4 = S.fly(on4.p, rW.v0, 2, on4.t, rW.T - 1 / (fps * 8), on4.th)
+if (hF4) throw new Error('On the way to the wire\'s foot he strikes ' + hF4.th.id + ' at ' + hF4.p.map(f3))
+const tWireOn = on4.t + rW.T
+name('wireOn', tWireOn, 'cue', 'highway')
+const up4 = ride(hw, 0, L.railLength(hw), len(rW.v1), P.full * P.wireTop, tWireOn)
+legs.push({ t: tWireOn, k: 'rail', st: 'rail', id: 'highway', s: up4.pieces })
+const tCoilIn = tWireOn + up4.T
+causes.push({ name: 'wireClimb', t0: tWireOn, t1: tCoilIn })
+name('coilIn', tCoilIn, 'cue', 'spiral')
+const down4 = ride(coil, 0, L.railLength(coil), P.full * P.wireTop, P.full * P.coilFoot, tCoilIn)
+legs.push({ t: tCoilIn, k: 'rail', st: 'rail', id: 'spiral', s: down4.pieces })
+const tCoilOut = tCoilIn + down4.T
+name('coilOut', tCoilOut, 'cue', 'spiral')
+const pOut4 = [coil.points[coil.points.length - 1][0], coil.points[coil.points.length - 1][1]]
+const vOut4 = [unit(coil.out)[0] * P.full * P.coilFoot, unit(coil.out)[1] * P.full * P.coilFoot]
+legs.push({ t: tCoilOut, k: 'free', st: 'roll', p: pOut4, v: vOut4, acc: [0, g], z: zStreet })
+const hB = S.fly(pOut4, vOut4, 2, tCoilOut, 1, null)
+if (!hB) throw new Error('Out of the coil\'s foot he meets nothing')
+const tEnd = tCoilOut + hB.T
 legs.push({ t: tEnd, k: 'hold', st: 'end', p: [hB.p[0], hB.p[1], zStreet] })
 const nBorder4 = nClick + P.s04After
 if (nBorder4 > frame(tEnd)) throw new Error('The border of sequence 4 lies after the end of what exists')
@@ -489,7 +521,8 @@ if (nBorder4 > frame(tEnd)) throw new Error('The border of sequence 4 lies after
 notes.push(['kick: degrees from the table x', f3(aKick * deg), 'slingshot met at', hH.p.map(f3), 'frames after the kick', f3((tHazard - tKick3) * fps), 'degrees between his way and its square', f3(angle(hH.v, [-hH.n[0], -hH.n[1]])), 'he leaves it at degrees', f3(Math.atan2(vUp[1], vUp[0]) * deg)])
 notes.push(['top wall met at', hW.p.map(f3), 'frames after the kick', f3((tWall - tKick3) * fps), 'flipper met at', hD.p.map(f3), 'frames after the kick', f3((tLand3 - tKick3) * fps), 'balls from the pivot', f3(dot(sub(hD.p, flipS.pivot), l0.d)), 'speed', f3(len(hD.v)), 'degrees between his way and its square', f3(angle(hD.v, [-hD.n[0], -hD.n[1]]))])
 notes.push(['sag: seconds', f3(tSag), 'balls he sinks with it', f3(len(sub(pOn, add(hD.p, [l0.e[0] * along, l0.e[1] * along], tSag)))), 'speed kept along the flipper', f3(along), 'most the track parts from his middle, balls', sagSlip.toExponential(2), 'balls rolled to the click', f3(way), 'seconds', f3(tRoll), 'click at', pClick.map(f3)])
-notes.push(['bat: he leaves at degrees', P.batAt, 'degrees off the hanging flipper square', f3(angle(vBat, l1.n)), 'first meets', hB.th.id, 'at', hB.p.map(f3), 'frames after the click', f3(hB.T * fps)])
+notes.push(['bat: he leaves at degrees', f3(Math.atan2((on4.v ?? rW.v0)[1], (on4.v ?? rW.v0)[0]) * deg), 'degrees off the hanging flipper square', f3(angle(on4.v ?? rW.v0, l1.n)), 'slingshot met at', on4.p.map(f3), 'frames after the click', f3((on4.t - tClick) * fps), 'kick degrees off its square', on4.n ? f3(angle(rW.v0, on4.n)) : 'none', 'frames to the wire\'s foot', f3(rW.T * fps), 'degrees the wire turns him', f3(angle(rW.v1, wireWay))])
+notes.push(['wire: frames', f3(up4.T * fps), 'speed at its foot', f3(len(rW.v1)), 'at its top', f3(P.full * P.wireTop), 'coil: frames', f3(down4.T * fps), 'speed at its foot', f3(P.full * P.coilFoot), 'after the coil he first meets', hB.th.id, 'at', hB.p.map(f3), 'frames after', f3(hB.T * fps)])
 notes.push(['landing: he meets the cup this high over the Office floor', f3(hLand)])
 notes.push(['notch between the low cup and', N.other.id, 'at', N.W.map(f3), 'he enters it at degrees', f3(s0)])
 notes.push(['triple kick from', hU.p.map(f3), 'degrees off the cup\'s square', f3(angle(vK, hU.n)), 'tip met at', hT.p.map(f3), 'turned degrees', f3(angle(hT.v, vT2)), 'speed in', f3(len(hT.v)), 'out', f3(len(vT2))])
@@ -504,7 +537,7 @@ notes.push(['tip: degrees between his way and the square of the tip', f3(angle(W
 notes.push(['edge crossed at x', f3(W.cross), 'cup met at', r4.p.map(f3), 'speed', f3(len(r4.v)), 'cup square', unit(sub(r4.p, cupTo.c)).map(f3)])
 
 const length = frame(tEnd)
-const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tRail + ride(launch, 0, cup[1] - L.TIER_Y[2], P.launchSpeed, P.launchSpeed, 0).T), 'cut'], ['shot1.3', frame(tOut), 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border'], ['shot2.4', frame(tKick), 'cut'], ['shot2.5', frame(tEdge2), 'cue'], ['shot3.1', frame(tSlam), 'cue'], ['s03', frame(tSlam), 'border'], ['shot3.2', frame(tKick3), 'cut'], ['shot3.3', frame(tLand3), 'cue'], ['shot4.1', nBorder4, 'cut'], ['s04', nBorder4, 'border']]
+const cuts = [['s01', 0, 'border'], ['shot1.2', frame(tRail + ride(launch, 0, cup[1] - L.TIER_Y[2], P.launchSpeed, P.launchSpeed, 0).T), 'cut'], ['shot1.3', frame(tOut), 'cut'], ['shot2.1', frame(tOffice), 'cut'], ['s02', frame(tOffice), 'border'], ['shot2.4', frame(tKick), 'cut'], ['shot2.5', frame(tEdge2), 'cue'], ['shot3.1', frame(tSlam) - P.slamAfter, 'cue'], ['s03', frame(tSlam) - P.slamAfter, 'border'], ['shot3.2', frame(tKick3), 'cut'], ['shot3.3', frame(tLand3), 'cue'], ['shot4.1', nBorder4, 'cut'], ['s04', nBorder4, 'border'], ['shot4.2', frame(tCoilIn), 'cut'], ['shot4.3', frame(tCoilOut), 'cut']]
 const targets = JSON.parse(readFileSync(root + '/src/scenes/pinball/take-targets.json', 'utf8'))
 const built = [...names.map((e) => [e.name, frame(e.t)]), ...cuts.map(([n, f]) => [n, f])]
 const early = built.find((b) => b[0] === P.builtBorder)[1] - P.builtUntil
