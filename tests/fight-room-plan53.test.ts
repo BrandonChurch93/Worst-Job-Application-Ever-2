@@ -1,0 +1,187 @@
+// The room on the second clock of the fight, the cut of 53 bars (src/scenes/fight/kit/room.ts read with clock/plan.json naming "plan53").
+// The 55 bar cut's own film is proved unchanged elsewhere (by value on every scene frame and by hash on drawn frames); this file reads the second lay.
+import * as THREE from 'three'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { slabPose } from '../src/arena/lava/slabs'
+import { CUE } from '../src/boss/film/cues'
+
+type RoomFile = typeof import('../src/scenes/fight/kit/room')
+type ClockFile = typeof import('../src/scenes/fight/clock/plan53')
+let room: RoomFile, clock: ClockFile
+
+beforeAll(async () => {
+  vi.resetModules()
+  vi.doMock('../src/scenes/fight/clock/plan.json', () => ({ default: { plan: 'plan53' } }))
+  room = await import('../src/scenes/fight/kit/room')
+  clock = await import('../src/scenes/fight/clock/plan53')
+})
+
+const first = (cue: string, early = 0): number => Math.ceil(clock.exact(cue) - early)
+// How far a place on the page stands above the floor's rest once its slab is posed.
+const heightAt = (slabs: ReturnType<RoomFile['roomSlabsAt']>, slab: number, x: number, y: number): number =>
+  new THREE.Vector3(x - 960, 540 - y, 0).applyMatrix4(room.roomSlabMatrix(slab, slabs?.[slab])).z
+
+describe('the room on the cut of 53 bars', () => {
+  it('each standing piece is spent once, on its own place of the music', () => {
+    const spent: [string, string, number][] = [
+      ['pillar.1', '14.4', 0], ['pane.0', '21.1', 4], ['pillar.2', '21.1', 0], ['pillar.3', '30.4+', 0], ['pane.1', '34.4', 0],
+      ['pillar.6', '37.4', 0], ['pillar.0', '38.4+', 0], ['pillar.4', '49.3', 0], ['pillar.5', '50.4', 0], ['pillar.7', '52.1', 0]
+    ]
+    expect(room.ROOM_FALLS.length).toBe(10)
+    for (const [id, cue, early] of spent) {
+      const n = first(cue, early)
+      expect((room.roomStateAt(n - 1).down ?? []).includes(id), `${id} stands before ${cue}`).toBe(false)
+      expect((room.roomStateAt(n).down ?? []).includes(id), `${id} is down from ${cue}`).toBe(true)
+    }
+    expect(room.roomStateAt(first('9.1')).down).toEqual([])
+    expect(room.roomStateAt(first('21.1') - 4).down).toEqual(['pillar.1', 'pane.0'])
+  })
+
+  it('the guns: gun 2 dead on 31.4+, gun 0 gone on 36.4+, guns 1 and 3 dead on 52.3 and 52.4', () => {
+    const g = (cue: string, back = 0) => room.roomStateAt(first(cue) - back).guns!
+    expect(g('31.4+', 1)[2].dead).toBe(false)
+    expect(g('31.4+')[2].dead).toBe(true)
+    expect(g('36.4+', 1)[0].gone).toBe(false)
+    expect(g('36.4+')[0].gone).toBe(true)
+    expect(g('52.3', 1)[1].dead).toBe(false)
+    expect(g('52.3')[1].dead).toBe(true)
+    expect(g('52.4', 1)[3].dead).toBe(false)
+    expect(g('52.4')[3].dead).toBe(true)
+  })
+
+  it('the floor lies at rest from the page break to the slam, and nothing of the 55 bar cut is left in round one', () => {
+    for (let n = first('5.4+') + 1; n < first('10.2+'); n++) expect(room.roomSlabsAt(n)).toBeUndefined()
+    for (let n = first('12.1') + 1; n < first('17.1'); n++) expect(room.roomSlabsAt(n)).toBeUndefined()
+  })
+
+  it('the slam of 10.2+ drives its slab down at the place within three frames, holds it, and lets it back by 11.1', () => {
+    const n = first('10.2+'), slab = room.roomDriven(1000, 612, 22, 0.5).slab
+    expect(heightAt(room.roomSlabsAt(n + 3), slab, 1000, 612)).toBeLessThan(-20)
+    expect(heightAt(room.roomSlabsAt(first('10.4') - 1), slab, 1000, 612)).toBeLessThan(-20)
+    expect(room.roomSlabsAt(first('11.1') + 1)).toBeUndefined()
+    const dust = room.roomDustAt(n + 3), rocks = room.roomRocksAt(n + 3)
+    expect(dust?.rings?.length).toBe(1)
+    expect(rocks?.length ?? 0).toBeGreaterThan(0)
+  })
+
+  it('the three rockets of bar 11, a beat apart: the room answers each within three frames, where he lies and at the mark', () => {
+    // The contacts as the clock names them (the whole frame nearest the beat): the room is there within three frames of each.
+    expect([clock.at('11.2'), clock.at('11.3'), clock.at('11.4')]).toEqual([714, 743, 772])
+    const rings = (cue: string) => room.roomDustAt(clock.at(cue) + 3)?.rings ?? []
+    expect(rings('11.2').some((r) => r.x === 920 && r.y === 585)).toBe(true)
+    expect(rings('11.3').some((r) => r.x === 920 && r.y === 585)).toBe(true)
+    expect(rings('11.4').some((r) => r.x === 715 && r.y === 399)).toBe(true)
+    expect(room.roomDustAt(clock.at('11.2') - 1)?.rings ?? []).toEqual([])
+    expect(heightAt(room.roomSlabsAt(clock.at('11.2') + 3), 0, 920, 585)).toBeLessThan(-6)
+    const both = room.roomSlabsAt(first('11.4') + 3)
+    for (const [x, y] of [[920, 585], [715, 399]] as const) {
+      expect(heightAt(both, 0, x, y)).toBeLessThan(-6)
+      expect(heightAt(both, 0, x, y)).toBeGreaterThan(-20)
+    }
+    expect(heightAt(room.roomSlabsAt(first('12.1')), 0, 715, 399)).toBeCloseTo(0, 5)
+    expect((room.roomRocksAt(first('11.4') + 3) ?? []).length).toBeLessThanOrEqual(44)
+  })
+
+  it('the seesaw of 17.1: the foot end of the middle slab goes down 20 and its far edge kicks up, the slab whole', () => {
+    const s = room.roomSlabsAt(first('17.1') + 6)
+    expect(heightAt(s, 0, 773, 460)).toBeLessThan(-18)
+    expect(heightAt(s, 0, 1300, 700)).toBeGreaterThan(25)
+    expect(s?.filter((p, i) => i !== 0 && (p.lift !== 0 || p.tiltX !== 0 || p.tiltY !== 0)).length).toBe(0)
+  })
+
+  it('the middle slab bows from 48.3, is about 20 down on 48.4, and is flat again by 49.1', () => {
+    expect(room.roomSlabsAt(first('48.3') - 1)).toBeUndefined()
+    const mid = heightAt(room.roomSlabsAt(first('48.3') + 14), 0, 829, 544)
+    expect(mid).toBeLessThan(-5)
+    expect(mid).toBeGreaterThan(-20)
+    expect(heightAt(room.roomSlabsAt(first('48.4')), 0, 829, 544)).toBeLessThan(-19)
+    expect(room.roomSlabsAt(first('49.1') + 1)).toBeUndefined()
+  })
+
+  it('the ladder of the pin: dust drops off the top of pillar 1 on 13.2+, chips fly off it on 13.4, it leans on 14.1 toward where its top will lie', () => {
+    const top = (cue: string, after: number) => (room.roomDustAt(clock.at(cue) + after)?.rings ?? []).find((r) => r.x === 577 && r.y === 352)
+    expect(top('13.2+', -1)).toBeUndefined()
+    expect(top('13.2+', 3)!.up!).toBeGreaterThan(180)
+    expect(top('13.2+', 20)!.up!).toBeLessThan(top('13.2+', 3)!.up!)
+    expect(top('13.4', 3)!.up!).toBeGreaterThan(180)
+    const chips = (after: number) => (room.roomRocksAt(clock.at('13.4') + after) ?? []).filter((r) => Math.hypot(r.x - 577, r.y - 352) < 160 && r.z > 60)
+    expect(chips(-3).length).toBe(0)
+    expect(chips(3).length).toBeGreaterThan(3)
+    expect(chips(3).every((r) => Math.max(...r.size) <= 13)).toBe(true)
+    expect(room.roomStateAt(first('14.1') - 1).lean).toBeUndefined()
+    const tip = room.roomStateAt(first('14.1') + 3).lean!['pillar.1']!
+    expect(Math.hypot(tip[0], tip[1]) * 180 / Math.PI).toBeCloseTo(room.ROOM_PIN.lean.degrees, 5)
+    // Its top goes left and up the page: toward (483,308) from its foot at (577,352).
+    expect(tip[1]).toBeLessThan(0)
+    expect(tip[0]).toBeLessThan(0)
+    expect(room.roomStateAt(first('13.1')).slabs).toEqual(room.roomStateAt(first('14.3')).slabs)
+  })
+
+  it('his shadow, a trial: a dark soft disc beside him in bar 19 alone, wider and fainter the higher he is, and none without his cell', () => {
+    const mid = Math.round((first('19.1') + first('20.1')) / 2)
+    const low = room.roomShadowOf({ x: 1007, y: 871, z: 0 }, mid), high = room.roomShadowOf({ x: 1007, y: 871, z: 300 }, mid)
+    expect(low).toEqual([1007 + 8, 871 + 12, room.ROOM_SHADOW.wide, room.ROOM_SHADOW.dark])
+    expect(high[2]!).toBeGreaterThan(low[2]!)
+    expect(high[3]!).toBeLessThan(low[3]! / 2)
+    expect(room.roomShadowOf({ x: 1007, y: 871, z: 0 }, first('19.1') - 1)).toEqual([])
+    expect(room.roomShadowOf({ x: 1007, y: 871, z: 0 }, first('20.1'))).toEqual([])
+    expect(room.roomShadowOf({ x: 1007, y: 871, z: 0 }, first('19.1'))[3]!).toBeLessThan(room.ROOM_SHADOW.dark / 2)
+    expect(room.roomShadowOf({ x: 1007, y: 871, z: 0 }, first('16.3'))).toEqual([])
+    expect(room.roomStateAt(mid).shadow).toBeUndefined()
+  })
+
+  it('he comes down on 42.1 on flat floor: dust in a ring round him, no rock thrown and no slab moved', () => {
+    const n = clock.at('42.1') + 3
+    expect((room.roomDustAt(n)?.rings ?? []).some((r) => r.x === 275 && r.y === 517)).toBe(true)
+    expect(room.roomRocksAt(n)).toBeUndefined()
+    expect(room.roomSlabsAt(n)).toBeUndefined()
+  })
+
+  it('both fire on 46.1: eight slabs jump less the one he stands on', () => {
+    const s = room.roomSlabsAt(first('46.1') + 4)!, his = room.roomDriven(275, 517, 0, 0).slab
+    expect(his).not.toBe(0)
+    expect(s[his]!.lift).toBe(0)
+    expect(s.filter((p) => (p.lift ?? 0) > 0).length).toBe(7)
+  })
+
+  it('the walk finds the floor as the 55 bar cut leaves it: every row is over and the nine lie at the old lay', () => {
+    const s = room.roomSlabsAt(first('54.1') - 1)!
+    for (let i = 0; i < 9; i++) {
+      const p = slabPose(i, CUE.WALK)
+      expect(s[i]!.lift).toBeCloseTo(p.lift, 9)
+      expect(s[i]!.tiltX).toBeCloseTo(p.tiltX, 9)
+      expect(s[i]!.tiltY).toBeCloseTo(p.tiltY, 9)
+    }
+    const last = room.roomStateAt(first('54.1') - 1)
+    expect(last.down?.length).toBe(10)
+    expect(last.bed).toBe(1)
+    expect(last.lava).not.toBeUndefined()
+    expect(room.roomStateAt(first('52.1') - 1).lava).toBeUndefined()
+  })
+
+  it('the rocks of the power-up hang four bars on, and the list of blows is the driven slabs that ask for one', () => {
+    expect(room.roomRocksAt(first('28.3'))?.length).toBe(44)
+    expect(room.roomRocksAt(first('27.3'))).toBeUndefined()
+    expect(room.ROOM_BLOWS.length).toBeGreaterThanOrEqual(room.ROOM_DRIVES.filter((d) => d.on && d.blow !== false).length)
+  })
+
+  it('the beam of 13.1 and the pin: rocks and dust along the run within the eighth, then dust at the foot of pillar 1 on each kick', () => {
+    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['beam run', true], ['his flight', true]])
+    const n = first('13.1')
+    expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
+    expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
+    const foot = (frame: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === 617 && r.y === 366)
+    // The beam fires on 13.1, takes him at the mark on 13.1e and he slaps onto the pillar on 13.1+: the floor answers under the beam's head from the
+    // first kick, at the mark when it takes him, and the first dust at the pillar's foot is on the second kick, not before.
+    expect([clock.at('13.1'), clock.at('13.1e'), clock.at('13.1+')]).toEqual([914, 922, 929])
+    const mark = (frame: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === 715 && r.y === 399)
+    expect(mark(clock.at('13.1e') - 1)).toBe(false)
+    expect(mark(clock.at('13.1e') + 3)).toBe(true)
+    expect(foot(clock.at('13.1+') - 1)).toBe(false)
+    expect(foot(clock.at('13.1+') + 3)).toBe(true)
+    for (const cue of ['13.4', '14.1', '14.2+']) expect(foot(clock.at(cue) + 3)).toBe(true)
+    expect(room.roomSlabsAt(first('13.4') + 3)).toEqual(room.roomSlabsAt(first('13.1') - 1))
+    expect((room.roomRocksAt(first('14.2+') + 3) ?? []).length).toBeLessThanOrEqual(44)
+    expect(room.roomRocksAt(first('16.4'))).toBeUndefined()
+  })
+})
