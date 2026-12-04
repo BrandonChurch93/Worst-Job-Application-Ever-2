@@ -19,6 +19,7 @@ export interface HeroLook {
   wear?: number
   rim?: number
   own?: number
+  ownShare?: number
   lamp?: number
   leftArmLow?: boolean
   spent?: boolean
@@ -92,7 +93,7 @@ const hero: PartMaker = {
     if (!given) return
     const stand = o.userData.stand as Stand
     const p = given.pose
-    stand.apply(p.own === undefined ? { ...p, own: OWN * (1 - lamp.light) } : p, ctx.time, (given.look.shade ?? 1) * (1 - Math.min(1, Math.max(0, (p.ground - (p.floor ?? 0)) / LIGHT.shade))), given.look.fall)
+    stand.apply(p.own === undefined ? { ...p, own: OWN * (1 - lamp.light) * (given.look.ownShare ?? 1) } : p, ctx.time, (given.look.shade ?? 1) * (1 - Math.min(1, Math.max(0, (p.ground - (p.floor ?? 0)) / LIGHT.shade))), given.look.fall)
     const rim = (given.look.rim ?? Math.min(1, Math.max(0, p.legs))) * Math.min(1, LIGHT.rim.dark * (1 - lamp.light))
     stand.rim(0, LIGHT.rim.k * rim, FROM.set(p.x - 960, 540 - p.y, p.ground + LIGHT.rim.high))
     const lit = given.look.lamp ?? 0

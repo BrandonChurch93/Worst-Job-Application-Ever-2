@@ -22,11 +22,11 @@ export const ROUND1: readonly PlainKey[] = [
   { b: beat(9, 4.6), x: P.gap[0], y: P.gap[1], h: 55, point: 0, up: 1, ease: 'in' },
   // R1-02: up over the near rim on 10.1, the hover over the button, the click on 10.2+, flung up and left by the glass on 10.3, batted down and out on 10.4.
   { b: beat(10, 1), x: P.rim[0], y: P.rim[1], h: P.rim[2] + 60, point: 60, up: 1 },
-  { b: beat(10, 1.6), x: P.button[0] - 20, y: P.button[1] + 10, h: P.button[2] + 62, point: -55, up: 1, ease: 'out' },
-  { b: beat(10, 2.5), x: P.button[0] - 20, y: P.button[1] + 10, h: P.button[2] + 62, point: -55, up: 1 },
-  { b: beat(10, 2.62), x: P.button[0] - 14, y: P.button[1] + 10, h: P.button[2] + 50, point: -55, up: 1 },
-  { b: beat(10, 2.8), x: P.button[0] - 20, y: P.button[1] + 10, h: P.button[2] + 62, point: -55, up: 1 },
-  { b: beat(10, 3), x: P.button[0] - 20, y: P.button[1] + 10, h: P.button[2] + 62, point: -55, up: 1 },
+  { b: beat(10, 1.6), x: P.button[0] + 70, y: P.button[1] + 30, h: P.button[2] + 62, point: -55, up: 1, ease: 'out' },
+  { b: beat(10, 2.5), x: P.button[0] + 70, y: P.button[1] + 30, h: P.button[2] + 62, point: -55, up: 1 },
+  { b: beat(10, 2.62), x: P.button[0] + 76, y: P.button[1] + 30, h: P.button[2] + 50, point: -55, up: 1 },
+  { b: beat(10, 2.8), x: P.button[0] + 70, y: P.button[1] + 30, h: P.button[2] + 62, point: -55, up: 1 },
+  { b: beat(10, 3), x: P.button[0] + 70, y: P.button[1] + 30, h: P.button[2] + 62, point: -55, up: 1 },
   { b: beat(10, 3.7), x: 1010, y: 610, h: 390, point: 360, up: 1, ease: 'out' },
   { b: beat(10, 4), x: 1000, y: 612, h: 380, point: 450, up: 1 },
   // R1-03: flat on the slab on 11.1, the look round the ring on 11.3, out to the right on 11.4.
