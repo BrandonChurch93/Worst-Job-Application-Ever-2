@@ -67,7 +67,7 @@ const add = (out: DrawList, s: Shape): void => {
 const told = (out: DrawList, id: string, at: Shape, level: number): void => put(out, { id, part: 'table-lights', kind: 'box', x: at.x, y: at.y, w: 0, h: 0, z0: at.z0, z1: at.z1, tone: 'light', v: [level] })
 const px = (p: Place): [number, number, number] => [p.x * BALL, p.y * BALL, p.z * BALL + BALL / 2]
 
-interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean; over?: boolean }
+interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean; over?: boolean; soft?: boolean }
 // HIS FIRE LIES BEHIND HIM, NEVER OVER HIS GLASS (T103 e, T108 b, T109 P1, T114 c): in every fire of his the maker draws no flame inside his rim as
 // the lens sees him (`rim`, `whole`: clear to this many balls from his middle, whole from that), nothing of a flame behind him shows through his
 // glass, and a tongue or a piece of the body that stands more than `near` (gone at the second number) balls nearer the lens than his middle is not
@@ -94,6 +94,9 @@ const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number
     const z = (floorAt(a.ball.y) + UNDER.high) * BALL
     put(out, { id: 'pinball-fx.under', part: 'pinball-fx', kind: 'box', x: head[0], y: head[1], w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [UNDER.power * level * (UNDER.least + (1 - UNDER.least) * f * f), UNDER.reach * BALL * (0.45 + 0.55 * f)] })
   }
+  // `soft: true` in a call of burn, comet, jet or coal (T127 vv; left out, every picture is as it was): the fire that hugs his rim ends inside
+  // its own square with no outline, and the more the lens looks down on him the closer to his rim it ends. See SOFT in ./fire.
+  if (a.soft === true) put(out, mark('kitfx.soft', 0, TIER_Y[0]!, 0, [1]))
   if (ROUGH) put(out, mark('kitfx.cheap', 0, TIER_Y[0]!, 0, [3, 0, 0, 1, 0, 1.6, 1]))
 }
 
@@ -198,8 +201,16 @@ const ember = (out: DrawList, a: Fire, glow: number): void => {
  *  his glass, no flame, no smoke. `level` 0 to 1. It writes nothing of the fire, so it may be called beside burn, comet, jet or coal (in the pipe,
  *  while the fire is stripped off him).
  *  `rim: true` (T116 b, T117 B 4: "his glass is glass, not a disc of colour"): the glow lies along the inside of his rim only, an orange rim of
- *  light with the middle of his glass clear, and fills nothing. */
-export function glow(out: DrawList, a: { n: number; ball: Place; level: number; rim?: boolean }): void {
+ *  light with the middle of his glass clear, and fills nothing.
+ *  `ring` (T123 jj 3 a; left out or 0: nothing of it): HIS RIM LIT ALL ROUND, a whole ring of light laid on the rim of his glass over its front,
+ *  white-gold at its edge and orange inward, the middle of his glass and his arrow clear, nothing of it outside his glass. Its strength 0 to 3
+ *  (1 is about as bright as his arrow). Light alone: it is added to the picture, it lights nothing else, and nothing of him is stretched or
+ *  scaled. It stands with `level` 0 too. */
+export function glow(out: DrawList, a: { n: number; ball: Place; level: number; rim?: boolean; ring?: number }): void {
+  if ((a.ring ?? 0) > 0) {
+    const r = px(a.ball)
+    put(out, { id: 'pinball-fx.rim', part: 'pinball-fx', kind: 'box', x: r[0], y: r[1], w: 0, h: 0, z0: r[2], z1: r[2], tone: 'light', v: [Math.min(RIM.most, a.ring!), BALL / 2] })
+  }
   if (a.level <= 0) return
   const h = px(a.ball)
   put(out, { id: 'pinball-fx.flare.glow', part: 'pinball-fx', kind: 'box', x: h[0], y: h[1], w: 0, h: 0, z0: h[2], z1: h[2], tone: 'light', v: [Math.min(1, a.level), GLOW.wide * BALL, 1, 0, 0, 3, a.rim ? 1 : 0] })
@@ -207,6 +218,9 @@ export function glow(out: DrawList, a: { n: number; ball: Place; level: number; 
 // The glow's half width in balls (his glass is half a ball; a little inside it, soft at its edge) and how far it stands from his middle toward
 // the lens (less than nothing: behind his arrow).
 const GLOW = { wide: 0.43, lift: -0.22 }
+// The ring on his rim: the most its strength is; how far it stands from his middle toward the lens, in balls (at his glass's front, so what
+// stands before him hides it as it hides him); from which share of his radius it rises and where it is whole; how bright strength 1 is.
+const RIM = { most: 3, lift: 0.25, from: '0.6', whole: '0.95', bright: '0.6' }
 
 /** THE COMET: ONE BODY OF FIRE streaming back along the way he came: widest and white-hot at the ball, thinning along the path, no loose tongues
  *  behind him, no torch standing on him, nothing of it ahead of him; the white-gold rim of his glass is kept. For the flight, the last wire and the
@@ -667,6 +681,22 @@ export function glassRing(out: DrawList, a: { ball: Place; k: number; was?: Was;
   }
 }
 
+/** A STREAK OF LIGHT FROM A PLACE UP TO HIS RIM (T123 jj 3 b), behind his glass: widest and brightest at his rim, thinning and dying toward the
+ *  place, none of it over his glass or his arrow. `from`: the place it comes from, given as a place of the ball (where he lay there: the path's
+ *  ballAt of that frame); `ball`: where he is now; `level` 0 to 3; `wide`: its half width at his rim in balls (0.3 if left out); `tip`: its
+ *  width at the place as a share of that (0.15); `id`: one for each streak on the list. Light alone: it is added to the picture, it lights
+ *  nothing and marks nothing, and with the call left out it is not there. */
+export function streak(out: DrawList, a: { id?: number; from: Place; ball: Place; level: number; wide?: number; tip?: number }): void {
+  const level = Math.max(0, Math.min(STREAK.most, a.level))
+  if (level <= 0) return
+  const h = px(a.ball)
+  const f = px(a.from)
+  if (Math.hypot(f[0] - h[0], f[1] - h[1], f[2] - h[2]) < BALL * 0.55) return
+  out.push({ id: `pinball-fx.streak.${a.id ?? 0}`, part: 'pinball-fx', kind: 'ball', x: h[0], y: h[1], w: 0, h: 0, z0: h[2], z1: h[2], tone: 'light', v: [level, f[0] - h[0], -(f[1] - h[1]), f[2] - h[2], (a.wide ?? STREAK.wide) * BALL, Math.max(0.02, Math.min(1, a.tip ?? STREAK.tip)), BALL / 2] })
+}
+// The streak: the most its level is; its half width at his rim in balls; its width at the place as a share of that; how bright level 1 is.
+const STREAK = { most: 3, wide: 0.3, tip: 0.15, bright: '0.6' }
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // THE MAKER of the kit's own real things (the part `pinball-fx`): the ring and the click's light, the drum of light, the bright glass and its smear.
 // Each is light alone: it writes no depth, so nothing of the table is cut or covered at rest, and with its call left out it is not there.
@@ -990,6 +1020,104 @@ void main() {
   mesh.receiveShadow = false
   mesh.userData.order = 9
   mesh.renderOrder = 9
+  return mesh
+}
+// The ring on his rim: one piece that faces the lens, his glass's own size, drawn after his glass's front. Light added, nothing covered.
+function rimObject(): THREE.Object3D {
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3))
+  geo.setIndex([0, 1, 2, 0, 2, 3])
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uLevel: { value: 0 }, uR: { value: BALL / 2 }, uLift: { value: RIM.lift * BALL } },
+    vertexShader: /* glsl */ `
+uniform float uR;
+uniform float uLift;
+varying vec2 vUv;
+void main() {
+  vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  // Nearer the lens along the line of sight, its place and its size in the picture kept.
+  float near = max(0.2, 1.0 - uLift / max(1.0, length(c.xyz)));
+  c.xyz *= near;
+  c.xy += position.xy * uR * near;
+  vUv = position.xy;
+  gl_Position = projectionMatrix * c;
+}`,
+    fragmentShader: /* glsl */ `
+uniform float uLevel;
+varying vec2 vUv;
+void main() {
+  float d = length(vUv);
+  // It rises from well outside his arrow to his glass's edge and ends there: nothing in the middle, nothing outside his glass.
+  float rise = smoothstep(${RIM.from}, ${RIM.whole}, d);
+  float l = rise * rise * (1.0 - smoothstep(0.955, 1.0, d));
+  vec3 col = mix(vec3(1.0, 0.42, 0.08), vec3(1.3, 1.12, 0.72), smoothstep(0.78, 0.96, d));
+  gl_FragColor = vec4(col * l * uLevel * ${RIM.bright}, 0.0);
+}`,
+    ...LIGHT
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.frustumCulled = false
+  mesh.castShadow = false
+  mesh.receiveShadow = false
+  mesh.userData.order = RIM_ORDER
+  mesh.renderOrder = RIM_ORDER
+  return mesh
+}
+// After his glass's front (the ball's own orders run from 900000 to 900004).
+const RIM_ORDER = 900004.5
+// The streak: one long piece that faces the lens, from his middle to the place it comes from.
+function streakObject(): THREE.Object3D {
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3))
+  geo.setIndex([0, 1, 2, 0, 2, 3])
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uLevel: { value: 0 }, uAxis: { value: new THREE.Vector3(0, 1, 0) }, uWide: { value: BALL * 0.3 }, uTip: { value: 0.15 }, uR: { value: BALL / 2 } },
+    vertexShader: /* glsl */ `
+uniform vec3 uAxis;
+uniform float uWide;
+varying vec2 vUv;
+varying vec3 vC;
+varying vec3 vB;
+void main() {
+  vec3 b = (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  vec3 e = (modelViewMatrix * vec4(uAxis, 1.0)).xyz;
+  vec3 p = mix(b, e, position.y);
+  vec3 side = cross(e - b, normalize(-p));
+  float len = length(side);
+  side = len > 0.0001 ? side / len : vec3(1.0, 0.0, 0.0);
+  p += side * position.x * uWide;
+  vUv = position.xy;
+  vC = p;
+  vB = b;
+  gl_Position = projectionMatrix * vec4(p, 1.0);
+}`,
+    fragmentShader: /* glsl */ `
+uniform float uLevel;
+uniform float uTip;
+uniform float uR;
+varying vec2 vUv;
+varying vec3 vC;
+varying vec3 vB;
+void main() {
+  // It thins toward the place it comes from.
+  float x = abs(vUv.x) / mix(1.0, uTip, vUv.y);
+  float soft = 1.0 - smoothstep(0.0, 1.0, x);
+  float core = 1.0 - smoothstep(0.0, 0.4, x);
+  // Brightest at his rim, dying toward the place, with no hard end there.
+  float along = (1.0 - 0.7 * vUv.y) * (1.0 - smoothstep(0.8, 1.0, vUv.y));
+  // None of it over his glass, as the lens sees him.
+  float clear = smoothstep(uR, uR * 1.15, length(cross(normalize(vC), vB)));
+  vec3 col = vec3(1.0, 0.45, 0.1) * soft * soft + vec3(1.2, 1.0, 0.62) * core;
+  gl_FragColor = vec4(col * along * clear * uLevel * ${STREAK.bright}, 0.0);
+}`,
+    ...LIGHT
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  mesh.frustumCulled = false
+  mesh.castShadow = false
+  mesh.receiveShadow = false
+  mesh.userData.order = 8
+  mesh.renderOrder = 8
   return mesh
 }
 // Dust: a handful of soft puffs that always face the lens, each with its own place on the line, its own fall and its own size.
@@ -1456,12 +1584,16 @@ const maker: PartMaker = {
     if (kind === 'host') return `host:${s.id}`
     if (kind === 'under') return 'under'
     if (kind === 'thread') return 'thread'
+    if (kind === 'rim') return 'rim'
+    if (kind === 'streak') return `streak:${s.id}`
     return null
   },
   make(s: Shape): THREE.Object3D {
     const kind = kindOf(s)
     if (kind === 'host' || kind === 'under') return new THREE.Group()
     if (kind === 'thread') return threadObject()
+    if (kind === 'rim') return rimObject()
+    if (kind === 'streak') return streakObject()
     return kind === 'spark' ? sparkObject(s) : kind === 'flare' ? flareObject() : kind === 'squeeze' ? squeezeObject() : kind === 'dust' ? dustObject() : kind === 'drum' ? drumObject() : kind === 'wing' ? wingObject() : kind === 'glass' || kind === 'smear' ? glassObject() : ringObject(s)
   },
   pose(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
@@ -1472,6 +1604,20 @@ const maker: PartMaker = {
     // His light on the table under him in the air: a light alone.
     if (kind === 'under') { ctx.light({ x: s.x, y: s.y, z: s.z0, colour: [1, 0.62, 0.28], power: v[0] ?? 0, reach: v[1] ?? BALL }); return }
     const u = uniformsOf(o)
+    if (kind === 'rim') {
+      u.uLevel!.value = v[0] ?? 0
+      u.uR!.value = v[1] ?? BALL / 2
+      o.traverse((c) => { c.renderOrder = RIM_ORDER })
+      return
+    }
+    if (kind === 'streak') {
+      u.uLevel!.value = v[0] ?? 0
+      ;(u.uAxis!.value as THREE.Vector3).set(v[1] ?? 0, v[2] ?? 0, v[3] ?? 0)
+      u.uWide!.value = v[4] ?? BALL * 0.3
+      u.uTip!.value = v[5] ?? 0.15
+      u.uR!.value = v[6] ?? BALL / 2
+      return
+    }
     if (kind === 'thread') {
       u.uLevel!.value = v[0] ?? 0
       ;(u.uSize!.value as THREE.Vector2).set(v[1] ?? BALL, v[2] ?? BALL)

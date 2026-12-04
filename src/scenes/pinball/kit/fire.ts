@@ -112,6 +112,10 @@ void main() {
   gl_Position = projectionMatrix * vec4(p, 1.0);
 }`
 
+// The option kitfx.soft, the fire that hugs his rim: `down`, how much the lens looks down on the table (0 level with it, 1 from straight above)
+// where the closer ending begins and where it is whole; `low`, `high`: from how far from his middle its light begins to fall and where it is
+// nothing, in his own radii (his rim is 1, the piece's square ends at 2.6 and its own fade begins at 2.03), for a low lens and for one above him.
+const SOFT = { down: [0.28, 0.5] as const, low: [1.6, 2.03] as const, high: [1.0, 1.6] as const }
 const FRAG = /* glsl */ `
 precision highp float;
 uniform float uTime;
@@ -139,6 +143,7 @@ uniform float uEdge;
 uniform vec3 uRail;
 uniform float uSteelDim;
 uniform float uCrowd;
+uniform float uSoft;
 varying vec2 vUv;
 varying vec4 vP;
 varying vec4 vQ;
@@ -342,6 +347,15 @@ void main() {
     // A soft bloom: thick only at its heart, thinning to nothing outward with no edge to it.
     a = smoothstep(0.0, 0.85, dens) * inner * there * level * 0.8 * min(1.0, bright + 0.2);
     rgb = mix(vec3(1.4, 0.6, 0.12), vec3(1.65, 1.45, 0.95), smoothstep(0.25, 0.85, dens) * min(1.0, bright)) * a + vec3(1.2, 0.75, 0.25) * exp(-max(0.0, r - 1.0) * 2.6) * inner * level * 0.45 * there * (0.3 + lobe) * bright;
+    // The option kitfx.soft (T127 vv; 0 on every call that leaves it out, and then nothing here changes): seen from above, this piece lay on
+    // the floor round him as a pale patch with an outline of its own, an arc where the plane's fade took it and two straight sides where its
+    // arcs end. With the option its light falls to nothing by its distance from his middle, well inside its square: from a low lens only the
+    // faint skirt beyond SOFT.low goes; the more the lens looks down on the table, the closer to his rim it ends (SOFT.high).
+    float lookDown = smoothstep(${SOFT.down[0].toFixed(2)}, ${SOFT.down[1].toFixed(2)}, vDown);
+    float fallOut = 1.0 - smoothstep(mix(${SOFT.low[0].toFixed(2)}, ${SOFT.high[0].toFixed(2)}, lookDown), mix(${SOFT.low[1].toFixed(2)}, ${SOFT.high[1].toFixed(2)}, lookDown), r);
+    float softened = mix(1.0, fallOut, uSoft);
+    a *= softened;
+    rgb *= softened;
   } else if (kind > 9.5) {
     // The light of its fire on a steel ball while the lamps are out: its edge shines on the side of the fire, unevenly, with one glint, so it reads as a ball of steel and not as a black disc.
     vec2 q = vec2(vUv.x, vUv.y * 2.0 - 1.0);
@@ -463,7 +477,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uLittle: { value: 0 }, uHero: { value: new THREE.Vector3() }, uFloor: { value: new THREE.Vector2(0, 0) }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uBack: { value: new THREE.Vector4(0, 0, 0.1, 0.45) }, uBackRim: { value: new THREE.Vector2(BALL / 2, BALL) }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uLittle: { value: 0 }, uHero: { value: new THREE.Vector3() }, uFloor: { value: new THREE.Vector2(0, 0) }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uBack: { value: new THREE.Vector4(0, 0, 0.1, 0.45) }, uBackRim: { value: new THREE.Vector2(BALL / 2, BALL) }, uSoft: { value: 0 }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -874,6 +888,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
   ;(b.mat.uniforms.uBack!.value as THREE.Vector4).set(backed && backed[0]! > 0 ? 1 : 0, 0, backed?.[3] ?? 0.1, backed?.[4] ?? 0.45)
   ;(b.mat.uniforms.uBackRim!.value as THREE.Vector2).set((backed?.[1] ?? 0.5) * BALL, (backed?.[2] ?? 1) * BALL)
   b.mat.uniforms.uCrowd!.value = crowd
+  // The option `kitfx.soft`: written on every pose this piece draws, 0 when the list does not carry it.
+  b.mat.uniforms.uSoft!.value = (ctx.byId.get('kitfx.soft')?.v?.[0] ?? 0) > 0 ? 1 : 0
   const near = ctx.byId.get('kitfx.body')?.v
   if (near && near[0]! > 0 && (near[10] ?? 0) > (near[9] ?? 0)) b.mat.uniforms.uNear!.value.set(near[9]!, near[10]!, 1)
   else b.mat.uniforms.uNear!.value.set(0, 1, 0)
