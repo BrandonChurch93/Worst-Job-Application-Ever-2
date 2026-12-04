@@ -125,6 +125,27 @@ export const E = {
   // A BLOW'S FLASH IS HELD THROUGH ITS STAND (T128 l; switch `held`, off as committed). Where the take's clock stands on a blow's frame, the
   // flash stays as on its first frame for as long as the clock stands and dies after; and the flash round him at the house's wall is `ramBig`.
   held: false, ramBig: 1.6,
+  // THE HOUSE'S BLOW STANDS AT THE PLACE OF CONTACT (T127 bz 1; switch `atWall`, off as committed: off, the flash stands round his glass). He
+  // strikes the firehouse's east wall with his rim: the place is read from the take, half a ball from his middle against the turn the wall gives
+  // his way. On, the flash stands ON THE WALL: `wallIn` balls past that place and `wallAlong` balls along the wall toward the house's middle,
+  // `wallSize` large, with nothing of it over his glass as the lens sees it (the kit's `clear`); sparks fly from the flash's middle (`wallSparks`
+  // large, for `wallFrames`; born at the place itself they flew behind his glass and showed through it: SEEN on a drawn frame). Nothing of it lies on his far side, so his own flame is seen there.
+  atWall: false, wallIn: 0.3, wallAlong: 0.5, wallSize: 1.6, wallSparks: 0.5, wallFrames: 6, wallQuick: 1.4,
+  // HIS FIRE IS WHOLE TO THE WALL (T127 bz 2; switch `wholeToWall`, off as committed: off, the lip's blow halves it). Read on pass 9: no flame was
+  // seen on the two pictures before the wall. On, the lip leaves his fire `lippedLate` of its size, and the wall's blow knocks it to `kickedLate`.
+  wholeToWall: false, lippedLate: 1, kickedLate: 0.5,
+  // THE STEEL BALL IS SEEN COMING OUT AND SEEN KICKED (T130 b; switch `steelSeen`, off as committed). On the frame the firehouse's doors bang open
+  // for it (the take's own name, else steelOut) a flash stands in the mouth, at the place the ball starts from, `outSize` large, with nothing of
+  // it over the steel ball itself (the kit's `clear`): the dark ball stands out against it as it leaves. On steelKick the kicker that sends it
+  // home flashes as the one that kicks him back does: on the kicker, past the point of its face the steel ball touches, on that frame and the next.
+  steelSeen: false, outSize: 1.2, outLight: 0.3, outFrames: 6,
+  // HIS FLAME DOES NOT STAND OVER THE STEEL BALL THAT STRUCK HIM (T127 bz 2; switch `clearOfSteel`, off as committed). His way after the blow leads
+  // off from the steel ball, so the flame behind his way points at it. On, while that ball lies near, his whole fire is taken down (the kit's `level`: its cap `most`
+  // does not reach a fire that stands on a slow ball) to what the gap between the two rims has room for: `gapLeast` where they touch, `gapPer`
+  // more for every ball of gap; it is never out.
+  // (SEEN on drawn frames: `level` makes that fire fainter, not smaller, and it still stands over the steel ball. Kept off until the kit
+  // gives the standing fire a size.)
+  clearOfSteel: false, gapLeast: 0.45, gapPer: 0.6,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
   scorch: 90,
   // The stand-ins' own: the jet's width and length in balls.
@@ -167,7 +188,7 @@ export const standInsAt = (n: number): Fx[] => {
 }
 
 // The numbers of the flipper's blows on click3 and on click2 among the blows' flashes (the list below holds 0 to 7).
-const BLOWS = 8, SAVE = 9, FACE = 10, LAMP = 11, LIP = 16, SPRAY = 20, TORN = 300
+const BLOWS = 8, SAVE = 9, FACE = 10, LAMP = 11, STEEL_OUT = 14, LIP = 16, SPRAY = 20, TORN = 300
 export const draw: Draw = (at, out) => {
   const n = at.n, f = when, ball = ballAt(n), was = (back: number) => ballAt(n - back)
   // The frames since an event; of one the take does not name, E.alight (he comes into this sequence burning: his fire does not wait on a name).
@@ -249,9 +270,12 @@ export const draw: Draw = (at, out) => {
     // (`unbroken`: the last of the blows that turn him, by name; his flame lies back along the way that blow sends him.)
     const turned = E.unbroken ? [N.kickBack, N.stop, N.click2].reduce((t, name) => (f(name) <= n && f(name) > t ? f(name) : t), -Infinity) : -Infinity
     if (E.unbroken) {
-      const cap = n >= f(N.click2) ? 1 : rammed ? E.kicked : lipped ? E.lipped : 1
+      const cap = n >= f(N.click2) ? 1 : rammed ? (E.wholeToWall ? E.kickedLate : E.kicked) : lipped ? (E.wholeToWall ? E.lippedLate : E.lipped) : 1
+      // (`clearOfSteel`: the gap between his rim and the rim of the steel ball that struck him, in balls, on this frame.)
+      const sb = E.clearOfSteel && n >= f(N.stop) && n < f(N.click2) ? steelAt(1, n) : null
+      const room = sb ? Math.min(1, E.gapLeast + E.gapPer * Math.max(0, Math.hypot(ball.x - sb.x, ball.y - sb.y) - 1)) : 1
       const knocked = turned > -Infinity && turned !== f(N.click2) ? E.knock + (1 - E.knock) * over(Math.max(0, n - turned - stand(turned)), E.knockFrames) : 1
-      fx.burn(out, { n, ball, was: turned > -Infinity ? struck(turned) : was, lit, most: cap * knocked, ...soft })
+      fx.burn(out, { n, ball, was: turned > -Infinity ? struck(turned) : was, lit, most: cap * knocked, ...(room < 1 ? { level: room } : {}), ...soft })
       if (n >= f(N.stop)) spray()
     }
     else if (!back) fx.burn(out, { n, ball, was, lit, most: rammed ? E.kicked : lipped ? E.lipped : 1, ...soft })
@@ -358,6 +382,17 @@ export const draw: Draw = (at, out) => {
       const d = best.d || 1
       fx.blow(out, { id, at: { x: best.x + ((best.x - b.x) / d) * E.kickIn, y: best.y + ((best.y - b.y) / d) * E.kickIn, z: b.z + 0.5 }, age: 0, size, frames })
     }
+    else if (name === N.signHit && E.atWall) {
+      // (The place of contact: half a ball from his middle against the turn the wall gives his way; the way in is read on the frame before
+      // the blow, the way out on the frame after its stand.)
+      const t = f(name); let still = 0; while (still < 8 && ballAt(t + still).rate === 0) still++
+      const p = ballAt(t - 1), q = ballAt(t + still + 1), tx = q.x - 2 * b.x + p.x, ty = q.y - 2 * b.y + p.y, tl = Math.hypot(tx, ty) || 1
+      const cx = b.x - (0.5 * tx) / tl, cy = b.y - (0.5 * ty) / tl
+      const house = table.models.find((m) => m.id === 'street.firehouse'), hx = house ? house.box[0] + house.box[2] / 2 - cx : 0, hy = house ? house.box[1] + house.box[3] / 2 - cy : 0
+      const side = Math.sign(hx * (-ty / tl) + hy * (tx / tl)) || 1, ax = (-ty / tl) * side * E.wallAlong, ay = (tx / tl) * side * E.wallAlong
+      fx.blow(out, { id, at: { x: cx - (E.wallIn * tx) / tl + ax, y: cy - (E.wallIn * ty) / tl + ay, z: b.z + 0.5 }, age, size: E.wallSize, frames, ...({ clear: [b] } as object) })
+      if (E.wallSparks > 0 && age < E.wallFrames) fx.sparks(out, { id: 1, at: { x: cx - (E.wallIn * tx) / tl + ax, y: cy - (E.wallIn * ty) / tl + ay, z: b.z + 0.5 }, age, frames: E.wallFrames, size: E.wallSparks, quick: E.wallQuick })
+    }
     else fx.blow(out, { id, at: { x: b.x, y: b.y, z: b.z + 0.5 }, age, size, frames, around: name === N.signHit })
   })
 
@@ -370,6 +405,27 @@ export const draw: Draw = (at, out) => {
     fx.dust(out, { id: 0, from: { x0: b.x - 0.75, x1: b.x - 0.35, y: b.y, z: b.z + 1.6 }, age, level: 1.5, grit: true, drop: 1 })
     fx.blow(out, { id: FACE, at: { x: sign.c[0] + sign.w + (E.faceOnPlate ? -E.faceIn : E.faceBy), y: sign.c[1], z: sign.c[2] }, age: age - E.climb, size: E.face, frames: E.blow, level: age - E.climb < E.faceFull ? E.faceLevel : E.faceAfter, light: E.faceLight })
   } }
+
+  // The steel ball's own two moments (`steelSeen`): the doors' bang as it comes out, and the kicker's flash as it is sent home.
+  if (E.steelSeen) {
+    const doors = hasFrame('houseDoors') ? 'houseDoors' : N.steelOut[0]!
+    if (hasFrame(doors)) {
+      const t = f(doors), age = n - t, from = steelAt(1, t), now = steelAt(1, n)
+      if (from && age >= 0 && age < E.outFrames) fx.blow(out, { id: STEEL_OUT, at: { x: from.x, y: from.y, z: from.z + 0.5 }, age, size: E.outSize, frames: E.outFrames, light: E.outLight, ...(now ? { clear: [now] } : {}) })
+    }
+    if (hasFrame('steelKick')) {
+      const t = f('steelKick'), age = n - t, sb = steelAt(1, t)
+      if (sb && age >= 0 && age < E.kickFlash) {
+        let best: { x: number; y: number; d: number } | null = null
+        for (const sl of table.slings) {
+          const ex = sl.c[0] - sl.a[0], ey = sl.c[1] - sl.a[1], k = clamp(((sb.x - sl.a[0]) * ex + (sb.y - sl.a[1]) * ey) / (ex * ex + ey * ey))
+          const x = sl.a[0] + ex * k, y = sl.a[1] + ey * k, d = Math.hypot(x - sb.x, y - sb.y)
+          if (!best || d < best.d) best = { x, y, d }
+        }
+        if (best) { const d = best.d || 1; fx.blow(out, { id: STEEL_OUT + 1, at: { x: best.x + ((best.x - sb.x) / d) * E.kickIn, y: best.y + ((best.y - sb.y) / d) * E.kickIn, z: sb.z + 0.5 }, age: 0, size: E.kickSize, frames: E.blow }) }
+      }
+    }
+  }
 
   // bank.2 is the lip of the chute's mouth in the top wall (T91 A 3): the lip is SEEN struck, sparks at it with the flash.
   if (hasFrame(N.bank2)) {
