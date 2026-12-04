@@ -17,7 +17,10 @@ const Y2 = TIER_Y[2]!
 const G0 = floorZ(0)
 const G2 = floorZ(2)
 
-const at = (take: Take, name: keyof typeof NAMES): number => take.frameOf(NAMES[name])
+// The names this file reads otherwise than the shared table: view 16 begins on the sequence's own first frame, `s05`, which every take carries (the
+// builder's whole take has no shot 5.2: pin_s04's measure of 5:21 AM, the views threw on it).
+const OWN: { [k in keyof typeof NAMES]?: string } = { flight: 's05' }
+const at = (take: Take, name: keyof typeof NAMES): number => take.frameOf(OWN[name] ?? NAMES[name])
 // His middle: the take gives the floor under him.
 const ball = (take: Take, n: number): V3 => {
   const b = take.ballAt(n)
