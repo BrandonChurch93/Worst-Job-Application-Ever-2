@@ -119,14 +119,13 @@ export const LIGHT = {
   // `head` at its top, so a room reads behind the glass (T55 c). `roof`: how far the roof's burst on `windowsRoof` throws every lit floor up, dying
   // over `burst` frames: the largest light of the pay-out (T55 b).
   windows: { floors: 4, steps: 5, power: 1.8, reach: 1.9, first: 2.15, under: 0.0625, behind: 0.2, flash: 0.9, fall: 8, pane: 0.34, foot: 0.22, head: 1.25, side: 9, front: 7, slab: 5, roof: 3.4, burst: 14, after: 2 },
-  // HIS LIGHT CLIMBING INSIDE HQ (T66 a): a white-gold core behind the front glass, `wide` balls across, at the floor he is passing: it rises from
-  // the doorway's head on `windowFirst` through each floor on that floor's frame to the roof on `windowsRoof`, and is gone `out` frames after.
-  // By light only: he is not drawn and his look is not touched.
-  core: { level: 2.4, wide: 1.1, out: 4, white: 0.6 },
-  // THE LIGHT ON HIM (T96): once the boards are lit the room's own light is low, and where no lamp reaches him his arrow's side walls went black
-  // (MEASURED by piece 5 on `hqStrike`). A light with no body rides with him from `hqStrike` to `out` frames after `winLand`: `near` balls toward
-  // the player's end and `lift` balls over his middle, white, of short `reach`, so it lights HIM and not the table. It comes and goes over `up` frames.
-  face: { power: 1.5, reach: 2, near: 0.9, lift: 0.6, up: 2, out: 12, colour: [1, 0.97, 0.9] as RGB },
+  // HIS LIGHT CLIMBING INSIDE HQ (T66 a): a white-gold round of light BEHIND him, `wide` balls across, where he is: from `windowFirst` to the roof
+  // on `windowsRoof`, gone `out` frames after. He is drawn in the tower now (T93 a), so the light is a RING: nothing of it lies over his glass
+  // (T86; piece 5 and the sheet critic, 6:14 and 6:24 AM: the round core on his middle read as a white blot). It stands `behind` balls behind his
+  // middle, is empty out to `hole` balls from it (his glass and a hair more), full within `rim` of the way out from there and dies to its edge.
+  // OUT (T104 c, 6:35 AM; T96, 6:24 AM "behind him or is out"): with the rooms behind his column broken away the ring lay on the plain shaft's
+  // back wall as a white slab with an upright streak (its second sheet seen on edge). He is drawn there himself now: `level` 0, nothing is put.
+  core: { level: 0, wide: 2.4, out: 4, white: 0.6, behind: 0.65, hole: 0.56, rim: 0.2 },
   // A board's burst also throws light onto the NEXT board's near edge while it lives (the director, 3:28 AM), so a view looking ahead of him sees
   // the light coming: `in` balls into that board, `lift` over its floor.
   spill: { power: 3, reach: 6, in: 1.4, lift: 1.3 },
@@ -421,13 +420,17 @@ const CHASE_LAMPS: string[][] = [
 
 // The boards' general light, each board its own: the anchors of the old table's lights carry it ([general, website, flash, red, blue]).
 // The second number is the room's own light: the level the dark is set by.
+const HIS_ROOM = 1
 function general(out: DrawList, banks: Triple, flash: Triple, red: number, room: number): void {
   for (const s of out) {
     if (s.part !== 'table-lights' || s.kind !== 'anchor' || !s.v) continue
     const k = (TIERS as readonly string[]).indexOf(s.id.slice(s.id.lastIndexOf('.') + 1))
     const g = k < 0 ? Math.max(...banks) : banks[k]!
     const idle = k === 2 ? g * BEACON_IDLE : 0
-    s.v = [g, room, k < 0 ? 0 : flash[k]!, k === 2 ? Math.max(idle, red) : 0, idle]
+    // HIS OWN LOOK (T96): the clear ball reads the room's light from the marquee's anchor alone (src/table/real/ball/lamps.ts), and under the
+    // room's rest level the old ball holds his arrow to its own inner lamp, which leaves the arrow's walls and its far face black. So the marquee's
+    // anchor keeps the room's light AT REST on every frame, and the boards' anchors carry the dark: he stands in his approved look, the table in its.
+    s.v = [g, k < 0 ? HIS_ROOM : room, k < 0 ? 0 : flash[k]!, k === 2 ? Math.max(idle, red) : 0, idle]
   }
 }
 // The lamps and inserts through the effects kit; the anchors are kept from it, for `general` sets them board by board.
@@ -493,13 +496,6 @@ const HERO = 'ball.clear'
 const heAt = (out: DrawList, n: number): { x: number; y: number; z: number } => {
   const hero = out.find((x) => x.id === HERO)
   return hero ? { x: hero.x / BALL + 0.5, y: hero.y / BALL + 0.5, z: hero.z0 / BALL } : ballAt(n)
-}
-function faceLight(out: DrawList, n: number): void {
-  const t = LIGHT.face, from = f('hqStrike'), land = f('winLand')
-  if (!(n >= from - t.up) || !(n < land + t.out)) return
-  const b = heAt(out, n)
-  const level = clamp((n - (from - t.up) + 1) / t.up) * clamp((land + t.out - n) / t.up)
-  light(out, 'face', b.x, b.y + t.near, px(b.z + 0.5 + t.lift), t.power * level, t.colour, t.reach)
 }
 function flightLight(out: DrawList, n: number): void {
   const t = LIGHT.flight, thrown = has('rampThrow') ? at('rampThrow') : Infinity, end = f('hqStrike')
@@ -571,26 +567,14 @@ function windowLights(out: DrawList, n: number): void {
 }
 // His light climbing behind the panes: where it stands on a frame, by the floors' own frames.
 function coreLight(out: DrawList, n: number): void {
-  const w = LIGHT.windows, c = LIGHT.core, first = f('windowFirst'), roof = f('windowsRoof')
-  if (!(n >= first) || !(n < roof + c.out) || !(roof > first)) return
-  const places = floorPlaces(), frames = floorFrames()
-  const head = px(floorZ(0) + HQ.h - w.under) - (c.wide * BALL) / 2
-  const way: [number, number][] = [[first, px(floorZ(0) + w.first - 0.5)], ...places.map((p, i): [number, number] => [frames[i]!, p.z]), [roof, head]]
-  // On `window.6` he is at the band of glass under the roof, halfway from the top floor's middle to the tower's head.
-  const last = way[way.length - 2]!
-  if (has(TOP_BAND) && at(TOP_BAND) > last[0] && at(TOP_BAND) < roof) way.splice(way.length - 1, 0, [at(TOP_BAND), (last[1] + head) / 2])
-  let z = way[way.length - 1]![1]
-  for (let i = 0; i + 1 < way.length; i++) {
-    const [a, za] = way[i]!, [b, zb] = way[i + 1]!
-    if (n >= a && n < b) { z = za + ((zb - za) * (n - a)) / Math.max(1, b - a); break }
-  }
-  // HE IS DRAWN in the tower now (T93 a): the core stands ON him, at his own middle, wherever the cell or the take has him, and never over his
-  // crown (piece 5, 5:51 AM). The floors' own frames above are the way only where he is under the first floor's foot.
-  const he = heAt(out, n)
-  if (n < roof) z = Math.min(head, px(he.z + 0.5))
-  const r = (c.wide * BALL) / 2, colour = mix(CORPORATE_GOLD, [1, 1, 1], c.white)
+  const c = LIGHT.core, first = f('windowFirst'), roof = f('windowsRoof')
+  if (!(c.level > 0) || !(n >= first) || !(n < roof + c.out) || !(roof > first)) return
+  // HE IS DRAWN in the tower now (T93 a): the light stands BEHIND him, round his own middle, wherever the cell or the take has him, and inside
+  // the tower's back wall.
+  const he = heAt(out, n), z = px(he.z + 0.5)
+  const r = (c.wide * BALL) / 2, colour = mix(CORPORATE_GOLD, [1, 1, 1], c.white), back = Math.max(HQ.box[1] + c.wide / 2, he.y - c.behind)
   const level = c.level * (n < roof ? 1 : fall(n, roof, c.out))
-  put(out, { id: `${PART}.core`, part: PART, kind: 'box', x: px(HQ.box[0]), y: px(HQ.box[1]), w: px(HQ.box[2]), h: px(HQ.box[3]), z0: z - r, z1: z + r, tone: 'light', v: [level, colour[0], colour[1], colour[2]] })
+  put(out, { id: `${PART}.core`, part: PART, kind: 'box', x: px(he.x) - r, y: px(back) - r, w: 2 * r, h: 2 * r, z0: z - r, z1: z + r, tone: 'light', v: [level, colour[0], colour[1], colour[2]] })
 }
 // A board's burst thrown onto the next board's near edge.
 function spillLights(out: DrawList, n: number): void {
@@ -684,7 +668,6 @@ export function all(out: DrawList, n: number): void {
   houseLight(out, l.houseRed)
   windowLights(out, n)
   coreLight(out, n)
-  faceLight(out, n)
   spillLights(out, n)
   // With the Street's lamps on the click's light must be stronger to be read (the director, 3:28 AM).
   flipperLight(out, l.flipper * (1 + (LIGHT.flipper.lit - 1) * (1 - l.dark)), n)
@@ -769,24 +752,28 @@ export type CallName = keyof typeof CALLS
 const isPane = (s: Shape): boolean => s.id.startsWith(`${PART}.pane.`)
 const isGlow = (s: Shape): boolean => s.id.startsWith(`${PART}.glow.`)
 const isCore = (s: Shape): boolean => s.id === `${PART}.core`
-// His light inside the tower: two round sheets of light, brightest in the middle and nothing at the rim, one just inside the front glass and one
-// across it, so it reads from the front and from the side. Built round the shape's middle with z = 0 at its foot.
+// His light inside the tower: two rings of light, empty in the middle, full just outside his glass and nothing at the rim, one facing the tower's
+// front and one across it behind that, so it reads from the front and from the side. Built round the shape's middle with z = 0 at its foot.
 function core(s: Shape): THREE.Object3D {
-  const r = (s.z1 - s.z0) / 2
+  const r = (s.z1 - s.z0) / 2, c = LIGHT.core, hole = Math.min(r * 0.9, c.hole * BALL)
   const glow = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, vertexColors: true })
   const o = new THREE.Group()
   const sheet = (y: number, turn: number): void => {
-    const g = new THREE.CircleGeometry(r, 28)
+    const g = new THREE.RingGeometry(hole, r, 40, 8)
     const at = g.getAttribute('position'), shade = new Float32Array(at.count * 3)
-    for (let i = 0; i < at.count; i++) { const v = Math.hypot(at.getX(i), at.getY(i)) < r / 2 ? 1 : 0; shade[3 * i] = v; shade[3 * i + 1] = v; shade[3 * i + 2] = v }
+    for (let i = 0; i < at.count; i++) {
+      const u = clamp((Math.hypot(at.getX(i), at.getY(i)) - hole) / (r - hole))
+      const v = u < c.rim ? u / c.rim : (1 - (u - c.rim) / (1 - c.rim)) ** 2
+      shade[3 * i] = v; shade[3 * i + 1] = v; shade[3 * i + 2] = v
+    }
     g.setAttribute('color', new THREE.BufferAttribute(shade, 3))
     const m = new THREE.Mesh(g, glow)
     m.rotation.set(Math.PI / 2, turn, 0)
     m.position.set(0, y, r)
     o.add(m)
   }
-  sheet(-(s.h / 2 - LIGHT.windows.front - 1), 0)
-  sheet(-(s.h / 2 - LIGHT.windows.front - 1) + r, Math.PI / 2)
+  sheet(0, 0)
+  sheet(r / 2, Math.PI / 2)
   o.userData.glow = glow
   return o
 }
