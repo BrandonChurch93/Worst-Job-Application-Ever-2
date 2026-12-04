@@ -19,9 +19,10 @@ export interface Clock { at: (place: string) => number; fps: number }
 /**
  * Where things are on this frame, as the owners' cells say it (the thin cell hands them over); what is left out is stood in for (PICKED,
  * below). `muzzle`: the mouth of the cannon. `he`: his middle, on the page and over the floor: the beam runs straight from the mouth
- * to it. Left out: the stand-in, level with the mouth.
+ * to it. Left out: the stand-in, level with the mouth. `pose`: the camera of the frame; with it the flat bars turn their face to the
+ * lens. Left out: they lie level.
  */
-export interface Who { muzzle?: Place | null; he?: Place | null }
+export interface Who { muzzle?: Place | null; he?: Place | null; pose?: { eye: readonly number[]; target: readonly number[]; fov: number } | null }
 
 export const PIN = { on: false, bars: false }
 // The name of the shape: its own, so it never takes the place of a beams cell's shape or of a blow's light on the same frame.
@@ -46,8 +47,12 @@ export const BAND = { core: 18, light: 2.4, k: 0.5, run: 0.5, kicks: ['13.1', '1
 // bars cannot whiten it). `across` px is the measure the film's blast has as 130; each bar is its own share of it (`bars`: share,
 // colour, how much of its breadth is whole before its edge thins: 0 is the film's own soft edge). The same head, bud, kicks, swell and
 // going out as the band above. No lamp.
+// LEVEL OR FACING: bars that lie level are seen by a low lens nearly edge-on, thinner or broader as the beam turns, and the three
+// colours run into one; so where the camera of the frame is handed in the bars are turned about the beam's own line until their face
+// looks at the lens, and their breadth in the picture is then steady. `faced`: the share of `across` they keep when they face the lens
+// (PICKED; to be set on a strip in motion).
 export const PIN_BARS = 'fight-pin-bars'
-export const FLAT = { across: 39, bars: [[2.3, [1, 0.42, 0.1], 0.6], [0.64, [1, 0.8, 0.5], 0], [0.44, [1, 1, 1], 0.6]], order: 52, step: 0.1 } as const
+export const FLAT = { across: 39, bars: [[2.3, [1, 0.42, 0.1], 0.6], [0.64, [1, 0.8, 0.5], 0], [0.44, [1, 1, 1], 0.6]], order: 52, step: 0.1, faced: 0.4 } as const
 const MOUTH: readonly (readonly [number, number, number, number])[] = [[0, 806, 430, 107], [1, 803, 429, 113], [4, 795, 426, 116], [6, 791, 425, 118], [12, 780, 421, 122], [16, 775, 419, 124], [21, 771, 418, 128], [26, 769, 417, 128]]
 function mouth(t: number): Place {
   let a = MOUTH[0]!
@@ -105,12 +110,27 @@ export function beamsOfPin(n: number, clock: Clock, who: Who = {}, on: boolean =
   const sheathIts: Sheath = { core, half: core * BAND.light, k: BAND.k * (1 + BAND.wide * fire) * left, phase: -n * BAND.run }
 
   // As flat bars: the line, the height, the breadth and the strength, each as the band has them on this frame.
-  if (bars) return { id: PIN_ID, part: PIN_BARS, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [its.x, its.y, its.toX, its.toY, its.z, FLAT.across * (core / BAND.core), sheathIts.k / BAND.k, its.toZ ?? its.z] }
+  if (bars) {
+    const toZ = its.toZ ?? its.z, wide = FLAT.across * (core / BAND.core)
+    const turned = who.pose ? facing(its.x, its.y, its.z, its.toX, its.toY, toZ, who.pose.eye) : null
+    const v = [its.x, its.y, its.toX, its.toY, its.z, turned ? wide * FLAT.faced : wide, sheathIts.k / BAND.k, toZ, ...(turned ?? [])]
+    return { id: PIN_ID, part: PIN_BARS, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v }
+  }
   const state: BeamsState = { his: null, its, ball: null, dome: null, white: null, spark: null, sheathIts, tintIts: CANNON, lamps: 0 }
   return { ...shapeOf(state), id: PIN_ID }
 }
 
-// THE MAKER OF THE FLAT BARS: three planes lying along the beam, level across it, each laid over what lies behind in its own colour, in
+// The way across the bars, in the room's own measure (right, away, up), that turns their face to the lens: square to the beam's line and
+// square to the line from the beam's middle to the lens. None where the beam points straight at the lens.
+function facing(x: number, y: number, z: number, toX: number, toY: number, toZ: number, eye: readonly number[]): [number, number, number] | null {
+  const ax = toX - x, ay = -(toY - y), az = toZ - z
+  const ex = eye[0]! - ((x + toX) / 2 - 960), ey = eye[1]! - (540 - (y + toY) / 2), ez = eye[2]! - (z + toZ) / 2
+  const cx = ey * az - ez * ay, cy = ez * ax - ex * az, cz = ex * ay - ey * ax
+  const long = Math.hypot(cx, cy, cz)
+  return long > 1e-6 ? [cx / long, cy / long, cz / long] : null
+}
+
+// THE MAKER OF THE FLAT BARS: three planes lying along the beam, level across it or turned to the lens, each laid over what lies behind in its own colour, in
 // their order (body, pale, core), hidden by what stands nearer the lens. `whole`: the share of a bar's breadth that is whole before its
 // edge thins to nothing; 0: the film's own soft edge.
 const EDGE = 32
@@ -139,7 +159,7 @@ export const parts: Record<string, PartMaker> = {
       const object = new THREE.Group()
       const maps = FLAT.bars.map((b) => edge(b[2])), geo = new THREE.PlaneGeometry(1, 1)
       const bars = FLAT.bars.map((_, i) => {
-        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: maps[i]!, transparent: true, depthWrite: false, depthTest: true, blending: THREE.NormalBlending, toneMapped: true }))
+        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: maps[i]!, transparent: true, depthWrite: false, depthTest: true, blending: THREE.NormalBlending, toneMapped: true, side: THREE.DoubleSide }))
         m.frustumCulled = false
         m.castShadow = false
         m.receiveShadow = false
@@ -158,9 +178,10 @@ export const parts: Record<string, PartMaker> = {
       const flat = Math.hypot(x1 - x0, y1 - y0), long = Math.hypot(x1 - x0, y1 - y0, z1 - z0)
       o.visible = flat > 0 && v[5]! > 0 && v[6]! > 0.003
       if (!o.visible) return
-      // Along the beam, level across it, its face up.
+      // Along the beam; across it the way handed in (its face to the lens), else level, its face up.
       ALONG.set(x1 - x0, y1 - y0, z1 - z0).divideScalar(long)
-      ACROSS.set(-(y1 - y0), x1 - x0, 0).divideScalar(flat)
+      if (v.length >= 11 && Math.hypot(v[8]!, v[9]!, v[10]!) > 0.5) ACROSS.set(v[8]!, v[9]!, v[10]!).normalize()
+      else ACROSS.set(-(y1 - y0), x1 - x0, 0).divideScalar(flat)
       OVER.crossVectors(ALONG, ACROSS)
       BASIS.makeBasis(ALONG, ACROSS, OVER)
       made.bars.forEach((m, i) => {
