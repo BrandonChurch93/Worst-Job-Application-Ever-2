@@ -41,7 +41,7 @@ function machineStandIn(n: number): Spot {
   }
   return { x, y, z: 0 }
 }
-// His palms and the machine's bores, from where each of them is: a stand-in until the owners give the places (asked of both by mail, December 4).
+// His palms and the machine's bores, from where each of them is: a stand-in until the owners give the places.
 const PALM = { out: 70, up: 110 }
 const BORE = { out: 90, up: 110 }
 const FIST = { x: 73, y: 12 }

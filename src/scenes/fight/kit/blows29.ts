@@ -17,13 +17,18 @@ export interface Clock { at: (place: string) => number; fps: number }
 export interface Touch extends Place { from?: { x: number; y: number } }
 /**
  * What the owners' cells say of this frame (the thin cell hands it over). `at`: the place of each contact by its name in the music.
- * `palms`: the place between his hands (the light that grows there before the blast of 33.4). `plate`: the place on the machine the blast
+ * `palms`: the place between his hands (the light that grows there before the blast of 33.4). `glow`: how strong that light is on this
+ * frame, nought to 1, where his body's owner says it (left out: it grows by the clock, as BLAST says). `shot`: the ball of 33.4 on this
+ * frame where his body's owner lays it, its place and how far along it is (1: landed; null: none); left out, the ball is laid here,
+ * straight from the palms to the plate. `plate`: the place on the machine the blast
  * goes into. `he`: his middle (not read: nothing of this light flies back to him; a cell may still hand it in). `shoes`: his shoes on the floor (the sparks of 34.2+). `pose`: the
  * camera of the frame (the flashes and the sparks keep their size in the picture).
  */
 export interface Who {
   at?: Readonly<Record<string, Touch | null | undefined>>
   palms?: Place | null
+  glow?: number
+  shot?: (Place & { u: number }) | null
   plate?: Place | null
   he?: { x: number; y: number } | null
   shoes?: Place | null
@@ -100,16 +105,24 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
 
   // THE LIGHT BETWEEN HIS HANDS, from 33.3 until the ball leaves, and gone at once after that.
   const grows = f(BLAST.from), lands = f(BLAST.on), fires = lands - Math.max(0, BLAST.fly)
-  if (who.palms && n >= grows && n < fires + BLAST.gone) {
+  if (who.palms && who.glow !== undefined) {
+    const g = clamp(who.glow, 0, 1)
+    if (g > 0) out.push({ ...shapeOf({ ...none, spark: { ...who.palms, r: mix(BLAST.r[0], BLAST.r[1], g), k: mix(BLAST.k[0], BLAST.k[1], g) } }), id: EVEN_ID.palms })
+  } else if (who.palms && n >= grows && n < fires + BLAST.gone) {
     const grown = fires > grows ? clamp((n - grows) / (fires - grows), 0, 1) : 1
     const left = n < fires ? 1 : 1 - (n - fires + 1) / (BLAST.gone + 1)
     out.push({ ...shapeOf({ ...none, spark: { ...who.palms, r: mix(BLAST.r[0], BLAST.r[1], grown) * left, k: mix(BLAST.k[0], BLAST.k[1], grown) * left } }), id: EVEN_ID.palms })
   }
   // THE BLAST: the ball on its way from his palms to the plate; where it lands, the white of a blow on the frame of contact, no more.
+  if (who.shot !== undefined) {
+    const s = who.shot
+    const flying = s && s.u < 1 && n < lands ? shotsOf(n, fps, [{ x: s.x, y: s.y, z: s.z, u: s.u, lands }], [], null, null) : null
+    if (flying) out.push({ ...flying, id: EVEN_ID.blast })
+  }
   if (who.plate && n >= fires) {
     const u = lands > fires ? (n - fires) / (lands - fires) : 1, p = who.palms, q = who.plate
     if (u < 1) {
-      const flying = p ? shotsOf(n, fps, [{ x: mix(p.x, q.x, u), y: mix(p.y, q.y, u), z: mix(p.z, q.z, u), u, lands }], [], null, null) : null
+      const flying = p && who.shot === undefined ? shotsOf(n, fps, [{ x: mix(p.x, q.x, u), y: mix(p.y, q.y, u), z: mix(p.z, q.z, u), u, lands }], [], null, null) : null
       if (flying) out.push({ ...flying, id: EVEN_ID.blast })
     } else if (Math.floor(n - lands + 1e-6) < BLAST.white) {
       const F = STRIKE.flash

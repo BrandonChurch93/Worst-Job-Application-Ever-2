@@ -45,10 +45,10 @@ describe('the light of a blow', () => {
     expect(LIGHT.on).toBe(false)
     for (let n = 0; n <= 5828; n++) expect(lightOfBlows(n, clock)).toBeNull()
   })
-  it('names the blows of round one, each on him, on places the clock can read', () => {
-    const PLACES: Record<string, number> = { '9.3': 514, '10.2+': 614, '11.2': 714, '11.3': 743, '11.4': 772, '13.1e': 922, '13.1+': 929, '14.4': 1114, '20.2+': 1757 }
+  it('names the blows of round one, each on him but the sole on the slab, on places the clock can read', () => {
+    const PLACES: Record<string, number> = { '9.3': 514, '10.2+': 614, '11.2': 714, '11.3': 743, '11.4': 772, '13.1e': 922, '13.1+': 929, '14.4': 1114, '17.1': 1372, '20.2+': 1757 }
     expect(BLOWS.map((b) => b.on)).toEqual(Object.keys(PLACES))
-    for (const b of BLOWS) { expect(b.him).toBe(true); expect(b.on).toMatch(/^[0-9]+\.[1-4][+ea]?$/) }
+    for (const b of BLOWS) { expect(!!b.him).toBe(b.on !== '17.1'); expect(b.on).toMatch(/^[0-9]+\.[1-4][+ea]?$/) }
     // Under the 53-bar clock those places are these scene frames (the clock keeper's table); here a clock that says so.
     const clock = { at: (place: string): number => PLACES[place] ?? -1, fps: 60 }
     const lit: number[] = []
@@ -56,7 +56,7 @@ describe('the light of a blow', () => {
     // Each is alight from its own frame and on no frame before it; between two blows the light is out, so a gap shows.
     for (const f of Object.values(PLACES)) { expect(lit).toContain(f); expect(lit).toContain(f + STRIKE.sparks.frames - 1) }
     expect(lit[0]).toBe(514)
-    for (const f of [513, 613, 713, 742, 771, 913, 1113, 1756]) expect(lit).not.toContain(f)
+    for (const f of [513, 613, 713, 742, 771, 913, 1113, 1371, 1756]) expect(lit).not.toContain(f)
     // The beam's taking him and his strike on the pillar are seven frames apart: both are alight together, each a shape of its own.
     expect(lightsOfBlows(930, clock, null, BLOWS, true).length).toBe(2)
     // The single-shape call still gives the last landed alone.
