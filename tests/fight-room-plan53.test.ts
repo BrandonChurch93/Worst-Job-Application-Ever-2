@@ -245,6 +245,10 @@ describe('the room on the cut of 53 bars', () => {
       [3126, 445, 541], [3126, 820, 882], [3128, 501, 879], [3128, 875, 538]]
     for (const [frame, x, y] of walk) expect([at(frame - 1, x, y), at(frame, x, y)], `footfall ${frame} at ${x},${y}`).toEqual([false, true])
     expect(room.ROOM_DRIVES.filter((d) => /^(rocket puff|walk in)/.test(d.name)).every((d) => d.deep === 0)).toBe(true)
+    // His own falls and take-offs, and the low dust with his tumble out of pillar 0 to his rest on 3114.
+    const his: [number, number, number][] = [[2992, 298, 602], [3012, 472, 360], [3018, 537, 282], [3095, 141, 390], [3098, 130, 399], [3101, 121, 407], [3104, 114, 416], [3107, 108, 424], [3111, 101, 432], [3114, 98, 437], [3173, 112, 470]]
+    for (const [frame, x, y] of his) expect([at(frame - 1, x, y), at(frame, x, y)], `his dust ${frame}`).toEqual([false, true])
+    expect(room.ROOM_DRIVES.filter((d) => /^his (fall|tumble)/.test(d.name)).every((d) => d.deep === 0)).toBe(true)
     // The knock on 31.1+ and the throw on 31.3: the slab under each goes down on the burst with dust; the slab under the thirteenth is held to 32.4.
     expect(clock.at('31.1+')).toBe(2986)
     expect(heightAt(room.roomSlabsAt(2985), low, 408, 674)).toBeCloseTo(0, 5)
