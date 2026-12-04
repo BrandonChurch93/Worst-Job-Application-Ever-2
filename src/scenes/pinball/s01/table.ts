@@ -46,6 +46,11 @@ export const launchStruck = (): number => {
   return n0
 }
 
+// THE BALL THIS SEQUENCE DRAWS, handed to the lens (wiring's notice, the director's word of 8:02 AM MT Dec 4): s01/lens.ts asks this table for a
+// `ballAt` and reads the views on it. It is the path's own ball, the one ball.ts, hero.ts and effects.ts draw: no stand-in in this sequence. No picture
+// changes by it: the lens read the same path ball through its own fall-back before.
+export { ballAt }
+
 // The room's own light is the lights kit's too (the dark has one home, the director's yes of 2:50 AM MT Dec 4): this cell hands in no level.
 export const draw: Draw = (a, out) => {
   drawTable(a.n, out)
