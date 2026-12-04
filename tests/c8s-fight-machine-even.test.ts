@@ -21,7 +21,7 @@ const MORE = cut55.at('13.1') - cut55.at('9.1')
 const old = (name: string): string => { const [bar, beat] = name.split('.'); return `${Number(bar) - 4}.${beat}` }
 const clock: Beats = { at: (name) => cut55.at(old(name)) + MORE, today: (frame) => ({ frame: frame - MORE }) }
 // The bars keyed; the frames the laws of the struck hull are held on (to the beat its walk starts); the frame its own blow is up from.
-const FROM = clock.at('29.1'), END = clock.at('33.1'), UNTIL = clock.at('31.3'), UP = clock.at('32.2')
+const FROM = clock.at('29.1'), END = clock.at('33.1'), UNTIL = clock.at('31.2'), UP = clock.at('32.2')
 
 // The figure, posed as a cell poses it, and read: a point fixed to the hull (by its place at rest) and the four feet, page pixels and height.
 let kept: Machine | null = null
@@ -185,8 +185,8 @@ describe('the machine of bars 29 and 30, struck: its moves by numbers', () => {
         expect(p[0] > 0 && p[0] < 1920 && p[1] > 0 && p[1] < 1152, `frame ${n} foot ${i} on the floor`).toBe(true)
         // no foot is ever higher than a step lifts it, but the one that is raised to strike
         if (i !== 1 || n < UP) expect(p[2], `frame ${n} foot ${i} height`).toBeLessThan(30)
-        // no foot comes within 70 pixels of the middle of the hole the floor already has under the hull, while the hull is struck and skids over it
-        if (n <= clock.at('30.4')) expect(Math.hypot(p[0] - 773, p[1] - 460), `frame ${n} foot ${i} by the old hole`).toBeGreaterThanOrEqual(70)
+        // no foot comes within 70 pixels of the middle of the hole the floor already has under the hull, struck, skidding, walking or striking
+        expect(Math.hypot(p[0] - 773, p[1] - 460), `frame ${n} foot ${i} by the old hole`).toBeGreaterThanOrEqual(70)
         // and no foot is set down within 60 pixels of the middle of a hole a rocket has opened
         if (p[2] < 6) for (const r of holes) if (n >= r.lands) expect(Math.hypot(p[0] - r.to.x, p[1] - r.to.y), `frame ${n} foot ${i} by the hole at ${r.to.x},${r.to.y}`).toBeGreaterThanOrEqual(60)
       }
@@ -222,7 +222,7 @@ describe('the machine of bars 30 to 32, striking back: its moves by numbers', ()
     // the hull is braced low and the eye is up while it fires, and both are back when the lid is shut and the walk starts
     expect(evenBody(clock, first).sag).toBeGreaterThan(6)
     expect(evenBody(clock, first).eye).toBeGreaterThan(evenBody(clock, clock.at('30.4')).eye)
-    expect(evenBody(clock, clock.at('31.3')).sag).toBeCloseTo(0, 6)
+    expect(evenBody(clock, clock.at('31.2')).sag).toBeCloseTo(0, 6)
   })
 
   it('fires thirteen rockets one after another from the open bay: twelve come down on the room on their frames and places, the last on him', () => {
@@ -245,6 +245,10 @@ describe('the machine of bars 30 to 32, striking back: its moves by numbers', ()
       [7, 1318, 197, 0, true], [8, 1269, 716, 0, true], [9, 593, 228, 0, true], [10, 1831, 82, 0, true], [11, 82, 987, 0, true], [12, 1121, 474, 0, true]
     ])
     expect(rockets[11]!.lands).toBe(clock.at('31.3') + 3)
+    // the hull has set off before that one comes down: on its landing frame the hull's rear edge is 90 pixels or more from it
+    const then = evenBody(clock, rockets[11]!.lands)
+    expect(rockets[11]!.to.x - (then.x + 228)).toBeGreaterThanOrEqual(90)
+    expect(Math.abs(rockets[11]!.to.y - then.y)).toBeLessThan(222)
     expect(rockets[12]).toMatchObject({ lands: clock.at('31.4+'), to: { x: 483, y: 308, z: 60 }, hole: false })
     // nothing burns before the first leaves, the fire never asks for more than six lights, and the last leaves no mark in the air
     expect(evenFire(clock, clock.at('30.4+') - 1)).toEqual([])
@@ -253,18 +257,21 @@ describe('the machine of bars 30 to 32, striking back: its moves by numbers', ()
     expect(evenFire(clock, rockets[12]!.lands + 1).length).toBeGreaterThan(0)
   })
 
-  it('walks to the stand of its own blow at the built pace, facing the same way, and stands there on four flat feet before the foot goes up', () => {
-    expect(evenBody(clock, clock.at('31.3'))).toMatchObject({ x: 860, y: 567, walked: 0 })
-    for (let n = clock.at('31.3') + 1; n <= UP; n++) {
+  it('walks out under its own rockets to the stand of its own blow, under the built pace, facing the same way, and stands there on four flat feet before the foot goes up', () => {
+    const off = clock.at('31.2'), there = clock.at('32.1')
+    expect(evenBody(clock, off)).toMatchObject({ x: 860, y: 567, walked: 0 })
+    for (let n = off + 1; n <= UP; n++) {
       const a = evenBody(clock, n - 1), b = evenBody(clock, n)
       expect(Math.hypot(b.x - a.x, b.y - a.y), `frame ${n}`).toBeLessThanOrEqual(3.9)
       expect(b.heading).toBe(Math.PI)
       expect(b.walked).toBeGreaterThanOrEqual(a.walked)
     }
-    const b = evenBody(clock, UP)
-    expect(b).toMatchObject({ x: 620, y: 704, heading: Math.PI })
-    expect(b.walked).toBeCloseTo(Math.hypot(240, 137), 3)
-    for (const p of posed(UP - 1).feet) expect(Math.abs(p[2])).toBeLessThan(1)
+    for (const n of [there, UP]) {
+      const b = evenBody(clock, n)
+      expect(b).toMatchObject({ x: 660, y: 704, heading: Math.PI })
+      expect(b.walked).toBeCloseTo(Math.hypot(200, 137), 3)
+    }
+    for (let n = there; n < UP; n++) for (const p of posed(n).feet) expect(Math.abs(p[2]), `frame ${n}`).toBeLessThan(1)
     // the legs go from the walk's to the blow's own without a jump
     const was = posed(UP - 1).feet, now = posed(UP).feet
     now.forEach((p, i) => expect(far(p, was[i]!), `foot ${i}`).toBeLessThan(2))
@@ -280,10 +287,10 @@ describe('the machine of bars 30 to 32, striking back: its moves by numbers', ()
     for (let n = clock.at('32.3'); n < c; n++) expect(far(foot(n), top), `frame ${n} waits`).toBeLessThan(0.01)
     // the contact frame: the sole over him in the air, already falling; the frame after it is down; and it does not move again
     const on = foot(c), down = foot(c + 1)
-    expect(Math.hypot(on[0] - 430, on[1] - 527)).toBeLessThan(1.5)
+    expect(Math.hypot(on[0] - 470, on[1] - 527)).toBeLessThan(1.5)
     expect(Math.abs(on[2] - 89)).toBeLessThan(1.5)
     expect(far(on, top)).toBeGreaterThan(25)
-    expect(Math.hypot(down[0] - 404, down[1] - 561)).toBeLessThan(1.5)
+    expect(Math.hypot(down[0] - 444, down[1] - 561)).toBeLessThan(1.5)
     expect(down[2]).toBeLessThan(5)
     expect(far(down, on)).toBeGreaterThan(2.9 * far(on, top))
     for (let n = c + 1; n <= END; n++) expect(far(foot(n), down), `frame ${n} pins`).toBeLessThan(0.01)
