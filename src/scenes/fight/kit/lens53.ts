@@ -48,7 +48,8 @@ const HIT: Glass = { ...FOOT, at: [665, 590], lift: 215, el: 8, tall: 545 }
 const ROOM: Glass = { on: 'arena', at: [960, 540], lift: 60, az: -90, el: 30, tall: 1100, fov: 36, open: 0 }
 const FAR: Glass = { on: 'arena', at: [1200, 560], lift: 87, az: -152, el: 19.7, tall: 590, fov: 6, open: 0 }
 const HELM: Glass = { on: 'arena', at: [520, 538], lift: 150, az: -120, el: -6, tall: 350, fov: 30, open: 0 }
-const WHOLE: Glass = { on: 'arena', at: [800, 567], lift: 140, az: -120, el: 38, tall: 520, fov: 30, open: 0 }
+const FISTS: Glass = { on: 'arena', at: [640, 540], lift: 100, az: -135, el: 30, tall: 420, fov: 42, open: 0 }
+const WHOLE: Glass = { on: 'arena', at: [640, 620], lift: 110, az: -130, el: 10, tall: 420, fov: 46, open: 0 }
 const HIGH: Glass = { on: 'arena', at: [960, 575], lift: 40, az: -90, el: 55, tall: 1180, fov: 40, open: 0 }
 const PILLAR: Glass = { on: 'arena', at: [334, 340], lift: 120, az: -97, el: 10, tall: 560, fov: 34, open: 0 }
 const SOLE: Glass = { on: 'arena', at: [480, 560], lift: 120, az: -135, el: 8, tall: 300, fov: 46, open: 0 }
@@ -74,8 +75,10 @@ export const ROWS53: readonly Row53[] = [
   { id: 'KD-leg', from: '20.1', until: '20.2+', a: { ...LEG_HIGH, over: [0, 0.9], ease: [0.5, 1] }, b: LEG },
   { id: 'KD-flight', from: '20.2+', until: '20.4', a: { ...LEG, over: [0.07, 1], ease: [0, 1] }, via: ARC, b: GLASS },
   { id: 'KD-glass', from: '20.4', until: '21.3', a: GLASS },
-  { id: 'V1-helm', from: '28.4+', until: '30.2+', a: HELM },
-  { id: 'V1-back', from: '30.2+', until: '30.3', a: { ...HELM, over: [0.14, 0.8], ease: [0, 1] }, b: WHOLE },
+  { id: 'V1-helm', from: '28.4+', until: '29.3', a: HELM },
+  { id: 'V1-fists', from: '29.3', until: '30.1e', a: FISTS },
+  { id: 'V1-kick', from: '30.1e', until: '30.2+', a: HELM },
+  { id: 'V1-back', from: '30.2+', until: '30.3', a: { ...HELM, over: [0.36, 0.9], ease: [0, 1] }, b: WHOLE },
   { id: 'V1-whole', from: '30.3', until: '31.1', a: WHOLE },
   { id: 'V2-room', from: '31.1', until: '31.3', a: HIGH },
   { id: 'V2-down', from: '31.3', until: '31.4', a: { ...HIGH, over: [0, 0.9], ease: [0, 1] }, b: PILLAR },
