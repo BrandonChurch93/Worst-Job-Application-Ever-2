@@ -57,6 +57,7 @@ import { DOOR as OLD_LEAF, FIREHOUSE_DECK, MOUTH } from '../../../table/real/mod
 import { CORPORATE_KEY, OFFICE_KEY, STREET_KEY } from '../../../table/real/lights/colours'
 import { Geo, type V3 } from '../../../table/real/hardware/geo'
 import { rounded } from '../../../table/real/hardware/kit'
+import { POST, SLING as OLD_SLING } from '../../../table/real/hardware/tier'
 import { FIN, TONE, mesh as meshOf, metalOf, shade } from '../../../table/real/hardware/mats'
 import { studio } from '../../../post/studio'
 import { local, localBalls, zoneOf } from '../../../table/real/zone'
@@ -539,7 +540,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  floorsOnCrown: each glass floor of his column in HQ's front breaks as his crown comes through its foot, thrown outward and down (off: one name
  *  ahead of him and along the front, as before);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -2201,6 +2202,9 @@ export interface PartsAt {
   pipe?: number[]
   // A Corporate slingshot's slab kicking him: the slingshot's place in the layout's list, the share of its kick, the way it kicks (page, a unit).
   wedge?: number[]
+  // A Street slingshot's rubber out at him: the slingshot's place in the layout's list, the share it stands out, his middle (table balls) and his
+  // height over the floor (balls).
+  rubber?: number[]
   // Seconds since a thing of the layout was last struck, by the old table's own key; absent: long ago.
   since: Record<string, number>
   // The cold steel balls on the table.
@@ -2582,11 +2586,36 @@ const ROOM_GLSL = /* glsl */ `
 	outgoingLight = outgoingLight * mix( sbRoom.a, 1.0, smoothstep( -1.0, sbRoomLook.x, srY ) ) + sbRoom.rgb * srBand;
 }
 `
+// THE STEEL IS A HARD MIRROR OF ITS ROOM (T131 bb, T131 cd; switch steelMirror, beside steelOwnBody, over steelRoom). Seen as a pale matt body the
+// steel ball read as stone and paler than he. With this word its face is what polished steel shows on a table: under a hard level line the
+// board's floor (`floor`, falling to `deep` of itself at its foot, `fall` how fast), over it the room: its far walls' grey at the line (`far`)
+// going to the dark overhead (`sky`) by `rise` of the way up, on the line a thin band of the board's lamp
+// colour (`line`, to `band` of the way up), and in it the room's lights as hard small points: the board's `of` nearest lamps, each where a
+// mirror would show it (`lamp` its strength, `cos` and `edge` its size and hardness), and one hard white highlight of the light overhead
+// (`key`, from `keyAt`, `keyCos`). `rim`: the brightening toward its outline. Nothing else of the ball changes: its place, size and shade stay.
+export const STEEL_MIRROR = { floor: [0.1, 0.2, 0.22] as [number, number, number], deep: 0.12, fall: 2.5, sky: [0.025, 0.03, 0.04] as [number, number, number], far: [0.19, 0.2, 0.23] as [number, number, number], rise: 0.55, hard: 0.02, line: 0.45, band: 0.1, of: 4, lamp: 2.6, cos: 0.992, edge: 0.003, near: 1.5, key: 2.4, keyAt: [-0.3, 0.25, 0.92] as [number, number, number], keyCos: 0.972, rim: 0.3, high: 6, least: 0.6, pale: 0.6 }
+const MIRROR_GLSL = /* glsl */ `
+{
+	vec3 smN = normalize( geometryNormal );
+	vec3 smV = normalize( geometryViewDir );
+	vec3 smR = inverseTransformDirection( reflect( - smV, smN ), viewMatrix );
+	float smF = clamp( dot( smN, smV ), 0.0, 1.0 );
+	vec3 smFloor = sbMirFloor * sbMirLamp.a * mix( ${STEEL_MIRROR.deep.toFixed(3)}, 1.0, pow( clamp( 1.0 + smR.z, 0.0, 1.0 ), ${STEEL_MIRROR.fall.toFixed(3)} ) );
+	vec3 smSky = mix( sbMirFar * sbMirLamp.a, sbMirSky, smoothstep( 0.0, ${STEEL_MIRROR.rise.toFixed(3)}, smR.z ) );
+	vec3 smBody = mix( smFloor, smSky, smoothstep( -${STEEL_MIRROR.hard.toFixed(3)}, ${STEEL_MIRROR.hard.toFixed(3)}, smR.z ) );
+	vec3 smLamp = mix( sbMirLamp.rgb, sbRed.rgb, sbRed.a * sbBlush.y );
+	smBody += smLamp * ${STEEL_MIRROR.line.toFixed(3)} * smoothstep( 0.0, ${STEEL_MIRROR.hard.toFixed(3)}, smR.z ) * ( 1.0 - smoothstep( ${STEEL_MIRROR.hard.toFixed(3)}, ${STEEL_MIRROR.band.toFixed(3)}, smR.z ) );
+	for ( int i = 0; i < ${STEEL_MIRROR.of}; i ++ ) smBody += smLamp * sbMirOn[ i ] * smoothstep( ${STEEL_MIRROR.cos.toFixed(4)}, ${(STEEL_MIRROR.cos + STEEL_MIRROR.edge).toFixed(4)}, dot( smR, sbMirAt[ i ] ) );
+	smBody += vec3( ${STEEL_MIRROR.key.toFixed(3)} ) * smoothstep( ${STEEL_MIRROR.keyCos.toFixed(4)}, ${(STEEL_MIRROR.keyCos + STEEL_MIRROR.edge).toFixed(4)}, dot( smR, sbMirKey ) );
+	smBody += smLamp * ${STEEL_MIRROR.rim.toFixed(3)} * pow( 1.0 - smF, 3.0 );
+	outgoingLight = smBody;
+}
+`
 const BOARD_LAMP: Record<string, [number, number, number]> = { corporate: CORPORATE_KEY, office: OFFICE_KEY, street: STREET_KEY }
 const BOARDS = ['corporate', 'office', 'street']
-const steelOwn: { m: THREE.MeshStandardMaterial; red: THREE.Vector4; rim: THREE.Vector3; glint: THREE.Vector3; room: THREE.Vector4 }[] = []
+const steelOwn: { m: THREE.MeshStandardMaterial; red: THREE.Vector4; rim: THREE.Vector3; glint: THREE.Vector3; room: THREE.Vector4; mirror: { at: THREE.Vector3[]; on: THREE.Vector4; lamp: THREE.Vector4 } }[] = []
 // Each ball has a body of its own (the same look, one program), since each takes its own share of red.
-const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vector4; rim: THREE.Vector3; glint: THREE.Vector3; room: THREE.Vector4 } => {
+const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vector4; rim: THREE.Vector3; glint: THREE.Vector3; room: THREE.Vector4; mirror: { at: THREE.Vector3[]; on: THREE.Vector4; lamp: THREE.Vector4 } } => {
   if (steelOwn[i]) return steelOwn[i]!
   const B = STEEL_BODY
   const m = studio(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }))
@@ -2596,6 +2625,8 @@ const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vecto
   const glint = KIT_SWITCH.steelGlint
   const shows = KIT_SWITCH.steelRoom
   const about = new THREE.Vector4(0, 0, 0, STEEL_ROOM.belly)
+  const mirrors = KIT_SWITCH.steelMirror
+  const mirror = { at: Array.from({ length: STEEL_MIRROR.of }, () => new THREE.Vector3(0, 0, -1)), on: new THREE.Vector4(0, 0, 0, 0), lamp: new THREE.Vector4(1, 1, 1, 1) }
   const room = m.onBeforeCompile
   m.onBeforeCompile = (shader, renderer) => {
     room.call(m, shader, renderer)
@@ -2623,10 +2654,21 @@ const steelBody = (i: number): { m: THREE.MeshStandardMaterial; red: THREE.Vecto
       shader.uniforms.sbRoom = { value: about }
       shader.fragmentShader = 'uniform vec4 sbRoomLook;\nuniform vec4 sbRoom;\n' + shader.fragmentShader.replace(glint ? GLINT_GLSL : '#include <opaque_fragment>', ROOM_GLSL + (glint ? GLINT_GLSL : '#include <opaque_fragment>'))
     }
+    if (mirrors) {
+      // The mirror is laid last: it is the whole face of the ball, over the body, the room's band and the glint.
+      shader.uniforms.sbMirFloor = { value: new THREE.Vector3(...STEEL_MIRROR.floor) }
+      shader.uniforms.sbMirSky = { value: new THREE.Vector3(...STEEL_MIRROR.sky) }
+      shader.uniforms.sbMirFar = { value: new THREE.Vector3(...STEEL_MIRROR.far) }
+      shader.uniforms.sbMirKey = { value: new THREE.Vector3(...STEEL_MIRROR.keyAt).normalize() }
+      shader.uniforms.sbMirAt = { value: mirror.at }
+      shader.uniforms.sbMirOn = { value: mirror.on }
+      shader.uniforms.sbMirLamp = { value: mirror.lamp }
+      shader.fragmentShader = `uniform vec3 sbMirFloor;\nuniform vec3 sbMirSky;\nuniform vec3 sbMirFar;\nuniform vec3 sbMirKey;\nuniform vec3 sbMirAt[ ${STEEL_MIRROR.of} ];\nuniform vec4 sbMirOn;\nuniform vec4 sbMirLamp;\n` + shader.fragmentShader.replace('#include <opaque_fragment>', MIRROR_GLSL + '#include <opaque_fragment>')
+    }
   }
-  m.customProgramCacheKey = () => `wja-studio-pinball-steel-body-2${glint ? '-glint' : ''}${shows ? '-room' : ''}`
+  m.customProgramCacheKey = () => `wja-studio-pinball-steel-body-2${glint ? '-glint' : ''}${shows ? '-room' : ''}${mirrors ? '-mirror' : ''}`
   m.name = 'pinball.steel.body'
-  steelOwn[i] = { m, red, rim, glint: spot, room: about }
+  steelOwn[i] = { m, red, rim, glint: spot, room: about, mirror }
   return steelOwn[i]!
 }
 const FIRST_AXIS = new THREE.Vector3(1, 0, 0)
@@ -2684,6 +2726,24 @@ const steelPosed = (o: THREE.Object3D, s: Shape, ctx: Parameters<NonNullable<Par
     if (b && ball.visible) ball.position.set(...local(here, b.x + b.w / 2, b.y + b.h / 2, b.z0 + b.h / 2))
     if (b && ball.visible && KIT_SWITCH.steelOwnBody) ball.quaternion.setFromUnitVectors(FIRST_AXIS, steelLitSide(b.x + b.w / 2, b.y + b.h / 2))
     if (b && ball.visible && KIT_SWITCH.steelOwnBody) steelBody(i).red.w = steelRedShare(b.x + b.w / 2, b.y + b.h / 2)
+    if (b && ball.visible && KIT_SWITCH.steelOwnBody && KIT_SWITCH.steelMirror) {
+      const M = STEEL_MIRROR
+      const v = s.v ?? []
+      const level = Math.max(M.least, Math.min(1, v.length >= 4 ? v[v.length - 4 + Math.max(0, BOARDS.indexOf(here.id))] ?? 1 : 1))
+      const lamp = BOARD_LAMP[here.id] ?? STREET_KEY
+      const body = steelBody(i).mirror
+      body.lamp.set(lamp[0] + (1 - lamp[0]) * M.pale, lamp[1] + (1 - lamp[1]) * M.pale, lamp[2] + (1 - lamp[2]) * M.pale, level)
+      // The board's nearest lamps, each as a way from the ball's middle (the page's x, up the page, up from the floor).
+      const bx = (b.x + b.w / 2) / BALL
+      const by = (b.y + b.h / 2) / BALL
+      const near = table.lamps.filter((l) => l.tier === here.tier).map((l) => ({ dx: l.c[0] - bx, dy: l.c[1] - by })).sort((p, q) => Math.hypot(p.dx, p.dy) - Math.hypot(q.dx, q.dy))
+      for (let k = 0; k < M.of; k++) {
+        const l = near[k]
+        if (!l) { body.on.setComponent(k, 0); continue }
+        body.at[k]!.set(l.dx * BALL, -l.dy * BALL, M.high - BALL / 2).normalize()
+        body.on.setComponent(k, M.lamp * level * Math.min(1, M.near / Math.max(Math.hypot(l.dx, l.dy), 1e-3)))
+      }
+    }
     if (b && ball.visible && KIT_SWITCH.steelOwnBody && (KIT_SWITCH.steelGlint || KIT_SWITCH.steelRoom)) {
       // The board's lamps as they stand on this frame and their flash: the last four numbers the stand carries (corporate, office, street, flash).
       const v = s.v ?? []
@@ -2842,7 +2902,121 @@ const tubeless = (base: PartMaker): PartMaker => ({
   pose(o, s, ctx) { base.pose?.(o, s, ctx); tubeGone(o, s) },
   drop: (o) => base.drop?.(o)
 })
+// A STREET SLINGSHOT'S RUBBER COMES OUT AT HIM (T131 bb, T131 co; switch slingRubber). The old slingshot's rubber ring bows a fifth of a ball
+// under its road sign's plate, where no view shows it, so the slingshot read as a bank and the kick had no cause seen. On a take's blow of
+// `names` (and each name's .2, .3 and so on) on a Street slingshot, its kicking side's rubber stands `out` pixels beyond its rest from the blow's
+// own frame, laid round his rim wherever his glass is nearer (never through him: `gap` pixels off his glass), with the steel kicker arm that
+// throws it out seen behind it at the side's middle; on the frames after it follows `shares` (out once more, then in past its rest and back).
+// The old hardware is stood in for by itself on those frames only, its ring's points moved on a copy; at rest nothing changes.
+export const RUBBER = { names: ['slingCrack', 'kickBack', 'kickUp'], out: 30, shares: [1, 1, -0.3, 0.12], gap: 0.5, arm: { wide: 10, thick: 5, back: 16, tip: 3 }, plain: 'pinball-hardware-rubber', suffix: '-rubber', bands: 'hardware.bands' }
+/** A Street slingshot's rubber on a frame: its place in the layout's list, its share, his middle (table balls) and height over the floor (balls). */
+export const slingRubber = (n: number): number[] | undefined => {
+  if (!KIT_SWITCH.slingRubber) return undefined
+  const f = Math.floor(n + 1e-6)
+  for (const base of RUBBER.names) {
+    for (let k = 1; ; k++) {
+      const name = base + (k > 1 ? `.${k}` : '')
+      if (!has(name)) break
+      const t = f - at(name)
+      if (t < 0 || t >= RUBBER.shares.length) continue
+      const id = take.names.find((x) => x.name === name)?.id ?? ''
+      const which = table.slings.findIndex((g) => g.id === id)
+      if (which < 0 || !id.startsWith('street.sling.')) continue
+      const he = ballAt(n)
+      return [which, RUBBER.shares[t]!, he.x, he.y, he.z - floorZ(table.slings[which]!.tier)]
+    }
+  }
+  return undefined
+}
+interface Rubbered { index: number[]; rest: number[] }
+const rubberMade = (o: THREE.Object3D, s: Shape): void => {
+  if (s.kind !== 'anchor') return
+  const band = o.children.find((c) => c.name === RUBBER.bands) as THREE.Mesh | undefined
+  if (!band) return
+  // This part's ring is its own copy: the kick never reaches the old ring's points.
+  band.geometry = band.geometry.clone()
+  const z = zoneOf(s)
+  const ids = (band.userData.slings as string[] | undefined) ?? []
+  ids.forEach((_, i) => {
+    const arm = meshOf(new Geo().f(FIN.zinc).box(0, 1, -RUBBER.arm.wide / 2, RUBBER.arm.wide / 2, -RUBBER.arm.thick / 2, RUBBER.arm.thick / 2, shade(TONE.zinc, 0.6), { bevel: 0.6 }), metalOf(z), `rubber.arm.${i}`, { cast: true })
+    arm.visible = false
+    o.add(arm)
+  })
+}
+const rubberPosed = (o: THREE.Object3D, s: Shape, ctx: Parameters<NonNullable<PartMaker['pose']>>[2]): void => {
+  if (s.kind !== 'anchor') return
+  const band = o.children.find((c) => c.name === RUBBER.bands) as THREE.Mesh | undefined
+  if (!band?.morphTargetInfluences) return
+  const z = zoneOf(s)
+  const pos = band.geometry.getAttribute('position') as THREE.BufferAttribute
+  const a = pos.array as Float32Array
+  const was = o.userData.rubber as Rubbered | undefined
+  if (was) {
+    was.index.forEach((i, j) => { a[i * 3] = was.rest[j * 2]!; a[i * 3 + 1] = was.rest[j * 2 + 1]! })
+    pos.needsUpdate = true
+    o.userData.rubber = undefined
+  }
+  const ids = (band.userData.slings as string[] | undefined) ?? []
+  for (let i = 0; i < ids.length; i++) {
+    const arm = o.children.find((c) => c.name === `rubber.arm.${i}`)
+    if (arm) arm.visible = false
+    const v = ctx.byId.get(`sling.${ids[i]}.3`)?.v
+    const morph = band.geometry.morphAttributes.position?.[i] as THREE.BufferAttribute | undefined
+    if (!v || v.length < 6 || !morph) continue
+    const g = table.slings[v[1]!]
+    if (!g || g.id !== ids[i]) continue
+    const share = v[2]!
+    const he = localBalls(z, v[3]!, v[4]!)
+    const corner = localBalls(z, g.a[0], g.a[1])
+    const far = localBalls(z, g.c[0], g.c[1])
+    // The old ring's own bow is left out on these frames: the ring stands where this part lays it.
+    band.morphTargetInfluences[i] = 0
+    const up = v[5]! * BALL + BALL / 2 - POST.band
+    const round = (BALL / 2) ** 2 - up * up
+    const face = POST.waist + 2 * POST.bandThick
+    let way: [number, number] | null = null
+    let reach = 0
+    // How far out a point of the ring may stand where his glass is: `side` pixels along the side from his middle.
+    const room = (side: number): number => (round > side * side && way ? (he[0] - corner[0]) * way[0] + (he[1] - corner[1]) * way[1] - Math.sqrt(round - side * side) - face - RUBBER.gap : Infinity)
+    const kept: Rubbered = { index: [], rest: [] }
+    for (let j = 0; j < morph.count; j++) {
+      const mx = morph.getX(j)
+      const my = morph.getY(j)
+      const m = Math.hypot(mx, my)
+      if (m < 1e-6) continue
+      if (!way) way = [mx / m, my / m]
+      const x = a[j * 3]!
+      const y = a[j * 3 + 1]!
+      const side = (x - he[0]) * -way[1] + (y - he[1]) * way[0]
+      const off = Math.min(RUBBER.out * share * (m / OLD_SLING.bow), room(side))
+      kept.index.push(j)
+      kept.rest.push(x, y)
+      a[j * 3] = x + way[0] * off
+      a[j * 3 + 1] = y + way[1] * off
+    }
+    pos.needsUpdate = true
+    o.userData.rubber = kept
+    if (!arm || !way || share <= 0) continue
+    // The kicker arm: from under the plate at the side's middle out to the back of the ring where it stands there.
+    const mid: [number, number] = [(corner[0] + far[0]) / 2, (corner[1] + far[1]) / 2]
+    const side = (mid[0] - he[0]) * -way[1] + (mid[1] - he[1]) * way[0]
+    reach = Math.min(RUBBER.out * share, room(side)) + POST.waist + RUBBER.arm.tip
+    if (reach + RUBBER.arm.back < 1) continue
+    arm.visible = true
+    arm.position.set(mid[0] - way[0] * RUBBER.arm.back, mid[1] - way[1] * RUBBER.arm.back, POST.band)
+    arm.rotation.z = Math.atan2(way[1], way[0])
+    arm.scale.x = reach + RUBBER.arm.back
+  }
+}
+const rubbered = (base: PartMaker): PartMaker => ({
+  key: (s, ctx) => { const k = base.key(s, ctx); return k ? `rubber-1|${k}` : k },
+  make(s, ctx) { const o = base.make(s, ctx); rubberMade(o, s); return o },
+  pose(o, s, ctx) { base.pose?.(o, s, ctx); rubberPosed(o, s, ctx) },
+  drop: (o) => base.drop?.(o)
+})
 export const parts: Record<string, PartMaker> = { ...PARTS, [TUBELESS.plain]: tubeless(oldHardware), [TUBELESS.ramp]: tubeless(kicking), [TUBELESS.steel]: tubeless(steely), [HOUSE.part]: house, [JOLT.part]: jolted, [SHUDDER.part]: shuddering, [RAMP.part]: kicking, [STEEL.part]: steely, [BULGE.part]: bulging, [KICK.part]: kickingSlab }
+parts[RUBBER.plain] = rubbered(oldHardware)
+for (const name of [TUBELESS.plain, TUBELESS.ramp, TUBELESS.steel, RAMP.part, STEEL.part]) parts[name + RUBBER.suffix] = rubbered(parts[name]!)
 
 /** The state of every moving part on a frame. */
 export const partsAt = (n: number): PartsAt => {
@@ -2851,7 +3025,7 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), ...(doorGlassy(n) ? { carried: doorTurn(n) - doorTurn(Math.floor(n + 1e-6)) } : {}), ...(wingThin(n) ? { thin: true } : {}), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), wedge: wedgeKick(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), ...(doorGlassy(n) ? { carried: doorTurn(n) - doorTurn(Math.floor(n + 1e-6)) } : {}), ...(wingThin(n) ? { thin: true } : {}), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), wedge: wedgeKick(n), rubber: slingRubber(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), front: doorFromFront(n), since, steel }
 }
 
 // THE PAGE'S OWN SIGNS ON THE MODELS (T78 d). The page lays each model's sign as a shape of words on its roof (sign.<the model>), and the old model
@@ -2908,12 +3082,15 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   if (s.ramp) stands[RAMP.old] = { part: s.pipe && KIT_SWITCH.bulgeOneWall ? TUBELESS.ramp : RAMP.part, v: [s.ramp, ...lamps] }
   else if (KIT_SWITCH.steelDark && s.steel.length > 0) stands[RAMP.old] = { part: s.pipe && KIT_SWITCH.bulgeOneWall ? TUBELESS.steel : STEEL.part, v: lamps }
   else if (s.pipe && KIT_SWITCH.bulgeOneWall) stands[RAMP.old] = { part: TUBELESS.plain, v: [] }
+  if (s.rubber) { const now = stands[RAMP.old]; stands[RAMP.old] = now ? { part: now.part + RUBBER.suffix, v: now.v } : { part: RUBBER.plain, v: [] } }
+  const rubberOn = s.rubber ? `sling.${table.slings[s.rubber[0]!]?.id}.3` : ''
   if (s.plate) stands[SHUDDER.old] = { part: SHUDDER.part, v: s.plate }
   if (s.pipe) stands[BULGE.old] = { part: BULGE.part, v: s.pipe }
   if (s.wedge) stands[KICK.old] = { part: KICK.part, v: s.wedge }
   if (Math.abs(s.house.raise - HANGS) > 1e-4 || s.house.bow > 1e-3 || s.house.eject !== undefined) stands[HOUSE.old] = { part: HOUSE.part, v: s.house.eject === undefined ? [s.house.raise, s.house.bow, s.house.skew ?? 0, s.house.lean ?? 0, s.house.long ?? 0, s.house.tilt ?? 0] : [s.house.raise, s.house.bow, s.house.skew ?? 0, s.house.lean ?? 0, s.house.long ?? 0, s.house.tilt ?? 0, s.house.eject] }
   const out: Shape[] = []
-  for (const shape of [...fixedShapes(), ...movingShapes(fake, [], false, light.levels, s.pull, true, light.website)]) {
+  for (const laid of [...fixedShapes(), ...movingShapes(fake, [], false, light.levels, s.pull, true, light.website)]) {
+    const shape = s.rubber && laid.id === rubberOn ? { ...laid, v: [laid.v?.[0] ?? LONG_AGO, ...s.rubber] } : laid
     const mine = stands[shape.part]
     if (mine) {
       if (shape.kind === 'anchor') out.push({ ...shape, id: anchorId(mine.part, shape.id.slice(shape.id.lastIndexOf('.') + 1)), part: mine.part, v: mine.v })
