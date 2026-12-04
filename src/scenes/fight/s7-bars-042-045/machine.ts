@@ -10,7 +10,7 @@ const BLOWS: readonly Blow[] = []
 const him = whereOf(hero)
 const lit = (n: number, beat: string): number => (n >= at(beat) ? 1 : 0)
 // THE FLINCH on "I have" (45.1): the body starts back from him once and comes home through the bar, its three bores growing brighter to 46.1.
-const FLINCH = { on: '45.1', far: 44, out: 4, home: ['45.1+', '45.3'] } as const
+const FLINCH = { on: '45.1', far: 132, out: 4, home: ['45.1+', '45.3'] } as const
 
 const stance = (asked: number): Stance => {
   const n = opened(asked)

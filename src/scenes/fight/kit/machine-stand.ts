@@ -52,7 +52,7 @@ export function stand(m: Machine, at: Stand, s: MachineStates, light?: (e: Emitt
   setFilmFrame(borrowedFrame(at.rise))
   try {
     m.look.pose(viewOf(at), 1 / 60, light)
-    m.states.set(s)
+    m.states.set(s, light)
   } finally {
     setFilmFrame(was)
   }

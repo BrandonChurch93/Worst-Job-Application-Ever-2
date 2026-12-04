@@ -1,8 +1,8 @@
 import { GRID, at, ramp, since } from '../clock'
 import type { Spot, Where } from '../contract'
 import * as hero from './hero'
-import { BORES, HIT, HULL, LEFT, OLD, act, aimed, along, backed, ease, first, leaned, mix, opened, pointOf, stepped, whereOf, type Aim, type Blow, type Stance, type Stand, type Way } from '../kit/machine-acts'
-import { machineDraw, type MachinePose } from '../kit/machine-stand'
+import { BORES, HIT, HULL, LEFT, OLD, act, aimed, along, backed, drawWith, ease, first, leaned, mix, opened, pointOf, stepped, whereOf, type Aim, type Blow, type Flame, type Stance, type Stand, type Way } from '../kit/machine-acts'
+import type { Machine, MachinePose } from '../kit/machine-stand'
 import { BREAKS } from '../../../boss/look1/pose'
 
 // FIGHT SCENE, THE FINISH, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v4.md.
@@ -69,8 +69,12 @@ const stance = (asked: number): Stance => {
 export const stand = (n: number): Stand => { const s = stance(n); return { x: s.x, y: s.y, heading: s.heading } }
 // What its blow of the frame aims at and how far off him it lands, pixels on the page: for the measure of the hits.
 export const aim = (n: number): Aim => aimed(n, BLOWS, him)
-export const draw = machineDraw
-export const pose: MachinePose = (n, m, light) => act(n, m, stance(n), light)
+// THE TEARS OF THE KILL are the second hand's (tears.ts of this folder, read only if it is there): after the pose of the frame it is handed the
+// machine, where it stands and the share of the old death; what it burns goes on the picture with the machine's fire.
+const TEARS = import.meta.glob<{ tear?: (n: number, m: Machine, s: { x: number; y: number; heading: number; gone: number }) => void; flames?: (n: number) => readonly Flame[] }>('./tears.ts', { eager: true })
+const torn = Object.values(TEARS)[0]
+export const draw = drawWith((n) => torn?.flames?.(n) ?? [])
+export const pose: MachinePose = (n, m, light) => { const s = stance(n); act(n, m, s, light); torn?.tear?.(n, m, { x: s.x, y: s.y, heading: s.heading, gone: s.gone ?? 0 }) }
 export const spot: Where = (a) => { const s = stance(a.n); return a.n >= at('54.1') ? null : { x: s.x, y: s.y, z: HULL.z } }
 // The mouths of the three bores, top to bottom of the page as it faces left: page pixels and pixels over the floor.
 export const bores = (n: number): Spot[] => { const s = stance(n); return [-1, 0, 1].map((k) => pointOf(s, HULL.bores.fore, k * HULL.bores.side, HULL.bores.z)) }
