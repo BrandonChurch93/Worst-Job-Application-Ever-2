@@ -815,10 +815,8 @@ export const ROOM_DUST = {
 // it, so it can lie over neither the cap nor its word, and is nothing by `gone`. `at`: where the hull stands on 53.3+ (MEASURED by the arena helper,
 // 8:00 AM MT, from the machine cell's own stand on wiring's join 8f3e2c5f: if the hull moves, this moves). `lands` is the frame the hull strikes the
 // floor as the boss helper STATED it (8:06 AM MT Dec 4: 53.3+, not yet built or drawn then; if its strike moves, this cue moves with it). `on`: false leaves all three out.
-// OFF until the director's word (8:19 AM MT Dec 4): on only when the boss helper's drop of the hull is in the join and lands on this frame, and the
-// sheet critic has taken the room's share (rs40: taken as a step, 8:22 AM; a film of 12556 to 12600 asked once the drop is in).
 export const ROOM_HULL = {
-  on: false, lands: '53.3+', back: '53.4', at: { x: 1792, y: 483 }, slab: 3, dip: 5,
+  on: true, lands: '53.3+', back: '53.4', at: { x: 1792, y: 483 }, slab: 3, dip: 5,
   heave: { slab: 2, falls: '53.4', down: '53.4+', throw: 8, pose: { lift: 16, tiltY: 0.05, tiltX: -0.04 } },
   dust: { gone: '54.2', from: 70, reach: 260, wide: 120, thick: 1 }
 } as const
