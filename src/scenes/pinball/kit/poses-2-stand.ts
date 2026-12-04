@@ -7,7 +7,7 @@ import { APRON_Y, BALL, COS25, FLIP, FLIP_REACH, floorZ, MID, SIN25, table, TIER
 import { Machine } from '../../../table/physics'
 import { at, has, ramp } from '../clock'
 import { ballAt } from './path'
-import { facing, glassOf, held, knocked, passing, ride, strain, swingBack, want, type Comer, type Mark } from './poses-2'
+import { facing, glassOf, held, knocked, passing, pinned, ride, strain, swingBack, want, type Comer, type Mark } from './poses-2'
 import { len, mixSeat, seatPose, sub, type Glass, type Seat, type V3 } from './seat'
 
 // A TEST STAND for the arrow's acts (pin_pose_2's): one act on a still ball of the old table, at three sizes of the ball in the frame, for a sheet of frames.
@@ -154,6 +154,27 @@ export function rough2(n: number): StandFrame {
   const rest = ride(n, { at: glass.at, v: glassOf(ballAt(at('tripleKick') - 1)).v }, eye)
   const seat = swingBack(n, glass, eye, FLIPPER2, middle, { from: at('tripleKick'), on: at('try2Pass'), rest })
   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `act 2, the swing back, frame ${n}` }
+}
+
+// PINNED UNDER THE FIREHOUSE'S DOOR, ON THE TAKE'S FRAMES (shot 3.1, the hold; ruling T41 d): from `houseSlam` to `houseKick` the leaf is on the back of his crown and
+// hammers down on him on each thump (`houseThump.1`, `houseThump.2`, as many as the clock names). His place is the take's; the leaf's foot is reckoned from it: the
+// leaf's plane lies 3.80 balls down the Street (the table-parts builder's measure), its foot a ball over the floor. The act is the true one; the lens is a stand-in
+// (low, in front of the house), and the stand's table does not draw the leaf falling: the leaf is the table-parts kit's.
+const LEAF_Y = TIER_Y[2]! + 3.8
+export const leafFoot = (glass: Glass): V3 => [glass.at[0], 540 - px(LEAF_Y), px(floorZ(2)) + BALL]
+const THUMPS: readonly number[] = [1, 2, 3, 4, 5, 6].filter((i) => has(`houseThump.${i}`)).map((i) => at(`houseThump.${i}`))
+export const HOUSE = { from: at('houseSlam'), until: at('houseKick'), thumps: THUMPS }
+const FRONT: V3 = [0.32, -0.88, 0.34]
+export function rough3(n: number): StandFrame {
+  const glass = glassOf(ballAt(n))
+  const far = BALL / (1 / 4) / (2 * Math.tan((fovDeg * Math.PI) / 360))
+  const to: V3 = [glass.at[0], glass.at[1] + 0.04 * far, glass.at[2] + 0.02 * far]
+  const lens: CameraPose = { eye: [to[0] + FRONT[0] * far, to[1] + FRONT[1] * far, to[2] + FRONT[2] * far], target: [to[0], to[1], to[2]], up: [0, 0, 1], fov: fovDeg, focus: far, aperture: 6 }
+  const eye = lens.eye as V3
+  // Before the leaf lands he comes in point first; after the kick he is point first again (stand-ins for sequence 2's and sequence 3's own acts there).
+  const rides = ride(n, glass, eye, { path: middle })
+  const seat = n < HOUSE.from || n >= HOUSE.until ? rides : pinned(n, glass, eye, leafFoot(glass), HOUSE.thumps, { from: HOUSE.from, until: HOUSE.until })
+  return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `pinned under the firehouse's door, frame ${n}` }
 }
 
 // ACTS 6 AND 7 ON A STAND-IN PATH (the take has no lawful path past sequence 2 yet): kicked back up the Street he rides point first; three steel balls come at him in
