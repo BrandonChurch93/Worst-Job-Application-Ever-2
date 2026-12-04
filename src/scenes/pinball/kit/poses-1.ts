@@ -1,0 +1,147 @@
+// The pinball scene, the arrow's acts 5 and 8 (pose brief of the pinball director, Dec 4): the point and the click; drawn back and loosed. (Act 4, the held point, is struck: rulings 2, T19.)
+// CALL: `seatPose(pointClick({ n, land, click, glass, eye, point }), glass)` in a sequence's hero.ts `cursor(at)`; act 8: `seatPose(drawBack({ n, aim, draw, click, glass, eye, point, from, after }), glass)`.
+// Owner: pin_pose_1. Plain functions of the scene's own frame n and of what the caller hands in. Nothing here keeps memory from frame to frame, so any frame draws alone.
+// No act changes his size or his shape: a Seat says only where his tip points, where his face looks and where his middle lies in the glass.
+//
+// Space: the stage's world, as toWorld() of src/stage/camera.ts gives it and as CameraPose.eye is in: x right, y up the page, z off the page, page pixels.
+// Seat, Glass, aimed, mixSeat and seatPose are kit/seat.ts (owner pin_pose_2). The caller turns a Seat into his pose with seatPose(seat, glass).
+import { add, clamp, cross, dot, mixSeat, mul, smooth, sub, swung, unit, aimed, type Glass, type Seat, type V3 } from './seat'
+
+// The angle of his tip on the picture when he stands as a pointer on a screen, radians from the picture's right (src/pages/step3: ROLL.rest).
+export const TIP_REST = 1.992
+const clamp01 = (t: number): number => clamp(t)
+const ease = smooth
+// Fast off the mark and dead at the end: a pointer that goes to a place and stops there.
+const arrive = (t: number): number => 1 - Math.pow(1 - clamp01(t), 3)
+
+// How far his middle may go along his tip before the glass stops him, in pixels: the room the dip and the bowstring have.
+export const SLACK = 2.7
+// The click's draw-off: how far his tip swings off the place before it comes down, radians, and over how many frames.
+export const LIFT = 0.17
+export const LIFT_FRAMES = 3
+
+// The lens's own right and up at the ball, from its eye and its up (the table's lenses keep z up).
+const screen = (glass: Glass, eye: V3, up: V3): { e: V3; right: V3; high: V3 } => {
+  const e = unit(sub(eye, glass.at))
+  const right = unit(cross(up, e), [1, 0, 0])
+  return { e, right, high: cross(e, right) }
+}
+
+// PLANTED: he stands as the pointer everyone knows, face full to the lens, his tip up and to the left as on a screen.
+export function planted(glass: Glass, eye: V3, up: V3 = [0, 0, 1]): Seat {
+  const { e, right, high } = screen(glass, eye, up)
+  return { tip: add(mul(right, Math.cos(TIP_REST)), mul(high, Math.sin(TIP_REST))), face: e, shift: [0, 0, 0] }
+}
+
+// A STAND-IN for the tumble the pinball's own files drive: he turns over and over as the ball rolls, `turns` a second. Only for sheets and tests of the acts, until the sequence hands in its own.
+export function tumbleStandIn(n: number, glass: Glass, eye: V3, turns = 2.2, up: V3 = [0, 0, 1]): Seat {
+  const { e, right, high } = screen(glass, eye, up)
+  const a = (n / 60) * turns * 2 * Math.PI
+  const lie = 0.55 * Math.sin(a * 0.37 + 1)
+  const tip = add(mul(right, Math.cos(a)), mul(high, Math.sin(a)))
+  return { tip, face: unit(add(mul(e, Math.cos(lie)), mul(cross(tip, e), Math.sin(lie)))), shift: [0, 0, 0] }
+}
+
+export interface PointClick {
+  n: number
+  // The frame he lands on the flipper and the frame of the click, read from the take by name by the caller.
+  land: number
+  click: number
+  glass: Glass
+  eye: V3
+  // The place under his tip: the flipper under him, where the ball lies on it.
+  point: V3
+  // What he does before and outside the act (the tumble), at this same frame. Left out: the stand-in.
+  rest?: Seat
+  // What he does after the click (act 6, point first), at this same frame. Left out: he keeps his point.
+  after?: Seat
+  // Frames he holds his point dead still before the click (lens notes 1: 20).
+  still?: number
+  // The least share of his length the lens is to see (seat.ts: aimed). Left out: 0.6.
+  show?: number
+  up?: V3
+}
+
+// The parts of act 5 in frames from the landing, for a landing-to-click span of L frames: he has stopped by `stop`, stands planted to `stand`, has his tip on the place by `on`, and is dead still from there to the click.
+export function pointClickMarks(land: number, click: number, still = 20): { stop: number; stand: number; on: number; lift: number; click: number; up: number; done: number } {
+  const L = Math.max(4, click - land)
+  const hold = Math.min(still, Math.floor(L * 0.45))
+  const free = L - hold
+  const stop = Math.max(1, Math.round(free * 0.3))
+  const stand = Math.max(stop, Math.round(free * 0.55))
+  return { stop: land + stop, stand: land + stand, on: click - hold, lift: click - LIFT_FRAMES, click, up: click + 3, done: click + 9 }
+}
+
+// ACT 5, THE POINT AND THE CLICK. From the landing: he stops tumbling and stands planted as a pointer; he turns his tip onto the flipper under him and holds it dead still; on the click his tip dips, sharp and small, and comes back.
+// It runs on the film's own frames n, also where the film is slowed (rulings 1, R8).
+export function pointClick(o: PointClick): Seat {
+  const rest = o.rest ?? tumbleStandIn(o.n, o.glass, o.eye, undefined, o.up)
+  if (o.n < o.land) return rest
+  const m = pointClickMarks(o.land, o.click, o.still)
+  const stand = planted(o.glass, o.eye, o.up)
+  if (o.n < m.stop) return mixSeat(rest, stand, arrive((o.n - o.land + 1) / (m.stop - o.land)))
+  if (o.n < m.stand) return stand
+  const on = aimed(o.glass, o.eye, o.point, o.show)
+  if (o.n < m.on) return mixSeat(stand, on, ease((o.n - m.stand + 1) / (m.on - m.stand)))
+  // The click, as a pointer's tap: over `LIFT_FRAMES` frames his tip draws off the place (a small swing in his own plane and his middle back along his tip),
+  // then on the click's own frame it is down on the place, his middle forward, held three frames; then back to rest on the place.
+  const { high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
+  const side = dot(cross(on.face, on.tip), high) >= 0 ? 1 : -1
+  const off = o.n < m.lift ? 0 : o.n < m.click ? arrive((o.n - m.lift + 1) / (m.click - m.lift)) : 0
+  const push = o.n < m.click ? -off : o.n < m.up ? 1 : 1 - ease((o.n - m.up + 1) / (m.done - m.up))
+  const drawn = off > 0 ? swung(on, on.face, side * LIFT * off) : on
+  const pressed: Seat = { ...drawn, shift: mul(drawn.tip, SLACK * push) }
+  if (o.after && o.n >= m.up) return mixSeat(pressed, o.after, ease((o.n - m.up + 1) / (m.done - m.up)))
+  return pressed
+}
+
+export interface DrawBack {
+  n: number
+  // The frame he turns his tip up the wire, the frame the drawing back begins (the far door lights) and the frame of the click, read from the take by name by the caller.
+  aim: number
+  draw: number
+  click: number
+  glass: Glass
+  eye: V3
+  // The far place he aims at: HQ's door, up the wire.
+  point: V3
+  // What he does before the act, at this same frame (act 5 at the flipper under him). Left out: planted.
+  from?: Seat
+  // What he does after the click (act 6, point first), at this same frame. Left out: he keeps his aim.
+  after?: Seat
+  // Frames of the turn onto the far place (left out: 10) and how far his tip is drawn off it at the fullest, radians (left out: 0.2).
+  turn?: number
+  lean?: number
+  show?: number
+  up?: V3
+}
+
+// ACT 8, DRAWN BACK AND LOOSED (shot 4.5; the director's ruling of 2:16 AM MT Dec 4: a lean back and a growing tremble, turns only, with the few pixels his glass allows; no slide, no dart).
+// He turns his tip up the wire onto the far door and holds. From `draw` he leans back off his aim, slowly and then more, his middle against the rear of the glass, and trembles more and more.
+// On the click he is down on his aim at once, still, his middle forward: the same tap as act 5's, long drawn. What carries the drawing back round him (fire, lamp, spring, flipper) is others' work.
+export function drawBack(o: DrawBack): Seat {
+  const from = o.from ?? planted(o.glass, o.eye, o.up)
+  if (o.n < o.aim) return from
+  const on = aimed(o.glass, o.eye, o.point, o.show)
+  const turn = Math.max(1, Math.min(o.turn ?? 10, o.draw - o.aim))
+  if (o.n < o.aim + turn) return mixSeat(from, on, ease((o.n - o.aim + 1) / turn))
+  if (o.n < o.draw) return on
+  if (o.n < o.click) {
+    const k = clamp01((o.n - o.draw + 1) / Math.max(1, o.click - o.draw))
+    // The lean grows slowly and then more, as a string is drawn; the middle is back against the glass by the first third and stays there.
+    const pull = k * k
+    const { high } = screen(o.glass, o.eye, o.up ?? [0, 0, 1])
+    const side = dot(cross(on.face, on.tip), high) >= 0 ? 1 : -1
+    const back = swung(on, on.face, side * (o.lean ?? 0.2) * pull)
+    return shaking({ ...back, shift: mul(back.tip, -SLACK * ease(k * 3)) }, o.n, pull)
+  }
+  const up = o.click + 3
+  const done = o.click + 9
+  const push = o.n < up ? 1 : 1 - ease((o.n - up + 1) / (done - up))
+  const loosed: Seat = { ...on, shift: mul(on.tip, SLACK * push) }
+  if (o.after && o.n >= up) return mixSeat(loosed, o.after, ease((o.n - up + 1) / (done - up)))
+  return loosed
+}
+
+// A tremble that changes no size: a small quick turn in his own plane. `much` 0 to 1. (His body's own tremble is not used: it takes room from the bore and his view would then draw him smaller.)
+const shaking = (s: Seat, n: number, much: number): Seat => swung(s, s.face, 0.05 * clamp01(much) * (Math.sin(n * 2.9) + 0.6 * Math.sin(n * 4.7 + 0.7)))
