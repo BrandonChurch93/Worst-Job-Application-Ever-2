@@ -23,6 +23,7 @@ const SLOWED = { lean: 0.1, level: 0.5 } // while the film is slowed: the tail l
 export const FX = {
   steamClear: 6, // frames the steam takes to clear after the kick
   steamThin: 0.06, // how thick the steam stands in the hold, 0 to 1: thin enough that the house, its door and its sign are read through it (ruling T28, point 1)
+  steamHalf: 5, // frames after the slam by which the steam is half as thick again: the kit's cloud grows as it ages, so it is thinned as it grows and never hides the house (the sheet critic, 3:28)
   clickRing: 8, // frames of the click's burst and of its glow on the flipper (the effects kit's own life for both): done before the next sequence
   shake: 6, // frames a thump shakes the lens (for the lens builder: the shake rides on the two thumps only)
   flash: 8, // frames a red flash of the firehouse's windows and lamps takes to die: on the slam and on each thump (rulings 4, N)
@@ -93,7 +94,7 @@ export const draw: Draw = (c, out) => {
   const was: fx.Was = (back) => ballAt(frameAtTime(timeAt(n) - (back * lean) / FPS, n))
   const clock = timeAt(n) * FPS // the take's slowed clock, in frames: flames, steam and lamps run on it (ruling R8)
   // Steam from the eaves while the house holds him, blown away at the bang.
-  if (f.steam.level > 0) EAVES.forEach((e, i) => fx.steam(out, { id: i, at: e, age: since(n, 'slam'), thin: FX.steamThin * (n < at('kick') ? 1 : f.steam.level) }))
+  if (f.steam.level > 0) EAVES.forEach((e, i) => fx.steam(out, { id: i, at: e, age: since(n, 'slam'), thin: ((FX.steamThin * FX.steamHalf) / (FX.steamHalf + Math.max(0, since(n, 'slam')))) * (n < at('kick') ? 1 : f.steam.level) }))
   // The red flash of windows and lamps on the slam and the thumps is the table-lights kit's (all, called in the table cell): no lamp call here.
   // He burns from the bang on, and his fire draws the scorch trail where he rolls.
   if (f.fire.on) fx.burn(out, { n, clock, ball, was, lit: f.fire.seconds * FPS, level: 1 + (SLOWED.level - 1) * slow })
