@@ -1,7 +1,7 @@
 // Order C8-S9 on Change Note 013: the lists of the fight are what the poses give, on the bars of the track.
 import { describe, expect, it } from 'vitest'
 import { POSES, floorHigh } from '../src/boss/finish/acting'
-import { BLASTS, FIGHT, MARK, START, fightContacts, fightFxAt, fightLiftAt, fightPlaceAt, fightPoseAt } from '../src/boss/fight/choreo'
+import { BLASTS, FIGHT, MARK, START, fightContacts, fightFxIn, fightLiftIn, fightPlaceIn, fightPoseIn } from '../src/boss/fight/choreo'
 import { PARRIES } from '../src/boss/fight/parries'
 import { SCORE, frameAt } from '../src/boss/fight/score'
 import { CUE } from '../src/boss/film/cues'
@@ -49,29 +49,29 @@ describe('the lists of the hand-to-hand fight on the track', () => {
     })
   })
   it('there is a pose on every frame of the fight and none outside; he stays on the slab and his middle over the floor', () => {
-    expect(fightPoseAt(FIGHT.from - 1)).toBeNull()
-    expect(fightPoseAt(FIGHT.until)).toBeNull()
+    expect(fightPoseIn(FIGHT.from - 1)).toBeNull()
+    expect(fightPoseIn(FIGHT.until)).toBeNull()
     for (let f = FIGHT.from; f < FIGHT.until; f++) {
-      const p = fightPoseAt(f)!
+      const p = fightPoseIn(f)!
       expect(p, `frame ${f}`).not.toBeNull()
       for (const v of [p.x, p.y, p.ground, p.lean, ...p.hip, ...p.hands.flat(), ...p.feet.flat()]) expect(Number.isFinite(v), `frame ${f}`).toBe(true)
       expect(p.x > 60 && p.x < 1860 && p.y > 60 && p.y < 1020, `frame ${f} is on the slab: ${p.x}, ${p.y}`).toBe(true)
       // His middle is over the floor as it lies under him (the slabs heave and sink: tests/c8s-fight-floor holds his soles to them).
-      expect(fightPlaceAt(f)![2], `frame ${f}`).toBeGreaterThanOrEqual(floorHigh(p.x, p.y, f))
+      expect(fightPlaceIn(f)![2], `frame ${f}`).toBeGreaterThanOrEqual(floorHigh(p.x, p.y, f))
       // No after-image on any frame (the Builder's ruling of December 1).
-      expect(fightFxAt(f).ghosts.length, `frame ${f}`).toBe(0)
+      expect(fightFxIn(f).ghosts.length, `frame ${f}`).toBe(0)
     }
-    expect(fightPoseAt(FIGHT.from + 32.5)).not.toBeNull()
+    expect(fightPoseIn(FIGHT.from + 32.5)).not.toBeNull()
   })
   it('his first frame stands on his start and his last on the finish\'s mark, (567, 742), in the wide stance of 79.1 with his palms together before the hip', () => {
-    const at = fightPlaceAt(FIGHT.from)!
+    const at = fightPlaceIn(FIGHT.from)!
     expect([at[0], at[1]]).toEqual([START.x, START.y])
     expect(Math.hypot(MARK.x - 567, MARK.y - 742)).toBeLessThan(0.5)
-    const end = FIGHT.until - 1, p = fightPoseAt(end)!
-    const up = fightLiftAt(end), mean = (up[0] + up[1]) / 2, k = p.scale ?? 1
+    const end = FIGHT.until - 1, p = fightPoseIn(end)!
+    const up = fightLiftIn(end), mean = (up[0] + up[1]) / 2, k = p.scale ?? 1
     expect([p.x, p.y]).toEqual([MARK.x, MARK.y])
     // The Builder's ruling "(Z)": he does not wait in the ready pose. The charge takes him at ARMS from the held stance, the spark between his palms.
-    const stance = fightPoseAt(frameAt('79.1'))!
+    const stance = fightPoseIn(frameAt('79.1'))!
     expect(p.hip[1]).toBeLessThan(POSES.ready.hip[1] - 10)
     expect(p.feet[1][0] - p.feet[0][0]).toBeGreaterThan(2 * (POSES.ready.feet[1]![0] - POSES.ready.feet[0]![0]))
     p.feet.forEach((t, i) => { expect(t[0]).toBe(stance.feet[i]![0]); expect(t[1] - (up[i]! - mean) / k).toBeCloseTo(0, 6) })
@@ -80,7 +80,7 @@ describe('the lists of the hand-to-hand fight on the track', () => {
   })
   it('he has landed on the mark by 71.1 and stands still to the end: no step of his place over 2 px from one frame to the next', () => {
     for (let f = frameAt('71.1') + 12; f < FIGHT.until; f++) {
-      const a = fightPlaceAt(f - 1)!, b = fightPlaceAt(f)!
+      const a = fightPlaceIn(f - 1)!, b = fightPlaceIn(f)!
       expect(Math.hypot(b[0] - a[0], b[1] - a[1]), `frame ${f}`).toBeLessThanOrEqual(2)
     }
   })

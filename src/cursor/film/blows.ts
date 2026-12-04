@@ -1,18 +1,18 @@
-// Every blow the standing figure lands on the boss in round two of the film: the frame of contact, the place on the page (`x`, `y`) and the height above the floor (`z`), all in page px; the direction the blow travels (`from`, a unit vector on the page, y down); and how hard (`force`, 0 to 1). `down` (0 to 1) is how much of the blow comes from above. Kept in frame order.
+// Every blow the standing figure lands on the boss in round two of the film: the frame of contact, the place on the page (`x`, `y`) and the height above the floor (`z`), all in page px; the direction the blow travels (`from`, a unit vector on the page, y down); and how hard (`force`, 0 to 1). `down` is the share of the blow's own direction that points down (0 level, 1 straight down), written where the boss helper's answer reads it (agreed with it December 2, 16:48Z: the hull is pushed into the floor by that share and shoved along `from` by the rest); a row without it is read as level. tests/c8s-fight-down.test.ts holds each share to the pose. Kept in frame order.
 export type BlowKind = 'punch' | 'kick' | 'blast'
 export interface Blow { frame: number; x: number; y: number; z: number; from: [number, number]; kind: BlowKind; force: number; down?: number }
 
 export const BLOWS: readonly Blow[] = [
   { frame: 9039, x: 783, y: 608, z: 93, from: [1, 0], kind: 'punch', force: 0.6 },
-  { frame: 9097, x: 794, y: 706, z: 163, from: [1, 0], kind: 'kick', force: 0.7 },
+  { frame: 9097, x: 794, y: 766, z: 163, from: [1, 0], kind: 'kick', force: 0.7 },
   { frame: 9125, x: 782, y: 572, z: 40, from: [1, 0], kind: 'punch', force: 0.35 },
-  { frame: 9132, x: 794, y: 608, z: 34, from: [1, 0], kind: 'punch', force: 0.35 },
-  { frame: 9139, x: 796, y: 611, z: 37, from: [1, 0], kind: 'punch', force: 0.35 },
-  { frame: 9147, x: 810, y: 589, z: 97, from: [1, 0], kind: 'punch', force: 0.35 },
+  { frame: 9132, x: 794, y: 608, z: 34, from: [1, 0], kind: 'punch', force: 0.35, down: 0.33 },
+  { frame: 9139, x: 796, y: 611, z: 37, from: [1, 0], kind: 'punch', force: 0.35, down: 0.33 },
+  { frame: 9147, x: 810, y: 589, z: 97, from: [1, 0], kind: 'punch', force: 0.35, down: 0.82 },
   { frame: 9154, x: 816, y: 589, z: 80, from: [1, 0], kind: 'kick', force: 0.8 },
   { frame: 9325, x: 805, y: 522, z: 112, from: [1, 0], kind: 'punch', force: 0.7 },
   { frame: 9354, x: 820, y: 515, z: 68, from: [1, 0], kind: 'punch', force: 0.3 },
-  { frame: 9382, x: 890, y: 495, z: 150, from: [1, 0], kind: 'punch', force: 0.5 },
+  { frame: 9382, x: 857, y: 435, z: 144, from: [1, 0], kind: 'punch', force: 0.5 },
   { frame: 9439, x: 720, y: 445, z: 75, from: [1, 0], kind: 'punch', force: 0.45 },
   { frame: 9482, x: 735, y: 441, z: 84, from: [1, 0], kind: 'kick', force: 0.55 },
   { frame: 9525, x: 735, y: 433, z: 140, from: [1, 0], kind: 'punch', force: 0.55 },
@@ -20,8 +20,8 @@ export const BLOWS: readonly Blow[] = [
   { frame: 9611, x: 904, y: 441, z: 175, from: [1, 0], kind: 'kick', force: 1 },
   { frame: 10068, x: 874, y: 480, z: 96, from: [1, 0], kind: 'kick', force: 0.75 },
   { frame: 10411, x: 1164, y: 376, z: 54, from: [-1, 0], kind: 'punch', force: 1 },
-  { frame: 11354, x: 537, y: 460, z: 181, from: [-1, 0], kind: 'punch', force: 0.85 },
-  { frame: 11497, x: 549, y: 460, z: 194, from: [-1, 0], kind: 'kick', force: 1 },
+  { frame: 11354, x: 537, y: 460, z: 181, from: [-1, 0], kind: 'punch', force: 0.85, down: 0.8 },
+  { frame: 11497, x: 549, y: 460, z: 194, from: [-1, 0], kind: 'kick', force: 1, down: 1 },
   { frame: 11554, x: 267, y: 470, z: 50, from: [1, 0], kind: 'punch', force: 0.9 },
   { frame: 11725, x: 499, y: 470, z: 179, from: [1, 0], kind: 'blast', force: 0.3 },
   { frame: 11740, x: 521, y: 490, z: 130, from: [0.997, 0.077], kind: 'blast', force: 0.33 },

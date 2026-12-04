@@ -146,6 +146,7 @@ export class Stage {
   private made = new Map<string, PageLogic>()
   private checkpoints = new Map<number, Saved>()
   private frames = new Map<number, Frame>()
+  private stamps = new Map<number, number>()
   driver: Driver
 
   constructor(readonly o: StageOptions) {
@@ -616,14 +617,25 @@ export class Stage {
     return made
   }
 
-  frameAt(time: number): Frame {
+  // `stamp` is the film's played frame, given only where the film holds the page still while its own frames go on (the film's lengths). A kept frame is made again
+  // once the stamp has moved, where the stage stands on its step or the stamp is a whole frame away, so the page is asked for its view and its drawing on every frame of a hold,
+  // whatever was drawn before. Without a stamp nothing here differs.
+  frameAt(time: number, stamp?: number): Frame {
     const s = Math.max(0, time) * stepHz
     const n = Math.floor(s + 1e-7)
     const alpha = Math.min(1, Math.max(0, s - n))
+    if (stamp !== undefined && this.frames.has(n)) {
+      const kept = this.stamps.get(n)
+      if (kept !== stamp && (this.step === n || kept === undefined || Math.abs(stamp - kept) >= 1)) this.frames.delete(n)
+    }
     let a = this.frames.get(n)
     if (!a) {
       this.goto(n)
       a = this.snap()
+      if (stamp !== undefined) {
+        for (const k of [...this.stamps.keys()]) if (!this.frames.has(k)) this.stamps.delete(k)
+        this.stamps.set(n, stamp)
+      }
     }
     if (alpha < 1e-6) return a
     let b = this.frames.get(n + 1)

@@ -8,7 +8,7 @@ import { FORM_BOTTOM, resumeNodes } from './resume/layout'
 
 const heights = config.scale.heights
 
-export { COL_W, FORM_BOTTOM, GLYPH, GUTTER, PAPER, PAPER_LINES, PAPER_REST, PAPER_TITLE, paperNodes, SLOT, uploadGlyph, ZONE } from './resume/layout'
+export { COL_W, FILM_SLOT, FORM_BOTTOM, GLYPH, GUTTER, PAPER, PAPER_LINES, PAPER_REST, PAPER_TITLE, paperNodes, SLOT, uploadGlyph, ZONE } from './resume/layout'
 
 // One field at a time. Step 1 has three stages in this order, and each has the page to itself: the header and its rail stay, everything under the step head belongs to the stage.
 export const STAGES = ['name', 'email', 'resume'] as const

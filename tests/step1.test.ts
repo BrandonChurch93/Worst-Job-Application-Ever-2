@@ -13,6 +13,7 @@ import { TYPE } from '../src/shell/parts'
 import { hasWords, words } from '../src/shell/words'
 import { filmFlow, filmOptions, ScriptDriver, Stage, type Driver, type DriverView, type DrawList, type Pointer } from '../src/stage/stage'
 import rawCopy from '../content/copy.json'
+import order from '../src/film-order.json'
 
 const beats = config.film.beats.filter((b) => b.unit === 'step1')
 const film = (driver: Driver = new ScriptDriver()): Stage => new Stage({ mode: 'film', flow: filmFlow('step1'), pages, driver, film: filmOptions('step1') })
@@ -461,7 +462,8 @@ describe('the slabs and the typed address', () => {
 })
 
 describe('the fixes after round 2 of the blockout', () => {
-  it('fights the tug in every second: paper left, the place of the cursor and the stretch of the arms all change', () => {
+  // Off only while the beat borders of the film are on; its stand-ins there: tests/c8s-step1-tug-seconds.test.ts, "fights the tug in every second of the tug: paper left, the place of the cursor and the stretch of the arms all change" and "is dragged to the mouth in every second of the drag, its tail on the nip when the cutters take it".
+  ;(order.beatBorders.on ? it.skip : it)('fights the tug in every second: paper left, the place of the cursor and the stretch of the arms all change', () => {
     const a = film()
     const rows: { amount: number; x: number; y: number; arm: number }[] = []
     for (let i = 0; i < at(inTug(28.2)); i++) {

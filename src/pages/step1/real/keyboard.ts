@@ -5,6 +5,7 @@ import { circle, merge, ringPath, roundedRect, sweep, translate, type Ring } fro
 import type { Shape } from '../../../stage/types'
 import { DECK, HATCH, hatchCentre, seats, SINK, TIP } from '../keyboard'
 import { config } from '../../../config'
+import { soloNow } from '../solo'
 import { BRUSH, CAP, capGeometry, kit, lit, refine, scaleUv, sheen } from './keyboard-kit'
 
 export const DECK_LOOK = { roll: 8, rim: 4.5, groove: 2, grooveDepth: 1, depth: 84, corner: 8, cell: 40, field: 7, fieldLip: 1.1, fieldDepth: CAP.skirt + 2.2, hatchHole: HATCH / 2 - 2 }
@@ -53,6 +54,10 @@ const SUNK = 0.24
 // A cap held down on the live site: the bed round its seat is darkened `ring` px out, twice over, so the bed it slid off shows dark at its upper and left edges, and the cap is shaded by `wall` at its upper and left edges, falling to nothing `reach` px in from them.
 const WELL = { ring: 8, wall: 0.5, reach: 14 }
 const LAMP = 0.9
+// What the orange of the Enter cap is multiplied by, in linear light, a channel each: as it stands, and in the film's one-field step 1, where its face is measured against the Enter key of references/approved/step1-fire.png.
+const ENTER_AS_IS: [number, number, number] = [1, 1, 1]
+const ENTER_GAIN: [number, number, number] = [1.7, 1.43, 0.45]
+const tint = new THREE.Color()
 let core: THREE.BufferGeometry | null = null
 const coreShape = (w: number, h: number): THREE.BufferGeometry => {
   if (core) return core
@@ -392,6 +397,9 @@ function poseDeck(o: THREE.Object3D, s: Shape, ctx: RealContext): void {
     const c = ctx.byId.get('key-enter')
     data.accent.visible = !!c
     kit().lamp.emissiveIntensity = c ? LAMP * Math.min(1, Math.max(0, c.v && c.v.length > 0 ? c.v[0]! : 0)) : 0
+    // The film's one-field step 1 brings the Enter cap to the orange of the approved picture of step 1; the scene as it stands keeps the cap it has
+    const gain = soloNow() ? ENTER_GAIN : ENTER_AS_IS
+    kit().lamp.color.copy(kit().orange.color).multiply(tint.setRGB(gain[0], gain[1], gain[2]))
     if (c) {
       place(c)
       data.accent.position.copy(at)
