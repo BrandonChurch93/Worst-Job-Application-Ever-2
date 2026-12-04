@@ -2,7 +2,7 @@
 // A plain function of the scene's frame: no memory, any frame alone. No frame is typed here: every frame is read from the take by its name.
 // The moving parts are the table-parts kit's (the plunger and the cup's spring, the slingshot's kick, the one revolving door, the flipper's tip
 // knocked limp); the light is the table-lights kit's (the dark, the four banks waking, the plate, HQ's gold, the lamp over the door).
-import { at } from '../clock'
+import { at, has } from '../clock'
 import type { Draw } from '../contract'
 import { all } from '../kit/table-lights'
 import { drawTable } from '../kit/table-parts'
@@ -16,8 +16,10 @@ export const E = {
   tipTouch: 'tipTouch', edge1: 'edge1', until: 's02'
 } as const
 export type Name = keyof typeof E
-/** The frame of a name of this sequence. */
-export const f = (name: Name): number => at(E[name])
+/** The names of this sequence the take does not answer to on this clock (order 698: every name is asked before it is read). The count wanted is 0. */
+export const gone = (): Name[] => (Object.keys(E) as Name[]).filter((k) => !has(E[k]))
+/** The frame of a name of this sequence. A name the take no longer answers to falls on the sequence's last name, so what hangs on it does not happen. */
+export const f = (name: Name): number => (has(E[name]) ? at(E[name]) : has(E.until) ? at(E.until) : Infinity)
 /** Frames since a name (negative before it). */
 export const since = (name: Name, n: number): number => n - f(name)
 

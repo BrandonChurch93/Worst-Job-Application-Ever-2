@@ -9,8 +9,9 @@ import { APRON_Y, BALL, floorZ, MID, table, TIER_Y } from '../../../table/layout
 import { ramp } from '../clock'
 import type { Cursor, Lens } from '../contract'
 import { ballAt } from '../kit/path'
-import { glassOf, knocked, passing, ride, strain, want, type Mark } from '../kit/poses-2'
-import { mixSeat, mul, seatPose, smooth, sub, turned, type Seat, type V3 } from '../kit/seat'
+import { glassOf, knocked, passing, ride, strain, trembling, want, type Mark } from '../kit/poses-2'
+import { add, kept, mixSeat, mul, seatPose, smooth, sub, turned, unit, type Seat, type V3 } from '../kit/seat'
+import { plungerDraw } from '../kit/table-parts'
 import * as lensCell from './lens'
 import { E, f, since } from './table'
 
@@ -43,6 +44,14 @@ export const HERO = {
   bankDown: 1.05,
   // The launch: he comes round point first over this many frames.
   fired: 6,
+  // THE WIND-UP IS SEEN ON HIM (T88 B, 5:24 AM MT Dec 4): as the plunger draws back under him he sinks back in his glass against the way he will be
+  // fired, this many pixels at the full draw (the launch's blow throws him 6.3 the other way), his point still on what he looks at. It follows the
+  // parts kit's own draw of the plunger (0 to 1), so it is the plunger that winds him and no clock; it begins once the catch has rung out.
+  // The glass leaves him under 3 pixels of play, so the sinking alone is not seen: he also TREMBLES as a drawn bow does, a quick small turn about
+  // his own face (the pose kit's tremble, which changes no size), this share of its full 4 degrees at the full draw. On the launch's own frame he
+  // is still and his point is at HQ (T72 b).
+  windBack: 6,
+  windTremble: 0.8,
   // ACT 2: the beach draws his tip while it is nearer than this, and his tip lags his want by this many frames (pin_pose_2's two numbers, measured
   // by him on every frame 194 to 225 through the lens: his tip is on the beach while the beach is in the picture, 198 to 218).
   beachReach: 8.8,
@@ -140,7 +149,12 @@ function actAt(n: number, eye: V3): Seat {
   const fall = Math.min(n, f('cupCatch'))
   const looks = want(n, glass, eye, marks, { rest: ride(fall, { at: glass.at, v: glassOf(ballAt(fall)).v }, eye, { path: middle, ease: HERO.fallEase }) })
   const caught = knocked(looks, n, [{ n: f('cupCatch'), way: glassOf(ballAt(f('cupCatch') - 1)).v, hard: HERO.catchHard, turn: 1 }], { ring: HERO.catchRing })
-  if (n < f('launch')) return caught
+  if (n < f('launch')) {
+    const drawn = Math.max(0, plungerDraw(n)) * ramp(n, E.cupCatch, E.lampPlate)
+    const back = mul(unit(glassOf(ballAt(f('launch') + 1)).v, [0, 1, 0]), -HERO.windBack * drawn)
+    const wound = trembling({ ...caught, shift: add(caught.shift, back) }, n, HERO.windTremble * drawn)
+    return { ...wound, shift: kept(wound.shift, wound.face) }
+  }
   // SHOT 1.2: fired up the lane point first; on the arc the Retirement beach draws his tip and he trails it as he is carried by (ACT 2).
   const rides = ride(n, glass, eye, { since: f('launch'), from: caught, over: HERO.fired, path: middle })
   const passes = passing(n, glass, eye, PLACES.beach, middle, { lag: HERO.beachLag, reach: px(HERO.beachReach), until: f('arc') + HERO.beachHold, over: HERO.beachBack, else: rides })
