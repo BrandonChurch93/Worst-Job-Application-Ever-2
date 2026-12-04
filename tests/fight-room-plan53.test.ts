@@ -243,6 +243,24 @@ describe('the room on the cut of 53 bars', () => {
     expect(heightAt(room.roomSlabsAt(3140), low, 408, 674)).toBeCloseTo(0, 5)
   })
 
+  it('bars 30 and 34: dust where he drops, turns in a skid, takes off, lands and slides back, and where he leaves the floor', () => {
+    const rings = (frame: number) => room.roomDustAt(frame)?.rings ?? []
+    const at = (frame: number, x: number, y: number) => rings(frame).some((r) => r.x === x && r.y === y)
+    expect([at(2856, 569, 535), at(2857, 569, 535)]).toEqual([false, true])
+    expect([at(2871, 347, 560), at(2872, 347, 560), at(2876, 282, 567)]).toEqual([false, true, true])
+    expect([at(2886, 292, 567), at(2887, 292, 567)]).toEqual([false, true])
+    expect([at(2914, 458, 567), at(2915, 458, 567)]).toEqual([false, true])
+    expect(rings(2921).some((r) => r.y === 567 && r.x > 410 && r.x < 458)).toBe(true)
+    expect(at(2926, 410, 567)).toBe(true)
+    expect([at(3342, 523, 690), at(3343, 523, 690)]).toEqual([false, true])
+    // The machine's footfalls under the second and third fists: two feet each time, dust on the footfall's own frame.
+    const steps: [number, number, number][] = [[2832, 581, 719], [2832, 956, 378], [2846, 527, 425], [2846, 901, 767], [2849, 581, 759], [2849, 956, 418], [2855, 581, 710], [2855, 956, 368]]
+    for (const [frame, x, y] of steps) expect([at(frame - 1, x, y), at(frame, x, y)], `footfall ${frame} at ${x},${y}`).toEqual([false, true])
+    // None of these moves a slab: the floor under him is as the other rows leave it.
+    const names = ['he drops', 'he takes off', 'he lands in a skid', 'he leaves the floor']
+    expect(room.ROOM_DRIVES.filter((d) => names.includes(d.name)).map((d) => d.deep)).toEqual([0, 0, 0, 0])
+  })
+
   it('the seesaw of 16.3: the upper end of the middle slab dips, the far end lifts, and it is held to the slam of 17.1', () => {
     const slab = room.roomDriven(1290, 700, 0, 0).slab
     // Both forefeet stand on the middle slab, on the half that dips.
@@ -286,7 +304,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the beam of 13.1 and the pin: rocks and dust along the run within the eighth, then dust at the foot of pillar 1 on each kick', () => {
-    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['fling slide', true], ['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['blasted back', true], ['driven back', true], ['his slide', true]])
+    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['fling slide', true], ['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['his skid turn', true], ['his slide back', true], ['blasted back', true], ['driven back', true], ['his slide', true]])
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
