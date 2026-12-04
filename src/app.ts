@@ -17,9 +17,11 @@ import { restPose, type CursorPose } from './cursor/body'
 import { cursorSheet } from './cursor/sheets'
 import { EVENT_TRAIL, applyView, isView, type ViewContext, type ViewEvent } from './diagnostics/views'
 import { makeLoop, makeOpening, type FilmPiece, type LoopPiece, type OpeningPiece } from './film'
+import { innerOf, sceneAt } from './film/scenes'
 import { pagePrepared, pages, preparePages, unitPages } from './pages'
 import { setLiveMarks } from './pages/step4/marks'
 import { websiteLevel } from './real'
+import type { Scene } from './scenes/types'
 import { loadTable } from './table/real/assets'
 import { look } from './post/look'
 import { studioEnvironment } from './post/studio'
@@ -418,11 +420,34 @@ export class App {
     return { frame: seenBy(frame, pose), page, pose }
   }
 
+  // A frame of a scene that is a page of its own: a plain function of the scene's frame, so no stage is stepped. The film's clocks stay unset, as they
+  // are outside the drawing of a frame of the film: nothing of the old film answers while a scene is drawn.
+  private async renderSceneFrame(scene: Scene, n: number, unit: string, frame: number, tier: string): Promise<void> {
+    const open = config.film.shutterDegrees / 360
+    this.tier = tier
+    this.setLevel(null)
+    this.engine.setSize(this.format.width, this.format.height)
+    roomLightApply()
+    this.marks = []
+    const pose = (s: number) => {
+      const f = scene.frameAt(n + s * open)
+      this.put(seenBy(f.frame, f.pose), scene, f.pose)
+      this.setCamera(f.pose)
+    }
+    pose(0)
+    await this.engine.picture(this.shot(pose), { samples: tierSamples(tier), frame: frame + 1, diagnostic: this.diagnostic })
+    this.note(unit)
+  }
+
   private setSource(played: number): void {
     setFilmFrame(sourceFrame(played, true))
   }
 
-  async renderFilmFrame(played: number, tier: string): Promise<void> {
+  async renderFilmFrame(frame: number, tier: string): Promise<void> {
+    // A scene that is a page of its own draws its own frame (src/film/scenes.ts). Every other frame is the film's own, asked for by its own number.
+    const scene = sceneAt(frame)
+    if (scene) return this.renderSceneFrame(scene.scene, scene.n, scene.unit, frame, tier)
+    const played = innerOf(frame)
     const { unit, time } = this.filmMoment(played)
     const frameIndex = sourceFrame(played, true)
     const open = config.film.shutterDegrees / 360 / config.film.fps

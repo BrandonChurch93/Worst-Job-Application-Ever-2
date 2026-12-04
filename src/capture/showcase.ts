@@ -3,6 +3,8 @@ import build from 'virtual:build-info'
 import { App, pageUnits, type CursorState, type StillSpec } from '../app'
 import { config, filmSeconds, filmStart, stepHz, VACUUM_CUT } from '../config'
 import { FIGHT_LONG, FIGHT_UNIT } from '../film/fight'
+import { filmFrames, innerOf, outerOf, PLACED, sceneAt, SCENES_ON } from '../film/scenes'
+import { SCENES } from '../scenes'
 import { narration, timedLines } from '../copy'
 import { assetSet } from '../core/assets'
 import { pages } from '../pages'
@@ -31,6 +33,10 @@ export interface Showcase {
   stillState(spec: StillSpec): { layout: { id: string; kind: string; planned: number[]; drawn: number[]; screen: number[]; plannedHeight: number | null; height: number; mechanism: boolean; moved: boolean }[]; type: { key: string; text: string; box: number[]; screen: number[]; px: number; contrast: number; ink: number; ground: number; contrastFrom: ContrastFrom }[]; shapes: { id: string; kind: string; part: string; screen: number[] }[]; cursor: CursorState }
   tableState(): TableState
   film(): { frameCount: number; units: { id: string; first: number; last: number }[]; beats: { id: string; first: number; last: number }[]; lines: { beat: string; first: number; last: number }[] }
+  // The scenes that are pages of their own and switched on: the film's frame each starts on, its frames, the frames its track starts before its picture, its sequences.
+  scenes(): { id: string; unit: string; first: number; frames: number; trackLead: number; spans: { id: string; name: string; first: number; until: number }[] }[]
+  // The scene's own frame of a place of its clock (the fight: bar.beat of the cut).
+  scenePlace(id: string, at: string): number
   filmState(frameIndex: number): { unit: string; beat: string; camera: number[]; cursor: CursorState; events: { name: string; x: number; y: number; hitsCursor: boolean }[]; standIns: string[] }
   renderFilmFrame(frameIndex: number, tier: string): Promise<void>
   useCheckpoint(unit: string, saved: unknown): void
@@ -632,9 +638,31 @@ export function makeShowcase(app: App, ready: Promise<void>): Showcase {
       const units = config.film.units.map((u) => ({ id: u.id, first: frameOf(filmStart(u.id)), last: frameOf(filmStart(u.id) + u.seconds) - 1 }))
       const beats = config.film.beats.map((b) => ({ id: b.id, first: frameOf(filmStart(b.unit) + b.from), last: frameOf(filmStart(b.unit) + b.to) - 1 }))
       const lines = timedLines(config, narration).map((l) => ({ beat: l.beat, first: frameOf(l.start), last: Math.max(frameOf(l.start), frameOf(l.end) - 1) }))
-      return { frameCount: frameOf(filmSeconds()), units, beats, lines }
+      if (!SCENES_ON) return { frameCount: frameOf(filmSeconds()), units, beats, lines }
+      // With a scene that is a page of its own in the film, every frame is given as the film with the scene in it counts (src/film/scenes.ts):
+      // a unit, a beat or a line ends where the next thing starts, and what the scene replaces falls on the scene's first frame.
+      const moved = <T extends { first: number; last: number }>(x: T): T => ({ ...x, first: outerOf(x.first), last: Math.max(outerOf(x.first), outerOf(x.last + 1) - 1) })
+      return { frameCount: filmFrames(), units: units.map(moved), beats: beats.map(moved), lines: lines.map(moved) }
     },
-    filmState(frameIndex) {
+    scenes() {
+      return PLACED.stretches.map((s) => {
+        const hit = sceneAt(s.first)!
+        return { id: s.id, unit: hit.unit, first: s.first, frames: s.frames, trackLead: hit.scene.trackLead, spans: hit.scene.spans.map((x) => ({ id: x.id, name: x.name, first: x.first, until: x.until })) }
+      })
+    },
+    scenePlace(id, at) {
+      const scene = SCENES[id]
+      if (!scene) throw new Error(`no scene called "${id}"`)
+      return scene.placeFrame(at)
+    },
+    filmState(asked) {
+      const scene = sceneAt(asked)
+      if (scene) {
+        const { frame, pose } = scene.scene.frameAt(scene.n)
+        const events = scene.scene.cues().filter((c) => c.frame === scene.n).map((c) => ({ name: c.name, x: 960, y: 540, hitsCursor: false }))
+        return { unit: scene.unit, beat: `scene.${scene.scene.id}`, camera: [...pose.eye, ...pose.target, pose.fov], cursor: app.cursorState(frame.cursor, pose), events, standIns: [] }
+      }
+      const frameIndex = innerOf(asked)
       const { unit, time } = app.filmMoment(frameIndex)
       const { frame, pose, page } = app.filmFrame(unit, time)
       const stage = app.film(unit)
@@ -659,7 +687,7 @@ export function makeShowcase(app: App, ready: Promise<void>): Showcase {
     async renderFilmFrame(frameIndex, tier) {
       await ready
       await app.renderFilmFrame(frameIndex, tier)
-      drew(app.filmMoment(frameIndex).unit)
+      drew(sceneAt(frameIndex)?.unit ?? app.filmMoment(innerOf(frameIndex)).unit)
     },
     opening() {
       const piece = app.opening()
