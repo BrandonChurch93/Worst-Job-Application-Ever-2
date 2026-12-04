@@ -83,7 +83,7 @@ export interface RoomState {
 // `ring`: its middle (page pixels), how far out it has run, how high it stands and how thick it is (0 to 1). `seams`: by slab, how thick the puff along
 // its seams is (0 to 1) and how far it has risen (0 to 1).
 export interface RoomDust {
-  ring?: { x: number; y: number; r: number; wide: number; thick: number; deep?: number; flat?: number; grain?: number; back?: boolean; cloud?: boolean; tone?: number; side?: number; near?: number }
+  ring?: { x: number; y: number; r: number; wide: number; thick: number; deep?: number; flat?: number; grain?: number; back?: boolean; cloud?: boolean; tone?: number; side?: number; near?: number; edge?: number; rag?: number }
   seams?: readonly ({ thick: number; spread: number } | undefined)[]
   // Ash adrift round a place: the place on the page and how many seconds it has drifted.
   ash?: { x: number; y: number; t: number }
@@ -238,13 +238,17 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     }`
   const dustColour = new THREE.Vector3(ROOM_DUST.colour[0], ROOM_DUST.colour[1], ROOM_DUST.colour[2])
   const ringStuff = new THREE.ShaderMaterial({
-    uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 }, uBack: { value: 0 }, uCloud: { value: 0 }, uTone: { value: 1 }, uSide: { value: 0 }, uFar: { value: 1 }, uNear: { value: 1 } },
+    uniforms: { uDim: { value: 1 }, uDust: { value: dustColour }, uThick: { value: 0 }, uBack: { value: 0 }, uCloud: { value: 0 }, uTone: { value: 1 }, uSide: { value: 0 }, uFar: { value: 1 }, uNear: { value: 1 }, uEdge: { value: 0 }, uRag: { value: 0 } },
     // `uBack` 1: only the half of the ring behind its middle, as the lens sees it, is drawn, so nothing of it stands between the lens and what stands
     // at its middle (the hull's fall, order 10). `uCloud` 1: its grain is wide billows, darker at the foot than at the top, so it reads on a pale slab (the sheet critic, 8:06 AM MT Dec 4: with
     // pale dust alone nothing showed that anything struck). `uTone`: how many times as pale it is (1: the room's dust as it was). `uSide`, with `uBack`: 0 to 1, how far the
     // drawn half reaches round to the ring's two sides, so dust thrown out along the floor to left and right of the middle is seen (0: the far half alone, as it was). Back, cloud and side 0 and tone 1: the ring as it was, to the last number.
     // `uNear`: how high the ring's NEAR half stands, as a share of its far half (1: as high all round, as it was): a ring drawn on all sides stands low before what
     // stands at its middle and higher behind it (the hull's fall, trial 3).
+    // `uEdge`: over 0, the wall is nothing where the lens sees it nearly edge-on (a facing under `uEdge`), so the walls of a ring seen whole do not stand side
+    // by side as even strokes at its two ends (the sheet critic's comb, 11:16 AM MT Dec 4); 0: as it was. `uRag`: 0 to 1, the ring is broken into wisps of unlike
+    // lengths, gaps and paleness round its rim; with it each wall is turned its own way round, stands its own way out and its own height (the pose below), so no
+    // two walls carry the same wisps; 0: as it was.
     // No straight line anywhere in it (the director, 5:21 AM MT Dec 4, of the pale box round him on 8.2): the wall thins to nothing at its foot as at
     // its top, it thins to nothing where the lens sees it edge-on (`vFace`), and its grain is clouds, not upright streaks.
     vertexShader: /* glsl */ `
@@ -258,7 +262,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uDim, uThick, uBack, uCloud, uTone, uSide, uFar, uNear;
+      uniform float uDim, uThick, uBack, uCloud, uTone, uSide, uFar, uNear, uEdge, uRag;
       uniform vec3 uDust;
       varying vec2 vUv;
       varying float vFace, vBehind;
@@ -273,7 +277,14 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
         float grain = 0.3 + 0.7 * smoothstep( 0.15, 0.85, cloud );
         float behind = mix( 1.0, smoothstep( 0.1 - 0.2 * uSide, 0.45 - 0.35 * uSide, vBehind / uFar ), uBack );
         float shade = mix( 1.0, 0.5 + 0.4 * smoothstep( 0.0, 0.8, h ) + 0.25 * ( billow - 0.5 ), uCloud );
-        gl_FragColor = vec4( uDust * shade * uTone * ( 0.22 + 0.78 * uDim ), uThick * body * grain * smoothstep( 0.0, 0.45, vFace ) * behind );
+        float face = smoothstep( 0.0, 0.45, vFace );
+        if ( uEdge > 0.0 ) face = smoothstep( uEdge, 0.45 + 0.1 * uEdge, vFace );
+        if ( uRag > 0.0 ) {
+          vec2 round = vec2( cos( vUv.x * 6.2831853 ), sin( vUv.x * 6.2831853 ) );
+          face *= mix( 1.0, smoothstep( 0.3, 0.62, dustNoise( round * 2.6 + 5.0 ) ), uRag );
+          shade *= 1.0 + 0.5 * uRag * ( dustNoise( round * 1.7 + 11.0 ) - 0.5 );
+        }
+        gl_FragColor = vec4( uDust * shade * uTone * ( 0.22 + 0.78 * uDim ), uThick * body * grain * face * behind );
       }`,
     side: THREE.DoubleSide,
     transparent: true,
@@ -624,14 +635,18 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       ringStuff.uniforms.uTone!.value = dust!.ring!.tone ?? 1
       ringStuff.uniforms.uSide!.value = dust!.ring!.side ?? 0
       ringStuff.uniforms.uNear!.value = dust!.ring!.near ?? 1
+      ringStuff.uniforms.uEdge!.value = dust!.ring!.edge ?? 0
+      ringStuff.uniforms.uRag!.value = dust!.ring!.rag ?? 0
       ringStuff.uniforms.uFar!.value = Math.max(1, dust!.ring!.r)
     }
     ring.forEach((m, j) => {
-      const r = ringOn ? dust!.ring!.r - j * (dust!.ring!.deep ?? ROOM_DUST.ring.deep) : 0
+      const rag = ringOn ? dust!.ring!.rag ?? 0 : 0
+      const r = ringOn ? dust!.ring!.r - j * (dust!.ring!.deep ?? ROOM_DUST.ring.deep) * (rag > 0 ? 1 + 0.5 * rag * Math.sin(j * 2.3 + 1) : 1) : 0
       m.visible = ringOn && r > 1
       if (!m.visible) return
       m.position.set(dust!.ring!.x - 960, 540 - dust!.ring!.y, 0)
-      m.scale.set(r, r, dust!.ring!.wide * (1 - (0.5 * j) / ROOM_DUST.ring.walls))
+      m.scale.set(r, r, dust!.ring!.wide * (1 - (0.5 * j) / ROOM_DUST.ring.walls) * (rag > 0 ? 1 - 0.3 * rag * Math.abs(Math.sin(j * 1.9 + 0.4)) : 1))
+      m.rotation.z = rag > 0 ? j * 2.4 : 0
     })
     flat.visible = ringOn && !!dust!.ring!.flat
     if (flat.visible) {
@@ -844,7 +859,10 @@ export const ROOM_DUST = {
 // 3.2 percent of the frame on film 12576, 6.3 on 12580, 9.6 on 12588 (box x 234 to 718 on 12576). By eye, not measured: a pale ring behind and beside the hull.
 export const ROOM_HULL = {
   on: false, lands: '53.4', at: { x: 1792, y: 483 },
-  dust: { on: true, round: true, near: 0.6, quick: 4, first: 0.6, grows: 1.5, lasts: 2.5, gone: '54.2', from: 190, reach: 400, wide: 100, deep: 16, thick: 3, tone: 1.4, side: 1 },
+  // The mend of 11:16 AM MT (the sheet critic: faint on the strike's frame, the far side only, even strokes at the ring's two ends): `ahead`: the dust is
+  // already that many frames into its burst on the strike's frame; `low`: its height there, as a share of its full height; `near` 1: the near half stands as
+  // high as the far half; `edge` and `rag`: the walls seen edge-on are left out and the ring is broken into uneven wisps (the ring's stuff above).
+  dust: { on: true, round: true, near: 1, edge: 0.25, rag: 1, quick: 4, ahead: 2, low: 0.7, first: 0.6, grows: 1.5, lasts: 2.5, gone: '54.2', from: 150, reach: 400, wide: 100, deep: 30, thick: 3, tone: 1.4, side: 1 },
   dip: { on: false, slab: 3, deep: 18, held: 1.5, back: 2.5 },
   heave: { on: true, slab: 2, hangs: 0.5, lies: 1, throw: 8, pose: { lift: 14, tiltY: 0.03, tiltX: 0.03 } },
   // THE THROWN ROCKS (the director, 10:58 and 11:08 AM MT Dec 4, on the sheet critic's read of trial 3: no slabs leave its foot): `count` of the power-up's
@@ -853,7 +871,11 @@ export const ROOM_HULL = {
   // flies between the lens and the cap's word or the eye. Each flies `flies` beats (a least and a most), rises `high` pixels, comes down `out` pixels
   // further out and breaks up there over `breaks` frames as the power-up's do; one whose way ends off the page falls on past the floor's edge. All are
   // nothing by `gone`. They leave no hole: the floor at rest is not changed. `size`: their half sizes. The floor's nine slabs are not thrown.
-  rocks: { on: false, count: 14, late: 2, clear: { x: 515, y: 650 }, open: 1.4, flies: [0.45, 0.65], high: [80, 200], out: [40, 260], size: [12, 40], breaks: 8, gone: '54.1' }
+  // The mend of 11:20 AM MT (the sheet critic: they came three frames late, all small, all on the far side): `lead`: each is already that many frames on
+  // its way on the strike's frame and stands whole there, so the first are seen on the strike's frame itself, low at the foot; `start`: how far from the
+  // foot they begin, clear of the first dust; `large`: that many of them, spread round, are of these larger sizes; `open` is narrower, so some fly to the
+  // near side, still clear of the cap's word and the eye in the boss helper's death view (RECKONED by the arena helper from one drawn still, not measured).
+  rocks: { on: false, count: 18, lead: 2, late: 2, clear: { x: 515, y: 650 }, open: 1.1, start: 300, flies: [0.45, 0.65], high: [80, 200], out: [100, 300], size: [12, 40], large: { count: 3, size: [44, 56] }, breaks: 8, gone: '54.1' }
 } as const
 const BEAT = GRID.beatSeconds * GRID.fps
 
@@ -916,8 +938,8 @@ export function roomDustAt(n: number): RoomDust | undefined {
   const over = Math.min(struck + F.dust.lasts * BEAT, exact(F.dust.gone))
   if (F.on && F.dust.on && !out.ring && n >= struck && n < over) {
     const u = (n - struck) / (over - struck), k = n - struck, slow = F.dust.grows * BEAT - F.dust.quick
-    const burst = k < F.dust.quick ? F.dust.first * (1 - (1 - (k + 1) / F.dust.quick) ** 2) : F.dust.first + (1 - F.dust.first) * (1 - (1 - clamp((k - F.dust.quick) / slow)) ** 4)
-    out.ring = { x: F.at.x, y: F.at.y, r: F.dust.from + (F.dust.reach - F.dust.from) * burst, wide: F.dust.wide * (0.7 + 0.3 * burst), thick: F.dust.thick * (1 - u) * (1 - u), back: !F.dust.round, cloud: true, tone: F.dust.tone, side: F.dust.side, near: F.dust.round ? F.dust.near : 1, deep: F.dust.deep }
+    const burst = k < F.dust.quick ? F.dust.first * (1 - (1 - clamp((k + F.dust.ahead) / F.dust.quick)) ** 2) : F.dust.first + (1 - F.dust.first) * (1 - (1 - clamp((k - F.dust.quick) / slow)) ** 4)
+    out.ring = { x: F.at.x, y: F.at.y, r: F.dust.from + (F.dust.reach - F.dust.from) * burst, wide: F.dust.wide * (F.dust.low + (1 - F.dust.low) * burst), thick: F.dust.thick * (1 - u) * (1 - u), back: !F.dust.round, cloud: true, tone: F.dust.tone, side: F.dust.side, near: F.dust.round ? F.dust.near : 1, deep: F.dust.deep, edge: F.dust.round ? F.dust.edge : 0, rag: F.dust.round ? F.dust.rag : 0 }
   }
   for (const h of ROOM_HITS) {
     const a = exact(h.at), b = exact(h.gone)
@@ -968,20 +990,21 @@ function roomHullRocksAt(n: number): RoomRock[] | undefined {
   const toward = Math.atan2(T.clear.y - F.at.y, T.clear.x - F.at.x)
   const out: RoomRock[] = []
   for (let i = 0; i < T.count; i++) {
-    const t0 = struck + Math.floor(part(i, 21) * (T.late + 1))
+    const t0 = struck - T.lead + Math.floor(part(i, 21) * (T.late + 1))
     const air = (T.flies[0] + (T.flies[1] - T.flies[0]) * part(i, 22)) * BEAT
     // Spread evenly round the side left open, each a little off its place.
     const angle = toward + T.open + ((i + 0.2 + 0.6 * part(i, 23)) / T.count) * (2 * Math.PI - 2 * T.open)
-    const ends = F.dust.from + T.out[0] + (T.out[1] - T.out[0]) * part(i, 24)
+    const ends = T.start + T.out[0] + (T.out[1] - T.out[0]) * part(i, 24)
     const ex = F.at.x + ends * Math.cos(angle), ey = F.at.y + ends * Math.sin(angle), on = ex >= 0 && ex <= PAGE.w && ey >= 0 && ey <= PAGE.h
-    const big = T.size[0] + (T.size[1] - T.size[0]) * part(i, 25) ** 2
+    const large = (i * 5) % T.count < T.large.count
+    const big = large ? T.large.size[0] + (T.large.size[1] - T.large.size[0]) * part(i, 25) : T.size[0] + (T.size[1] - T.size[0]) * part(i, 25) ** 2
     const u = (n - t0) / air, flown = on ? clamp(u) : Math.max(0, u)
-    const left = n < t0 ? 0 : Math.min(clamp((n - t0 + 1) / 2), on ? 1 - clamp((n - t0 - air) / T.breaks) : 1, clamp((gone - n) / T.breaks))
+    const left = n < t0 ? 0 : Math.min(clamp((n - t0 + 1 + T.lead) / 2), on ? 1 - clamp((n - t0 - air) / T.breaks) : 1, clamp((gone - n) / T.breaks))
     const size: [number, number, number] = [big * left, big * (0.45 + 0.55 * part(i, 26)) * left, big * (0.4 + 0.6 * part(i, 27)) * left]
     const high = T.high[0] + (T.high[1] - T.high[0]) * part(i, 28)
     const z = high * 4 * flown * (1 - flown) + size[2]
     const spin = 2.2 * Math.min(flown, 1)
-    const far = F.dust.from + (ends - F.dust.from) * flown
+    const far = T.start + (ends - T.start) * flown
     out.push({ x: F.at.x + far * Math.cos(angle), y: F.at.y + far * Math.sin(angle), z, size, turn: [part(i, 29) * 6.28 + spin * (part(i, 30) - 0.5) * 2.4, part(i, 31) * 6.28 + spin * (part(i, 32) - 0.5) * 2.4, part(i, 33) * 6.28] })
   }
   return out
