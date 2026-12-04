@@ -550,22 +550,22 @@
         },
         {
           "at": "37.3",
-          "do": "HIS STRIKE, he a fifth of the frame's height: his straight left lands on the helm beside the eye, along the page's width; white flash and sparks at the fist on this frame and the next; no part comes off and no mark is left on the helm; on the frame after the machine, its middle near (800,694), is driven back on its feet, left to right, toward (1200,722), in footfalls, leaning back as it goes, most at about the middle of the way: it does not leave the floor; every footfall lands on whole floor, clear of the rims of the craters and the rocket holes, and no sole covers the button's pit; its left feet pass over the crater (1115,895) with long, stumbling strides",
+          "do": "HIS STRIKE, he a fifth of the frame's height: his straight left lands on the helm beside the eye, along the page's width; white flash and sparks at the fist on this frame and the next; no part comes off and no mark is left on the helm; on the frame after the machine, its middle near (800,694), is driven back on its feet, left to right, eight footholds, about 320 pixels, toward pillar 6, to about (1118,722), fastest on that first frame, in footfalls, leaning back as it goes, most at about the middle of the way: it does not leave the floor; every footfall lands on whole floor, clear of the rims of the craters and the rocket holes, and no sole covers the button's pit; its left feet pass over the crater (1115,895) with long, stumbling strides",
           "expect": "any"
         },
         {
           "at": "37.4",
-          "do": "ITS WAY BACK ENDS: its back end meets pillar 6 (1397,722) on this beat; the blow brings the hull level, its nose snapping down; the pillar breaks to a stump and its top tips over whole to the right, away from the machine, to (1501,743); from seven frames after the beat the machine stands level, its middle at (1200,722), its back end over the stump; he is off the floor after it along the same line",
+          "do": "ITS WAY BACK ENDS: still leaned, its back end meets the face of pillar 6 (1397,722), its middle about (1118,722) on this beat, and the pillar stops it: the back end is held at the face and never passes it, the pillar breaks under the blow, the nose snaps down and the middle goes on back as the hull comes level; the pillar is left a stump and its top tips over whole to the right, away from the machine, to (1501,743); from seven frames after the beat the machine stands level at (1160,722), heading 180, its back end short of the stump; he is off the floor after it along the same line",
           "expect": "any"
         },
         {
           "at": "37.4+",
-          "do": "LANDING, on the bar's loudest kick: it stands level on all four feet, its back end over the stump; the slab under its hind feet is driven down and held tilted, rocks, dust, cracks of light that die; its beam is already on, wild: on this kick it strikes the floor at the channel's upper left end, (601,149), and the channel begins to open in its own order: one run of 96 frames, to four frames before 38.4",
+          "do": "LANDING, on the bar's loudest kick: it stands level on all four feet at (1160,722), before the stump; the slab under its hind feet is driven down and held tilted, rocks, dust, cracks of light that die; its beam is already on, wild: on this kick it strikes the floor at the channel's upper left end, (601,149), and the channel begins to open in its own order: one run of 96 frames, to four frames before 38.4",
           "expect": "any"
         },
         {
           "at": "38.1",
-          "do": "THE SWEPT BEAM, he not struck; bar 37's wide risen and eased back to hold the whole floor by this beat: the machine comes off the stump into a reel and gives ground toward (960,550); the beam comes down the left side of the room, the trench opening behind it with its burnt band, past (456,293) and on to (382,679), there on the 24th frame of its run, and comes round at him as he dives at the hull; about ten frames after this beat it passes under him: he tucks and vaults it, goes round the helm of the reeling hull, 25 pixels clear of every blade, and lands on his feet beyond, about (1470,640), by 38.2",
+          "do": "THE SWEPT BEAM, he not struck; bar 37's wide risen and eased back to hold the whole floor by this beat: the machine goes from level into a reel, turning the way the beam goes, and gives ground toward (960,550), no footfall inside a rim; the beam comes down the left side of the room, the trench opening behind it with its burnt band, past (456,293) and on to (382,679), there on the 24th frame of its run, and comes round at him as he dives at the hull; about ten frames after this beat it passes under him: he tucks and vaults it, goes round the helm of the reeling hull, 25 pixels clear of every blade, and lands on his feet beyond, about (1470,640), by 38.2",
           "expect": "any"
         },
         {
@@ -575,12 +575,12 @@
         },
         {
           "at": "38.4",
-          "do": "THE STRAFING RUN begins, the room's own clock, he not struck yet: from 38.3 the reeling hull has found its feet again with the beam still on; four frames before this beat the beam dies at the channel's end and the machine stands at (960,550), heading 0, nose to the right, all four feet flat, square to him; three frames after the beat both side bores, their mouths at (1080,522) and (1080,578), open and fire at the floor before its feet where he stands, the two shots spreading outward to the rows: the two rows of small pits begin, both together, left to right, (1195,505) and (1181,651) first: 23 pits in one run of 66 frames, to three frames before 39.2+, all lasting, the rows coming on 10 pixels a frame; he stands at (1470,640) until they are 100 pixels short of him, then runs, to the right, between the rows, just ahead of them",
+          "do": "THE STRAFING RUN begins, the room's own clock, he not struck yet: from 38.3 the reeling hull has found its feet again with the beam still on; four frames before this beat the beam dies at the channel's end and the machine stands at (960,550), heading 0, nose to the right, all four feet flat, square to the page, he 518 pixels off; three frames after the beat both side bores, their mouths at (1080,522) and (1080,578), open and fire at the floor before its feet where he stands, the two shots spreading outward to the rows: the two rows of small pits begin, both together, left to right, (1195,505) and (1181,651) first: 23 pits in one run of 66 frames, to three frames before 39.2+, all lasting, the rows coming on 10 pixels a frame; he stands at (1470,640) until they are 100 pixels short of him, then runs, to the right, between the rows, just ahead of them",
           "expect": "any"
         },
         {
           "at": "39.2",
-          "do": "ITS WIND-UP, the wide side on over the whole right half, page x 850 to 1920, up on the bar line, he a fifth of the frame: he runs flat out along the right half, about 10 pixels a frame, the two rows opening at his heels pit by pit, in full view; he leaps the fresh trench near (1540,620) without breaking stride; behind him at the left of the picture the middle bore lights and holds; that bore's light and the eye rise",
+          "do": "ITS WIND-UP, the wide side on over the whole right half, page x 850 to 1920, up on the bar line, he a fifth of the frame: he runs flat out along the right half, about 10 pixels a frame, the two rows opening at his heels pit by pit, in full view; he leaps the fresh trench near (1540,620) without breaking stride; behind him at the left of the picture the middle bore, its mouth at (1080,550), lights and holds; that bore's light and the eye rise",
           "expect": "any"
         },
         {
