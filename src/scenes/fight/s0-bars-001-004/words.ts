@@ -1,3 +1,5 @@
-// FIGHT SCENE, OMEN, the words layer. An empty cell: it gives nothing yet. Its owner writes it and nobody else does.
-// What it may export (captions) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
-export {}
+// FIGHT SCENE, OMEN, the words layer (the sky helper's cell). Bars 1 to 4 lie under the form page, which is fixed: its two lines are shown there by the
+// film as it stands, so this cell gives none; given here as well they would be laid twice.
+import type { Caption } from '../contract'
+
+export const captions: readonly Caption[] = []
