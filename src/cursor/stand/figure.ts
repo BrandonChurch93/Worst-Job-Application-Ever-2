@@ -571,6 +571,7 @@ export function makeStand(): Stand {
       }
     }
     orb.apply(p.orb, time)
+    limbLight.edge(p.edge)
     limbLight.apply(p.arms, orb.held(), arms.shut ?? 0, [to[0]!.y, to[1]!.y])
     const lit = orb.held() ? null : lampOf(p.lamp)
     if (lit) limbLight.apply(p.arms, lit, arms.shut ?? 0, [to[0]!.y, to[1]!.y])
@@ -628,7 +629,7 @@ export function makeStand(): Stand {
       arms.bend = p.bend ?? null
       arms.clench = Math.min(1, p.legs)
       const fought = filmFrameNow() ?? -1
-      arms.fist = fought >= CUE.ROUND2 && fought < CUE.DOWN && fought < fistEnd() ? 1 : 0
+      arms.fist = p.fist !== undefined ? (p.fist > 0.5 ? 1 : 0) : fought >= CUE.ROUND2 && fought < CUE.DOWN && fought < fistEnd() ? 1 : 0
       arms.taut = p.taut ?? 0
       arms.over = 2 * Math.max(from[0]!.z, from[1]!.z)
       look.arms.grip = [p.grip[0], p.grip[1]]

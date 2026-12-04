@@ -1,0 +1,94 @@
+import * as THREE from 'three'
+import { POWER_BURST } from '../../../cursor/act/aura'
+import { HERO, plainPose } from '../../../cursor/fight/plain'
+import { PLACES } from '../../../cursor/fight/places'
+import { makeStand, type Stand } from '../../../cursor/stand/figure'
+import type { StandPose } from '../../../cursor/stand/rig'
+import { powerFoot } from '../../../boss/finish/acting'
+import { makeCrater, type Crater } from '../../../boss/finish/crater'
+import type { PartMaker } from '../../../real/types'
+import type { DrawList, Shape } from '../../../stage/types'
+
+export interface HeroLook {
+  limbs?: number
+  fist?: 0 | 1
+  edge?: number
+  wear?: number
+  leftArmLow?: boolean
+  spent?: boolean
+  shade?: number
+  fall?: [number, number] | null
+}
+
+const LOW = { hand: [-21, -13, 4] as const, grip: 0.1 }
+const SPENT = { stretch: 0.96, tremble: 0.25 }
+
+export function heroPosed(pose: StandPose, state: HeroLook = {}): StandPose {
+  const limbs = state.limbs ?? 1
+  const p: StandPose = { ...pose, scale: pose.scale ?? HERO.scale, arms: pose.arms * limbs, legs: pose.legs * limbs, fist: state.fist ?? 0, edge: state.edge ?? 0 }
+  if (state.leftArmLow) {
+    p.hands = [[p.hip[0] + LOW.hand[0], p.hip[1] + LOW.hand[1], LOW.hand[2]], p.hands[1]]
+    p.grip = [LOW.grip, p.grip[1]]
+  }
+  if (state.spent) {
+    p.stretch = p.stretch * SPENT.stretch
+    p.tremble = Math.max(p.tremble, SPENT.tremble)
+  }
+  return p
+}
+
+export const heroPlain = (x: number, y: number, high: number, point: number, up: number): StandPose => plainPose({ b: 0, x, y, h: high, point, up })
+
+interface Given { pose: StandPose; look: HeroLook }
+const GIVEN = new WeakMap<number[], Given>()
+const whole = (id: string, part: string, v: number[]): Shape => ({ id, part, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v })
+
+export function heroShape(pose: StandPose, state: HeroLook, out: DrawList): void {
+  const p = heroPosed(pose, state)
+  const v = [p.x, p.y, p.ground]
+  GIVEN.set(v, { pose: p, look: state })
+  out.push(whole('fight-hero', 'fight-hero', v))
+}
+
+export function heroCrater(since: number, out: DrawList): void {
+  if (since < 0) return
+  out.push(whole('fight-hero-crater', 'fight-hero-crater', [since]))
+}
+
+const hero: PartMaker = {
+  key: (s) => (s.kind === 'anchor' ? 'fight-hero' : ''),
+  make() {
+    const stand = makeStand()
+    stand.object.userData.stand = stand
+    return stand.object
+  },
+  pose(o, s, ctx) {
+    const given = s.v ? GIVEN.get(s.v) : undefined
+    o.visible = given !== undefined
+    if (given) (o.userData.stand as Stand).apply(given.pose, ctx.time, given.look.shade, given.look.fall)
+  },
+  drop(o) {
+    ;(o.userData.stand as Stand | undefined)?.dispose()
+  }
+}
+
+const crater: PartMaker = {
+  key: (s) => (s.kind === 'anchor' ? 'fight-hero-crater' : ''),
+  make() {
+    const made = makeCrater()
+    const foot = powerFoot()
+    const group = new THREE.Group()
+    group.position.set(PLACES.waking[0] - foot.x, foot.y - PLACES.waking[1], 0)
+    group.add(made.object)
+    group.userData.crater = made
+    return group
+  },
+  pose(o, s) {
+    ;(o.userData.crater as Crater).pose(s.v && s.v.length ? POWER_BURST + s.v[0]! : null)
+  },
+  drop(o) {
+    ;(o.userData.crater as Crater | undefined)?.dispose()
+  }
+}
+
+export const parts: Record<string, PartMaker> = { 'fight-hero': hero, 'fight-hero-crater': crater }
