@@ -1,6 +1,6 @@
 // PINBALL SCENE, THE LENS KIT (pin_lens). The views of the pinball scene, each a plain function of the take and of n: no view keeps memory, none types a
 // frame. Places are in balls as src/table/layout.ts writes them; the numbers of each view stand in ONE table at its head, to be tuned on pictures.
-import { APRON_Y, MID, TIER_Y, floorZ } from '../../../../table/layout'
+import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ } from '../../../../table/layout'
 import type { Take } from './take'
 import { NAMES } from './take'
 import { add, aim, eased, len, mix, mix3, mixView, mul, seen, share, smooth, sub, unit, type V3, type View } from './math'
@@ -79,15 +79,16 @@ const WIDE: View = { eye: [MID, APRON_Y + 17.4, 8.4], at: [MID, Y2 + 0.45, -1.86
 // round behind the lane after him; the cut falls where he is small up the lane.
 const WAKING = {
   // The lens's place round him, by three numbers: degrees to the right of straight behind him (down the table), degrees above him, balls from him.
-  // As the scene opens, as he sits, and on the launch. ON THE LAUNCH IT STANDS FAR TO HIS LEFT (ruling T88 B 1): the garage's tower (3 balls across,
-  // its top 4.3 balls over the street's floor, 5 balls up the table from the cup) stands on the line from the cup to HQ, and HQ's lit front is whole
-  // only from a place this far left of him; so he stands at the right of the frame, a fifth of its height, and HQ in the upper middle
-  open: [-8, 84, 2.5] as V3, sit: [-20, 55, 3.5] as V3, launch: [-42, 26, 5.6] as V3,
-  // its glass, and where he stands in the frame, on the same three frames
-  fov: [54, 54, 54] as V3, across: [0.78, 0.75, 0.84] as V3, down: [0.6, 0.55, 0.78] as V3,
-  // THE TABLE WAKES LAMP BY LAMP AND HQ LAST (T88): so much of the swing is done, eased, by so many frames before HQ's lamp wakes, so that HQ is in
-  // the picture as it lights; the rest runs evenly to the launch, so that the picture is never still
-  most: 0.88, lead: 4,
+  // As the scene opens, as he sits, as HQ's lamp wakes, and on the launch. FROM THE CUP HQ STANDS 31 BALLS UP THE TABLE and the garage's tower (3 balls
+  // across, 4.3 tall) 5 balls up it, on the line between them: through a wide glass near him HQ is a tenth of the picture's height behind the
+  // highway's rails. So the lens DRAWS BACK down the table as the banks wake, past the cabinet's foot, and looks up the table's whole length through
+  // a LONG glass (rulings T88 B 1, T94): he at the picture's foot, HQ over the tower's left shoulder a quarter of its height as its lamp wakes;
+  // then it comes in on him along the same line, and on the launch he is a fifth and HQ a fifth
+  open: [-8, 84, 2.5] as V3, sit: [-20, 55, 3.5] as V3, far: [-4, 15, 19] as V3, launch: [-16, 36, 5.6] as V3,
+  // its glass, and where he stands in the frame, on the same four frames
+  fov: [54, 54, 19, 44], across: [0.78, 0.75, 0.82, 0.66], down: [0.6, 0.55, 0.88, 0.7],
+  // the lens is back at `far` so many frames before HQ's lamp wakes, so that HQ is whole and large in the picture as it lights
+  lead: 4,
   // while the plunger draws him back the lens and its look go only this share of his way with him, so he is SEEN to ride back toward the lens
   follow: 0.45, settle: 16,
   // over so many frames after he sits the moved look gives way to the turned one
@@ -96,15 +97,18 @@ const WAKING = {
   // since he passes under the apron's edge there and is whole only from over him
   rideOff: 0, stayHigh: 4
 }
+// How tall a ball is in the picture from one ball away through a glass of 90 degrees; from D balls through a glass of f degrees it is this over D and
+// over the tangent of half of f.
+const TALL = seen({ eye: [0, 10, 0], at: [0, 0, 0], fov: 90, open: 0 }, [0, 0, 0]).ball * 10
+const half = (fov: number): number => Math.tan((fov * Math.PI) / 360)
 const roundHim = (c: V3, p: V3): V3 => {
   const a = (p[0] * Math.PI) / 180, e = (p[1] * Math.PI) / 180
   return [c[0] + p[2] * Math.sin(a) * Math.cos(e), c[1] + p[2] * Math.cos(a) * Math.cos(e), c[2] + p[2] * Math.sin(e)]
 }
-// The swing's share: 0 as he sits, 1 on the frame before the launch; by the take's names alone.
-const wakingRound = (take: Take, n: number): number => {
+// The frame the lens is back on, by the take's names alone.
+const wakingBack = (take: Take): number => {
   const caught = at(take, 'cupCatch')
-  const last = at(take, 'launch') - 1
-  return WAKING.most * eased(n, caught, Math.max(caught + 8, Math.min(last, at(take, 'lampCorporate') - WAKING.lead))) + (1 - WAKING.most) * share(n, caught, last)
+  return Math.max(caught + 8, Math.min(at(take, 'launch') - 9, at(take, 'lampCorporate') - WAKING.lead))
 }
 // view 1 before the launch: riding down the tube, then the swing
 const wakingIn = (take: Take, n: number): View => {
@@ -112,9 +116,18 @@ const wakingIn = (take: Take, n: number): View => {
   const last = ball(take, at(take, 'launch') - 1)
   const c = evened(take, n, 2)
   const ride = share(n, at(take, 'in'), caught)
-  const w = n <= caught ? 0 : wakingRound(take, n)
-  const pick = (v: V3): number => (n <= caught ? mix(v[0], v[1], ride) : mix(v[1], v[2], w))
-  const round: V3 = n <= caught ? mix3(WAKING.open, WAKING.sit, ride) : mix3(WAKING.sit, WAKING.launch, w)
+  const back = wakingBack(take)
+  // three legs: down the tube; drawing back as the banks wake; coming in on him (half evenly, half eased, so the picture is never still)
+  const leg = n <= caught ? 0 : n <= back ? 1 : 2
+  const w = leg === 0 ? ride : leg === 1 ? eased(n, caught, back) : (share(n, back, at(take, 'launch') - 1) + eased(n, back, at(take, 'launch') - 1)) / 2
+  const pick = (v: number[]): number => mix(v[leg]!, v[leg + 1]!, w)
+  const keys = [WAKING.open, WAKING.sit, WAKING.far, WAKING.launch]
+  const round: V3 = mix3(keys[leg]!, keys[leg + 1]!, w)
+  // how far off it stands goes with how large he is: his size goes evenly from one key to the next, whatever the glass does between them
+  if (leg > 0) {
+    const tall = (i: number): number => TALL / (keys[i]![2] * half(WAKING.fov[i]!))
+    round[2] = TALL / (mix(tall(leg), tall(leg + 1), w) * half(pick(WAKING.fov)))
+  }
   // down the tube it stays high over him (the apron's corner block stands between him and any lower place) and comes down as he sits
   if (n <= caught) round[1] = mix(WAKING.open[1], WAKING.sit[1], Math.pow(ride, WAKING.stayHigh))
   // the place the lens goes round: he himself down the tube; while he is drawn back, a place a part of the way ahead of him toward where the draw
@@ -146,21 +159,28 @@ export const wakingHome = (take: Take): View => wakingIn(take, at(take, 'launch'
 // the cup: straight back, against the way he leaves it), evened over a few frames, so that over the top bend it cuts the corner as a car behind
 // another does (it rides above the beach house's roof there). A sum over the take; no memory.
 const RIDE = {
-  // balls behind him along his way: after `leave` frames, and from `far` frames on (on the launch it is the swing's last place, WAKING.launch)
-  back: [3.4, 4.9] as [number, number], leave: 7, far: 24,
+  // how tall he is in the picture: so tall `leave` frames after the launch (the lens has closed on him: he swells as he goes), and from `fall` frames
+  // on; on the launch he is as tall as the swing left him. How far behind him the lens rides follows from this and from its glass
+  swell: 0.24, held: 0.19, leave: 6, fall: 16, far: 24,
   // balls over his middle from `far` on; his height is read half from where he is and half from where the lens rides (the lane climbs two steps)
-  up: 2.1,
-  // balls to the left of his way from `in` frames on (on the launch: the swing's last place, far to his left; it comes in behind him before the
-  // garage's tower), so the lane's line does not split the picture
-  side: 0.25, in: 15,
-  // where he stands in the frame from `settle` frames on (on the launch: where the swing left him)
-  across: 0.52, down: 0.62, settle: 20,
+  up: 2.6,
+  // THE GARAGE'S TOWER stands at the lane's left hand, 5 balls up it, and the lens does not pass behind its floors: within `rise` frames of the
+  // launch it is up over the tower's top by so many balls, and it flies level from there until he has climbed to within `up` of it
+  over: 0.6, rise: 12,
+  // balls to the left of his way from `in` frames on (less than none: it rides at the lane's RIGHT wall, over the wall's top, so the wall is a
+  // narrow strip at the picture's right)
+  side: -0.35, in: 15,
+  // where he stands in the frame (on the launch: where the swing left him): `ahead` across while the tower is still before the lens, so that the
+  // look runs up the lane and the tower stands in the picture's left third and leaves it by its edge; `across` once the lens is so many balls
+  // past the tower's far side (it turns over `turn` balls), so that the table lies open on the picture's left. `down` from `settle` frames on,
+  // and the glass is wide by then
+  ahead: 0.55, across: 0.72, past: 0.5, turn: 5, down: 0.72, settle: 26,
   // the lens's place is evened over so many frames either side; his height over so many
   even: 12, evenZ: 6, fov: 54,
   // OVER THE TOP BEND the beach house and its sign stand in the corner the lens cuts: there it closes on him to so many balls behind and rises to so
   // many over him, and its place is evened over so much less, from so many frames before the bend's name to so many after it (eased in and out over
   // `ease` frames)
-  bend: { back: 3.4, up: 3.4, tight: 0.5, from: -10, to: 10, ease: 12 }
+  bend: { back: 3.4, up: 3.8, tight: 0.5, from: -10, to: 10, ease: 12 }
 }
 // His place `s` balls back along his own way from n.
 const behind = (take: Take, n: number, s: number): V3 => {
@@ -185,9 +205,15 @@ const ride = (take: Take, n: number): View => {
   const far = eased(t, RIDE.leave, RIDE.far)
   const arc = at(take, 'arc')
   const bend = eased(n, arc + RIDE.bend.from - RIDE.bend.ease, arc + RIDE.bend.from) * (1 - eased(n, arc + RIDE.bend.to, arc + RIDE.bend.to + RIDE.bend.ease))
-  const back = mix(mix(mix(home[1], RIDE.back[0], share(t, 0, RIDE.leave)), RIDE.back[1], far), RIDE.bend.back, bend)
   const side = mix(-home[0], RIDE.side, eased(t, 0, RIDE.in))
-  const up = mix(mix(home[2], RIDE.up, eased(t, 0, RIDE.far)), RIDE.bend.up, bend)
+  const low = mix(mix(home[2], RIDE.up, eased(t, 0, RIDE.far)), RIDE.bend.up, bend)
+  const his = evened(take, n, RIDE.evenZ)[2]
+  const up = Math.max(low, mix(his + low, G2 + SPIRAL_TOP + 0.2 + RIDE.over, eased(t, 0, RIDE.rise)) - his)
+  const k = eased(t, 0, RIDE.settle)
+  const fov = mix(WAKING.fov[3]!, RIDE.fov, k)
+  const tall = mix(mix(TALL / (len(home) * half(WAKING.fov[3]!)), RIDE.swell, eased(t, 0, RIDE.leave)), RIDE.held, eased(t, RIDE.leave, RIDE.fall))
+  const off = TALL / (tall * half(fov))
+  const back = mix(Math.sqrt(Math.max(1, off * off - up * up - side * side)), RIDE.bend.back, bend)
   // evened by weights that fall off evenly to nothing `wide` frames away; on the launch it is not evened at all (the lens does not go before he does)
   const wide = RIDE.even * eased(t, 0, RIDE.far) * (1 - RIDE.bend.tight * bend)
   let eye: V3 = [0, 0, 0]
@@ -204,9 +230,9 @@ const ride = (take: Take, n: number): View => {
   const c = evened(take, n, 2)
   const z = (evened(take, n, RIDE.evenZ)[2] + evened(take, n - Math.round(back / 0.6), RIDE.evenZ)[2]) / 2
   eye[2] = z + up
-  const k = eased(t, 0, RIDE.settle)
-  const sx = mix(WAKING.across[2], RIDE.across, k), sy = mix(WAKING.down[2], RIDE.down, k)
-  return keep({ eye, at: aim(eye, c, sx, sy, RIDE.fov), fov: mix(WAKING.fov[2], RIDE.fov, k), sharp: c, open: 0 }, ball(take, n))
+  const gone = eased(Y2 + SPIRAL.c[1] - SPIRAL.frame - eye[1], RIDE.past, RIDE.past + RIDE.turn)
+  const sx = mix(mix(WAKING.across[3]!, RIDE.ahead, eased(t, 0, RIDE.in)), RIDE.across, gone), sy = mix(WAKING.down[3]!, RIDE.down, k)
+  return keep({ eye, at: aim(eye, c, sx, sy, fov), fov, sharp: c, open: 0 }, ball(take, n))
 }
 export const waking = (take: Take, n: number): View => (n < at(take, 'launch') ? keep(wakingIn(take, n), ball(take, n)) : ride(take, n))
 // VIEW 2, the lane and the arc (shot 1.2): the same ride goes on over the top bend to the lane's end; no cut is seen on the name between them.
@@ -490,6 +516,36 @@ export const secondFall = (take: Take, n: number): View => {
   const out: View = { eye, at: look, fov: v.fov, sharp: b, open: 0 }
   // inside the firehouse he is held behind the door: the front fills the view and the look stays on it
   return n >= slam ? out : keep(out, b)
+}
+
+// VIEW 7, THE FIREHOUSE (shot 3.1, from the mouth's name to the kick; ruling T94 h). LOW, under the leaf's foot, looking up at him: the lens stands
+// on the street before the house's mouth, lower than his crown, so that the leaning leaf's dark underside is what it sees come down on him. IT DOES
+// NOT EASE INTO THE STOP: until the slam it goes with him at his own pace, frame for frame, and it stops on the frame he stops; from there it stands
+// still but for the blows. Each blow throws the whole picture (the lens and its look together) a measured way and back on the blow's own frame and
+// the three after, so that the film, which shows every second frame, shows two thrown pictures of every blow; each blow is harder than the last.
+const HOUSE = {
+  // the lens's place from his place on the slam: balls to his right, balls down the table from him, balls over the street's floor
+  off: [0.35, 2.5, 0.3] as V3,
+  // its glass, and where he stands in the picture at rest
+  fov: 54, across: 0.5, down: 0.66,
+  // the blows: the name, how far the picture is thrown (balls), and which way (to his right, down the table, up)
+  blows: [['slam', 0.07, [-1, 0, 0.3]], ['leaf', 0.1, [0, 0, -1]], ['thump1', 0.14, [0.3, 0, 1]], ['thump2', 0.19, [-0.3, 0, 1]]] as [keyof typeof NAMES, number, V3][],
+  // the share of the throw on the blow's frame and on the three after
+  beat: [1, 0.85, -0.5, -0.35]
+}
+export const firehouse = (take: Take, n: number): View => {
+  const slam = at(take, 'slam')
+  const rest = ball(take, slam)
+  const c = ball(take, n)
+  let go: V3 = n < slam ? sub(c, rest) : [0, 0, 0]
+  for (const [name, far, way] of HOUSE.blows) {
+    // (between two frames, where the picture's blur asks, the throw lies evenly between theirs)
+    const k = n - at(take, name)
+    const i = Math.floor(k)
+    if (k >= 0 && i < HOUSE.beat.length) go = add(go, mul(unit(way), far * mix(HOUSE.beat[i]!, HOUSE.beat[i + 1] ?? 0, k - i)))
+  }
+  const eye: V3 = [rest[0] + HOUSE.off[0], rest[1] + HOUSE.off[1], G2 + HOUSE.off[2]]
+  return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, HOUSE.down, HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
 }
 
 // VIEW 9, FROM THE KICK THROUGH THE FIRST CLICK (shots 3.2 and 3.3: ONE view; ruling T34). It looks along his way, low, from beyond the right Street
