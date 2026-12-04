@@ -6,6 +6,7 @@ import type { DrawList } from '../../../stage/types'
 import type { At, Spot } from '../contract'
 import { at, since } from '../clock'
 import { heroAt, heroSpot } from './fight-hero-keys'
+import { LENGTH } from './fight-moves'
 
 interface State { limbs?: number; fist?: number; wear?: number; leftArmLow?: boolean; spent?: boolean }
 interface Body {
@@ -31,7 +32,8 @@ export function drawHero(a: At, out: DrawList): void {
   // On his two tries to rise (17.3, 18.1) his plane tips up off the floor: the arrow's own fifth number, how far it stands up.
   const m = s.plain ?? { x: heroSpot(a.n)!.x, y: heroSpot(a.n)!.y, high: s.pose.ground, point: 90 + (s.pose.lean * 180) / Math.PI }
   const lain = BODY.heroPlain(m.x, m.y, m.high, m.point, s.plain?.up ?? 0)
-  BODY.heroShape(s.plain ? lain : { ...lain, arms: s.pose.arms, each: s.pose.each, hands: s.pose.hands, grip: s.pose.grip, strain: s.pose.strain }, state, out)
+  // The plain arrow's length is these keys' too, inside the approved figure's range (0.88 to 1.08; 1 wherever the keys say nothing).
+  BODY.heroShape(s.plain ? { ...lain, stretch: Math.min(LENGTH.most, Math.max(LENGTH.least, lain.stretch * s.pose.stretch)) } : { ...lain, arms: s.pose.arms, each: s.pose.each, hands: s.pose.hands, grip: s.pose.grip, strain: s.pose.strain }, state, out)
 }
 
 /** Where he is in a frame of bars 17 to 41: the middle of his body on the page and how high it is over the floor. */
