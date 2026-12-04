@@ -31,10 +31,11 @@ bang0 = np.zeros(N); put(bang0, load('plunger'), F(STK) - int(0.008 * SR), g(6))
 RUB0 = max(ev['bank4'] + 6, L - 14); rb_ = filt(load('paper-slide'), 'lowpass', 3000)[2400:2400 + (L - RUB0) * SPF]; rb_ = fade(rb_ / rms(rb_), 0.04, 0.008); RUBW = -46.0; rub0 = np.zeros(N); put(rub0, rb_, F(RUB0), g(RUBW - MASTER_DB))
 e = np.ones(N); a = F(STK) + int(0.045 * SR); b = a + int(0.015 * SR); e[a:b] = 10 ** (np.linspace(0, -24, b - a) / 20); e[b:] = g(-24); bang0 *= e
 w = lambda x, n0, n1: r10(x)[n0 * 5 // 3:n1 * 5 // 3]; mx = lambda x, n0, n1: float(w(x, n0, n1).max()); mean = lambda x, n0, n1: float(10 * np.log10((x[F(n0):F(n1)] ** 2).mean() + 1e-12)); r1 = lambda v: [round(float(q), 1) for q in v]
+KT = [S + turns[0] / 2, S + turns[0], S + turns[0] + turns[1] / 2, S + turns[0] + turns[1], S + turns[0] + turns[1] + turns[2] / 2]; KI = [q * 10 // 3 if KT[j] * 10 / 3 - q * 10 // 3 < 2 else int(KT[j] * 10 / 3) for j, q in enumerate(KQ)]
 def KR(mix):
-    w5 = r5(mix); return [float(w5[q * 10 // 3:q * 10 // 3 + 3].max() - np.median(np.r_[w5[q * 10 // 3 - 12:q * 10 // 3], w5[q * 10 // 3 + 3:q * 10 // 3 + 8]])) for q in KQ]
+    w5 = r5(mix); return [float(w5[i:i + 3].max() - np.median(np.r_[w5[i - 12:i], w5[i + 3:i + 8]])) for i in KI]
 def KC(mix, nk):
-    w5 = r5(mix); return [float(w5[q * 10 // 3:q * 10 // 3 + 3].max() - mean(nk, q - 3, q + 4)) for q in KQ]
+    w5 = r5(mix); return [float(w5[i:i + 3].max() - mean(nk, q - 3, q + 4)) for i, q in zip(KI, KQ)]
 HF = list(range(T + 3, NF)); SEEDW = 7
 def lift(lx, ly, hx):
     return 10 ** ((np.interp(np.arange(N) / SPF, [0, T, T + 3, E - 0.5, E + 0.5, NF], [0, 0, lx, lx, ly, ly]) + np.interp(np.arange(N) / SPF, [T + 2.5] + [n + 0.5 for n in HF], [0.0] + list(hx))) / 20)
@@ -67,7 +68,7 @@ for it in range(120):
     if ok: break
     V['clo'] = float(np.clip(V['clo'] + 0.8 * (m['L3'] - LAMPU - m['B4']), -20, 0)); V['rel'] += 0.9 * (m['bang24'] - RELU - m['rel24']); V['launch'] += 0.9 * (LADDER['launch'] - m['L3']); V['strike'] += 0.9 * (LADDER['door-strike'] - m['S3']); V['throw'] += 0.9 * (LADDER['door-throw'] - m['T3']); V['sling'] += 0.6 * (m['stk'] - 6.3 - m['slg'])
     V['tip'] += 0.9 * 10 * np.log10(max(10 ** (tgt / 10) - 10 ** (m['bedP3'] / 10), 1e-9) / max(10 ** (m['P3'] / 10) - 10 ** (m['bedP3'] / 10), 1e-9)) - 0.02
-    frozen = frozen or (abs(m['bx'] - FLOOR - 0.2) < 0.1 and abs(m['by'] - FLOOR - 0.2) < 0.1)
+    frozen = (frozen and FLOOR <= m['bx'] <= FLOOR + 1.0 and FLOOR <= m['by'] <= FLOOR + 1.0) or (abs(m['bx'] - FLOOR - 0.2) < 0.1 and abs(m['by'] - FLOOR - 0.2) < 0.1)
     if not frozen: V['lx'] += 0.8 * (FLOOR + 0.2 - m['bx']); V['ly'] += 0.8 * (FLOOR + 0.2 - m['by'])
     else: V['hx'] = [h + 0.8 * max(0.0, -22.75 - q) for h, q in zip(V['hx'], m['fr'])]
     V['wx'] =  V['wx'] = float(np.clip(V['wx'] + 0.35 * max(0.0, m['b3'] + 4.1 - m['T3'], m['before'] + 4.1 - m['thr']), 0, WXCAP))

@@ -2,8 +2,8 @@ import sys, json, csv, re, os, hashlib, numpy as np, soundfile as sf
 from pinlib import *
 CK, PUTD, LAYIN, MODE = sys.argv[1:5]; OUTW = sys.argv[5] if len(sys.argv) > 5 else None; TABLE = sys.argv[6] if len(sys.argv) > 6 else None
 take = json.load(open(CK + '/pinball-take.json')); TAKE = hashlib.sha256(open(CK + '/pinball-take.json', 'rb').read()).hexdigest()
-NOTHING_STRUCK = ('launch',); TOUCH = {'doorTurn': 'the door', 'wireHop': 'highway', 'houseThump': 'street.firehouse', 'rampOn': 'chute', 'hqDoorsIn': 'corporate.doors', 'steelOut': 'street.firehouse', 'steelHome': 'street.firehouse'}
-KINDS = (('bumper', 'cup'), ('sling', 'sling'), ('flipper', 'flipper'), ('revolving', 'door'), ('the door', 'door'), ('corporate.doors', 'glass doors'), ('firehouse', 'house'), ('standup', 'target'), ('bank', 'target'), ('.top', 'wall'), ('floor', 'wood floor'), ('carpet', 'carpet'), ('corporate.hq', 'glass floor'), ('chute', 'rail'), ('highway', 'wire'), ('gate', 'gate'), ('drain', 'pipe'), ('pipe', 'pipe'), ('plunger', 'plunger'))
+NOTHING_STRUCK = ('launch',); TOUCH = {'doorTurn': 'the door', 'wireHop': 'highway', 'houseThump': 'street.firehouse', 'rampOn': 'chute', 'doorFling': 'corporate.revolving', 'hqDoorsIn': 'corporate.doors', 'steelOut': 'street.firehouse', 'steelHome': 'street.firehouse'}
+KINDS = (('lamp', 'lamp'), ('bumper', 'cup'), ('sling', 'sling'), ('flipper', 'flipper'), ('revolving', 'door'), ('the door', 'door'), ('corporate.doors', 'glass doors'), ('firehouse', 'house'), ('standup', 'target'), ('bank', 'target'), ('.top', 'wall'), ('floor', 'wood floor'), ('carpet', 'carpet'), ('corporate.hq', 'glass floor'), ('chute', 'rail'), ('highway', 'wire'), ('gate', 'gate'), ('drain', 'pipe'), ('pipe', 'pipe'), ('plunger', 'plunger'))
 def kind_of(r):
     sk = steel(r['names'][0])
     if sk and sk[0] in ('Out', 'Home', 'Clack', 'Kick', 'Bat'): return {'Out': 'steel out', 'Home': 'steel home', 'Clack': 'steel on steel', 'Kick': 'sling', 'Bat': 'flipper'}[sk[0]]
@@ -69,6 +69,7 @@ def recipe(kind, j, bat=False):
     if kind == 'carpet': return mix(tail(filt(load('ball-drop'), 'lowpass', 500), 0.11), tail(filt(load('stamp'), 'lowpass', 260), 0.09)), 'kept ball-drop under 500 Hz with the low of kept stamp', ''
     if kind == 'glass floor': return mix(tail(load('ball-drop'), 0.06), tail(filt(load('arena-split'), 'highpass', 1000), 0.08) * g(-3)), 'kept ball-drop (60 ms) with kept arena-split over 1 kHz', 'WEAK'
     if kind == 'rail': return mix(tail(filt(load('drop-target.2'), 'lowpass', 3000), 0.07), tail(load('reel-stop'), 0.035) * g(-3)), 'rail-knock: kept drop-target.2 under 3 kHz with the front of kept reel-stop', 'WEAK'
+    if kind == 'lamp': return mix(tail(filt(load('drop-target.2'), 'lowpass', 3000), 0.07), electric_tick() * g(-3)), 'lamp-knock: kept drop-target.2 under 3 kHz with kept flasher, 20 ms', 'WEAK'
     if kind == 'wire': return electric_tick(), 'spark-tick: kept flasher, 20 ms', ''
     if kind in ('gate', 'pipe'): return tail(onset(load('inbox-take')), 0.08), 'kept inbox-take from its blow, 80 ms', ''
     if kind == 'plunger': return tail(load('plunger'), 0.15), 'kept plunger, 0.15 s', ''
@@ -114,14 +115,14 @@ def measure(cs, out, gn=None):
         for c in grp:
             q = c['part'] * (gn[c['at']:c['at'] + len(c['part'])] if gn is not None else 1.0); o = c['at'] - a0; q = q[:max(0, len(seg) - o)]; gp[o:o + len(q)] += q
         for c in grp: c['row']['grp_db'] = round(db(gp) - db(seg - gp), 1); c['row']['with'] = [x['row']['names'][0] for x in grp if x is not c]
-layer = np.zeros(N); added = []; CK6 = sorted((fr[k], k) for k in ('click1', 'click2', 'click3') if k in fr); RUNGS = [k for k in ('plungerBlow', 'doorStrike', 'doorThrow', 'tripleKick', 'houseKick', 'signHit', 'steelHit', 'rampThrow', 'hqStrike', 'doorCatch', 'windowsRoof') if k in fr]; before_click = []
+layer = np.zeros(N); added = []; LANE = []; LSTEP = 1.0; CK6 = sorted((fr[k], k) for k in ('click1', 'click2', 'click3') if k in fr); RUNGS = [k for k in ('plungerBlow', 'doorStrike', 'doorThrow', 'tripleKick', 'houseKick', 'signHit', 'steelHit', 'rampThrow', 'hqStrike') if k in fr] + sorted((k for k in fr if re.match(r'^doorCatch(\.\d+)?$', k)), key=lambda k: fr[k]) + [k for k in ('windowsRoof',) if k in fr]; before_click = []
 for r in rows: r['duck'] = 0.0; r['up'] = 0.0
 need = lambda r: max(r['over_db'], r.get('grp_db', -99.0)) if r.get('with') else r['over_db']; DUCKMOST = float(os.environ.get('PIN_DUCK_MOST', '9')); UPMOST = 12.0; SOFT = -30.0
 under0 = sum(1 for r in rows if r['over_db'] is not None and r['over_db'] < LEAST)
 if MODE == 'lay':
     cs = [{'at': p['at'], 'x': p['x'][:max(0, N - p['at'])], 'len': p['len'], 'row': p['row'], 'hold': p['cue'] == 'the click', 'duck': 0.0, 'up': 0.0} for p in puts if p['used'] or p['cue'] == 'the click']
     for j, r in enumerate([r for r in rows if r['cue'] is None]):
-        x, label, flag = recipe(r['kind'], j, any('Sling' in q for q in r['names'])); at = r['n'] * SPF; seg = lay[at:at + 1152]; aim = float(np.clip(db(seg) + 3.0, -20.0 if r['kind'] == 'sling' else -34.0, -18.0)); x = x * g(aim - db(x[:1152])); x = x[:N - at]; nxt = next(((cf, k) for cf, k in CK6 if cf > r['n']), None)
+        x, label, flag = recipe(r['kind'], j, any('Sling' in q for q in r['names'])); at = r['n'] * SPF; seg = lay[at:at + 1152]; aim = float(np.clip(db(seg) + 3.0, -20.0 if r['kind'] == 'sling' else -34.0, -18.0)); aim = max(aim, LANE[-1] + LSTEP) if r['kind'] == 'lamp' and LANE else aim; LANE += [aim] if r['kind'] == 'lamp' else []; x = x * g(aim - db(x[:1152])); x = x[:N - at]; nxt = next(((cf, k) for cf, k in CK6 if cf > r['n']), None)
         layer[at:at + len(x)] += x; r.update(cue=label, by='contact layer', at=at, note=('UNHEARD and WEAK' if flag else 'UNHEARD')); added.append(r); cs.append({'at': at, 'x': x, 'len': len(x), 'row': r, 'hold': False, 'duck': 0.0, 'up': 0.0})
     base = lay + layer
     for k in RUNGS:
@@ -194,4 +195,9 @@ for r in un: print('UNSOUNDED', r['n'], r['ball'], r['strikes'], r['kind'], r['n
 for r in wth: print('SOUNDS WITH', r['n'], r['names'], 'with', r['with'], 'alone', r['over_db'], 'together', r['grp_db'], 'ducked', r['duck'], 'raised', r['up'])
 for r in low: print('NOT REACHED', r['n'], r['strikes'], r['kind'], r['names'], r['over_db'], r.get('grp_db'), 'ducked', r['duck'], 'raised', r['up'])
 print('contacts = %d, sounded = %d, unsounded = %d, stand clear alone = %d, sound with another on their frame = %d, not reached = %d (clear is %g dB or more over all else in the cue\'s first 24 ms)' % (len(rows), len(rows) - len(un), len(un), len(rows) - len(un) - len(low) - len(wth), len(wth), len(low), LEAST))
-sys.exit(2 if strange else 1 if un else 3 if low and MODE == 'lay' else 0)
+order = []
+if MODE == 'lay':
+    cat = [(k, float(10 * np.log10((full[fr[k] * SPF:(fr[k] + 3) * SPF] ** 2).mean() + 1e-12))) for k in RUNGS if k.startswith('doorCatch')]; lane = [(r['names'][0], r['stem_db']) for r in rows if r['kind'] == 'lamp' and r['stem_db'] is not None]
+    order = [b[0] for a, b in zip(cat, cat[1:]) if b[1] < a[1]] + [b[0] for a, b in zip(lane, lane[1:]) if b[1] <= a[1]]
+    print('the door\'s catches on the file written, three frames, in their order :', [[k, round(v, 2)] for k, v in cat]); print('the knocks in the lane, each cue alone in its first 24 ms, in their order :', lane); print('names that read under the one before (empty is in order) :', order)
+sys.exit(2 if strange else 1 if un else 3 if low and MODE == 'lay' else 4 if order else 0)
