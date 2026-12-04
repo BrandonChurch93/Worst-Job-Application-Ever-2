@@ -1,5 +1,7 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
+import type { At } from '../src/scenes/fight/contract'
+import type { DrawList } from '../src/stage/types'
 import type { Scene } from '../src/scenes/types'
 
 // The fight scene with the keeper's switch on the second plan (clock/plan.json saying plan53, which is never committed so: here it is said to the test
@@ -11,9 +13,15 @@ const load = async (plan: 'cut55' | 'plan53') => {
   const fight = await import('../src/scenes/fight')
   const clock = await import('../src/scenes/fight/clock/plan53')
   const contract = await import('../src/scenes/fight/contract')
-  return { scene: fight.scene as Scene, borders: fight.borders, plan53: clock, contract }
+  const room = await import('../src/scenes/fight/kit/room')
+  // How many shapes the room and the sky lay at the head of a frame's list: the room's own count and the sky's one.
+  const ahead = (at: At): number => { const out: DrawList = []; room.roomShapes(at, out); return out.length + 1 }
+  return { scene: fight.scene as Scene, borders: fight.borders, plan53: clock, contract, ahead }
 }
 const picture = (s: Scene, n: number): string => { const f = s.frameAt(n); return JSON.stringify([f.frame.list, f.frame.cursors, f.pose]) }
+// The room and the sky read the clock that plays, so they have a thin cell in every folder of the new plan and are asked with its frame: what is carried
+// from the 55-bar cut is what lies behind them on the list, with the arrow and the lens.
+const behind = (s: Scene, n: number, ahead: number): string => { const f = s.frameAt(n); return JSON.stringify([f.frame.list.slice(ahead), f.frame.cursors, f.pose]) }
 
 describe('the fight scene on the second plan', () => {
   it('takes its length, its sequences and its places from the second clock', async () => {
@@ -32,13 +40,15 @@ describe('the fight scene on the second plan', () => {
 
   it('plays a cell of the 55-bar cut frame for frame where the two cuts share their bars and the new plan has no folder of its own, and nothing of it in the bars only the new cut has', async () => {
     const now = await load('plan53')
-    // A sequence of the new plan that has a folder of cells plays those; the frames asked here lie in the sequences that have none yet.
-    const own = (n: number): boolean => existsSync(`src/scenes/fight/${now.contract.newSpanAt(n).folder}`)
+    // A sequence of the new plan whose folder holds the arrow's cell plays its own cells; the frames asked here lie in the sequences that have none yet.
+    const own = (n: number): boolean => existsSync(`src/scenes/fight/${now.contract.newSpanAt(n).folder}/hero.ts`)
     const asked = now.plan53.RUNS.filter((r) => r.frame + r.frames > 0).flatMap((r) => [Math.max(0, r.frame), r.frame + Math.floor(r.frames / 2), r.frame + r.frames - 1]).filter((n) => !own(n))
     expect(asked.length).toBeGreaterThan(9)
     const shown = asked.map((n) => picture(now.scene, n))
     const again = [...asked].reverse().map((n) => picture(now.scene, n)).reverse()
     expect(again).toEqual(shown)
+    const carried = asked.map((n) => behind(now.scene, n, now.ahead(now.contract.newAtOf(n))))
+    for (const n of asked) expect(now.scene.frameAt(n).frame.list.length).toBeGreaterThan(now.ahead(now.contract.newAtOf(n)))
     const bare = [now.plan53.at('9.1'), now.plan53.at('11.1'), now.plan53.at('13.1') - 1]
     for (const n of bare) {
       expect(now.plan53.today(n)).toBeNull()
@@ -51,7 +61,7 @@ describe('the fight scene on the second plan', () => {
     const then = await load('cut55')
     expect(then.contract.PLAN).toBe('cut55')
     expect(then.scene.frames).toBe(5829)
-    expect(places.map((n) => picture(then.scene, n))).toEqual(shown)
+    expect(places.map((n) => behind(then.scene, n, then.ahead(then.contract.atOf(n))))).toEqual(carried)
 
     // The words and the sounds of the 55-bar cut are carried to where their bars now lie; what lies in a bar the new cut does not play is left out.
     const moved = (n: number) => now.plan53.fromToday(n)
