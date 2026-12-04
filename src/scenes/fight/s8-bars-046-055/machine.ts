@@ -28,25 +28,24 @@ export const goneAt = (n: number): number => {
 }
 
 // The button's way back: thrown on the burst of 54.1, lit in the air through bar 54, it strikes the floor on 55.1, skips on 55.2 and lies from 55.3
-// where the walk finds it. What is left of the old body is carried with it; the hops are pixels over the floor.
+// where the walk finds it. Only the button goes: what is left of the old body stays where the burst drops it. The hops are pixels over the floor.
 const BACK: Way = [['54.1', 1800, 481], ['55.1', 1180, 606], ['55.2', 1040, 634], ['55.3', 960, 650]]
 const HOPS: readonly (readonly [string, string, number])[] = [['54.1', '55.1', 300], ['55.1', '55.2', 70], ['55.2', '55.3', 22]]
 const LIES = { turn: -0.26 } as const
-const thrown = (n: number): { x: number; y: number; heading: number; lift: number } | null => {
+const thrown = (n: number): { x: number; y: number; z: number } | null => {
   if (n < at('54.1')) return null
   const b = along(n, BACK)
-  const lift = HOPS.reduce((z, [from, to, high]) => { const u = ramp(n, from, to); return z + (u > 0 && u < 1 ? high * 4 * u * (1 - u) : 0) }, 0)
-  return { x: b.x, y: b.y, heading: LEFT + LIES.turn, lift }
+  return { x: b.x - BACK[0]![1], y: b.y - BACK[0]![2], z: HOPS.reduce((z, [from, to, high]) => { const u = ramp(n, from, to); return z + (u > 0 && u < 1 ? high * 4 * u * (1 - u) : 0) }, 0) }
 }
 
 const stance = (n: number): Stance => {
-  const q = leaned(n, BLOWS, him, WAKE), back = thrown(n)
-  const p = back ? { ...q, x: back.x, y: back.y, heading: mix(q.heading, back.heading, ease(ramp(n, '54.1', '54.3'))), lift: back.lift } : q
+  const q = leaned(n, BLOWS, him, WAKE), cap = thrown(n)
+  const p = cap ? { ...q, heading: mix(q.heading, LEFT + LIES.turn, ease(ramp(n, '54.1', '54.3'))), cap } : q
   const old = first(HIT.recoil(n, '46.1'), HIT.recoil(n, '49.3'), HIT.recoil(n, '52.1'), HIT.recoil(n, '52.4'), HIT.recoil(n, '53.1'), HIT.recoil(n, '53.2'))
   const seams = n >= at('51.4') ? LAMPS.seams : 1
   return {
     ...p, old, stage: 1, gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
-    states: { glass: 0, core: 1, white: 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [1, 1, 1], lamps: [seams, seams, seams, seams, seams] }
+    states: { glass: 0, core: 1, white: cap ? 0 : 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [1, 1, 1], lamps: [seams, seams, seams, seams, seams] }
   }
 }
 
