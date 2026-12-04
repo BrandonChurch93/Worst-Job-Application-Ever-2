@@ -123,7 +123,9 @@ export const LIGHT = {
   // on `windowsRoof`, gone `out` frames after. He is drawn in the tower now (T93 a), so the light is a RING: nothing of it lies over his glass
   // (T86; piece 5 and the sheet critic, 6:14 and 6:24 AM: the round core on his middle read as a white blot). It stands `behind` balls behind his
   // middle, is empty out to `hole` balls from it (his glass and a hair more), full within `rim` of the way out from there and dies to its edge.
-  core: { level: 1.8, wide: 2.4, out: 4, white: 0.6, behind: 0.65, hole: 0.56, rim: 0.2 },
+  // OUT (T104 c, 6:35 AM; T96, 6:24 AM "behind him or is out"): with the rooms behind his column broken away the ring lay on the plain shaft's
+  // back wall as a white slab with an upright streak (its second sheet seen on edge). He is drawn there himself now: `level` 0, nothing is put.
+  core: { level: 0, wide: 2.4, out: 4, white: 0.6, behind: 0.65, hole: 0.56, rim: 0.2 },
   // A board's burst also throws light onto the NEXT board's near edge while it lives (the director, 3:28 AM), so a view looking ahead of him sees
   // the light coming: `in` balls into that board, `lift` over its floor.
   spill: { power: 3, reach: 6, in: 1.4, lift: 1.3 },
@@ -566,7 +568,7 @@ function windowLights(out: DrawList, n: number): void {
 // His light climbing behind the panes: where it stands on a frame, by the floors' own frames.
 function coreLight(out: DrawList, n: number): void {
   const c = LIGHT.core, first = f('windowFirst'), roof = f('windowsRoof')
-  if (!(n >= first) || !(n < roof + c.out) || !(roof > first)) return
+  if (!(c.level > 0) || !(n >= first) || !(n < roof + c.out) || !(roof > first)) return
   // HE IS DRAWN in the tower now (T93 a): the light stands BEHIND him, round his own middle, wherever the cell or the take has him, and inside
   // the tower's back wall.
   const he = heAt(out, n), z = px(he.z + 0.5)
