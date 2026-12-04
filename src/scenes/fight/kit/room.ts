@@ -1014,9 +1014,12 @@ function footfalls(name: string, at: string, after: number, feet: readonly (read
   return feet.map(([x, y], i) => ({ name: `${name}, foot ${i + 1}`, on: true, at, after, x, y, deep: 0, turn: 0, holds: at, back: at, blow: { dust: { reach }, rocks: false } }))
 }
 export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
-  // The fling of bar 9: he comes down flat at (1095,628) on 9.3+ and slides to (1000,612) (his own keys' measure). Low dust and a few small rocks
-  // rise where he lands and dust runs with the slide (the ride below); no slab moves and nothing lasts.
-  { name: 'fling lands', on: true, at: '9.3+', x: 1095, y: 628, deep: 0, turn: 0, holds: '9.4', back: '9.4+', blow: { dust: { reach: 120 }, rocks: { count: 4, large: { count: 0, size: [28, 38] } } } },
+  // The fling of bar 9: thrown from the lid, he meets the floor on his tip seven frames after 9.3 and the tip bites at (1117,745): dust and three
+  // small rocks torn out, thrown away from the cap's side (`clear`). He goes over once, low, and is down flat at (1075,714) four frames on: low dust.
+  // Then he slides on a curve to rest on (1000,612): low dust with him every third frame, at his own places. No slab moves and nothing lasts.
+  { name: 'fling bites', on: true, at: '9.3', after: 7, x: 1117, y: 745, deep: 0, turn: 0, holds: '9.4', back: '9.4+', blow: { clear: { x: 1220, y: 590 }, dust: { reach: 120 }, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
+  { name: 'fling lands flat', on: true, at: '9.3', after: 11, x: 1075, y: 714, deep: 0, turn: 0, holds: '9.4', back: '9.4+', blow: { dust: { reach: 80 }, rocks: false } },
+  ...([[14, 1041, 683], [17, 1019, 654], [20, 1007, 631], [23, 1001, 616]] as const).map(([after, x, y], i): RoomDrive => ({ name: `fling slide ${i + 1}`, on: true, at: '9.3', after, x, y, deep: 0, turn: 0, holds: '9.4', back: '9.4+', blow: { dust: { reach: 70, lasts: 1 }, rocks: false } })),
   // Knock 1, the first slam (on the middle slab), under the middle of the sole's print: the floor gives from the whole frame the sole is on him
   // (`after` -1 brings the row's start to that frame; below 0 only the dip starts early, its rocks and dust stay on the cue's own frame) and the
   // foot stands in the hole until it lifts on 10.4.
@@ -1128,8 +1131,6 @@ function roomLeanAt(n: number): RoomState['lean'] {
 // floor answers under both, with no pit. The line and the mark are the machine helper's measure; the first run starts a little before the mouth.
 export interface RoomRide { name: string; on: boolean; from: string; to: string; after?: number; frames?: number; a: { x: number; y: number }; b: { x: number; y: number }; every: number; blow: Omit<RoomBlow, 'at' | 'x' | 'y'> }
 export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
-  // The slide after the fling: twenty frames from his landing on 9.3+, low dust with him, no rock.
-  { name: 'fling slide', on: true, from: '9.3+', to: '9.4+', frames: 20, a: { x: 1095, y: 628 }, b: { x: 1000, y: 612 }, every: 3, blow: { dust: { reach: 70, lasts: 1 }, rocks: false } },
   { name: 'beam run', on: true, from: '13.1', to: '13.1e', a: { x: 786, y: 423 }, b: { x: 715, y: 399 }, every: 2, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
   { name: 'his flight', on: true, from: '13.1e', to: '13.1+', a: { x: 690, y: 391 }, b: { x: 642, y: 375 }, every: 3, blow: { dust: { reach: 90, wide: 40, lasts: 1 }, rocks: { count: 3, large: { count: 0, size: [28, 38] }, out: [20, 90], high: [20, 70] } } },
   // The second rocket knocks him along the floor from the frame after 11.3, twelve frames, to (788,510): low dust with him, no rock.
