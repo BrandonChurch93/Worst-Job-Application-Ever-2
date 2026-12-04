@@ -110,8 +110,55 @@ describe('the wounds of the boss arena in the film', () => {
       }
     }
     expect(close).toBeGreaterThan(0)
-    expect(grown).toBeGreaterThan(close)
+    // How many of each: on the long fight, the film-only lengths on, he rests at or passes by more than half of the thirty; on the short film (the next case) by four.
+    expect([close, grown]).toEqual(PAIRS ? [16, 14] : [4, 26])
     expect(WOUND.pit.near).toBeLessThan(WOUND.pit.grow)
+  })
+
+  it('counts the same thirty pits on the short film, the film-only lengths off: 4 kept small and 26 grown, each by the same law', async () => {
+    // The wounds made afresh with every film-only length off, whatever the file of the film's order says; this file's own imports stay as they were made.
+    const lengths = await import('./lib/film-lengths')
+    vi.doMock('../src/film-order.json', async () => {
+      const real = (await vi.importActual<{ default: Record<string, unknown> }>('../src/film-order.json')).default
+      const off = { ...real }
+      for (const key of lengths.FILM_LENGTHS) off[key] = { ...(real[key] as object), on: false }
+      return { default: off }
+    })
+    vi.resetModules()
+    try {
+      await import('./setup')
+      const plan = await import('../src/arena/wounds/plan'), arrow = await import('../src/arena/wounds/arrow')
+      const breaks = await import('../src/boss/film/breaks'), cues = await import('../src/boss/film/cues'), path = await import('../src/boss/film/path')
+      const pits = plan.HOLES.filter((q) => q.kind === 'pit')
+      expect(pits.length).toBe(30)
+      let close = 0, grown = 0
+      for (const o of pits) {
+        const px = o.x + PAGE.w / 2, py = PAGE.h / 2 - o.y
+        const b = breaks.FILM_BREAKS.find((q) => q.id === o.id)!
+        // (his one place on each frame of the short film, read from the film's path)
+        let least = Infinity, inside = 0
+        for (let f = o.born; f <= cues.SCENE.last; f++) {
+          const a = path.arrowAt(f)
+          if (!a) continue
+          least = Math.min(least, Math.hypot(a.x - px, a.y - py))
+          if (plan.inMouth(o, a.x - PAGE.w / 2, PAGE.h / 2 - a.y)) inside++
+        }
+        if (arrow.nearArrow(px, py, o.born, plan.WOUND.pit.off) || least < plan.WOUND.pit.pass) {
+          close++
+          expect(o.close, `pit ${o.id}`).toBe(true)
+          expect(o.r, `pit ${o.id}`).toBeCloseTo(b.r * plan.WOUND.pit.near, 6)
+        } else {
+          grown++
+          expect(inside, `pit ${o.id}`).toBe(0)
+          expect(o.close, `pit ${o.id}`).toBeUndefined()
+          expect(o.r, `pit ${o.id}`).toBeCloseTo(b.r * plan.WOUND.pit.grow, 6)
+        }
+      }
+      expect([close, grown]).toEqual([4, 26])
+    } finally {
+      // The lengths on again for whatever is made afresh after this case.
+      await lengths.filmLengthsOn()
+    }
   })
 
   it('lifts pieces of floor at the rim of every blown hole, outside its mouth', () => {

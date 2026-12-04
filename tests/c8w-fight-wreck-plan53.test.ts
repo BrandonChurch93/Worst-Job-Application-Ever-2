@@ -143,11 +143,22 @@ describe('the wreck on the count of 53 bars: the state', () => {
       expect(w.stateOn(at + 96).floors![g]!).toBeGreaterThanOrEqual(cueEnd('SWEEP'))
       expect(w.stateOn(end - 1).floors![g]!).toBeLessThan(w.stateOn(end - 1).floor)
       expect(w.stateOn(end).floors![g]).toBe(w.stateOn(end).floor) }
-    // The four attacks keep the old film's order and rate: the barrage a rocket every five frames from 31.1, the volley a shot every twelve from 36.3, the small
-    // pits over 66 frames from three frames after 38.4.
+    // The attacks keep the old film's rate: the volley a shot every twelve frames from 36.3, the small pits over 66 frames from three frames after 38.4, both in
+    // the old film's order. The barrage opens the old film's twelve places from 31.1 in this fight's own order: seven on their old slots (a rocket every five
+    // frames, none on the second slot), and five each on a frame of its own.
     { const open = (name: string, n: number): number => { const g = GROUPS53.findIndex((q) => q.name === name); return GROUPS53[g]!.holes.filter((h) => HOLES[h]!.born <= w.stateOn(n).floors![g]!).length }
       const b = first(w.frameOf('31.1')), v = first(w.frameOf('36.3')), s = first(w.frameOf('38.4~3'))
-      expect([0, 4, 5, 9, 10, 45, 50, 55, 59, 60].map((k) => open('barrage', b + k))).toEqual([1, 1, 1, 1, 2, 9, 10, 11, 11, 12])
+      expect([0, 9, 10, 24, 25, 30, 35, 40, 49, 50].map((k) => open('barrage', b + k))).toEqual([1, 1, 2, 2, 3, 4, 5, 6, 6, 7])
+      // The frame each of the twelve opens on, counted from 31.1, by its own group's clock: shut on the frame before, open from it.
+      const opens = (h: number): number => { const g = GROUPS53.findIndex((q) => q.holes.includes(h)); let n = b - 5; while (w.stateOn(n).floors![g]! < HOLES[h]!.born) n++; return n - b }
+      const twelve = [33, 35, 36, 44, 38, 39, 40, 41, 45, 43, 42, 37]
+      expect(twelve.map((h) => [Math.round(HOLES[h]!.x + 960), Math.round(540 - HOLES[h]!.y)])).toEqual([[1465, 563], [1782, 740], [408, 674], [82, 987], [77, 203], [1838, 237], [1318, 197], [1269, 716], [1121, 474], [1831, 82], [593, 228], [521, 211]])
+      expect(twelve.map(opens)).toEqual([0, 10, first(w.frameOf('31.1+')) - b, 20, 25, 30, 35, 40, 45, 50, 55, first(w.frameOf('31.3')) - b])
+      // In that order, no two on one frame, the last on 31.3; and the gun at the far corner is dead on the frame its hole opens.
+      { const at = twelve.map(opens); for (let k = 1; k < at.length; k++) expect(at[k]!).toBeGreaterThan(at[k - 1]!) }
+      expect(first(w.frameOf(LEDGER53.find((q) => q.id === 'gun.2')!.at)) - b).toBe(opens(44))
+      // Each of the twelve is in one group, and all of them rest on the frame before the old machine's fall.
+      for (const h of twelve) { const of = GROUPS53.filter((q) => q.holes.includes(h)); expect(of.length).toBe(1); expect(of[0]!.rest).toBe(REST53); expect(of[0]!.from).toBe(of[0]!.holes.length > 1 ? 9018 : HOLES[h]!.born) }
       expect([0, 11, 12, 24, 36, 48, 59, 60].map((k) => open('volley', v + k))).toEqual([1, 1, 2, 3, 4, 5, 5, 6])
       expect([open('strafe', s - 1), open('strafe', s) > 0, open('strafe', s + 65) < 23, open('strafe', s + 66)]).toEqual([0, true, true, 23])
       // A clock that rests stands still from its rest until the floor's clock has come as far: the volley's on the frame before the old machine's fall.
