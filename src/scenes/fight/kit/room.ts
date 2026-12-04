@@ -1066,6 +1066,15 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'he drops', on: true, at: '30.1', x: 569, y: 535, deep: 0, turn: 0, holds: '30.1+', back: '30.2', blow: { dust: { reach: 110 }, rocks: false } },
   { name: 'he takes off', on: true, at: '30.2', after: 1, x: 292, y: 567, deep: 0, turn: 0, holds: '30.2+', back: '30.3', blow: { dust: { reach: 50 }, rocks: false } },
   { name: 'he lands in a skid', on: true, at: '30.3', x: 458, y: 567, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 90 }, rocks: false } },
+  // BAR 31, the other ten rockets: each opens its own hole (the wreck's) and the room gives a low puff there on its landing frame, counted in frames
+  // from 31.1 (the machine's own table of the volley).
+  ...([[0, 1465, 563], [10, 1782, 740], [20, 82, 987], [25, 77, 203], [30, 1838, 237], [35, 1318, 197], [40, 1269, 716], [45, 1121, 474], [50, 1831, 82], [55, 593, 228]] as const)
+    .map(([after, x, y], i): RoomDrive => ({ name: `rocket puff ${i + 1}`, on: true, at: '31.1', after, x, y, deep: 0, turn: 0, holds: '31.1', back: '31.1', blow: { dust: { reach: 70 }, rocks: false } })),
+  // The machine walks in to its slam stand while the rockets fall and after, in seven legs: two feet come down together each time (the machine's own
+  // prints, frames counted from 31.1), dust at each.
+  ...([[16, 655, 759, 1030, 418], [23, 605, 417, 980, 759], [40, 611, 467, 986, 809], [41, 612, 752, 987, 410], [59, 565, 462, 940, 803], [62, 622, 799, 997, 458], [78, 572, 796, 947, 455],
+    [88, 525, 506, 900, 848], [109, 534, 839, 909, 498], [133, 490, 547, 865, 889], [136, 492, 831, 867, 489], [154, 445, 541, 820, 882], [156, 501, 879, 875, 538]] as const)
+    .flatMap(([after, ax, ay, bx, by], i) => footfalls(`walk in, step ${i + 1}`, '31.1', after, [[ax, ay], [bx, by]], 90)),
   // BAR 31, the rockets that chase him. Two of them move him and break the floor: the knock beside him on 31.1+ and the throw at his heels on 31.3.
   // Under each the slab is driven down and tilted, with dust and small rocks, and comes back within the bar (the holes are the wreck's).
   { name: 'the knock', on: true, at: '31.1+', x: 408, y: 674, deep: 8, turn: 0.5, holds: '31.3', back: '31.4', blow: { dust: { reach: 150 }, rocks: { count: 4, large: { count: 0, size: [28, 38] } } } },
