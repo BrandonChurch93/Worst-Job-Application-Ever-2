@@ -87,3 +87,6 @@ Added at midday:
 | dr4.sh, dr5.sh | /tmp | | as dr3.sh with a take laid as the file for the draw only (/tmp/take-sling.json; dr5: a stand-in copy of it that keeps three names the base's cells still ask for); restores the tree |
 | sheetj.py | /tmp | | builds the joint sheet: the parts kit's dark steel body alone and with the cap |
 | table-lights.mend3.scratch.ts | /tmp/kit-m4base.ts | 25081bc309c0b719658655087896ed1b | mend2 with two switches of its own, off unless the scene's switches carry them (the Street kept lit; the door's lamp gold only in a dark), and the gold's flood from doorCatch where the take has it (see its top line); one comment line differs from the kit drawn with in pass 9 (83bb7011c545f20addc3c2c40a172964), no line of code |
+| table-lights.mend4.scratch.ts | /tmp/kit-m5.ts | 872455c0679f37c74e538b43c8c6dd10 | mend3 with two switches more, off unless the scene's switches carry them (the lane's lamps he clips go out; the gold's flood by steps through a bout at the door), and the call tableFlash (see its top line) |
+| zz-lane.test.scratch.ts | tests/zz-lane.test.ts | | the probe of those two switches on the take laid as the file (see its top lines) |
+| dr6.sh | /tmp/dr6.sh | | as dr5.sh on a stand-in copy of the lane bout take that keeps three names the base's cells still ask for; restores the tree |
