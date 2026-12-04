@@ -1,3 +1,19 @@
-// FIGHT SCENE, HUSH, the machine layer. An empty cell: it gives nothing yet. Its owner writes it and nobody else does.
-// What it may export (draw, spot) and the rules of a cell: ../contract.ts. Places are written as bar.beat of the cut; no frame is typed by hand.
-export {}
+import { GRID, at, since } from '../clock'
+import type { Where } from '../contract'
+import { HULL, LEFT, act, along, type Stance, type Stand, type Way } from '../kit/machine-acts'
+import { machineDraw, type MachinePose } from '../kit/machine-stand'
+
+// FIGHT SCENE, THE HUSH, the machine layer (the boss helper's cell). Places: the table of record, machine-places-v2.md.
+const WAY: Way = [['42.1', 1150, 609], ['42.2', 1150, 609], ['42.3', 1110, 617], ['42.4', 1070, 625]]
+const lit = (n: number, beat: string): number => (n >= at(beat) ? 1 : 0)
+
+const stance = (n: number): Stance => {
+  const p = along(n, WAY)
+  return { ...p, heading: LEFT, stage: 1, him: { x: 275, y: 517 }, states: { glass: 0, core: 1, white: 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [lit(n, '43.1'), lit(n, '44.1'), lit(n, '45.1')] } }
+}
+
+// Where it stands and faces on an acted frame: the other layers read its parts from this through PLACES of the kit.
+export const stand = (n: number): Stand => { const s = stance(n); return { x: s.x, y: s.y, heading: s.heading } }
+export const draw = machineDraw
+export const pose: MachinePose = (n, m, light) => act(n, m, stance(n), light)
+export const spot: Where = (a) => { const s = stance(a.n); return { x: s.x, y: s.y, z: HULL.z } }
