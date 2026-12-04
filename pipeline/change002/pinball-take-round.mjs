@@ -1,8 +1,10 @@
 // Round one of the steel ball, one ball against him (rulings T128 a and T129 k). The right Street slingshot kicks him square into the ball, which
 // is heavy and comes on; the blow flings him back into the same slingshot, which throws him at the ball a second time; that blow he takes on the
 // ball's upper side, so that he goes over it into the left Street slingshot, which kicks him up the Street; he strikes the top wall and comes down
-// onto the right Street flipper. The ball falls on to the left Street flipper, rolls off its end and leaves the table by the drain. Every moment
-// here is the take's true time; the stops and the even frames are laid by the names.
+// onto the right Street flipper. The ball, after its second blow, either meets nothing more and falls between the two Street flippers under the
+// apron (so with the numbers of the round's plan), or falls on to the flipper the plan names and rolls off its end into the drain. Every moment
+// here is the take's true time; the stops and the even frames are laid by the names. With the plan's word lampsWith the lamps go out on the
+// second click and not after the first blow.
 export const roundOne = (H, K) => {
   const { L, S, P, g, fps, R, legs, notes, name, frame, timeAt, add, sub, len, unit, angle, root1, f3, zStreet, flipS, mouthP, tSteelOut, crossWire } = H
   const deg = 180 / Math.PI
@@ -82,7 +84,7 @@ export const roundOne = (H, K) => {
   name('steelOut', tSteelOut, 'cue', P.signOn)
   name('houseDoors', tSteelOut, 'cue', P.signOn)
   name('heRolls', t1, 'cue')
-  name('lampsOut', timeAt(frame(t1) + P.lampsAfter), 'cue')
+  if (!P.lampsWith) name('lampsOut', timeAt(frame(t1) + P.lampsAfter), 'cue')
   const [h1, s1] = law(a1.vv, a1.sv, a1.n)
   pace('the first blow', h1)
   const back = S.fly(a1.q, h1, 2, t1, 2, null)
