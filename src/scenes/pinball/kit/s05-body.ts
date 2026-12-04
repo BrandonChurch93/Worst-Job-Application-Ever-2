@@ -24,7 +24,7 @@ export function tableShapes(n: number, take: Take, m: MachineAt): Shape[] {
   const f = (name: string): number => take.frameOf(name)
   const ago = (name: string): number => (n >= f(name) ? Math.min(LONG, (n - f(name)) / FPS) : LONG)
   const since: Record<string, number> = {
-    'flash.0': ago(EV.corporate), 'flash.1': ago(EV.office), 'flash.2': ago(EV.smash),
+    'flash.0': ago(EV.corporate), 'flash.1': ago(EV.office), 'flash.2': ago(EV.throw),
     'spinner:corporate.revolving': ago(EV.blow), 'doors-open:corporate.doors': ago(EV.doorsIn)
   }
   const still = {
