@@ -411,6 +411,9 @@ export const houseDoor = (n: number): { raise: number; rattle: number } => {
       const u = clamp((f + H.down) / H.down)
       raise = HANGS * (1 - u * u)
       if (f >= 0) {
+        // Shut, the leaf's jump and bow are taken on the whole frame: each picture shows the leaf whole in one place (a leaf caught at two places
+        // inside one picture read as doubled lines along its planks: the sheet critic, 3:11 AM).
+        n = Math.floor(n + 1e-6)
         const s = secondsSince('houseSlam', n)
         raise = H.bounce * Math.exp(-H.die * s) * Math.abs(Math.sin(H.beat * s))
         rattle = shudder(s)
