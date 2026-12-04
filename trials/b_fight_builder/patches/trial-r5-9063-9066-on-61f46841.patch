@@ -1,0 +1,43 @@
+diff --git a/src/boss/fight/choreo.ts b/src/boss/fight/choreo.ts
+index 5c3a64ec..a575fc4f 100644
+--- a/src/boss/fight/choreo.ts
++++ b/src/boss/fight/choreo.ts
+@@ -536,10 +536,18 @@ function make(): Key[] {
+   // ... it reads as a punch at nothing, not as a push from the floor"; asked: "the rear arm leaves the floor bent, the fist no higher than his middle and
+   // no further than 60 px west of his card at 960 on the south lens; it straightens only from 9067". LANDED: the fore fist out before him and low, the arm
+   // 36 of its 43. RISING: the rear fist just off the floor, west of the rear leg and under the card's corner, the arm 30 of its 43.)
+-  const LANDED: StandPose = S([-8, 15], -0.44, [[-16, 1, 24], [42, 14, 8]], [1, 0.4], [[-38, 0], [30, 0]], { strain: 0.8, stretch: 0.93 })
++  // (The sheet critic on sheet 1r-b, round three, 18:05Z: 9063 the fore arm and 9066 the push off taken at draft; named: on 9063 "the fore fist and the fore
++  // shoe are one dark knot"; asked: "the fore fist 30 px or more from the fore shoe at 960, or the fist before the shoe toward the lens, so they are two
++  // shapes". The fore leg lies long and flat along the floor, so a low fist at the arm's reach is over the shin and the shoe from every lens to the south:
++  // LANDED: the fore arm is thrown out LEVEL before him, the fist at the height of his shoulder, the arm 40 of its 43. MEASURED on draft frames with the
++  // fist at [47, 30]: 23 px at 960 between fist and shoe from the south look lens, 35 through the camera's A9; 4 units higher for the 30.
++  // His digest 426, by the Builder at 11:44 AM MT: "rings round his fists on 9065 at the review tier; the fists' move is yours". MEASURED on a draft frame
++  // through A9: the rings are the open shutter's later samples of 9065, on the way to RISING (the fore fist goes 35 up in that one frame). The frame he
++  // bears on his fists and the frame he pushes off are HELD whole: the change is on the cut between two frames, not inside one.)
++  const LANDED: StandPose = S([-8, 15], -0.44, [[-16, 1, 24], [48, 34, 8]], [1, 0.4], [[-38, 0], [30, 0]], { strain: 0.8, stretch: 0.93 })
+   const SUNK: StandPose = S([-10, 9], -0.56, [[-19, 1, 24], [28, 12, 8]], [1, 0.4], [[-38, 0], [30, 0]], { strain: 1, stretch: 0.86 })
+   const BORNE: StandPose = S([-11, 7], -0.62, [[-20, 1, 24], [27, 1, 8]], [1, 0], [[-38, 0], [30, 0]], { strain: 1, stretch: 0.84 })
+-  const RISING: StandPose = S([-5, 22], -0.5, [[-27, 32, 14], [26, 36, 8]], [1, 1], [[-38, 0], [30, 0]], { strain: 0.8 })
++  const RISING: StandPose = S([-5, 22], -0.5, [[-36, 42, 0], [26, 36, 8]], [1, 1], [[-38, 0], [30, 0]], { strain: 0.8 })
+   const OFF = 13
+   const floorMid = (LANDED.hip[1] + mid(LANDED.lean)[1]) * FIGHT.scale
+   // One pull for the whole arc: up `rise` and down to the floor in `frames`.
+@@ -613,7 +621,7 @@ function make(): Key[] {
+   stomps.push(TL); stomps.push(TL + 1); thuds.add(TL); thuds.add(TL + 1); plough(TL, TL + 1)
+   put(TL + 1, SUNK, xL - ARC.sink, S1[1], 0, 1, 'line')
+   put(TL + 2, BORNE, xL - ARC.sink - 3, S1[1], 0, 1, 'line')
+-  put(TL + 3, RISING, xL - ARC.sink - 3, S1[1], 0, 1, 'line')
++  put(TL + 3, RISING, xL - ARC.sink - 3, S1[1], 0, 1, 'hold')
+   // 44.1: he comes down with a knee into the joint of the planted leg. Where that joint is on the page is said to the boss helper (the call's `at`).
+   // MEASURED by the boss helper (December 2, 03:51Z): with the boss at (960, 548), nose west, standing, the south foreleg's knee is at (794, 706), 163 px up.
+   // Seen from the south the foreleg's own plate stood over his lower body and over the contact (strips 2a and the trial of a south-west lens, 09:07Z): he comes
+@@ -636,7 +644,7 @@ function make(): Key[] {
+     const x0 = xL - ARC.sink - 3
+     for (let f = from; f < to; f += f < A.spear ? 1 : 2) {
+       const k = (f - from + 1) / (to - from + 1), draw = Math.min(1, (f - from) / 13), cock = Math.max(0, (f - from - 13) / (to - from - 13))
+-      put(f, (cock > 0 ? { ...KNEE_UP, ...mixPose(KNEE_UP, KNEE_COCKED, cock) } : { ...LEAPT, ...mixPose(LEAPT, KNEE_UP, draw) }) as StandPose, x0 + (K1[0] - 62 - x0) * k, S1[1] + (K1[1] - S1[1]) * k, top - g * (f - from - up) ** 2 / 2, 1, 'line')
++      put(f, (cock > 0 ? { ...KNEE_UP, ...mixPose(KNEE_UP, KNEE_COCKED, cock) } : { ...LEAPT, ...mixPose(LEAPT, KNEE_UP, draw) }) as StandPose, x0 + (K1[0] - 62 - x0) * k, S1[1] + (K1[1] - S1[1]) * k, top - g * (f - from - up) ** 2 / 2, 1, f === from ? 'hold' : 'line')
+     }
+   }
+   put(A.knee - 5, KNEE_COCKED, K1[0] - 62, K1[1], K1[2] + 34, 1, 'line')

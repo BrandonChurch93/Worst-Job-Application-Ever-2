@@ -1,0 +1,21 @@
+2 tests/b-pinball-show.test.ts
+3 tests/b-pinball.test.ts
+1 tests/b-video.test.ts
+4 tests/c8s-boss-blows.test.ts
+1 tests/c8s-boss-bolt.test.ts
+1 tests/c8s-boss-pin.test.ts
+2 tests/c8s-boss-stab.test.ts
+1 tests/c8s-boss-swipe.test.ts
+28 tests/config.test.ts
+1 tests/cut-of-build.test.ts [ tests/cut-of-build.test.ts ]
+1 tests/harness-approved.test.ts
+1 tests/pack-site.test.ts
+1 tests/pinball-stage-out.test.ts
+3 tests/pinball-stage.test.ts
+1 tests/polish-ball.test.ts
+1 tests/polish-gate.test.ts
+5 tests/polish-lamps.test.ts
+1 tests/polish-port.test.ts
+1 tests/polish-save2.test.ts
+1 tests/roughcut.test.ts
+1 tests/table-runner-roll.test.ts

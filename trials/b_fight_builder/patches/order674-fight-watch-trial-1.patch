@@ -1,0 +1,26 @@
+diff --git a/src/boss/fight/choreo.ts b/src/boss/fight/choreo.ts
+index 41380461..9ab659e1 100644
+--- a/src/boss/fight/choreo.ts
++++ b/src/boss/fight/choreo.ts
+@@ -1168,9 +1168,18 @@ function make(): Key[] {
+     put(G.both, 'bothWind', x1 - 120, y1, 0, 1, 'smooth')
+     held(G.last - 4 - G.both)
+     strike(G.last, 'both', x1 - 120, y1, 0, 1, G.takes + 6 - G.last, { tremble: 0.5 })
+-    // 69.3: it goes over backward. 69.4: down at its mark. His arms come down.
+-    put(G.over + 10, 'spent', x1 - 120, y1, 0, 1, 'smooth', { lean: -0.3, hip: [4, 24] })
+-    put(G.down + 10, 'spent', x1 - 120, y1, 0, 1, 'smooth')
++    // ORDER 674, trial 1 (in no commit): he WATCHES it fall, from the landing of the ball (69.2+) to its strike on the ground (the boss's trial: it reels
++    // 24 frames, tips 40, strikes on 69.4 + 21). His arms stay out and sink as he peers through his own light; his fists come back up while it still
++    // stands; he draws his feet in under him, each shoe lifted and set down (no shoe slides); he leans after it as it goes; the fists sink as it strikes.
++    const WIDE: [V2, V2] = [[-38, 0], [24, 0]], NEAR: [V2, V2] = [[-14, 0], [16, 0]]
++    put(G.takes + 14, 'both', x1 - 120, y1, 0, 1, 'smooth', { hands: [[60, 46, 12], [62, 32, 13]], lean: -0.24, hip: [8, 25], tremble: 0.3, strain: 0.5, taut: 0.4 })
++    put(G.over + 9, 'guard', x1 - 120, y1, 0, 1, 'smooth', { feet: WIDE, hip: [2, 24.5], lean: -0.1 })
++    put(G.over + 13, 'guard', x1 - 120, y1, 0, 1, 'line', { feet: [[-26, 5], WIDE[1]], hip: [1, 25], lean: -0.1 })
++    put(G.over + 17, 'guard', x1 - 120, y1, 0, 1, 'in', { feet: [NEAR[0], WIDE[1]], hip: [0.5, 25.5], lean: -0.12 })
++    put(G.over + 21, 'guard', x1 - 120, y1, 0, 1, 'line', { feet: [NEAR[0], [20, 4]], hip: [0, 26], lean: -0.14 })
++    put(G.over + 25, 'guard', x1 - 120, y1, 0, 1, 'in', { feet: NEAR, lean: -0.16 })
++    put(G.down + 6, 'guard', x1 - 120, y1, 0, 1, 'smooth', { feet: NEAR, hip: [4, 25], lean: -0.24, hands: [[20, 44, 8], [38, 50, 10]] })
++    put(G.down + 18, 'guard', x1 - 120, y1, 0, 1, 'smooth', { feet: NEAR, hip: [2, 26.5], lean: -0.12, hands: [[-8, 36, 6], [38, 38, 8]], grip: [0.5, 0.5] })
+   }
+ 
+   // ---- H, bars 70 and 71: the Breath. He breathes; one leap; he lands on his mark and turns to the hole.
