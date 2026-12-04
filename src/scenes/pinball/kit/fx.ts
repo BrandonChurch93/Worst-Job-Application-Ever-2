@@ -67,8 +67,8 @@ const add = (out: DrawList, s: Shape): void => {
 const told = (out: DrawList, id: string, at: Shape, level: number): void => put(out, { id, part: 'table-lights', kind: 'box', x: at.x, y: at.y, w: 0, h: 0, z0: at.z0, z1: at.z1, tone: 'light', v: [level] })
 const px = (p: Place): [number, number, number] => [p.x * BALL, p.y * BALL, p.z * BALL + BALL / 2]
 
-interface Fire { n: number; clock?: number; ball: Place; was: Was }
-// His light on the table under him in the air: from so many balls over the floor it is drawn, at `gone` balls it is at its least (a share `least` of
+interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean }
+// His light on the table under him in the air (only with `under: true` in the call of burn, comet or jet): from so many balls over the floor it is drawn, at `gone` balls it is at its least (a share `least` of
 // its power, under half its reach); it stands `high` balls over the floor under him. A light alone: nothing is drawn but what it lights.
 export const UNDER = { from: 0.6, gone: 9, high: 0.8, power: 2.2, reach: 4, least: 0.15 }
 const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number): void => {
@@ -80,7 +80,9 @@ const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number
   told(out, 'pinfx.fire.0', fire, v[0] ?? 0)
   // HIS OWN LIGHT ON THE TABLE UNDER HIM while he is in the air (T76 c): it leaves him as he rises, shrinks and dims, and comes back as he falls.
   const high = a.ball.z - floorAt(a.ball.y)
-  if (level > 0 && high > UNDER.from) {
+  // OFF unless the call gives `under: true` (the director, 5:03 AM MT Dec 4: in the flight the table lights' own light stands; this one is used by
+  // no one until he says).
+  if (a.under === true && level > 0 && high > UNDER.from) {
     const f = Math.max(0, Math.min(1, 1 - (high - UNDER.from) / (UNDER.gone - UNDER.from)))
     const z = (floorAt(a.ball.y) + UNDER.high) * BALL
     put(out, { id: 'pinball-fx.under', part: 'pinball-fx', kind: 'box', x: head[0], y: head[1], w: 0, h: 0, z0: z, z1: z, tone: 'light', v: [UNDER.power * level * (UNDER.least + (1 - UNDER.least) * f * f), UNDER.reach * BALL * (0.45 + 0.55 * f)] })
@@ -503,7 +505,10 @@ export function doorStreaks(out: DrawList, a: { at: { x: number; y: number; z: n
 // inside and outside the wall, as a share of the radius; `bandHigh`: its height as a share of the drum's.
 // 4:25 AM MT Dec 4 (T65 a; seen by the critic from above): the two leaves are the brightest things of the door, so the drum's rings stand under
 // his light on the wing at his back (0.6): thin 0.35, thick 0.5.
-const DRUM = { over: 0, tall: 0.9, band: 0.3, bandHigh: 0.5, rate: [6, 30] as const, level: [0.35, 0.5] as const, die: 10, wing: [0.6, 0] as const, flash: 3, flashLevel: 0.8, fling: 0.6, most: 0.8 }
+// 4:40 AM MT Dec 4 (pin_s01's strip from above): the lit edges were upright pieces, a hair's width from above, and the leaf ahead was dark after
+// the strike. Now a strip of light lies along each of the two leaves' top edges (`top`: its half width as a share of the radius) and both are lit
+// steadily, the one at his back the stronger (wing 0.7 and 0.45).
+const DRUM = { over: 0, tall: 0.9, band: 0.3, bandHigh: 0.5, rate: [6, 30] as const, level: [0.35, 0.5] as const, die: 10, wing: [0.7, 0.45] as const, top: 0.14, flash: 3, flashLevel: 0.8, fling: 0.6, most: 0.8 }
 /** HIS GLASS AS THE ONE BRIGHT THING going round in the whirling door, REAL: a bright rim on his glass, HIS OWN LIGHT thrown on what is near him
  *  (the two wings that hold him: ruling T30 b point 2 b; no mark is left on the door) and, with `was`, THE SMEAR (ruling T30 point 2): an afterimage
  *  behind the glass along his round, as long as his travel in `frames` frames (default 1); he himself is not stretched. `k` 0 to 1 (give more than
@@ -724,17 +729,22 @@ void main() {
 // A wing lit by him: the outline of an upright sheet from the post out to the drum: a line of light up its outer edge and along its top.
 function wingObject(): THREE.Object3D {
   const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1]), 3))
-  geo.setIndex([0, 1, 2, 0, 2, 3])
+  // The wing's upright face (y 0) and a narrow strip lying along its TOP EDGE (y -1 to 1 across it), so that the lit edge is seen from above too
+  // (T65 a: from above an upright piece is a hair's width).
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0.25, -1, 1, 1, -1, 1, 1, 1, 1, 0.25, 1, 1]), 3))
+  geo.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7])
   const mat = new THREE.ShaderMaterial({
     uniforms: { uLevel: { value: 1 }, uAt: { value: new THREE.Vector3(0, 1, 1) }, uBall: { value: new THREE.Vector4() } },
     vertexShader: /* glsl */ `
 uniform vec3 uAt;
 varying vec2 vUv;
+varying float vSide;
 ${HIM_VERTEX}
 void main() {
   vUv = position.xz;
+  vSide = position.y;
   vec3 p = vec3(cos(uAt.x) * position.x * uAt.y, sin(uAt.x) * position.x * uAt.y, position.z * uAt.z);
+  p.xy += vec2(-sin(uAt.x), cos(uAt.x)) * position.y * ${DRUM.top} * uAt.y;
   vec4 c = modelViewMatrix * vec4(p, 1.0);
   seeHim(c.xyz);
   gl_Position = projectionMatrix * c;
@@ -742,14 +752,19 @@ void main() {
     fragmentShader: /* glsl */ `
 uniform float uLevel;
 varying vec2 vUv;
+varying float vSide;
 ${HIM}
 void main() {
   // The wing's EDGE alone, never its face: a line of light up its outer edge and along its top.
   // No closed outline (a lit square was read as a box of panes): the outer edge, and of the top only its outer end.
   float edge = smoothstep(0.93, 0.975, vUv.x) * (1.0 - smoothstep(0.985, 1.0, vUv.x)) + smoothstep(0.94, 0.98, vUv.y) * smoothstep(0.6, 0.95, vUv.x) * 0.7;
+  // The strip along the top edge: lit along its whole length, stronger outward, soft at its two sides.
+  float top = step(0.02, abs(vSide));
+  edge = mix(edge, (0.45 + 0.55 * smoothstep(0.25, 0.9, vUv.x)) * (1.0 - smoothstep(0.45, 1.0, abs(vSide))), top);
   float foot = smoothstep(0.0, 0.06, vUv.y);
   float l = min(1.0, edge) * foot * uLevel * clearOfHim();
-  gl_FragColor = vec4(vec3(1.4, 1.32, 1.15) * l, 0.12 * l);
+  // On the strip the light covers what lies under it by half, so the two leaves are bars of his warm light and no brighter than his arrow.
+  gl_FragColor = vec4(vec3(1.4, 1.32, 1.15) * l, mix(0.12, 0.5, top) * l);
 }`,
     ...LIGHT
   })
