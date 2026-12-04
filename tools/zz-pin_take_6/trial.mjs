@@ -2,6 +2,7 @@
 // them are set into copies that lie beside them for the length of the run and are taken away again, and the take is written where the third word says.
 // node tools/zz-pin_take_6/trial.mjs <lay> <win> <out file>
 //   TAKE_STRIKER=1 turns the high striker's word on for the run, TAKE_END=1 the end's (their lines lie in the tool itself);
+//   TAKE_JAR=1 turns the jar's word on (its lines are set here: one lap among the bout's);
 //   TAKE_PAY_STEPS='[0,2,4,4,6,6]' sets the pay-out's steps on those frames behind the first (its lines are set here).
 // With no word the copy's take is the tool's own, bit for bit.
 import { readFileSync, writeFileSync, rmSync } from 'node:fs'
@@ -26,6 +27,9 @@ try {
   // lie on those frames and the roof's burst follows the last of them; without the word the lines give what the tool's own give, bit for bit.
   // (THE END's lines, which were set here, lie in the fifth span itself since the eleventh lay.)
   made.push(swaps('pinball-take-span5.mjs', [
+    // THE JAR's lines: the bout is called through the jar's own caller, which lays one lap among the bout's; the bout itself where its word is off
+    ["import { ending } from './pinball-take-end.mjs'\n", "import { ending } from './pinball-take-end.mjs'\nimport { jarBout } from './pinball-take-jar.mjs'\n"],
+    ["        const o = bout(H, {", "        const o = jarBout(bout, H, {"],
     ["    for (let k = 1; k <= steps; k++) name('window.' + k, t1 + ((k - 1) * Q.payEvery) / fps, 'cue', hqId)\n", "    const paySteps = process.env.TAKE_PAY_STEPS ? JSON.parse(process.env.TAKE_PAY_STEPS) : null\n    if (paySteps && (paySteps.length !== steps || paySteps.some((x, i) => !Number.isInteger(x) || x < (i ? paySteps[i - 1] : 0)))) throw new Error('The pay-out\\'s steps are ' + steps + ' whole frames, none before the one below it')\n    const stepAt = (k) => (paySteps ? paySteps[k - 1] : (k - 1) * Q.payEvery)\n    for (let k = 1; k <= steps; k++) name('window.' + k, t1 + stepAt(k) / fps, 'cue', hqId)\n"],
     ["    const tPay = t1 + ((steps - 1) * Q.payEvery + Q.payRoofAfter) / fps\n", "    const tPay = t1 + (stepAt(steps) + Q.payRoofAfter) / fps\n"],
   ]))
