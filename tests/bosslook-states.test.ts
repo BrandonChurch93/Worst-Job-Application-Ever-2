@@ -243,12 +243,12 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
       })
     }
   })
-  it('the two early peeled hull plates lose their own torn-end glow and trail cards from 52.4, and no other card is touched', () => {
-    expect([[...LINES.plates], LINES.reach, LINES.nose, at(LINES.from) + 7004]).toEqual([[5, 6], 48, 6, 12462])
+  it('the two early peeled hull plates lose their own torn-end glow and trail cards from the strike of 53.4 and never before it, and no other card is touched', () => {
+    expect([[...LINES.plates], LINES.reach, LINES.nose, LINES.from, at(LINES.from) + 7004]).toEqual([[5, 6], 48, 6, DEATH.late.at, 12576])
     const since = (n: number): number => (n - at(DEATH.from)) / GRID.fps
-    for (const n of [at('5.1'), at('35.1'), at('51.3'), at(LINES.from) - 1]) expect(linesOf(since(n))).toBe(false)
+    for (const n of [at('5.1'), at('35.1'), at('51.3'), at('52.4'), at('53.3'), at(LINES.from) - 1]) expect(linesOf(since(n))).toBe(false)
     expect(linesOf(-1)).toBe(false)
-    for (const n of [at(LINES.from), at('53.3'), at('53.4'), at('54.1'), at('55.4')]) expect(linesOf(since(n))).toBe(LINES.on)
+    for (const n of [at(LINES.from), at('53.4') + 20, at('54.1'), at('55.4')]) expect(linesOf(since(n))).toBe(LINES.on)
     const m = make()
     const fx = m.look.object.getObjectByName('boss-look1-fx')!
     const all = fx.children.filter((c) => (c as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[]
@@ -275,7 +275,7 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     const read = (): number[][] => all.map((c) => Array.from((c.instanceColor!.array as Float32Array).slice(0, 21)).map((v) => Math.round(v * 1000) / 1000))
     const lit = [1, 0.5, 0.25]
     const want = (out: boolean): number[][] => all.map((c) => plates.flatMap((_, i) => (out && (c === glow || c === bars) && LINES.plates.includes(i as 5 | 6) ? [0, 0, 0] : lit)))
-    const burst = since(at('53.3'))
+    const burst = since(at('53.4'))
     lay(true, 0)
     m.states.set({ ...CALM, burst })
     expect(read()).toEqual(want(LINES.on))

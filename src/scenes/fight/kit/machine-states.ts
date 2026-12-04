@@ -66,7 +66,7 @@ export const foldOf = (burst: number): number => {
   const k = part(past(burst, FOLD.from) + FOLD.over, 0, FOLD.over)
   return FOLD.up * k * k * (3 - 2 * k)
 }
-export const LINES = { on: false as boolean, plates: [5, 6], reach: 48, nose: 6, from: '52.4' } as const
+export const LINES = { on: false as boolean, plates: [5, 6], reach: 48, nose: 6, from: DEATH.late.at } as const
 export const linesOf = (burst: number): boolean => LINES.on && past(burst, LINES.from) >= 0
 export const LIFT = { reach: 0.8 } as const
 export const EYE_OUT = { on: true as boolean, line: false as boolean, from: '35.1', by: '51.3', over: 8 } as const
