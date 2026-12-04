@@ -1,4 +1,4 @@
-import { POSES, type StandPose } from '../stand/rig'
+import { POSES, mixPose, type StandPose } from '../stand/rig'
 import { LAID, figAt, type FigKey } from './figure'
 import { beat } from './plain'
 import { PLACES } from './places'
@@ -8,6 +8,7 @@ const C = PLACES.waking
 const REST = PLACES.rest
 const TURN = Math.PI * 2
 
+const STIRS: StandPose = mixPose(LAID, POSES.knees, 0.4)
 const WIDE: StandPose = { ...POSES.ready, hip: [0, 32], hands: [[-50, 42, 5], [54, 44, 5]], stretch: 1.03 }
 
 export const HUSH: readonly FigKey[] = [
@@ -15,6 +16,9 @@ export const HUSH: readonly FigKey[] = [
   { b: beat(42, 1.3), pose: POSES.spent, x: C[0] + 70, y: C[1] + 30, h: 14, turn: 3.4, ease: 'in' },
   { b: beat(42, 1.9), pose: LAID, x: 480, y: 600, h: 40, turn: 5.2, ease: 'lin' },
   { b: beat(42, 2.6), pose: LAID, x: REST[0], y: REST[1], h: 0, turn: TURN - 0.5, ease: 'out' },
+  { b: beat(42, 2.85), pose: LAID, x: REST[0], y: REST[1], h: 0, turn: TURN - 0.5 },
+  { b: beat(42, 3.15), pose: STIRS, x: REST[0], y: REST[1], h: 0, turn: TURN - 0.38, ease: 'out' },
+  { b: beat(42, 3.7), pose: LAID, x: REST[0], y: REST[1], h: 0, turn: TURN - 0.5, ease: 'in' },
   { b: beat(44, 1.6), pose: LAID, x: REST[0], y: REST[1], h: 0, turn: TURN - 0.5 },
   { b: beat(44, 2), pose: POSES.knees, x: REST[0], y: REST[1], h: 0, turn: TURN, ease: 'in' },
   { b: beat(44, 3), pose: POSES.knees, x: REST[0], y: REST[1], h: 0, turn: TURN },

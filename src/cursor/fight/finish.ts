@@ -12,8 +12,22 @@ const ALONG = laidOut(SLANT)
 const ROCKED = laidOut(SLANT + 16)
 const UP_AT = [STAND[0] - 0.65 * BODY, STAND[1], 1.6 * BODY] as const
 const BUCKLED = mixPose(POSES.fire, POSES.knees, 0.35)
-const STEPS: StandPose = { ...POSES.fire, hip: [8, 27], feet: [[-30, 13], [24, 0]] }
-const PLANTED: StandPose = { ...POSES.fire, hip: [11, 20], lean: -0.27, feet: [[-54, 0], [24, 0]] }
+const STEPS: StandPose = { ...POSES.fire, hip: [8, 29], feet: [[-30, 24], [24, 0]] }
+const PLANTED: StandPose = { ...POSES.fire, hip: [12, 18], lean: -0.27, feet: [[-56, 0], [24, 0]] }
+const RECOIL: StandPose = { ...POSES.fire, hip: [0, 28], lean: 0.04, feet: [[-34, 0], [30, 12]] }
+const STRIDE: StandPose = { ...POSES.fire, hip: [6, 30], lean: -0.1, feet: [[-42, 0], [34, 24]] }
+const STEPPED: StandPose = { ...POSES.fire, hip: [15, 17], lean: -0.32, feet: [[-60, 0], [32, 0]] }
+const THROWN: StandPose = { ...POSES.fireOver, hip: [27, 21], lean: -0.44, stretch: 1.1, feet: [[-60, 0], [32, 0]] }
+const KICKED: StandPose = { ...laidOut(SLANT + 24), stretch: 0.99 }
+const HEAVE: StandPose = { ...laidOut(SLANT - 20), stretch: 1.14 }
+const driven = (n: number): StandPose => ({ ...laidOut(SLANT - 3 * n), stretch: 1.06 + 0.012 * n, tremble: 0.3 })
+const KICK = { back: 1.2 * BODY, up: 10, frames: 0.18, home: 0.8 }
+const BREAKS = [beat(52, 1), beat(52, 4), beat(53, 1), beat(53, 2)] as const
+const kicks: FigKey[] = BREAKS.flatMap((b, n): FigKey[] => [
+  { b, pose: driven(n), x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] },
+  { b: b + KICK.frames, pose: KICKED, x: UP_AT[0] - KICK.back, y: UP_AT[1], h: UP_AT[2] + KICK.up, ease: 'out' },
+  { b: b + KICK.home, pose: driven(n + 1), x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] }
+])
 const DRIVEN: StandPose = { ...POSES.fire, hip: [3, 24], lean: -0.06, feet: [[-44, 0], [20, 0]] }
 const HANG = mixPose(ALONG, POSES.spent, 0.6)
 export const LAST_POSE: StandPose = { ...POSES.spent, hip: [6.991274434156399, 23.3525302211934], lean: -0.253752186213992, stretch: 0.954642232510288, hands: [[-8.56423676185617, 19.392669753086402, 6.5357767489712], [51.08892309051499, 18.392669753086402, 6.5357767489712]], strain: 0.03839441872427999, feet: [[-27.759162808641996, 2.4736040964523593], [26.9912744341564, 0]], toes: [1, 1], knees: [1, 1] }
@@ -22,26 +36,32 @@ const LANDS = mixPose(LAST_POSE, POSES.knees, 0.45)
 
 export const FINISH: readonly FigKey[] = [
   { b: beat(46, 1), pose: POSES.fire, x: REST[0], y: REST[1] },
-  { b: beat(46, 1.3), pose: POSES.fireOver, x: REST[0], y: REST[1], ease: 'out' },
-  { b: beat(47, 1), pose: POSES.fire, x: REST[0], y: REST[1] },
+  { b: beat(46, 1.2), pose: RECOIL, x: REST[0] - 42, y: REST[1] + 6, ease: 'out' },
+  { b: beat(46, 2), pose: PLANTED, x: REST[0] - 26, y: REST[1] + 4 },
+  { b: beat(47, 1), pose: POSES.fire, x: REST[0] - 22, y: REST[1] + 3 },
   { b: beat(47, 3.5), pose: POSES.fire, x: STAND[0] + 22, y: STAND[1] - 3, ease: 'lin' },
   { b: beat(47, 3.8), pose: BUCKLED, x: STAND[0] + 14, y: STAND[1] - 2, ease: 'out' },
   { b: beat(47, 4.6), pose: STEPS, x: STAND[0] + 4, y: STAND[1], ease: 'smooth' },
   { b: beat(48, 1), pose: PLANTED, x: STAND[0] + 16, y: STAND[1], ease: 'in' },
   { b: beat(48, 1.3), pose: POSES.fire, x: STAND[0] + 14, y: STAND[1], ease: 'out' },
-  { b: beat(48, 4), pose: DRIVEN, x: STAND[0] - 46, y: STAND[1], ease: 'lin' },
-  { b: beat(48, 4.15), pose: POSES.fireOver, x: STAND[0] + 10, y: STAND[1], ease: 'out' },
-  { b: beat(48, 4.5), pose: POSES.fire, x: STAND[0] - 8, y: STAND[1] },
-  { b: beat(48, 4.65), pose: POSES.fireOver, x: STAND[0] + 30, y: STAND[1], ease: 'out' },
+  { b: beat(48, 3.7), pose: DRIVEN, x: STAND[0] - 96, y: STAND[1], ease: 'lin' },
+  { b: beat(48, 3.86), pose: STRIDE, x: STAND[0] - 44, y: STAND[1], ease: 'lin' },
+  { b: beat(48, 4), pose: STEPPED, x: STAND[0] + 14, y: STAND[1], ease: 'in' },
+  { b: beat(48, 4.5), pose: STEPPED, x: STAND[0] + 14, y: STAND[1] },
+  { b: beat(48, 4.65), pose: THROWN, x: STAND[0] + 14, y: STAND[1], ease: 'out' },
   { b: beat(49, 1), pose: POSES.fire, x: STAND[0], y: STAND[1] },
   { b: beat(51, 1), pose: POSES.fire, x: STAND[0], y: STAND[1] },
   { b: beat(51, 1.75), pose: ALONG, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] },
-  { b: beat(52, 3), pose: ALONG, x: UP_AT[0] + 4, y: UP_AT[1], h: UP_AT[2] - 8 },
+  ...kicks,
+  { b: beat(53, 3), pose: driven(4), x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] },
+  { b: beat(53, 3) + KICK.frames, pose: KICKED, x: UP_AT[0] - KICK.back, y: UP_AT[1], h: UP_AT[2] + KICK.up, ease: 'out' },
+  { b: beat(53, 3.6), pose: HEAVE, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] - 6, ease: 'out' },
+  { b: beat(53, 4.4), pose: HEAVE, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] - 6 },
   { b: beat(54, 1), pose: ALONG, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] },
   { b: beat(54, 1.4), pose: ROCKED, x: UP_AT[0] - 24, y: UP_AT[1], h: UP_AT[2] + 12, ease: 'out' },
   { b: beat(54, 3), pose: ALONG, x: UP_AT[0], y: UP_AT[1], h: UP_AT[2] },
-  { b: beat(55, 1), pose: HANG, x: (UP_AT[0] + LAST_FEET[0]) / 2, y: (UP_AT[1] + LAST_FEET[1]) / 2, h: 150 },
-  { b: beat(55, 3.6), pose: HANG, x: LAST_FEET[0], y: LAST_FEET[1], h: 140, ease: 'lin' },
+  { b: beat(55, 1), pose: HANG, x: UP_AT[0] + 6, y: UP_AT[1] + 12, h: 168 },
+  { b: beat(55, 3), pose: HANG, x: UP_AT[0] + 10, y: UP_AT[1] + 22, h: 160 },
   { b: beat(55, 4), pose: LANDS, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, ease: 'in' },
   { b: beat(55, 4.5), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0, ease: 'out' },
   { b: beat(56, 1), pose: LAST_POSE, x: LAST_FEET[0], y: LAST_FEET[1], h: 0 }

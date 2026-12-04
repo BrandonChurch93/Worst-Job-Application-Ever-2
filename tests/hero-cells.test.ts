@@ -206,6 +206,28 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
     }
   })
 
+  it('each break of the kill kicks him back about a body length within six frames and he is forward again before the next', () => {
+    for (const b of [beat(52, 1), beat(52, 4), beat(53, 1), beat(53, 2), beat(53, 3)]) {
+      const before = hip(posed(b)), kicked = hip(posed(b + 6 * STEP)), home = hip(posed(b + 0.85))
+      expect(before.x - kicked.x).toBeGreaterThan(90)
+      expect(Math.abs(home.x - before.x)).toBeLessThan(12)
+    }
+  })
+
+  it('the step of 48.4 is one planted step of a body length and his shoes stay where it lands to the bar line', () => {
+    const back = posed(beat(48, 3.7)), down = posed(beat(48, 4)), held = posed(beat(48, 4.65))
+    expect(down.x - back.x).toBeGreaterThan(100)
+    expect(held.x).toBe(down.x)
+    expect(hip(held).x).toBeGreaterThan(hip(down).x + 8)
+  })
+
+  it('on 46.1 his own beam drives his whole body back and he digs in', () => {
+    const fired = posed(beat(46, 1)), back = posed(beat(46, 1.2)), dug = posed(beat(46, 2))
+    expect(fired.x - back.x).toBeGreaterThan(35)
+    expect(dug.x).toBeGreaterThan(back.x + 10)
+    expect(dug.lean).toBeLessThan(fired.lean)
+  })
+
   it('the wash of 54.1 rocks him back where he hangs and he comes back to his line', () => {
     const before = posed(beat(54, 1)), rocked = posed(beat(54, 1.4)), after = posed(beat(54, 3))
     expect(hip(rocked).x).toBeLessThan(hip(before).x - 15)
@@ -213,11 +235,11 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
     expect(hip(after).x).toBeCloseTo(hip(before).x, 6)
   })
 
-  it('on 55.4 he comes straight down: still up on 55.3+, on the ground on 55.4, over the place of the first fixed frame', () => {
-    const up = posed(beat(55, 3.6)), down = posed(beat(55, 4))
+  it('on 55.4 he falls across the picture: still up and off to the side on 55.3, on the ground on 55.4, on the place of the first fixed frame', () => {
+    const up = posed(beat(55, 3)), down = posed(beat(55, 4))
     expect(up.ground).toBeGreaterThan(100)
     expect(down.ground).toBe(0)
-    expect([up.x, up.y]).toEqual([LAST_FEET[0], LAST_FEET[1]])
+    expect(Math.hypot(up.x - LAST_FEET[0], up.y - LAST_FEET[1])).toBeGreaterThan(60)
     expect([down.x, down.y]).toEqual([LAST_FEET[0], LAST_FEET[1]])
     expect(tilt(down)).toBeCloseTo(tilt({ rise: down.rise }), 9)
   })
