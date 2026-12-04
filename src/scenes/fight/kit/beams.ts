@@ -218,7 +218,7 @@ const band = (order: number): THREE.Mesh => {
         float wide = 0.7 + 0.22 * vAt.x + 0.08 * sin(vAt.x * 26.0 - uPhase);
         float ends = smoothstep(0.0, 0.05, vAt.x) * smoothstep(1.0, 0.94, vAt.x);
         float d = abs(vAt.y) / wide;
-        float glow = pow(max(0.0, 1.0 - d), 3.0) * uK;
+        float glow = pow(max(0.0, 1.0 - d), 4.5) * uK;
         float core = pow(max(0.0, 1.0 - d / uCore), 1.5) * 2.6;
         float a = (glow + core) * ends;
         gl_FragColor = vec4(mix(uColour, vec3(1.0), smoothstep(0.6, 1.5, a)) * min(a, 1.6), 0.0);
