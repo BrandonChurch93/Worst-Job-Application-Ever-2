@@ -125,12 +125,12 @@
         },
         {
           "at": "10.2+",
-          "do": "KNOCK 1, STRIKE AND LANDING, the slam: the foot falls from straight above and its sole meets him flat on, in the picture; the lamps drop; the frame after he is flat under it; the floor gives round the foot: the large crater (457,701), which lasts; the foot stands in the hole",
+          "do": "KNOCK 1, STRIKE AND LANDING, the slam at (1000,612): the foot falls from straight above and its sole meets him flat on, in the picture; the lamps drop; the frame after he is flat under it; the slab is dented round the foot: a ring, rocks, dust and light that dies; no hole that lasts",
           "expect": "any"
         },
         {
           "at": "10.4",
-          "do": "HELD: the foot lifts away; he lies flat at the bottom of the hole, whole and still; one pebble rolls down and taps him",
+          "do": "HELD: the foot lifts away; he lies flat on the dented slab, whole and still; one pebble rolls up to him and taps him",
           "expect": "any"
         },
         {
@@ -140,37 +140,37 @@
         },
         {
           "at": "11.1",
-          "do": "WIND-UP: in the held picture he peels himself out of the hole and wobbles off toward the middle; from 11.2, from above, the lens easing in: red rings swell on the floor round him and follow him; the last closes on him and he stops",
+          "do": "WIND-UP: in bar 10's held picture he peels himself up off the dented slab at (1000,612) and wobbles about 80 pixels left, away from the machine, to about (920,585); from 11.2, from above, the lens easing in: red rings swell on the floor round him and follow him; he looks left, right and up; the last ring closes on him and he stops",
           "expect": "any"
         },
         {
           "at": "11.3",
-          "do": "KNOCK 2, STRIKE AND LANDING, three touches on 11.3, 11.3+ and 11.4, the lens eased through all three: the first rocket straight down on his back, the first middle crater under him; the second low and slanting, he is knocked out of the hole spinning flat along the floor; the third straight down where he stops, the second middle crater; both last",
+          "do": "KNOCK 2, STRIKE AND LANDING, three touches on the first frames of 11.3, 11.3+ and 11.4, the lens eased through all three, no cut; each rocket passes the lens large and comes down on him in the picture: ONE straight down on his back at (920,585), he is driven flat where he stands; TWO low and slanting from the machine's side, he is knocked spinning flat along the floor 270 pixels up the page and left; THREE straight down on him where he stops, at the mark (731,410), he is driven flat there; his wear is 2 from the frame after the third contact; at each place a crater that lasts only where an old one lies in reach, else a dip, rocks, dust and cracks of light that die",
           "expect": "any"
         },
         {
           "at": "11.4+",
-          "do": "HELD: smoke rolls off the two holes, none on his white; he lies flat in the second",
+          "do": "HELD: smoke rolls off the two places, none on his white; he lies flat at the mark and does not move",
           "expect": "any"
         },
         {
           "at": "12.4",
-          "do": "THE BREATH, then KNOCK 3's WIND-UP: the picture from above holds three beats, the glow in the cracks sinking, and he stirs on beat 3; on 12.4 the low view at the hole's lip comes up: he lifts his point out of the hole; far beyond him the nose bore opens and lights; held over the bar line",
+          "do": "THE BREATH, then KNOCK 3's WIND-UP: the picture from above holds three beats, he flat at the mark, the glow in the cracks sinking, the smoke thinning, and he stirs on beat 3; at the right the machine turns its nose round to him, heading 130 to 195, in slow steps; on 12.4 the low picture from the page's foot comes up: he in the middle, flat, lifting his point a little; at the right the nose bore opens and lights, aimed at him; at the left, behind him, pillar 1 stands; held over the bar line",
           "expect": "any"
         },
         {
           "at": "13.1",
-          "do": "KNOCK 3, STRIKE, in bar 12's held picture: the beam comes the length of the picture and its head takes him flat on; the bore's lamps drop; he is shoved out of the hole backward at once; behind the beam's head the floor burns in pits, which last",
+          "do": "KNOCK 3, STRIKE, in bar 12's held picture: the beam comes from the right and its head takes him flat on, a ball of light on him, sparks off him; the bore's lamps drop; from lying still he is gone backward along the line, off the floor; along the beam's run the cracks of the floor light and die and rocks and dust jump, no pit; on 13.1+ he slaps flat against pillar 1 (577,352), 165 pixels on, dust off the pillar, which stands; from the third frame after contact the lens eases left with him once and rests, the pillar a third in from the left edge; his wear is 3 from the frame after contact",
           "expect": "any"
         },
         {
           "at": "13.2+",
-          "do": "FLIGHT, the view of the beam's lap: he is pinned flat on the beam's head, spinning like a coin, pushed across the floor, the pits burning in a line behind; it runs on through bar 14",
+          "do": "FLIGHT, THE PIN, the picture at rest: the beam, thick and white, holds him flat against the pillar's near side on its head, his point going round like a pinwheel, sparks streaming past both sides of the pillar; it runs on through bar 14 and steps up on each kick: 13.4 chips and dust off the pillar's top, 14.1 rocks jump at its foot, 14.2+ the beam's head swells and the dust doubles",
           "expect": "any"
         },
         {
           "at": "14.4",
-          "do": "LANDING, in a near picture that stands on pillar 1 from 14.3: he comes in backward on the beam's head and goes through pillar 1 (577,352) at the waist; the beam dies; he skids on and stops short of the left glass, which stands; the pillar's top starts to tip the way he came through",
+          "do": "LANDING, the same picture held: the pillar gives; he goes through pillar 1 (577,352) backward at the waist on the beam's head; the beam dies; he skids on along the same line, left and a little up the page, and stops at about (410,290); the pillar's top starts to tip, whole, the way he came through",
           "expect": "any"
         },
         {
