@@ -100,8 +100,14 @@ export const back = (C, tDoor1) => {
   const lineUp = [pts[pts.length - 2][0] - pts[pts.length - 1][0], pts[pts.length - 2][1] - pts[pts.length - 1][1]]
   const turnM = Math.acos((vE[0] * lineUp[0] + vE[1] * lineUp[1]) / (len(vE) * len(lineUp)))
   const vM = len(vE) * keeps(turnM)
-  name('laneMouth', tMouth, 'blow', 'launch')
   const tL1 = tMouth + B.topFrames / fps
+  // (the mouth's blow is set on a film picture by the take's own clock; here the clock's slower pace is spread over the whole way from the door's
+  // strike to the mouth's blow, so that the pace on screen changes on those two blows and nowhere between them)
+  const pace = P.touchPace
+  if (B.mouthPace !== undefined) P.touchPace = B.mouthPace
+  name('laneMouth', tMouth, 'blow', 'launch')
+  P.touchPace = pace
+  causes.push({ name: 'laneClimb', t0: tMouth, t1: tL1 })
   const sL1 = root1((x) => fall(railLen, x, vM, 0).T - B.topFrames / fps, railLen - 12, railLen - 0.01)
   const d1 = fall(railLen, sL1, vM, tMouth)
   legs.push({ t: tMouth, k: 'rail', st: 'rail', id: 'launch', s: d1.pieces })
