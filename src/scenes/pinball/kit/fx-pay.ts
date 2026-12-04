@@ -158,7 +158,7 @@ const JACKPOT = {
   // thrown `lead` frames ahead so that it is wide on its own frame, its coins `size` against the old table's coin, with a flash that stands
   // `flashLife` frames. After it `flow` coins a frame keep coming from the roof while he goes down the table (ruling T108 b); the coins that go
   // down the table with him are streamCoins'.
-  roof: { burst: 240, up: 0.25, spread: 0.5, wide: 1.6, lead: 0.6, size: 1.15, flash: 2.6, flashLife: 18, flow: 8, way: { x: 0, y: 0.15, z: 0.1 }, flowUp: 0.8, flowSpread: 0.45, ring: 0.42, mouth: 1.1, rise: [0.4, 0.7, 1] },
+  roof: { burst: 240, up: 0.25, spread: 0.5, wide: 1.6, lead: 1.8, size: 0.9, flash: 2.6, flashLife: 18, flow: 8, way: { x: 0, y: 0.15, z: 0.1 }, flowUp: 0.8, flowSpread: 0.45, ring: 0.7, mouth: 1.5, rise: [0.4, 0.7, 1] },
   // The gold that stands in a floor's windows as it pays: full on the pay's own frames, then held lower to the end: a floor's panes stay gold once
   // blown (ruling T79 c).
   glare: { full: 4, fall: 6, held: 0.55 }
@@ -230,7 +230,7 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column
     const t = pay(k)
     step(k, 500 + k, at, fh * 0.5)
     // The gold in that floor's windows, open round him while he is before it.
-    if (t >= 0) out.push(mark(`band.${k}`, at, [t < G.full ? 1 : Math.max(G.held, 1 - ((1 - G.held) * (t - G.full)) / G.fall), wide * BALL, fh * BALL, bays, k, ...heroOf(at, a.column)]))
+    if (t >= 0) out.push(mark(`band.${k}`, at, [t < G.full ? 1 : Math.max(G.held, 1 - ((1 - G.held) * (t - G.full)) / G.fall), wide * BALL, fh * BALL, bays, k, ...heroOf(at, col), a.n >= roofAt ? (PANES.bays * JACKPOT.bay * BALL) / 2 : 0]))
   }
   // The tower's top, under the roof: the sixth blow, larger than the top floor's, out of the top of HQ's front (where the take gives it a name of
   // its own before the roof's burst).
@@ -882,7 +882,7 @@ void main() {
 // The gold in a floor's windows: a sheet standing on the glass, a pane to every window and two panes high, each pane flickering on its own.
 function bandObject(): THREE.Object3D {
   return quiet(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uBox: { value: new THREE.Vector3(BALL, BALL, 1) }, uSeed: { value: 0 }, uHero: { value: new THREE.Vector4() } },
+    uniforms: { uK: { value: 0 }, uTime: { value: 0 }, uBox: { value: new THREE.Vector3(BALL, BALL, 1) }, uSeed: { value: 0 }, uHero: { value: new THREE.Vector4() }, uGap: { value: 0 } },
     vertexShader: /* glsl */ `
 uniform vec3 uBox;
 uniform vec4 uHero;
@@ -902,6 +902,7 @@ uniform float uK;
 uniform float uTime;
 uniform vec3 uBox;
 uniform float uSeed;
+uniform float uGap;
 uniform vec4 uHero;
 varying vec2 vUv;
 varying vec3 vSeen;
@@ -915,7 +916,8 @@ void main() {
   vec2 f = fract(cell);
   float pane = smoothstep(0.0, 0.14, f.x) * smoothstep(0.0, 0.14, 1.0 - f.x) * smoothstep(0.0, 0.1, f.y) * smoothstep(0.0, 0.1, 1.0 - f.y);
   float own = 0.62 + 0.38 * noise(vec2(floor(cell.x) * 3.7 + floor(cell.y) * 11.3 + uSeed * 5.1, uTime * 14.0));
-  float l = pane * own * uK * open;
+  // The panes of his column are gone once he is out of the house: no gold stands in the hole.
+  float l = pane * own * uK * open * step(uGap, abs(vUv.x - 0.5) * uBox.x);
   gl_FragColor = vec4(vec3(1.15, 0.78, 0.26) * l, 0.34 * l);
 }`,
     ...LIGHT
@@ -1159,6 +1161,7 @@ const maker: PartMaker = {
       ;(u.uBox!.value as THREE.Vector3).set(v[1] ?? BALL, v[2] ?? BALL, Math.max(1, v[3] ?? 1))
       u.uSeed!.value = v[4] ?? 0
       ;(u.uHero!.value as THREE.Vector4).set(v[5] ?? 0, v[6] ?? 0, v[7] ?? 0, v[8] ?? 0)
+      u.uGap!.value = v[9] ?? 0
       // The floor's own light on what stands before it.
       ctx.light({ x: s.x, y: s.y + BAND.before * BALL, z: s.z0, colour: GOLD.colour, power: BAND.power * (v[0] ?? 0), reach: BAND.reach * BALL })
     } else if (kind === 'flash') {
