@@ -39,7 +39,15 @@ export const cursor: Cursor = (at) => {
   const eye = lens(at)?.eye as V3 | undefined
   if (!eye) return null
   // Act 6, point first along his heading: on the wire, into the door, and in the pipe, where his heading brings his tip down at the mouth.
-  const first = ride(n, glass, eye, { path: (m) => glassAt(m).at })
+  // Over the cut into the pipe (the one leap of the span) his way is carried back from where he is along his own speed, so that his point lies along
+  // the pipe from the cut's first frame and does not turn with no cause (rulings T66 k, T79 d).
+  const cut = spanTake.frameOf(EV.cutRide)
+  const back = (m: number) => {
+    const b = spanTake.ballAt(cut)
+    const t = spanTake.timeAt(cut) - spanTake.timeAt(m)
+    return glassOf({ ...b, x: b.x - b.vx * t, y: b.y - b.vy * t, z: b.z - b.vz * t - HALF })
+  }
+  const first = ride(n, glass, eye, { path: (m) => (n >= cut && m < cut ? back(m) : glassAt(m)).at })
   // Over the flight his tip is held on HQ's door (act 1 as one held point); it never turns to the beach.
   const seat = h.want > 0 ? mixSeat(first, held(n, glass, eye, world(h.aim)), h.want) : first
   // The one blow: the revolving door, struck along his own way.
