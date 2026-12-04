@@ -26,8 +26,9 @@ export const PLAN = {
   // On the dead flipper he rolls this long toward its tip before he clicks; the raised flipper has him still this long after the click; the cut to the
   // view over his shoulder falls this long after the click (T31: the view stays at least 9 frames on the flipper's answer).
   toClick: 14, catch: 8, afterClick: 10,
-  // click3: the flipper dips this many frames, from the click's own frame, by this many degrees, and snaps up on the frame he leaves.
-  dip: 2, dipBy: 14,
+  // click3: the flipper dips this many frames, from the click's own frame, by this many degrees, and swings up on the next: the swing throws him
+  // (T31 b). click2: the dead flipper is up in this many frames, the click's own frame the first.
+  dip: 1, dipBy: 18, rise: 2,
   // The hold in the crook, click to click (one second, the choreography's law 2); the lamp over HQ's door lights this long before the second click of it.
   hold: 60, door: 30
 }
@@ -116,8 +117,8 @@ const onRail = (id: string, share: number): P => {
 const flipper5 = (n: number): number => {
   const c1 = frameOf('click1'), c2 = frameOf('click2'), c3 = frameOf('click3')
   if (n < c2) return FLIP.up + (FLIP.rest - FLIP.up) * clamp((n - c1 - 6) / 14)
-  if (n < c3) return FLIP.rest + (FLIP.up - FLIP.rest) * clamp((n - c2) / 4)
-  // click3: THE FLIPPER ANSWERS ON THE CLICK'S OWN FRAME (T31): it dips under him on the click's frame and the next, and snaps up on the frame he leaves.
+  if (n < c3) return FLIP.rest + (FLIP.up - FLIP.rest) * clamp((n - c2 + 1) / PLAN.rise)
+  // click3: THE FLIPPER ANSWERS ON THE CLICK'S OWN FRAME (T31): it dips under him on the click's frame and swings up on the next, and the swing throws him (T31 b).
   if (n < c3 + PLAN.dip) return FLIP.up + (PLAN.dipBy / PLAN.dip) * (n - c3 + 1)
   return FLIP.up
 }
@@ -161,7 +162,7 @@ const place = (n: number): P => {
   if (n < f('flipperOn')) { const u = span(n, 'heRolls', 'flipperOn'); return mix(MEET3, onFlipper(n, LAND), u * u) }
   if (n < f('click2')) return onFlipper(n, LAND + (CLICKED - LAND) * span(n, 'flipperOn', 'click2'))
   if (n < f('click3')) return onFlipper(n, CLICKED + (CROOK - CLICKED) * span(n, 'click2', 'catchHeld'))
-  const gone = n - f('click3'), reach = Math.hypot(W0[0] - onFlipper(f('click3'), CROOK)[0], W0[1] - onFlipper(f('click3'), CROOK)[1]), way = 0.6 * Math.max(0, gone - 1)
+  const gone = n - f('click3'), reach = Math.hypot(W0[0] - onFlipper(f('click3'), CROOK)[0], W0[1] - onFlipper(f('click3'), CROOK)[1]), way = 0.6 * Math.max(0, gone - PLAN.dip + 1)
   if (way < reach) return mix(onFlipper(f('click3'), CROOK), W0, way / reach)
   return onRail('highway', (way - reach) / railLength(railOf('highway')))
 }
