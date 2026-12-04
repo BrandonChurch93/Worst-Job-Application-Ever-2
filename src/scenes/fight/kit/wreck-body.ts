@@ -146,10 +146,10 @@ export interface WreckMake {
   // the beam on those frames"). `lines`: one for each of those frames, with the wreck's `state` on it, the lens's `eye`, the places `to` it must see (page pixels and height)
   // and the seconds after the first hit, `from` and `until`, between which that lens holds (from the cut into it to the cut out of it). A piece of the old wreck's many
   // (thrown, lifted or lying) that is at least `least` pixels from its middle to its furthest corner and on such a frame stands between `near` and `far` of the way from the
-  // eye, with its middle nearer one of the lines than its own reach and `clear` pixels (for the first `core` places of a line: and `cone` times its way from the eye besides,
-  // the middle of the lens's picture) is not drawn while that lens holds: no flight of it is changed, and before and after it is where it always was. Read once, when the
+  // eye, with its middle nearer one of the lines than its own reach and `clear` pixels (for the first `core` places of a line: and `cone` times its way from the eye besides; or, where the line gives `round`, the half width of each place seen, that share of it,
+  // the middle of the lens's picture), and with its top as it stands turned no further under that line than the same width, is not drawn while that lens holds: no flight of it is changed, and before and after it is where it always was. Read once, when the
   // body is made, with no room's slabs. Left out: every piece is drawn on every frame.
-  sight?: { clear: number; near: number; far: number; cone: number; least: number; lines: readonly { state: WreckState; eye: readonly [number, number, number]; to: readonly (readonly [number, number, number])[]; core: number; from: number; until: number }[] } | null
+  sight?: { clear: number; near: number; far: number; cone: number; least: number; lines: readonly { state: WreckState; eye: readonly [number, number, number]; to: readonly (readonly [number, number, number])[]; core: number; round?: readonly number[]; from: number; until: number }[] } | null
   // The dust of each old burst by its place: with `far` (the floor's frame of each old burst's hit at the far end) a puff is born on the hit a piece leaving the floor at its
   // place would fly on. Left out: every puff of an old burst is born on that burst's own new hit, wherever it lies.
   // `thin`: the dust of the old film born on the floor's frame `from` or after it is drawn `size` times as wide and `by` times as strong (the director, 6:30 and 6:35 AM MT,
@@ -500,7 +500,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
       for (const mesh of many) {
         if (!shown(mesh)) continue
         if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
-        const box = mesh.geometry.boundingBox!, mid = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).length() / 2, out = roomOf(mesh)
+        const box = mesh.geometry.boundingBox!, mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), half = size.length() / 2, out = roomOf(mesh)
         for (let i = 0; i < mesh.count; i++) {
           if (!filled(mesh.instanceMatrix.array, i)) continue
           m.fromArray(mesh.instanceMatrix.array, i * 16).premultiply(out)
@@ -508,11 +508,15 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
           if (reach < sight.least) continue
           c.copy(mid).applyMatrix4(m)
           const x = c.x + PAGE.w / 2, y = PAGE.h / 2 - c.y, z = c.z
+          // How far over its middle the piece stands, as it is turned: a flat piece lying under a line of sight is not in it.
+          const e = m.elements, top = z + (Math.abs(e[2]!) * size.x + Math.abs(e[6]!) * size.y + Math.abs(e[10]!) * size.z) / 2
           for (let k = 0; k < l.to.length; k++) {
             const to = l.to[k]!, dx = to[0] - l.eye[0], dy = to[1] - l.eye[1], dz = to[2] - l.eye[2], long = Math.hypot(dx, dy, dz)
             const u = ((x - l.eye[0]) * dx + (y - l.eye[1]) * dy + (z - l.eye[2]) * dz) / (long * long)
             if (u < sight.near || u > sight.far) continue
-            if (Math.hypot(x - l.eye[0] - dx * u, y - l.eye[1] - dy * u, z - l.eye[2] - dz * u) >= reach + sight.clear + (k < l.core ? sight.cone * u * long : 0)) continue
+            const wide = sight.clear + (l.round ? (l.round[k] ?? 0) * u : k < l.core ? sight.cone * u * long : 0)
+            if (Math.hypot(x - l.eye[0] - dx * u, y - l.eye[1] - dy * u, z - l.eye[2] - dz * u) >= reach + wide) continue
+            if (l.eye[2] + dz * u - top >= wide) continue
             if (!found.has(`${mesh.id}:${i}:${l.from}:${l.until}`)) found.set(`${mesh.id}:${i}:${l.from}:${l.until}`, { mesh, at: i, from: l.from, until: l.until, reach, x, y, up: z })
             break
           }
