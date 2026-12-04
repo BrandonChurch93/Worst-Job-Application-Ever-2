@@ -170,6 +170,9 @@ function outAt(frames: number): { at: P3; carry: St } {
   const f = frames - AIR2 - ROLL2_FRAMES
   return { at: mix(UNDER, CAP, clamp01((ROLL2_PACE * f - ((ROLL2_PACE - RIDE_STEP) * f * f) / (2 * UP2_FRAMES)) / UP2)), carry: 'tube' }
 }
+// The film shows the scene's even frames: a cut or a blow that must be in the film's pictures is laid on the even frame at or next after its frame.
+const even = (n: number): number => n + (n % 2)
+const CUT_LOW = even(BLOW - S.before)
 const FRAMES: Record<string, number> = {
   [EV.in]: IN,
   [EV.smash]: SMASH,
@@ -177,8 +180,8 @@ const FRAMES: Record<string, number> = {
   [EV.office]: SMASH + over(TIER_Y[1]! + TH),
   [EV.top]: SMASH + Math.round((UP0 / PULL) * S.fps),
   // Corporate bursts on as he comes over it, and never later than `lit` frames before the cut into the door view (ruling T53 e).
-  [EV.corporate]: Math.min(SMASH + over(Y0 + TH), BLOW - S.before - S.lit),
-  [EV.cutLow]: BLOW - S.before,
+  [EV.corporate]: Math.min(SMASH + over(Y0 + TH), CUT_LOW - S.lit),
+  [EV.cutLow]: CUT_LOW,
   [EV.blow]: BLOW,
   [EV.torn]: TORN,
   [EV.doorsIn]: DOORS_IN,
@@ -187,7 +190,7 @@ const FRAMES: Record<string, number> = {
   [EV.roof]: ROOF,
   [EV.winLand]: ROOF + Math.ceil(AIR2),
   [EV.drain]: ROOF + Math.ceil(AIR2 + (GATE[1] - LAND2[1]) / ROLL2_PACE),
-  [EV.cap]: RIDE - S.knock + ((RIDE - S.knock) % 2),
+  [EV.cap]: even(RIDE - S.knock),
   [EV.cutRide]: RIDE,
   [EV.cutPage]: RIDE + RIDE_FRAMES
 }
