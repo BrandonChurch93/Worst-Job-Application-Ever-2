@@ -25,7 +25,7 @@ describe('the room on the cut of 53 bars', () => {
   it('each standing piece is spent once, on its own place of the music', () => {
     const spent: [string, string, number][] = [
       ['pillar.1', '14.4', 0], ['pane.0', '21.1', 4], ['pillar.2', '21.1', 0], ['pillar.0', '32.1', 0], ['pane.1', '34.4', 0],
-      ['pillar.6', '37.4', 0], ['pillar.3', '38.2', 5], ['pillar.4', '49.3', 0], ['pillar.5', '50.4', 0], ['pillar.7', '52.1', 0]
+      ['pillar.6', '37.4', 0], ['pillar.3', '37.4+', -36], ['pillar.4', '49.3', 0], ['pillar.5', '50.4', 0], ['pillar.7', '52.1', 0]
     ]
     expect(room.ROOM_FALLS.length).toBe(10)
     for (const [id, cue, early] of spent) {
@@ -51,7 +51,7 @@ describe('the room on the cut of 53 bars', () => {
 
   it('the floor lies at rest from the page break to the slam, and nothing of the 55 bar cut is left in round one', () => {
     for (let n = first('5.4+') + 1; n < first('10.2+'); n++) expect(room.roomSlabsAt(n)).toBeUndefined()
-    for (let n = first('12.1') + 1; n < first('17.1'); n++) expect(room.roomSlabsAt(n)).toBeUndefined()
+    for (let n = first('12.1') + 1; n < first('16.3'); n++) expect(room.roomSlabsAt(n)).toBeUndefined()
   })
 
   it('the slam of 10.2+ drives its slab down at the place within three frames, holds it, and lets it back by 11.1', () => {
@@ -150,6 +150,19 @@ describe('the room on the cut of 53 bars', () => {
     expect([dust('29.1+', 740, 535), dust('30.3', 1110, 567), dust('32.1', 185, 372), dust('33.2+', 404, 561)]).toEqual([true, true, true, true])
     expect(room.roomRocksAt(first('29.1+') + 3)).toBeUndefined()
     expect((room.roomDustAt(Math.round((first('30.2+') + first('30.3')) / 2))?.rings ?? []).length).toBeGreaterThan(0)
+  })
+
+  it('the seesaw of 16.3: the upper end of the middle slab dips, the far end lifts, and it is held to the slam of 17.1', () => {
+    const slab = room.roomDriven(892, 353, 8, 1).slab
+    expect(slab).toBe(room.roomDriven(1290, 700, 0, 0).slab)
+    expect(room.roomSlabsAt(first('16.3') - 1)).toBeUndefined()
+    const held = room.roomSlabsAt(first('17.1') - 1)
+    expect(heightAt(held, slab, 892, 353)).toBeLessThan(-6)
+    expect(heightAt(held, slab, 1290, 700)).toBeGreaterThan(6)
+    expect((room.roomDustAt(first('16.3') + 3)?.rings ?? []).some((r) => r.x === 1290 && r.y === 700)).toBe(true)
+    // Pillar 3 is cut by the swept beam thirty-six frames after 37.4+, some frames before 38.2.
+    expect(first('37.4+', -36)).toBe(clock.at('37.4+') + 36)
+    expect(clock.at('38.2') - first('37.4+', -36)).toBeGreaterThanOrEqual(5)
   })
 
   it('both fire on 46.1: eight slabs jump less the one he stands on', () => {
