@@ -6,7 +6,7 @@ import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { setFightClock } from '../../../boss/fight/score'
 import { railKey, railNow } from '../../../boss/look1/draw'
 import { bossRim, lookKit } from '../../../boss/look1/kit'
-import { BTN } from '../../../boss/look1/numbers'
+import { BTN, HULL as SHELL } from '../../../boss/look1/numbers'
 import { BIG } from '../../../boss/tune'
 import type { ViewBig, ViewGun } from '../../../boss/view'
 import type { Emitter, PartMaker, RealContext } from '../../../real/types'
@@ -115,6 +115,7 @@ export interface Stance {
   rides?: number
   shove?: { x: number; y: number }
   lit?: number
+  whole?: number
   claw?: { foot: string; size: readonly [number, number, number] }
 }
 
@@ -455,6 +456,9 @@ const inRoom = (m: Machine, o: THREE.Object3D): THREE.Matrix4 => {
 // moved, is told nothing and is home to the last decimal when the shove ends.
 // `lit` (0 to 1): in the beam's light the old look draws every part still standing as one dark shape; this share of them, the ones nearest the cap,
 // is given its own materials back after the pose, and the eye's part always, so a body stands lit until it is told to go dark from its far end.
+// `whole` (1 lit to 0 dark): from its first break the old look hides the hull and stands its seven cut pieces in its place; this shows the hull again
+// after the pose and hides the pieces that have not left yet, so the pieces that fly still fly off a body that stands; its fittings go dark first and
+// its shell last as the number falls.
 const UPRIGHT = new THREE.Vector3(0, 0, 1)
 const SHADE = 'boss-look1-shade'
 const sunk = new WeakMap<Machine, { o: THREE.Object3D; z: number }>()
@@ -482,6 +486,32 @@ const relit = (m: Machine, share: number): void => {
   rest.sort((a, b) => a.far - b.far)
   const keep = Math.round(clamp(share) * rest.length)
   for (let i = 0; i < keep; i++) rest[i]!.me.material = rest[i]!.me.userData.whole as THREE.Material
+}
+const shells = new WeakMap<Machine, { hull: THREE.Object3D; pieces: THREE.Object3D[] } | null>()
+const own = (o: THREE.Object3D | undefined): unknown => (o as THREE.Mesh | undefined)?.userData.whole ?? (o as THREE.Mesh | undefined)?.material
+const shellOf = (m: Machine): { hull: THREE.Object3D; pieces: THREE.Object3D[] } | null => {
+  if (!shells.has(m)) {
+    const kit = lookKit(), groups = capOf(m)?.parent?.children ?? []
+    const cut = (g: THREE.Object3D): THREE.Object3D[] => g.children.filter((c) => (c as THREE.Mesh).isMesh && !c.userData.twin)
+    const hull = groups.find((g) => { const c = cut(g); return c.length === 6 && own(c[0]) === kit.hull && own(c[1]) === kit.dark })
+    const pieces = groups.filter((g) => { const c = cut(g); return c.length === 3 && own(c[0]) === kit.hull && own(c[1]) === kit.under })
+    shells.set(m, hull && pieces.length > 0 ? { hull, pieces } : null)
+  }
+  return shells.get(m) ?? null
+}
+const SEATED = 1e-6
+const stoodWhole = (m: Machine, share: number): void => {
+  const shell = shellOf(m)
+  if (!shell || shell.hull.visible || !shell.pieces.some((g) => g.visible)) return
+  const dark = lookKit().inBeam, parts = shell.hull.children.filter((c) => (c as THREE.Mesh).isMesh && !c.userData.twin) as THREE.Mesh[]
+  shell.hull.visible = true
+  for (const g of shell.pieces) if (Math.abs(g.position.z - shell.hull.position.z - (SHELL.top - SHELL.tall / 2)) < SEATED) g.visible = false
+  const out = Math.round((1 - clamp(share)) * parts.length)
+  parts.forEach((me, i) => {
+    const lone = me.material as THREE.Material & { isMeshBasicMaterial?: boolean }
+    if (lone.isMeshBasicMaterial || lone.transparent) return
+    if (parts.length - i <= out) { me.userData.whole ??= me.material; me.material = dark } else if (me.userData.whole) me.material = me.userData.whole as THREE.Material
+  })
 }
 const dropped = (m: Machine, by: number, rides: number, shove?: { x: number; y: number }): void => {
   const body = m.look.object.children[0], cap = capOf(m)
@@ -627,6 +657,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     shedPlate(m, s.shed ?? shedAt(n))
     if (s.drop || s.shove) dropped(m, s.drop ?? 0, s.rides ?? s.drop ?? 0, s.shove)
     if (s.lit !== undefined) relit(m, s.lit)
+    if (s.whole !== undefined) stoodWhole(m, s.whole)
   } finally {
     setFilmFrame(was)
   }
