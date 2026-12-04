@@ -1,0 +1,125 @@
+diff --git a/src/boss/film/act.ts b/src/boss/film/act.ts
+index 25d14567..01957515 100644
+--- a/src/boss/film/act.ts
++++ b/src/boss/film/act.ts
+@@ -4,6 +4,7 @@ import type { BossView } from '../view'
+ import { FALLEN } from '../plan'
+ import { CUE, SAID, SCENE, cueEnd, filmFrameNow } from './cues'
+ import { fightPlaceAt } from '../fight/choreo'
++import { fightClock } from '../fight/score'
+ 
+ export const ROAR = { in: 10, held: 30, out: 14, cannon: 0.72, wind: 11, snap: 4, up: 12, hold: 23, fold: 0.5, spread: 0.36, over: 0.22, sink: 80, back: 130, rise: 70, fore: 120, dim: 0.33, part: 0.14, flare: 1.6, kick: [70, 5], jerk: 0.1, droop: 0.3, wings: [1, 5], settle: [14, 6], rattle: [8, 13.5, 9], shock: 12 } as const
+ export const SHOWN = { roll: 0.62, bow: 0.3, slam: 0.5, leg: 0.5, wing: 0.5 } as const
+@@ -202,6 +203,7 @@ export const pinnedAt = (frame: number | null): frame is number => frame !== nul
+ export const STATE = {
+   flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 },
+   gutter: { window: 14, low: [0.1, 0.03], share: [0.55, 1], out: [4, 10], lead: 3, dips: [0.35, 0.8, 0.2], strike: 1.25, sag: 0.5, puff: [0.3, 0.75], cough: 2, eye: 0.8, jerk: 0.35 },
++  end: { dip: [0.3, 0.6], lit: 0.4, eye: [0.15, 0.15, 0.8, 0.8, 0.12, 0.12, 0.12, 0.12, 0.6, 0.6] as readonly number[], drop: [0.05, 0.05, 0.16, 0.16, 0.36, 0.36, 0.66, 0.66, 1, 1, 0.88, 0.88, 1, 1] as readonly number[] },
+   dead: { lead: 10, stutter: 4, keep: 0.3, low: 0.04, warm: 0.02, glow: 0.7, wake: 40, droop: 0.22, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
+ } as const
+ export interface Lamps { lit: number; sputter: number; eye: number; sag: number }
+@@ -213,14 +215,27 @@ export function linesAt(frame: number): Lines {
+   if (frame < W.from || frame >= CUE.FALL) return { body: stateAt(frame).lit, lines: whole }
+   return { body: 1 - STATE.gutter.sag, lines: whole.map((_, i) => { const n = frame - W.from - i * W.step; return n < 0 ? 1 : n < W.beats.length ? W.beats[n]! : W.dead }) }
+ }
+-export function stateAt(frame: number): Lamps {
++export function stateAt(file: number): Lamps {
++  const frame = Math.floor(file), own = Math.round(fightClock(file))
++  if (own === frame || frame < CUE.HIT3 || frame >= CUE.FALL) return lampsOn(frame, frame)
++  const fall = Math.round(fightClock(CUE.FALL)), last = CUE.FALL - CUE.VOLLEY, from = Math.round(fightClock(CUE.HIT3))
++  if (fall - own <= last) return heldEnd(CUE.FALL - (fall - own))
++  return lampsOn(CUE.HIT3 + ((CUE.VOLLEY - CUE.HIT3) * (own - from)) / (fall - last - from), own)
++}
++function heldEnd(at: number): Lamps {
++  const G = STATE.gutter, D = STATE.dead, E = STATE.end, n = at - (CUE.FALL - E.eye.length - E.drop.length)
++  if (n < 0) { const L = lampsOn(at, at), k = (at - CUE.VOLLEY) / (CUE.FALL - CUE.VOLLEY); return { ...L, sag: L.sag * (E.dip[0] + (E.dip[1] - E.dip[0]) * k) } }
++  const eye = E.eye[n] ?? 0
++  return { lit: eye > E.lit ? (1 - G.sag) * eye : D.low, sputter: 0, eye, sag: D.sag * (E.drop[n - E.eye.length] ?? 0) }
++}
++function lampsOn(frame: number, tick: number): Lamps {
+   const G = STATE.gutter, D = STATE.dead
+   if (frame < CUE.HIT3) return { lit: 1, sputter: 0, eye: 1, sag: 0 }
+   if (frame >= CUE.DOWN) return { lit: 1, sputter: 0, eye: 0, sag: 0 }
+   if (frame < CUE.VOLLEY) {
+     const F = STATE.flicker
+     const worse = (frame - CUE.HIT3) / (CUE.VOLLEY - CUE.HIT3)
+-    const out = hash01(Math.floor(frame / F.every), 2, 99) < F.share * (0.5 + worse)
++    const out = hash01(Math.floor(tick / F.every), 2, 99) < F.share * (0.5 + worse)
+     return { lit: (1 - F.dip * worse) * (out ? F.low : 1), sputter: 0, eye: 1, sag: 0 }
+   }
+   if (frame >= CUE.FALL) {
+diff --git a/tests/c8s-boss-gutter.test.ts b/tests/c8s-boss-gutter.test.ts
+new file mode 100644
+index 00000000..ea7a43de
+--- /dev/null
++++ b/tests/c8s-boss-gutter.test.ts
+@@ -0,0 +1,69 @@
++await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
++import { afterEach, describe, expect, test, vi } from 'vitest'
++import { FIGHT_BEFORE, fileFilm, setPlayedFrame } from '../src/film/fight'
++import { fightClock } from '../src/boss/fight/score'
++import { STATE, stateAt } from '../src/boss/film/act'
++import { CUE } from '../src/boss/film/cues'
++
++const FALL = Math.round(fightClock(CUE.FALL)), SPAN = CUE.FALL - CUE.VOLLEY
++const E = STATE.end, D = STATE.dead, G = STATE.gutter
++const DEATH = FALL - E.eye.length - E.drop.length
++const at = (own: number) => { setPlayedFrame(own + FIGHT_BEFORE, own + FIGHT_BEFORE); return stateAt(fileFilm(own + FIGHT_BEFORE)) }
++
++describe('the last gutter of the boss on the long fight', () => {
++  afterEach(() => setPlayedFrame(null))
++
++  test('the fight is longer than the file and the last gutter lies in a held file frame', () => {
++    expect(FALL).toBeGreaterThan(CUE.FALL)
++    setPlayedFrame(FALL - 1 + FIGHT_BEFORE, FALL - 1 + FIGHT_BEFORE)
++    expect(Math.round(fightClock(fileFilm(FALL - 1 + FIGHT_BEFORE)))).toBe(FALL - 1)
++  })
++
++  test('in an outage the gun dips by a part, deeper each time, and never to the floor', () => {
++    const deep: number[] = []
++    let now = 0
++    for (let own = FALL - SPAN; own < DEATH; own++) {
++      const s = at(own)
++      expect(s.sag, `sag at ${own}`).toBeLessThanOrEqual(D.sag * E.dip[1])
++      if (s.lit <= G.low[0]) now = Math.max(now, s.sag)
++      else if (now > 0) { deep.push(now); now = 0 }
++    }
++    expect(deep.length).toBeGreaterThanOrEqual(4)
++    for (let i = 1; i < deep.length; i++) expect(deep[i]!, `outage ${i}`).toBeGreaterThan(deep[i - 1]!)
++    expect(deep[0]!).toBeGreaterThanOrEqual(D.sag * E.dip[0])
++    expect(at(DEATH - 1).sag).toBeLessThanOrEqual(0)
++  })
++
++  test('the eye dies in dims that grow, each longer than the last, and is out before the gun moves', () => {
++    const dims: number[] = []
++    let run = 0
++    for (let own = DEATH; own < DEATH + E.eye.length; own++) {
++      const s = at(own)
++      expect(s.sag, `sag at ${own}`).toBe(0)
++      if (s.eye <= E.lit) run++
++      else if (run > 0) { dims.push(run); run = 0 }
++    }
++    expect(run).toBe(0)
++    expect(dims.length).toBeGreaterThanOrEqual(2)
++    for (let i = 1; i < dims.length; i++) expect(dims[i]!).toBeGreaterThan(dims[i - 1]!)
++    expect(E.eye.length).toBeGreaterThanOrEqual(6)
++    expect(E.eye.length).toBeLessThanOrEqual(10)
++    for (let own = DEATH + E.eye.length; own < FALL; own++) expect(at(own).eye, `eye at ${own}`).toBe(0)
++  })
++
++  test('the gun goes to the floor once, with weight, over eight frames or more and one small bounce', () => {
++    const sag = Array.from({ length: E.drop.length }, (_, i) => at(DEATH + E.eye.length + i).sag)
++    expect(sag.length).toBeGreaterThanOrEqual(8)
++    expect(sag[0]!).toBeGreaterThan(0)
++    expect(sag[sag.length - 1]!).toBe(D.sag)
++    const floor = sag.findIndex((v) => v >= D.sag)
++    expect(floor).toBeGreaterThanOrEqual(5)
++    for (let i = 1; i <= floor; i++) expect(sag[i]!, `down at ${i}`).toBeGreaterThanOrEqual(sag[i - 1]!)
++    for (let i = 4; i <= floor; i += 2) expect(sag[i]! - sag[i - 2]!, `faster at ${i}`).toBeGreaterThan(sag[i - 2]! - sag[i - 4]!)
++    let back = 0
++    for (let i = 1; i < sag.length; i++) if (sag[i]! < sag[i - 1]!) { back++; expect(sag[i - 1]! - sag[i]!).toBeLessThanOrEqual(D.sag * 0.15) }
++    expect(back).toBe(1)
++    for (let own = FALL - SPAN; own < DEATH + E.eye.length; own++) expect(at(own).sag, `floor at ${own}`).toBeLessThan(D.sag)
++    expect(at(FALL).sag).toBe(D.sag)
++  })
++})

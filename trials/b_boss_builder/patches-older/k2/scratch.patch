@@ -1,0 +1,67 @@
+diff --git a/src/arena/wounds/index.ts b/src/arena/wounds/index.ts
+index 2dbd6614..ce028b92 100644
+--- a/src/arena/wounds/index.ts
++++ b/src/arena/wounds/index.ts
+@@ -529,19 +529,21 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       m.castShadow = true
+       m.receiveShadow = true
+       m.frustumCulled = false
++      m.name = 'wounds-wedges'
+       raft.boxes = m
+       raft.group.add(m)
+     }
+     // No smoke or dust of the wreck over a resting arrow: smoke keeps rising for good, dust is gone in a second and a half.
+     // And no smoke of it within the reach of the place the arrow stands for the finish: smoke stands high.
+     const puffs = raft.puffs.filter((p) => !nearArrow(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.born, p.size * 0.5, p.smoke ? Infinity : p.born + 90) && !(p.smoke && byFinish(p.x + PAGE.w / 2, PAGE.h / 2 - p.y, p.size * 0.5)))
+-    if (puffs.length) raft.group.add(order(new THREE.Mesh(keep(puffGeometry(puffs)), puff), 46.2))
++    if (puffs.length) { const pm = order(new THREE.Mesh(keep(puffGeometry(puffs)), puff), 46.2); pm.name = 'wounds-puffs'; raft.group.add(pm) }
+     if (raft.lumps.length) {
+       const m = new THREE.InstancedMesh(stone, lit, raft.lumps.length)
+       raft.lumps.forEach((l, i) => { const k = 0.32 + 0.68 * l.pale; m.setColorAt(i, col.setRGB(CHAR[0] + (CERAMIC[0] - CHAR[0]) * k, CHAR[1] + (CERAMIC[1] - CHAR[1]) * k, CHAR[2] + (CERAMIC[2] - CHAR[2]) * k)) })
+       m.castShadow = true
+       m.receiveShadow = true
+       m.frustumCulled = false
++      m.name = 'wounds-stones'
+       raft.stones = m
+       raft.group.add(m)
+       // (The Builder, 3:46 PM MT: plates of the floor, pale on top, dark underneath, the floor's own material.) What the finishing beam throws up along its lips is drawn as
+@@ -557,6 +559,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+         s.castShadow = true
+         s.receiveShadow = true
+         s.frustumCulled = false
++        s.name = 'wounds-plates'
+         raft.slabs = s
+         raft.group.add(s)
+       }
+@@ -566,6 +569,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+       const m = new THREE.InstancedMesh(paneGeo, paneStuff, raft.glass.length)
+       m.frustumCulled = false
+       m.renderOrder = 4
++      m.name = 'wounds-glass'
+       raft.panes = m
+       raft.group.add(m)
+     }
+diff --git a/src/boss/look1/dread.ts b/src/boss/look1/dread.ts
+index c335aa35..fbe68f97 100644
+--- a/src/boss/look1/dread.ts
++++ b/src/boss/look1/dread.ts
+@@ -221,6 +221,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     const data = setRun({ font: WORD.font, px: WORD.px, lines: b.lines, align: 'centre', x: 0, y: -b.cap / 2, lead: b.lead, style: styles()[styleName('gloss', 'inkLight')]! })
+     word = new THREE.Mesh(geometryOf(data), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }))
+     word.scale.setScalar(1 / K)
++    word.name = 'boss-word'
+     word.rotation.z = Math.PI
+     word.position.z = BTN.tall + 1.5
+     m.button.add(word)
+diff --git a/src/core/renderer.ts b/src/core/renderer.ts
+index 40027ad5..4971cdfa 100644
+--- a/src/core/renderer.ts
++++ b/src/core/renderer.ts
+@@ -491,6 +491,7 @@ export class Engine {
+     r.setRenderTarget(this.acc.sample)
+     r.state.buffers.stencil.setClear(turn ? 0 : SLAB_MARK)
+     r.clear(true, true, true)
++    { const G = globalThis as any; if (G.__hide) shot.scene.traverse((o: any) => { let off = false; for (let u = o; u; u = u.parent) if (G.__hide.includes(u.name)) { off = true; break } if (o.__mask === undefined) o.__mask = o.layers.mask; o.layers.mask = off ? 0 : o.__mask }) }
+     r.render(shot.scene, shot.camera)
+     this.sampleBounds?.apply(r, this.acc.sample)
+     if (restore) restore()

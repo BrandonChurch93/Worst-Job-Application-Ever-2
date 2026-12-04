@@ -1,0 +1,56 @@
+diff --git a/src/boss/film/act.ts b/src/boss/film/act.ts
+index 01957515..909231f2 100644
+--- a/src/boss/film/act.ts
++++ b/src/boss/film/act.ts
+@@ -42,6 +42,7 @@ export function dyingAt(frame: number): number {
+   const k = (frame - CUE.DOWN) / (CUE.ARMS - CUE.DOWN)
+   return (1 - k) * (hash01(Math.floor(frame / DIE.every), 1, 99) < 0.15 + DIE.more * k ? DIE.low : 1)
+ }
++export const coolAt = (frame: number): number => 1 - ease((frame - CUE.FALL) / (CUE.DOWN - CUE.FALL))
+ export const tuckAt = (frame: number): number => TUCK.share * ease((frame - CUE.VOLLEY + TUCK.in) / TUCK.in) * (1 - ease((frame - CUE.FALL + TUCK.out) / TUCK.out))
+ export const recoilAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.POWERUP) / BRACE.kick, (CUE.ROUND2 - frame) / BRACE.out))
+ export const braceAt = (frame: number): number => Math.max(0, Math.min(1, (frame - CUE.TURN) / BRACE.in, (CUE.ROUND2 - frame) / BRACE.out))
+diff --git a/src/boss/look1/blows.ts b/src/boss/look1/blows.ts
+index 20bce2c6..7ea0d619 100644
+--- a/src/boss/look1/blows.ts
++++ b/src/boss/look1/blows.ts
+@@ -5,6 +5,7 @@ import { ANSWER_FX, answerSparks, type AnswerSpark } from '../film/answers'
+ import { BLOWS } from '../../cursor/film/blows'
+ import { BODY, eyeStruckAt } from '../film/top'
+ import { CUE } from '../film/cues'
++import { coolAt } from '../film/act'
+ import { STREAK, cracked, order, soft, spindle, star, streak } from './draw'
+ import { ARMOUR } from './armour'
+ import { K } from './pose'
+@@ -143,7 +144,8 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
+       d.g.scale.setScalar(w.r / K)
+       if (d.cut !== w.index) { d.cut = w.index; trim(d, helm && best.axis === 0 && best.sign > 0) }
+       const flick = 0.85 + 0.15 * Math.sin(f * 0.9 + w.index * 2.3)
+-      d.coreMat.color.setRGB(BLOWN.hot[0] * w.heat * flick, BLOWN.hot[1] * w.heat * w.heat * flick, BLOWN.hot[2] * w.heat * w.heat * w.heat * flick)
++      const cold = coolAt(f)
++      d.coreMat.color.setRGB(BLOWN.hot[0] * w.heat * flick * cold, BLOWN.hot[1] * w.heat * w.heat * flick * cold, BLOWN.hot[2] * w.heat * w.heat * w.heat * flick * cold)
+       d.g.visible = true
+     })
+ 
+diff --git a/src/boss/look1/dread.ts b/src/boss/look1/dread.ts
+index ff23fb2f..66e67069 100644
+--- a/src/boss/look1/dread.ts
++++ b/src/boss/look1/dread.ts
+@@ -5,7 +5,7 @@ import { roomDimNow, roomLight, roomLightNow, roomShaftNow } from '../../arena/r
+ import { hash01 } from '../../core/random'
+ import { barrelAt } from '../film/barrel'
+ import { barrelDroopAt, eyeHotAt } from '../film/top'
+-import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt, braceAt, dyingAt, fallAt, headingAt, legActAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
++import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt, braceAt, coolAt, dyingAt, fallAt, headingAt, legActAt, roarAct, roarAt, slamAt, stateAt, tellAt, tuckAt } from '../film/act'
+ import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
+ import { fightPlaceAt } from '../fight/choreo'
+ import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
+@@ -514,7 +514,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     const hits = Math.ceil((1 - b.health) * SCAR.count - 1e-6)
+     scars.forEach((s, i) => {
+       s.g.visible = i < hits
+-      const heat = SCAR.keep + (1 - SCAR.keep) * Math.exp(-(hits - 1 - i) / SCAR.cool)
++      const heat = (SCAR.keep + (1 - SCAR.keep) * Math.exp(-(hits - 1 - i) / SCAR.cool)) * (film ? coolAt(f) : 1)
+       const flick = 0.85 + 0.15 * Math.sin(view.time * 11 + i * 2.3)
+       s.coreMat.color.setRGB(SCAR.hot[0] * heat * flick, SCAR.hot[1] * heat * heat * flick, SCAR.hot[2] * heat * heat * heat * flick)
+     })

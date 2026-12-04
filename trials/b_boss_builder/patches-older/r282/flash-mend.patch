@@ -1,0 +1,13 @@
+diff --git a/src/boss/look1/marks.ts b/src/boss/look1/marks.ts
+index 0f64a5b7..9c84e7c3 100644
+--- a/src/boss/look1/marks.ts
++++ b/src/boss/look1/marks.ts
+@@ -509,7 +509,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x:
+       lay(boltSheath.geometry, a[0] - 960, 540 - a[1], a[2], b[0] - 960, 540 - b[1], b[2], w * T.sheath)
+     }
+ 
+-    lastBurst.show(film && up, f - LAST_SPARK, () => hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up))
++    lastBurst.show(film && up, fightClock(f) - fightClock(LAST_SPARK + 1) + 1, () => hullPointAt(LAST_SPARK, MARK.last.fwd, 0, MARK.last.up))
+     stabBurst.show(film, f - STAB.lands, () => STAB.point)
+ 
+     shock('stage2', frame, x, y)

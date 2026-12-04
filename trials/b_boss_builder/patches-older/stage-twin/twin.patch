@@ -1,0 +1,110 @@
+diff --git a/src/boss/film/cap.ts b/src/boss/film/cap.ts
+index fe48aeb0..830fea76 100644
+--- a/src/boss/film/cap.ts
++++ b/src/boss/film/cap.ts
+@@ -6,9 +6,9 @@ export const capLit = (gone: number, after: number, from: number, to: number): n
+ export const capNow = { on: { value: 0 }, fx: { value: 0 }, wall: { value: 0 }, deep: { value: 0 }, at: new THREE.Vector3(), long: new THREE.Vector3(1, 0, 0), wide: new THREE.Vector3(0, 1, 0), half: new THREE.Vector3(1, 1, 1) }
+ 
+ const up = new THREE.Vector3()
+-export function capSet(button: THREE.Object3D | null, w: number, h: number, r: number, tall: number, fx = false, after = 0): void {
++export function capSet(button: THREE.Object3D | null, w: number, h: number, r: number, tall: number, fx = false, after = 0, wall = 0): void {
+   capNow.fx.value = button && fx ? 1 : 0
+-  capNow.wall.value = button && fx ? 1 - ease(after / CAP.fade) : 0
++  capNow.wall.value = button ? Math.max(fx ? 1 - ease(after / CAP.fade) : 0, wall) : 0
+   if (!button) { capNow.on.value = 0; return }
+   button.updateWorldMatrix(true, false)
+   button.matrixWorld.extractBasis(capNow.long, capNow.wide, up)
+diff --git a/src/boss/look1/dread.ts b/src/boss/look1/dread.ts
+index 7628f935..291f6ea7 100644
+--- a/src/boss/look1/dread.ts
++++ b/src/boss/look1/dread.ts
+@@ -32,6 +32,7 @@ import { words } from '../../shell/words'
+ import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
+ 
+ export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 1, deep: [0.95, 0.52], face: [1, 0.88, 0.52], matt: 0.95 } as const
++export const FACE = { lift: 1.08, wall: 1 } as const
+ export const buttonDay = dayBack
+ export function buttonGlow(frame: number, light: number): number {
+   if (frame <= CUE.GONE) return TALL.ember * light
+@@ -213,6 +214,19 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+   const buttonOwn = kit.button.color.clone().multiplyScalar(TALL.button)
+   const buttonEnv = kit.button.envMapIntensity
+   const buttonFace = kit.button.color.clone()
++  const faceDay = buttonGlow(CUE.GONE + 1, 0)
++  const overs: THREE.Mesh[] = []
++  m.button.traverse((c) => {
++    const me = c as THREE.Mesh
++    if (me.isMesh && me.material === kit.button) overs.push(me)
++  })
++  const over = overs.map((me) => {
++    const twin = new THREE.Mesh(me.geometry, kit.buttonOver)
++    twin.userData.twin = true
++    twin.visible = false
++    me.add(twin)
++    return twin
++  })
+   const buttonCoat = kit.button.clearcoat
+   const buttonRough = kit.button.roughness
+   const buttonShine = kit.button.specularIntensity
+@@ -274,22 +288,36 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     for (const d of dimmed) { d.mat.color.copy(d.base).multiplyScalar(dim); d.mat.metalness = d.metal + Math.max(0, TALL.metal - d.metal) * night; d.mat.envMapIntensity = d.env * (1 - (1 - TALL.env) * night) }
+     for (const c of limbs) { if (live && c.material === kit.limb) c.material = limbDark; else if (!live && c.material === limbDark) c.material = kit.limb }
+     bossRim.value = live ? RIM.strength * tall * roomLightNow() : 0
+-    const day = film ? buttonDay(f, roomLightNow()) : 0
++    const lain = film && p.shown ? ease(b.beaten * TALL.fall) : 0
++    const lamps = roomDimNow()
++    const day = Math.max(film ? buttonDay(f, roomLightNow()) : 0, lain)
++    const part = 1 - lain * (1 - lamps)
+     if (film && p.shown) {
+-      const own = Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, CAP.from[0], CAP.from[1]), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
+-      kit.button.emissive.setRGB(buttonOwn.r * own / (1 + shaft.colour[0] * lift), buttonOwn.g * own * (1 - (1 - TALL.deep[0]) * day) / (1 + shaft.colour[1] * lift), buttonOwn.b * own * (1 - (1 - TALL.deep[1]) * day) / (1 + shaft.colour[2] * lift))
++      const held = Math.max(tall, buttonGlow(f, roomLightNow())) * capLit(p.gone, p.after, CAP.from[0], CAP.from[1]), shaft = BEYOND.veil.shaft, lift = shaft.lift * (1 / roomDimNow() - 1) * roomShaftNow()
++      const own = held + (faceDay + FACE.lift * (1 - part * lamps) - held) * lain
++      kit.buttonOver.emissive.setRGB(buttonOwn.r * own, buttonOwn.g * own * (1 - (1 - TALL.deep[0]) * day), buttonOwn.b * own * (1 - (1 - TALL.deep[1]) * day))
++      kit.button.emissive.setRGB(kit.buttonOver.emissive.r / (1 + shaft.colour[0] * lift), kit.buttonOver.emissive.g / (1 + shaft.colour[1] * lift), kit.buttonOver.emissive.b / (1 + shaft.colour[2] * lift))
+     } else kit.button.emissive.copy(buttonLit)
+-    kit.button.color.setRGB(buttonFace.r * (1 - (1 - TALL.face[0]) * day), buttonFace.g * (1 - (1 - TALL.face[1]) * day), buttonFace.b * (1 - (1 - TALL.face[2]) * day))
++    kit.button.color.setRGB(buttonFace.r * part * (1 - (1 - TALL.face[0]) * day), buttonFace.g * part * (1 - (1 - TALL.face[1]) * day), buttonFace.b * part * (1 - (1 - TALL.face[2]) * day))
+     kit.button.clearcoat = buttonCoat * (1 - TALL.matt * day)
+     kit.button.roughness = buttonRough + (1 - buttonRough) * TALL.matt * day
+     kit.button.specularIntensity = buttonShine * (1 - TALL.matt * day)
+     kit.button.envMapIntensity = film && p.shown ? buttonEnv * TALL.gloss * (1 - TALL.matt * day) : buttonEnv
++    for (const twin of over) { twin.visible = lain > 0; if (word) word.renderOrder = lain > 0 ? twin.renderOrder + 0.5 : 0 }
++    if (lain > 0) {
++      kit.buttonOver.opacity = lain
++      kit.buttonOver.color.copy(kit.button.color)
++      kit.buttonOver.clearcoat = kit.button.clearcoat
++      kit.buttonOver.roughness = kit.button.roughness
++      kit.buttonOver.specularIntensity = kit.button.specularIntensity
++      kit.buttonOver.envMapIntensity = kit.button.envMapIntensity
++    }
+     for (const s of seams) s.visible = live
+     if (!live) for (const s of scars) s.g.visible = false
+     dress.visible = live
+ 
+     m.button.rotation.z = film && Math.cos(p.word.rot) < 0 ? Math.PI * ease((p.gone - GONE.button[0]) / (GONE.button[1] - GONE.button[0])) : 0
+-    capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall, p.gone > 0, p.gone < 1 ? 0 : p.after)
++    capSet(film && p.shown ? m.button : null, BTN.w, BTN.h, BTN.r, BTN.tall, p.gone > 0, p.gone < 1 ? 0 : p.after, lain * (1 - lamps) * FACE.wall)
+     marks.pose(frame, p.x, p.y, up)
+     blows.pose(frame, live, tall, film ? lensOf(f, view) : null)
+     treadMarks.pose(wounds && TREADS.film ? frame : null)
+diff --git a/src/boss/look1/kit.ts b/src/boss/look1/kit.ts
+index 5202a8ec..06ee722e 100644
+--- a/src/boss/look1/kit.ts
++++ b/src/boss/look1/kit.ts
+@@ -278,6 +278,7 @@ export interface LookKit {
+   bed: THREE.MeshPhysicalMaterial
+   bore: THREE.MeshPhysicalMaterial
+   button: THREE.MeshPhysicalMaterial
++  buttonOver: THREE.MeshPhysicalMaterial
+   orange: THREE.MeshPhysicalMaterial
+   warm: THREE.MeshPhysicalMaterial
+   glass: THREE.MeshPhysicalMaterial
+@@ -346,6 +347,7 @@ export function lookKit(): LookKit {
+     bed: b.bed,
+     bore: b.bore,
+     button: b.lacquer,
++    buttonOver: Object.assign(lacquer(), { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+     orange: m.orange,
+     warm: Object.assign(m.orange.clone(), { onBeforeCompile: m.orange.onBeforeCompile, customProgramCacheKey: m.orange.customProgramCacheKey }),
+     glass: studio(new THREE.MeshPhysicalMaterial({ color: srgb(0x6fae92), roughness: 0.3, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.2, specularIntensity: 0.6, envMapIntensity: 0.5, transparent: true, opacity: 0.62, depthWrite: false })),

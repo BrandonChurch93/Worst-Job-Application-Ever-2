@@ -1,0 +1,1393 @@
+diff --git a/src/boss/film/alone.ts b/src/boss/film/alone.ts
+new file mode 100644
+index 00000000..edd4a082
+--- /dev/null
++++ b/src/boss/film/alone.ts
+@@ -0,0 +1,17 @@
++import { ownFrameNow, playedFrameNow, restedNow, setPlayedFrame } from '../../film-clock'
++
++// What is kept for a whole session is made as on no frame of the film: the fight's clock then gives every frame of the file the last frame it is played on, whatever frame is on the screen.
++export function unseen<T>(make: () => T): T {
++  const played = playedFrameNow(), own = ownFrameNow()
++  if (played === null) return make()
++  setPlayedFrame(null)
++  try { return make() } finally { setPlayedFrame(played, own) }
++}
++
++// What a rest keeps from its first frame is asked as on that frame, whatever frame of the rest is on the screen.
++export function asRestBegan<T>(make: () => T): T {
++  const played = playedFrameNow(), own = ownFrameNow(), rested = restedNow()
++  if (played === null || own === null || rested <= 0) return make()
++  setPlayedFrame(played - rested, own - rested)
++  try { return make() } finally { setPlayedFrame(played, own) }
++}
+diff --git a/src/boss/film/answers.ts b/src/boss/film/answers.ts
+new file mode 100644
+index 00000000..c2aefcbe
+--- /dev/null
++++ b/src/boss/film/answers.ts
+@@ -0,0 +1,532 @@
++import { bodySpikes } from '../look1/armour'
++import { CANNON, FEET, HIPS, HULL, WING } from '../look1/numbers'
++import { K } from '../look1/pose'
++import { fightCallAt } from '../fight/calls'
++import { fightPlaceIn } from '../fight/choreo'
++import { CUES, fightClock, frameAt } from '../fight/score'
++import { FIGHT_ON } from '../../film-clock'
++import { unseen } from './alone'
++import { bossPlaceAt, PLACE2 } from './act'
++import { CUE } from './cues'
++import { BODY } from './top'
++
++export type AnswerKind = 'back' | 'over' | 'thrown' | 'lifted' | 'swung' | 'up' | 'walk' | 'guard' | 'strike' | 'press'
++export type StrikeWay = 'stab' | 'hook' | 'both' | 'drop'
++export interface AnswerCall {
++  frame: number
++  kind: AnswerKind
++  force: number
++  from: readonly [number, number]
++  hit?: readonly [number, number, number]
++  at?: readonly [number, number]
++  to?: readonly [number, number]
++  nose?: readonly [number, number]
++  lands?: 'side' | 'back' | 'knee'
++  with?: 'both' | 'one' | 'cross' | 'brow' | 'rear'
++  stays?: boolean
++  rises?: boolean
++  lengths?: readonly number[]
++  far?: number
++  high?: number
++  bounce?: number
++  leaves?: number
++  comes?: boolean
++  leg?: number
++  way?: StrikeWay
++  jolt?: number
++  reel?: number
++  hurt?: number
++  shove?: number
++  caught?: readonly number[]
++  off?: readonly [number, number, number]
++}
++
++export interface Settled { bar: string; take?: AnswerKind; with?: AnswerCall['with']; lengths?: readonly number[]; lands?: AnswerCall['lands']; to?: readonly [number, number]; rises?: boolean; toBar?: string; on?: number; low?: boolean; still?: boolean; tall?: boolean; leg?: number; way?: StrikeWay; jolt?: number; reel?: number; hurt?: number; shove?: number; caught?: readonly number[]; off?: string }
++const JAB = { take: 'back', lengths: [5, 2] } as const
++const CARRY = { take: 'lifted' } as const
++const STAMP = { take: 'strike', on: -1, still: true, lengths: [3, 2, 1, 1] } as const
++const WIDE: readonly Settled[] = [
++  { bar: '44.4', take: 'strike', lengths: [5, 3, 3, 12] }, { bar: '45.2', take: 'walk', toBar: '46.1' },
++  { bar: '46.1', take: 'strike' }, { bar: '46.2', with: 'one', lengths: [3, 3, 6] }, { bar: '46.2+', take: 'strike', lengths: [8, 3, 2, 8] }, { bar: '46.3', with: 'brow' },
++  { bar: '46.4', ...STAMP, lengths: [4, 2, 1, 1], leg: 0 }, { bar: '46.4e', ...STAMP, leg: 1, way: 'hook' }, { bar: '46.4+', ...STAMP, leg: 0, way: 'both' }, { bar: '46.4a', ...STAMP, leg: 1, way: 'drop', lengths: [3, 2, 3, 1], caught: [6, 9] },
++  { bar: '47.1', with: 'cross', off: '46.4a' }, { bar: '47.1a', take: 'strike', low: true, lengths: [7, 3, 2, 6] }, { bar: '47.2+' }, { bar: '47.3', take: 'strike', lengths: [6, 3, 2, 8] }, { bar: '47.4', with: 'one' },
++  { bar: '48.1' }, { bar: '48.3', lands: 'back', toBar: '49.3' },
++  { bar: '51.3', take: 'back', lengths: [10, 10] }, { bar: '52.3' }, { bar: '55.3', take: 'strike' },
++  { bar: '58.1', ...CARRY, toBar: '58.2' }, { bar: '58.2', ...CARRY, toBar: '58.3+' }, { bar: '58.3+', ...CARRY, toBar: '59.1+' }, { bar: '59.1+', ...CARRY, toBar: '59.2' }, { bar: '59.2', ...CARRY, toBar: '59.2+' },
++  { bar: '59.2+', take: 'thrown', toBar: '59.3', lands: 'back', lengths: [14, 8, 60, 40] },
++  { bar: '60.1', take: 'swung', toBar: '60.3+', tall: true }, { bar: '60.4+', take: 'swung', toBar: '61.1+', tall: true }, { bar: '61.1+', take: 'swung', toBar: '61.2+', tall: true },
++  { bar: '61.2+', take: 'thrown', toBar: '62.1', lands: 'back', tall: true },
++  { bar: '63.4', with: 'rear' }, { bar: '65.1', lands: 'side', lengths: [8, 8, 41] }, { bar: '65.3' },
++  { bar: '67.1', ...JAB, jolt: 14 }, { bar: '67.1+', ...JAB, jolt: 22, reel: 100, lengths: [10, 16] }, { bar: '67.2+', ...JAB, jolt: 12, reel: 90, lengths: [6, 8] }, { bar: '67.3', ...JAB, jolt: 19 },
++  { bar: '67.3e', ...JAB, jolt: 24, hurt: 1 }, { bar: '67.3+', ...JAB, jolt: 13 }, { bar: '67.3a', ...JAB, jolt: 20 }, { bar: '67.4', ...JAB, jolt: 15, hurt: 1 },
++  { bar: '67.4e', ...JAB, jolt: 23 }, { bar: '67.4+', ...JAB, jolt: 17 }, { bar: '67.4a', ...JAB, jolt: 24, reel: 130, hurt: 0.6, lengths: [12, 24] }
++]
++export const SETTLED: readonly Settled[] = [{ bar: '43.3', shove: 6 }, { bar: '43.4', take: 'strike', on: 0 }, { bar: '44.1', lands: 'knee' }, { bar: '44.2', ...JAB, jolt: 18 }, { bar: '44.2e', ...JAB, jolt: 12 }, { bar: '44.2+', ...JAB, jolt: 24 }, { bar: '44.2a', ...JAB, jolt: 15 }, { bar: '44.3', rises: true }, ...WIDE]
++const TAKES: Record<string, AnswerKind> = { BLOCK: 'guard', BACK: 'back', OVER: 'over', THROWN: 'thrown' }
++export const CALLS: readonly AnswerCall[] = []
++export const PHRASES: readonly string[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G']
++
++export const ANSWER_SET = {
++  blend: 3,
++  whole: 1e-6,
++  back: { lengths: [14, 12], far: [40, 420], lag: 2, rock: [0.08, 0.5], peak: 4, fade: 7, sway: 0.1, dip: 22, step: 20, jolt: 3.5, reel: { out: 0.35, back: 0.45, feet: 0.6, late: 2, more: 0.7, lift: 2.2, tilt: 0.16 }, hurt: { over: 6, slow: 30, sinks: [['69.2+', 22]] as readonly (readonly [string, number])[], roll: 0.0873, gun: -0.12, sag: 9, nose: 0.06, pull: 0.16, leg: 3 } },
++  down: { side: 1.32, flat: 2.95, mass: 190, sway: [6, 24, 0.05], near: 0.9, off: 4, fold: 0.55, out: 0.08, tread: 0.22, kick: 0.14, wave: 0.9, bounce: [14, 30], spring: 8, rest: [0.1, 5, 0.75], step: 18, rise: { rock: 0.27, sway: 0.13, turn: [0.2, 0.5], lie: [0.3, 0.55], legs: [0.24, 0.12, 0.16], heave: [0.62, 0.22, 14], sag: [0.84, 0.16, 9] } },
++  over: { lengths: [16, 26, 54], far: [30, 90], run: 6 },
++  knee: { lengths: [7, 26, 30], roll: 0.34, pitch: 0.3, dip: 32, pull: 0.3, jolt: 8, spring: 6, buckle: 3, drop: 1.5, shove: [12, 5] },
++  up: { lengths: [44] },
++  walk: { lengths: [48], stride: 90, step: 22 },
++  thrown: { lengths: [22, 8, 10, 40], tall: 330, far: [220, 340], high: [110, 150], spin: Math.PI * 2, whirl: 0.8, nose: 0.3, set: 0.5, yaw: 0.6, slip: 40, curl: 0.35, hop: [24, 46] },
++  lifted: { lengths: [14, 20], high: 175, tip: 0.3, share: 0.6, tread: 0.25, kick: 0.35, late: 1.2, heave: [0.45, 0.32, 0.07, 0.2], sway: [0.2, 0.12, 0.157] },
++  swung: { lengths: [20], far: 230, high: 40, tall: 300, bend: 1.6, curl: 0.3, kick: 0.1, wave: 0.7 },
++  guard: { lengths: [4, 11, 14], heave: 60, proud: 14, far: [20, 110], ahead: 150, cross: 34, high: 200, under: [18, 52], floor: 14, knee: 0.4, dip: 10, pitch: 0.07, px: 40, flash: [1, 0.6, 0.3], lag: 2, jolt: 10, rock: { px: 10, tip: 0.14, pitch: 0.05, creep: 0.04, peak: [2.5, 3.27], from: 2, rise: 1, over: 4, fade: 0.83, swing: 1.5 }, gun: 0.16, one: { far: 0.5, aside: 30, yaw: 0.16, twist: 2, roll: 0.09 }, brow: { duck: 0.2, snap: 0.3, dip: 18, held: 2, fade: 9 }, shove: { arm: 0, wind: 7, swing: 2, back: [70, 80], arc: 30, edge: 46, high: 0, past: 30, rise: 20, reach: 0.7, held: 5, home: 10, hull: [-3, -8, -12, -14, -10, 4, 19, 34, 40, 38], take: 3, off: 8, pitch: 0.07, px: 50, flash: [1, 0.6], foot: 2 } },
++  press: { lengths: [3, 9], dip: 34, pitch: 0.2, far: 6, splay: 12, hop: 5 },
++  strike: { lengths: [8, 3, 3, 16], force: 0.6, floor: 8, low: 14, lead: 4, fore: [50, 90], coil: 34, above: [110, 360], bulge: 90, rear: 0.14, pitch: 0.2, dip: 18, calm: 0.4, at: 60, knee: 0.5, yaw: 0.22, late: 4, short: 34, miss: 64, moved: 6, under: 60, span: 330, room: 200, apart: 46, ways: { stab: { side: 0, top: 360, bulge: 90, tilt: 1, dip: 1, yaw: 1 }, hook: { side: 250, top: 80, bulge: 16, tilt: 0.3, dip: 0.3, yaw: 2.4 }, both: { side: 0, top: 300, bulge: 60, tilt: 2.2, dip: 2.4, yaw: 0 }, drop: { side: -70, top: 540, bulge: 140, tilt: -0.9, dip: -1.6, yaw: 1 } } }
++} as const
++
++export const ANSWER_FX = {
++  own: 2000, life: 6, same: 1, fly: { fast: 1.8, pull: 3.2, drop: 0.8, speed: [7, 21], tail: [0.6, 1.5, 2.3], kinds: [0.34, 0.8], fan: [1.3, 0.3], brief: 3, last: 5, mix: [7, 5], keep: [0, 4, 9, 13, 17], hops: 2, hopAt: [2.1, 2.9], near: [0.45, 0.8], thick: 2.2, px: 1270, long: [110, 110, 70, 45], body: 3.5, head: [5, 8], heads: 0.5, ember: 5, steep: 0.2, spring: 0.12, drag: 0.3, white: [3, 2.8, 2.4] },
++  chip: { after: 1, life: 34, lie: 12, max: 8, long: [6.5, 10.5], wide: 0.6, thick: 0.38, edge: 0.7, dim: 0.25, out: 8, side: [9, 13], lean: [0.25, 0.9], up: [-0.5, 1.5], pull: 2.4, spin: [0.7, 1.3], skid: 7, slow: 2, scuff: { wide: 1.6, lead: 5, pale: [0.42, 0.4, 0.36], z: 0.6 }, dark: [0.04, 0.045, 0.055], lit: [1.4, 0.5, 0.1] },
++  grind: { at: [0, 3, 6, 9], count: 5, force: 0.5, z: 3 },
++  crash: { count: [22, 30], force: 1, z: 6, skid: [3, 6], less: 0.35 },
++  guard: { count: 18, force: 0.8 },
++  chips: { count: 0, force: 0.9 },
++  scrape: { at: [5, 7], feet: [2, 3], count: 0, force: 0.4, z: 3 },
++  lash: { count: 12, force: 0.7 }
++} as const
++
++export const REST = { clear: 6, free: 12, from: PLACE2[0][0], pace: 2.5, gap: 60, after: 24, near: 8, turn: 60, haste: 4, home: 240, back: 6 } as const
++export const CLOCK = { from: CUE.ROUND2, steps: 48 } as const
++let solid: number[][] | null = null
++function solids(): number[][] {
++  if (solid) return solid
++  const out: number[][] = [], C = CANNON, H = BODY.helm
++  for (const x of [-HULL.hx, HULL.hx]) for (const y of [-HULL.hy, HULL.hy]) for (const z of [HULL.belly, HULL.top]) out.push([x, y, z])
++  for (const [from, to, r] of [[C.breech[0], C.ribs[1], C.r.breech], [C.brake[0], C.brake[1], C.r.brake]] as const) for (const x of [C.pivotX + from, C.pivotX + to]) out.push([x, r, C.z], [x, -r, C.z], [x, 0, C.z + r], [x, 0, C.z - r])
++  for (const x of [H[0], H[1]]) for (const y of [H[2], H[3]]) out.push([x, y, H[5]])
++  for (const x of [-WING.inner, WING.inner]) for (const y of [-HULL.hy - WING.reach, HULL.hy + WING.reach]) out.push([x, y, WING.top])
++  for (const b of bodySpikes()) out.push([b.at[0]! + b.aim[0]! * b.tall, b.at[1]! + b.aim[1]! * b.tall, b.at[2]! + b.aim[2]! * b.tall])
++  return (solid = out)
++}
++export const restOf = (roll: number, pitch: number): number => {
++  const cr = Math.cos(roll), sr = Math.sin(roll), cp = Math.cos(pitch), sp = Math.sin(pitch)
++  let low = Infinity
++  for (const p of solids()) low = Math.min(low, (p[1]! * sr + p[2]! * cr) * cp - p[0]! * sp)
++  return REST.clear - low
++}
++
++const settled = new Map<number, [number, number]>()
++export function laidAt(lean: number): [number, number] {
++  const D = ANSWER_SET.down, key = Math.round(lean * 1000)
++  let best = settled.get(key)
++  if (best) return best
++  let low = Infinity
++  best = [lean, 0]
++  const wide = Math.cos(lean) < 0 ? D.sway[0] : 0
++  if (Math.cos(lean) > D.near) { settled.set(key, best); return best }
++  for (let i = -wide; i <= wide; i++) for (let j = -D.sway[1]; j <= D.sway[1]; j++) {
++    const roll = lean + i * D.sway[2], pitch = j * D.sway[2], h = restOf(roll, pitch) + D.mass * Math.cos(roll) * Math.cos(pitch)
++    if (h < low - 1e-9) { low = h; best = [roll, pitch] }
++  }
++  settled.set(key, best)
++  return best
++}
++
++export interface Limb { x: number; y: number; z: number; pull: number; ride?: number; curl?: number }
++export interface Lash { leg: number; k: number; at: [number, number, number]; knee: number; out: number; tip?: number; way?: [number, number] }
++export interface Answered { kind: AnswerKind; age: number; x: number; y: number; up: number; lie: number; pitch: number; roll: number; yaw: number; gun: number; feet: Limb[]; shield: number; flash: number; lash: Lash | null; lash2?: Lash | null; grind: number; landed: number; free: boolean }
++export const lashOf = (an: Answered | null, leg: number): Lash | null => (an && !an.free ? [an.lash, an.lash2 ?? null].find((l) => l && l.leg === leg) ?? null : null)
++
++interface Foot { x: number; y: number; z: number; pull: number; ride: number; curl: number }
++export interface Stood { kind: AnswerKind; age: number; x: number; y: number; head: number; up: number; lie: number; pitch: number; roll: number; gun: number; feet: Foot[]; lash: Lash | null; lash2: Lash | null; flash: number; grind: number; landed: number }
++
++const clamp = (t: number): number => Math.max(0, Math.min(1, t))
++const ease = (t: number): number => { const u = clamp(t); return u * u * (3 - 2 * u) }
++const outCubic = (t: number): number => 1 - Math.pow(1 - clamp(t), 3)
++const mix = (r: readonly number[], k: number): number => r[0]! + (r[1]! - r[0]!) * k
++const lerp = (a: number, b: number, k: number): number => a + (b - a) * k
++const turn = (a: number, b: number, k: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k
++const lengthOf = (c: AnswerCall, n: number): number => c.lengths?.[n] ?? (ANSWER_SET[c.kind].lengths as readonly number[])[n]!
++const pairOf = (leg: number): number => (leg === 0 || leg === 3 ? 0 : 1)
++const leadOf = (c: AnswerCall): number => (c.kind === 'guard' ? lengthOf(c, 0) : c.kind === 'strike' ? lengthOf(c, 0) + lengthOf(c, 1) : 0)
++export const startAt = (c: AnswerCall): number => c.frame - leadOf(c)
++
++const restFoot = (i: number): [number, number] => { const f = FEET[i]!, h = HIPS[i]!; return [(f[0] + (f[0] - h[0]) * BODY.spread) * K, (f[1] + (f[1] - h[1]) * BODY.spread) * K] }
++const planted = (x: number, y: number, head: number): Foot[] => HIPS.map((_, i) => { const [fwd, left] = restFoot(i), c = Math.cos(head), s = Math.sin(head); return { x: x + fwd * c + left * s, y: y + fwd * s - left * c, z: 0, pull: 0, ride: 0, curl: 0 } })
++const standing = (kind: AnswerKind, x: number, y: number, head: number): Stood => ({ kind, age: 0, x, y, head, up: 0, lie: 0, pitch: 0, roll: 0, gun: 0, feet: planted(x, y, head), lash: null, lash2: null, flash: 0, grind: 0, landed: -1 })
++function carried(S: Stood, x: number, y: number, head: number): Foot[] {
++  const d = head - S.head, c = Math.cos(d), s = Math.sin(d)
++  return S.feet.map((f) => { const rx = f.x - S.x, ry = f.y - S.y; return { ...f, x: x + rx * c - ry * s, y: y + rx * s + ry * c } })
++}
++function blended(a: Stood, b: Stood, k: number): Stood {
++  if (k >= 1) return b
++  return { ...b, x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), head: turn(a.head, b.head, k), up: lerp(a.up, b.up, k), lie: lerp(a.lie, b.lie, k), pitch: lerp(a.pitch, b.pitch, k), roll: lerp(a.roll, b.roll, k), gun: lerp(a.gun, b.gun, k), feet: b.feet.map((f, i) => { const e = a.feet[i]!; return { x: lerp(e.x, f.x, k), y: lerp(e.y, f.y, k), z: lerp(e.z, f.z, k), pull: lerp(e.pull, f.pull, k), ride: lerp(e.ride, f.ride, k), curl: lerp(e.curl, f.curl, k) } }) }
++}
++
++interface Way { ax: number; ay: number; tx: number; ty: number; dx: number; dy: number; far: number; head: number; fwd: number; left: number; side: number }
++function wayOf(c: AnswerCall, S: Stood, own: number): Way {
++  const ax = c.at ? c.at[0] : S.x, ay = c.at ? c.at[1] : S.y
++  let dx = ax - c.from[0], dy = ay - c.from[1], far = own
++  const n = Math.hypot(dx, dy)
++  if (n > 1e-6) { dx /= n; dy /= n } else { dx = -Math.cos(S.head); dy = -Math.sin(S.head) }
++  if (c.to) { const ex = c.to[0] - ax, ey = c.to[1] - ay, m = Math.hypot(ex, ey); far = m; if (m > 1) { dx = ex / m; dy = ey / m } }
++  const tx = ax + dx * far, ty = ay + dy * far, head = c.nose ? Math.atan2(c.nose[1] - ty, c.nose[0] - tx) : S.head
++  const ch = Math.cos(S.head), sh = Math.sin(S.head), fwd = dx * ch + dy * sh, left = dx * sh - dy * ch
++  return { ax, ay, tx, ty, dx, dy, far, head, fwd, left, side: left > 0 ? -1 : 1 }
++}
++
++function stepped(w: number, pair: number, steps: number): { done: number; lift: number } {
++  let done = 0, lift = 0
++  for (let n = 0; n < steps; n++) {
++    const u = clamp((w - (2 * n + pair) / (2 * steps)) * 2 * steps)
++    done += ease(u) / steps
++    if (u > 0 && u < 1) lift = Math.sin(Math.PI * u)
++  }
++  return { done, lift }
++}
++
++function back(c: AnswerCall, age: number, S: Stood): Stood {
++  const B = ANSWER_SET.back, w = wayOf(c, S, c.far ?? mix(B.far, c.force)), slide = lengthOf(c, 0), settle = lengthOf(c, 1), peak = Math.min(B.peak, slide)
++  const k = outCubic(age / slide), kf = outCubic((age - Math.min(B.lag, slide / 2)) / slide), after = (age - slide) / settle
++  const L = B.reel, T = slide + settle, R = c.reel ?? 0, shape = (a: number): number => outCubic(a / (L.out * T)) * (1 - ease((a - L.back * T) / ((1 - L.back) * T)))
++  const reel = R * shape(age), trod = R * shape(age - L.late)
++  const x = lerp(w.ax, w.tx, k) + w.dx * reel, y = lerp(w.ay, w.ty, k) + w.dy * reel, head = turn(S.head, w.head, k)
++  const last = R > 0 ? S.feet.reduce((b, f, i) => ((f.x - S.x) * w.dx + (f.y - S.y) * w.dy > (S.feet[b]!.x - S.x) * w.dx + (S.feet[b]!.y - S.y) * w.dy ? i : b), 0) : -1
++  const rock = mix(B.rock, c.force) * (age < peak ? age / peak : Math.exp(-(age - peak) / B.fade)) * (1 - ease(after)), low = c.rises ? 1 - ease(age / (slide + settle)) : 1
++  const sway = after > 0 && after < 1 ? B.sway * c.force * Math.sin(2 * Math.PI * after) * (1 - after) : 0
++  const tilt = sway - rock - (R > 0 ? (L.tilt * reel) / R : 0)
++  const feet = carried(S, lerp(w.ax, w.tx, kf), lerp(w.ay, w.ty, kf), head).map((f, i) => { const far = trod * L.feet + (i === last ? reel * (1 + L.more) - trod * L.feet : 0); return { ...f, x: f.x + w.dx * far, y: f.y + w.dy * far, pull: f.pull * low, z: f.z + (i === last ? B.step * L.lift * Math.sin(Math.PI * clamp(age / (L.out * T))) : 0) + (S.lie > 0 || c.stays ? 0 : B.step * c.force * stepped(after, pairOf(i), 1).lift) } })
++  return { ...S, kind: 'back', age, x, y, head, up: S.up * low - (c.stays ? 0 : B.dip) * c.force * ease(age / peak) * (1 - ease(after)), pitch: S.pitch * low + tilt * -w.fwd, roll: S.roll * low + tilt * w.left, feet, lash: null, lash2: null, flash: 0, grind: age < slide ? 1 - k : 0, landed: -1 }
++}
++
++function lying(S: Stood, lean: number, age: number, x: number, y: number, head: number, far: boolean): Foot[] {
++  const D = ANSWER_SET.down, flat = Math.cos(lean) < 0, side = Math.sin(lean) < 0 ? -1 : 1
++  return carried(S, x, y, head).map((f, i) => {
++    const upper = HIPS[i]![1] * side > 0, wave = D.kick * Math.sin(age * D.wave + i * 1.7)
++    return { ...f, z: 0, pull: 0, ride: far ? 1 : clamp(Math.max(f.ride, age / D.off)), curl: flat ? D.tread + wave : upper ? D.out + Math.max(0, wave) : D.fold }
++  })
++}
++const laid = (lean: number): [number, number] => { const L = laidAt(lean); return [L[0], L[1] - BODY.pitch] }
++const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
++function rising(S: Stood, kind: AnswerKind, age: number, u: number, x: number, y: number, head: number): Stood {
++  const D = ANSWER_SET.down, R = D.rise, turned = ease((u - R.turn[0]) / R.turn[1]), stood = planted(x, y, head), side = S.roll < 0 ? -1 : 1
++  const rock = u < R.rock ? R.sway * Math.abs(Math.sin((2 * Math.PI * u) / R.rock)) * (0.5 + (0.5 * u) / R.rock) : 0, keep = Math.max(0, 1 - turned - rock)
++  const feet = S.feet.map((f, i) => { const p = stood[i]!, w = (u - R.legs[0] - ((HIPS[i]![1] * side > 0 ? 2 : 0) + (i < 2 ? 0 : 1)) * R.legs[1]) / R.legs[2], done = ease(w); return { x: lerp(f.x, p.x, done), y: lerp(f.y, p.y, done), z: D.step * Math.sin(Math.PI * clamp(w)), pull: f.pull * (1 - done), ride: f.ride * (1 - done), curl: f.curl * (1 - done) } })
++  const heave = R.heave[2] * Math.sin(Math.PI * clamp((u - R.heave[0]) / R.heave[1])) - R.sag[2] * Math.sin(Math.PI * clamp((u - R.sag[0]) / R.sag[1]))
++  return { ...S, kind, age, x, y, head, up: S.up * (1 - ease(u / 0.3)) + heave, lie: S.lie * (1 - ease((u - R.lie[0]) / R.lie[1])), pitch: S.pitch * keep, roll: S.roll * keep, feet, lash: null, lash2: null, flash: 0, grind: 0, landed: -1 }
++}
++const leanOf = (c: AnswerCall, w: Way): number => w.side * (c.lands === 'back' ? ANSWER_SET.down.flat : ANSWER_SET.down.side)
++
++function knelt(c: AnswerCall, age: number, S: Stood): Stood {
++  const N = ANSWER_SET.knee, span = (n: number): number => c.lengths?.[n] ?? N.lengths[n]!, fall = span(0), lie = span(1), up = span(2), w = wayOf(c, S, 0)
++  const near = c.hit ?? c.from, leg = Math.hypot(S.feet[0]!.x - near[0], S.feet[0]!.y - near[1]) <= Math.hypot(S.feet[1]!.x - near[0], S.feet[1]!.y - near[1]) ? 0 : 1
++  const since = age - fall, back = c.stays ? 0 : ease((since - lie) / up), k = (age < fall ? Math.pow(clamp(age / fall), N.drop) : 1) * (1 - back), bent = outCubic(age / N.buckle) * (1 - back)
++  const shove = age < N.shove[1] ? N.shove[0] * c.force * Math.sin((Math.PI * age) / N.shove[1]) : 0
++  const jolt = since >= 0 && since < N.spring ? N.jolt * c.force * Math.sin((Math.PI * since) / N.spring) : 0
++  const x = lerp(S.x, w.tx, clamp(age / fall)) + w.dx * shove, y = lerp(S.y, w.ty, clamp(age / fall)) + w.dy * shove
++  const feet = carried(S, x - w.dx * shove, y - w.dy * shove, S.head).map((f, i) => (i === leg ? { ...f, pull: N.pull * bent } : f))
++  return { ...S, kind: 'over', age, x, y, up: S.up - N.dip * k + jolt, pitch: S.pitch + N.pitch * k, roll: S.roll - Math.sign(HIPS[leg]![1]) * N.roll * k, feet, lash: null, lash2: null, flash: 0, grind: 0, landed: since }
++}
++
++const wobble = (a: number): number => (a < 0 ? 0 : ANSWER_SET.down.rest[0] * Math.exp(-a / ANSWER_SET.down.rest[1]) * Math.sin(a * ANSWER_SET.down.rest[2]))
++function over(c: AnswerCall, age: number, S: Stood): Stood {
++  if (c.lands === 'knee') return knelt(c, age, S)
++  const O = ANSWER_SET.over, D = ANSWER_SET.down, w = wayOf(c, S, mix(O.far, c.force)), fall = lengthOf(c, 0), lie = lengthOf(c, 1), up = lengthOf(c, 2)
++  const t = clamp(age / fall), lean = leanOf(c, w), L = laid(lean), run = outCubic(age / (fall + O.run))
++  const x = lerp(w.ax, w.tx, run), y = lerp(w.ay, w.ty, run), head = turn(S.head, w.head, t)
++  const since = age - fall, hop = since >= 0 && since < D.spring ? (c.bounce ?? mix(D.bounce, c.force)) * Math.sin((Math.PI * since) / D.spring) : 0
++  const down: Stood = { ...S, kind: 'over', age, x, y, head, up: S.up * (1 - t * t) + hop, lie: Math.max(S.lie, ease(t / 0.35)), pitch: lerp(S.pitch, L[1], t), roll: lerp(S.roll, L[0], t * t) + wobble(since - D.spring), feet: lying(S, lean, age, x, y, head, false), lash: null, lash2: null, flash: 0, grind: 0, landed: since }
++  if (c.stays || age < fall + lie) return down
++  const flat = over({ ...c, stays: true }, fall + lie, S)
++  return { ...rising(flat, 'over', age, (age - fall - lie) / up, w.tx, w.ty, head), landed: since }
++}
++
++function risen(c: AnswerCall, age: number, S: Stood): Stood {
++  const w = wayOf(c, S, 0)
++  return rising(S, 'up', age, age / lengthOf(c, 0), w.tx, w.ty, w.head)
++}
++
++function thrown(c: AnswerCall, age: number, S: Stood): Stood {
++  const T = ANSWER_SET.thrown, D = ANSWER_SET.down, w = wayOf(c, S, c.far ?? mix(T.far, c.force)), fly = lengthOf(c, 0), skid = lengthOf(c, 1), lie = lengthOf(c, 2), up = lengthOf(c, 3)
++  const t = clamp(age / fly), lean = leanOf({ ...c, lands: c.lands ?? 'back' }, w), L = laid(lean), high = c.high ?? mix(T.high, c.force), slip = Math.min(T.slip, w.far * 0.2)
++  const since = age - fly, b = clamp(since / skid), reach = since < 0 ? (w.far - slip) * t : w.far - slip * (1 - outCubic(b))
++  const x = w.ax + w.dx * reach, y = w.ay + w.dy * reach, head = turn(S.head, w.head + (c.nose ? 0 : T.yaw * w.side), t)
++  const air = since < 0 ? S.up * (1 - t) + 4 * high * t * (1 - t) : since < skid ? 4 * (c.bounce ?? mix(T.hop, c.force)) * b * (1 - b) : 0
++  const roll = since < 0 ? lerp(S.roll, L[0] + w.side * T.spin, Math.pow(t, T.whirl)) : L[0] + wobble(since - skid)
++  const feet = lying(S, lean, age, x, y, head, true).map((f) => (since < 0 ? { ...f, curl: T.curl * Math.sqrt(Math.sin(Math.PI * t)) } : f))
++  const down: Stood = { ...S, kind: 'thrown', age, x, y, head, up: air, lie: lerp(S.lie, 1, ease((t - T.set) / (1 - T.set))), pitch: lerp(S.pitch, L[1], t) + T.nose * Math.sin(Math.PI * t) * w.fwd, roll, feet, lash: null, lash2: null, flash: 0, grind: since >= 0 && since < skid ? 1 - b : 0, landed: since }
++  if (c.stays || age < fly + skid + lie) return down
++  const flat = thrown({ ...c, stays: true }, fly + skid + lie, S)
++  return { ...rising(flat, 'thrown', age, (age - fly - skid - lie) / up, w.tx, w.ty, head), landed: since }
++}
++
++function lifted(c: AnswerCall, age: number, S: Stood): Stood {
++  const L = ANSWER_SET.lifted, w = wayOf(c, S, 0), rise = lengthOf(c, 0), carry = lengthOf(c, 1), high = c.high ?? L.high
++  const fore = Math.max(S.feet[0]!.ride, ease(age / (rise * L.share))), hind = Math.max(S.feet[2]!.ride, ease((age - rise * (1 - L.share)) / (rise * L.share))), k = ease(age / carry)
++  const x = lerp(w.ax, w.tx, k), y = lerp(w.ay, w.ty, k), head = turn(S.head, w.head, k), gone = (fore + hind) / 2
++  const H = L.heave, u = age / carry, held = S.feet[0]!.ride >= 1 ? 1 : H[0] * outCubic(u / H[1]) - H[2] * Math.sin(Math.PI * clamp((u - H[1]) / H[3])) + (1 - H[0]) * ease((u - H[1] - H[3]) / (1 - H[1] - H[3]))
++  const ph = (c.frame + age) * L.sway[2], hung = Math.min(gone, held)
++  const feet = carried(S, x, y, head).map((f, i) => ({ ...f, z: 0, pull: 0, ride: i < 2 ? fore : hind, curl: (L.tread + L.kick * Math.sin(ph - L.late + i * 0.4)) * (i < 2 ? fore : hind) }))
++  return { ...S, kind: 'lifted', age, x, y, head, up: lerp(S.up, high, held), lie: S.lie * (1 - gone), pitch: S.pitch * (1 - gone) - L.tip * (fore - hind) + L.sway[0] * Math.sin(ph) * hung, roll: S.roll * (1 - gone) + L.sway[1] * Math.sin(ph * 0.71 + 1) * hung, feet, lash: null, lash2: null, flash: 0, grind: 0, landed: -1 }
++}
++
++function swung(c: AnswerCall, age: number, S: Stood): Stood {
++  const W = ANSWER_SET.swung, D = ANSWER_SET.down, span = lengthOf(c, 0), px = c.at ? c.at[0] : S.x, py = c.at ? c.at[1] : S.y, far = c.far ?? W.far, high = c.high ?? W.high
++  let ux = c.to ? px - c.to[0] : S.x - px, uy = c.to ? py - c.to[1] : S.y - py
++  const n = Math.hypot(ux, uy)
++  if (n > 1e-6) { ux /= n; uy /= n } else { ux = -Math.cos(S.head); uy = -Math.sin(S.head) }
++  const t = clamp(age / span), a = Math.PI * Math.pow(t, W.bend), reach = far * Math.cos(a), held = high * Math.sin(a), toward = Math.atan2(-uy, -ux)
++  const since = age - span, L = laid(wrap(S.roll + Math.PI)), end = L[0], hop = since >= 0 && since < D.spring ? (c.bounce ?? mix(D.bounce, c.force)) * Math.sin((Math.PI * since) / D.spring) : 0
++  const x = px + ux * reach, y = py + uy * reach
++  if (since >= 0) return { ...S, kind: 'swung', age, x, y, head: toward + Math.PI, up: hop, lie: 1, pitch: L[1], roll: end + wobble(since - D.spring), feet: lying(S, end, age, x, y, toward + Math.PI, true), lash: null, lash2: null, flash: 0, grind: 0, landed: since }
++  const head = turn(S.head, toward, clamp(age / D.off))
++  const feet = carried(S, x, y, head).map((f, i) => ({ ...f, z: 0, pull: 0, ride: 1, curl: W.curl + W.kick * Math.sin(age * W.wave + i * 1.7) }))
++  return { ...S, kind: 'swung', age, x, y, head, up: held, lie: 1, pitch: lerp(S.pitch, a, clamp(age / D.off)), roll: S.roll, feet, lash: null, lash2: null, flash: 0, grind: 0, landed: -1 }
++}
++
++function walk(c: AnswerCall, age: number, S: Stood): Stood {
++  const W = ANSWER_SET.walk, w = wayOf(c, S, 0), span = lengthOf(c, 0), t = age / span, k = ease(t), steps = Math.max(1, Math.round(w.far / W.stride))
++  const x = lerp(S.x, w.tx, k), y = lerp(S.y, w.ty, k), head = turn(S.head, w.head, ease(t * 2)), stood = planted(w.tx, w.ty, w.head)
++  const feet = S.feet.map((f, i) => { const st = stepped(t, pairOf(i), steps), p = stood[i]!; return { x: lerp(f.x, p.x, st.done), y: lerp(f.y, p.y, st.done), z: W.step * st.lift, pull: 0, ride: 0, curl: 0 } })
++  return { ...S, kind: 'walk', age, x, y, head, up: S.up * (1 - k), lie: S.lie * (1 - k), pitch: S.pitch * (1 - k), roll: S.roll * (1 - k), feet, lash: null, lash2: null, flash: 0, grind: 0, landed: -1 }
++}
++
++const guardAt = (c: AnswerCall, S: Stood): [number, number, number] => { const G = ANSWER_SET.guard, w = wayOf(c, S, 0); return c.hit ? [c.hit[0], c.hit[1], c.hit[2]] : [w.ax - w.dx * G.ahead, w.ay - w.dy * G.ahead, G.high] }
++const rocked = (c: AnswerCall, since: number): number => {
++  const R = ANSWER_SET.guard.rock, t = since - R.rise, u = t / R.over, after = Math.floor(t - R.over), top = mix(R.peak, c.force), held = 1 + R.creep
++  return since < 0 ? 0 : t <= 0 ? 1 + (R.creep * since) / R.rise : u < 1 ? lerp(held, top, u) : top * Math.exp(-after / R.fade) * Math.cos((Math.PI * after) / R.swing)
++}
++const shoved = (c: AnswerCall, since: number): { on: number; hull: number; take: number; s: number } => {
++  const V = ANSWER_SET.guard.shove, s = c.shove === undefined ? -V.wind : since - c.shove
++  if (!(s > -V.wind)) return { on: 0, hull: 0, take: 0, s: -V.wind }
++  const on = 1 - ease((s - V.held) / V.home), n = Math.min(Math.floor(s) + V.wind - 1, V.hull.length - 1), u = s - Math.floor(s), next = V.hull[Math.min(n + 1, V.hull.length - 1)]!
++  return { on, hull: lerp(V.hull[n]!, next, u) * (s > V.hull.length - V.wind ? 1 - ease((s - V.hull.length + V.wind) / V.off) : 1), take: clamp((s + V.swing + V.take) / V.take), s }
++}
++const shoveAt = (c: AnswerCall, east: number): [number, number, number] => { const V = ANSWER_SET.guard.shove, h = fightPlaceIn(c.frame + c.shove!)!; return [h[0] + east * V.edge, h[1], h[2] + V.high] }
++const sweep = (c: AnswerCall, P: [number, number, number], s: number, east: number): [number, number, number] => {
++  const V = ANSWER_SET.guard.shove, C = shoveAt(c, east), T: [number, number, number] = [C[0] - east * (V.edge + V.past), C[1], C[2] + V.rise], B: [number, number, number] = [P[0] + east * V.back[0], P[1], P[2] + V.back[1]]
++  const go = (a: [number, number, number], b: [number, number, number], k: number, up = 0): [number, number, number] => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k) + up * Math.sin(Math.PI * k)]
++  if (s <= -V.swing) return go(P, B, ease((s + V.wind) / (V.wind - V.swing)))
++  if (s <= 0) return go(B, C, (s + V.swing) / V.swing, V.arc)
++  if (s <= V.held) return go(C, T, s <= 1 ? V.reach * s : 1)
++  return go(P, T, 1 - ease((s - V.held) / V.home))
++}
++function guard(c: AnswerCall, age: number, S: Stood): Stood {
++  const G = ANSWER_SET.guard, mode = c.with ?? 'both', rear = mode === 'rear', one = mode === 'one' || mode === 'cross' || rear, brow = mode === 'brow'
++  const w = wayOf(c, S, mix(G.far, c.force) * (one ? G.one.far : 1)), tell = lengthOf(c, 0), held = lengthOf(c, 1), drop = lengthOf(c, 2)
++  const since = age - tell, off = (since - held) / drop, raised = age < tell ? outCubic(age / tell) : 1 - ease(off)
++  const R = G.rock, run = held + drop - R.from, k = outCubic((since - R.from) / run), kf = outCubic((since - R.from - G.lag) / run)
++  const sv = shoved(c, since)
++  const rock = brow ? 0 : rocked(c, since) * (1 - sv.take), x = lerp(w.ax, w.tx, k) + w.dx * (R.px * rock - sv.hull), y = lerp(w.ay, w.ty, k) + w.dy * (R.px * rock - sv.hull), to = guardAt(c, S), push = since < 0 ? -G.jolt : w.far * k + R.px * rock
++  const ch = Math.cos(S.head), sh = Math.sin(S.head), near = (to[0] - w.ax) * sh - (to[1] - w.ay) * ch >= 0 ? 1 : 0, leg = rear ? 2 + near : mode === 'cross' ? 1 - near : near, own = leg === 0 || leg === 2 ? 1 : -1
++  const swept = one ? (G.one.aside * rock * -own) / mix(R.peak, c.force) : 0
++  const arm = (n: number, cross: number): Lash => { const side = n === 0 ? 1 : -1, P0: [number, number, number] = [to[0] + w.dy * cross * side + w.dx * push + sh * swept, to[1] - w.dx * cross * side + w.dy * push - ch * swept, Math.max(G.floor, to[2] - G.under[one ? 0 : n]!)], mine = sv.on > 0 && n === G.shove.arm, P = mine ? sweep(c, P0, sv.s, Math.sign(w.dx)) : P0, up = c.off && since < 0 ? c.off : null, kept = mine ? Math.max(raised, sv.on) : raised; return { leg: n, k: up ? 1 : kept, at: up ? [lerp(up[0], P[0], raised), lerp(up[1], P[1], raised), lerp(up[2], P[2], raised) + G.heave * Math.sin(Math.PI * raised)] : P, knee: G.knee * side, out: 0, tip: R.tip * rock, way: [w.dx, w.dy] } }
++  const feet = carried(S, lerp(w.ax, w.tx, kf), lerp(w.ay, w.ty, kf), turn(S.head, w.head, k))
++  const snap = brow && since >= R.from ? clamp((since - R.from) / R.over) * (1 - ease((since - R.from - G.brow.held) / G.brow.fade)) : 0
++  const tilt = brow ? G.brow.snap * c.force * snap - G.brow.duck * raised * (1 - snap) : G.pitch * raised + R.pitch * rock - G.shove.pitch * sv.on * clamp(sv.s + 1), lean = one ? G.one.roll * raised * own : 0
++  const head = turn(S.head, w.head, k) + (one ? G.one.yaw * own * raised * (mode === 'cross' ? G.one.twist : rear ? -1 : 1) : 0)
++  return { ...S, kind: 'guard', age, x, y, head, up: S.up - (brow ? G.brow.dip : G.dip) * raised, pitch: S.pitch + tilt * w.fwd, roll: S.roll - tilt * w.left + lean, gun: mode === 'both' ? G.gun * raised : 0, feet, lash: brow || (raised <= 0 && !(c.off && since < 0)) ? null : one ? arm(leg, 0) : arm(0, G.cross), lash2: brow || one || raised <= 0 ? null : arm(1, G.cross), flash: since >= 0 ? G.flash[Math.floor(since)] ?? 0 : 0, grind: since >= R.from && k < 1 ? 1 - k : 0, landed: since }
++}
++
++const struckAt = (c: AnswerCall): [number, number, number] => (c.hit ? [c.hit[0], c.hit[1], c.hit[2]] : [c.from[0], c.from[1], ANSWER_SET.strike.at])
++function caughtAt(c: AnswerCall, age: number): [number, number, number] {
++  const at = struckAt(c), s = age - lengthOf(c, 0) - lengthOf(c, 1), i = Math.min(Math.floor(s), lengthOf(c, 2) - 1), p = c.caught && s >= 0 ? fightPlaceIn(c.frame + i) : null, o = c.caught && c.caught.length > 2 && i === lengthOf(c, 2) - 1 ? 2 : 0
++  return p ? [p[0] + c.caught![o]!, p[1], p[2] + c.caught![o + 1]!] : at
++}
++function strike(c: AnswerCall, age: number, S: Stood): Stood {
++  const A = ANSWER_SET.strike, gather = lengthOf(c, 0), lash = lengthOf(c, 1), held = lengthOf(c, 2), home = lengthOf(c, 3)
++  const ax = c.at ? c.at[0] : S.x, ay = c.at ? c.at[1] : S.y, to = caughtAt(c, age), n = Math.hypot(to[0] - ax, to[1] - ay) || 1, dx = (to[0] - ax) / n, dy = (to[1] - ay) / n
++  const ch = Math.cos(S.head), sh = Math.sin(S.head), fwd = dx * ch + dy * sh, left = dx * sh - dy * ch, leg = c.leg ?? (fwd >= 0 ? (left >= 0 ? 1 : 0) : left >= 0 ? 3 : 2)
++  const g = ease(age / gather), hit = gather + lash, u = clamp((age - gather) / lash), out = (age - hit - held) / home
++  const k = age < gather ? 0 : age < hit ? outCubic(u) : 1 - ease(out), kb = age < hit ? ease((age - gather + A.lead) / (lash + A.lead)) : 1 - ease(out), coil = age < hit ? g * (1 - kb) : 0
++  const lunge = c.stays ? 0 : c.to ? Math.hypot(c.to[0] - ax, c.to[1] - ay) : Math.max(Math.min(mix(A.fore, c.force), Math.max(0, n - A.room)), n - A.span), fore = lunge * (c.to ? outCubic(u) : kb) - (c.stays ? 0 : A.coil) * coil
++  const lx = c.to && lunge > 1 ? (c.to[0] - ax) / lunge : dx, ly = c.to && lunge > 1 ? (c.to[1] - ay) / lunge : dy
++  const V = A.ways[c.way ?? 'stab'], own = leg === 1 ? 1 : -1
++  const x = ax + lx * fore, y = ay + ly * fore, top: [number, number, number] = [x + dx * A.above[0] + sh * own * V.side, y + dy * A.above[0] - ch * own * V.side, V.top]
++  const arc = Math.sin(Math.PI * u) * V.bulge, swing = age < gather ? 0 : age < hit ? u : 1
++  const at: [number, number, number] = [lerp(top[0], to[0], swing) + dx * arc, lerp(top[1], to[1], swing) + dy * arc, lerp(top[2], to[2], swing)]
++  const reach = age < gather ? g : age < hit + held ? 1 : 1 - ease(out)
++  const calm = c.stays ? A.calm : 1, tilt = (A.pitch * k * V.tilt - A.rear * coil) * calm, pair = c.way === 'both' ? A.apart / 2 : 0
++  const foot = (n: number, side: number): Lash => ({ leg: n, k: reach, at: [at[0] + sh * side * pair, at[1] - ch * side * pair, at[2]], knee: A.knee, out: 0 })
++  return { ...S, kind: 'strike', age, x, y, head: S.head + A.yaw * V.yaw * (leg === 0 ? 1 : -1) * (k - 0.6 * coil), up: S.up - A.dip * V.dip * k * calm, pitch: S.pitch + tilt * fwd, roll: S.roll - tilt * left, feet: carried(S, x, y, S.head), lash: reach > 0 ? foot(leg, own) : null, lash2: reach > 0 && pair > 0 && leg < 2 ? foot(1 - leg, -own) : null, flash: 0, grind: 0, landed: age - hit }
++}
++
++function pressed(c: AnswerCall, age: number, S: Stood): Stood {
++  const P = ANSWER_SET.press, down = lengthOf(c, 0), back = lengthOf(c, 1), w = wayOf(c, S, c.far ?? P.far * c.force)
++  const after = clamp((age - down) / back), k = age < down ? Math.pow(clamp(age / down), 2) : 1 - ease(after)
++  const x = lerp(w.ax, w.tx, clamp(age / down)), y = lerp(w.ay, w.ty, clamp(age / down))
++  const feet = carried(S, x, y, S.head).map((f) => { const d = Math.hypot(f.x - x, f.y - y) || 1; return { ...f, x: f.x + ((f.x - x) / d) * P.splay * c.force * k, y: f.y + ((f.y - y) / d) * P.splay * c.force * k } })
++  return { ...S, kind: 'press', age, x, y, up: S.up - P.dip * c.force * k + P.hop * c.force * Math.sin(Math.PI * after) * after, pitch: S.pitch + P.pitch * c.force * k, feet, lash: null, lash2: null, flash: 0, grind: 0, landed: age - down }
++}
++
++const kinds: Record<AnswerKind, (c: AnswerCall, age: number, S: Stood) => Stood> = { back, over, thrown, lifted, swung, up: risen, walk, guard, strike, press: pressed }
++
++let callsNow: readonly AnswerCall[] | null = null
++function aimed(bar: string, boss: readonly number[], floor: number | null, caught?: readonly number[]): [number, number, number] | null {
++  const A = ANSWER_SET.strike, f = frameAt(bar), p = fightPlaceIn(f), q = fightPlaceIn(f - A.late)
++  if (!p) return null
++  if (caught) return [p[0] + caught[0]!, p[1], p[2] + caught[1]!]
++  if (floor === null) { const n = Math.hypot(boss[0]! - p[0], boss[1]! - p[1]) || 1; return [p[0] + ((boss[0]! - p[0]) / n) * A.short, p[1] + ((boss[1]! - p[1]) / n) * A.short, p[2]] }
++  const mx = q ? q[0] - p[0] : 0, my = q ? q[1] - p[1] : 0, m = Math.hypot(mx, my), k = m > A.moved ? Math.max(1, A.miss / m) : 0
++  return [p[0] + mx * k, p[1] + my * k, Math.max(floor, (k > 0 ? Math.min(p[2], q![2]) : p[2]) - A.under)]
++}
++function offOf(bar: string | undefined): [number, number, number] | undefined {
++  const b = bar ? SETTLED.find((s) => s.bar === bar) : undefined, p = b && b.caught ? fightPlaceIn(frameAt(b.bar) + (b.lengths?.[2] ?? ANSWER_SET.strike.lengths[2]!) - 1) : null
++  const o = b && b.caught && b.caught.length > 2 ? 2 : 0
++  return p ? [p[0] + b!.caught![o]!, p[1], p[2] + b!.caught![o + 1]!] : undefined
++}
++function called(a: Settled): AnswerCall | null {
++  const r = fightCallAt(a.bar), kind = a.take ?? (r && r.answer ? TAKES[r.answer] : undefined), n0 = CUES.findIndex((k) => k.at === a.bar), cue = CUES[n0], next = CUES[n0 + 1]
++  const to = a.toBar ? CUES.find((k) => k.at === a.toBar)?.boss : a.to
++  if (!r && cue && kind) {
++    const stood = CUES[n0 + (a.on ?? 0)] ?? cue, A = ANSWER_SET.strike, span = a.toBar ? frameAt(a.toBar) - frameAt(a.bar) : 0
++    const lengths = a.lengths ?? (span <= 0 ? undefined : kind === 'lifted' ? [ANSWER_SET.lifted.lengths[0], span] : kind === 'swung' ? [span] : kind === 'thrown' ? [span, ...ANSWER_SET.thrown.lengths.slice(1)] : undefined)
++    const high = !a.tall ? undefined : kind === 'swung' ? ANSWER_SET.swung.tall : kind === 'thrown' ? ANSWER_SET.thrown.tall : undefined
++    return { frame: frameAt(a.bar), kind, force: A.force, from: stood.arrow, hit: (kind === 'strike' ? aimed(a.bar, cue.boss, a.on !== undefined ? A.floor : a.low ? A.low : null, a.caught) : null) ?? (a.on !== undefined || a.low ? [stood.arrow[0], stood.arrow[1], a.on !== undefined ? A.floor : A.low] : undefined), at: kind === 'swung' ? cue.arrow : cue.boss, to, lengths, lands: a.lands, stays: a.still, high, leg: a.leg, way: a.way, jolt: a.jolt, reel: a.reel, hurt: a.hurt, shove: a.shove, caught: a.caught, off: offOf(a.off) }
++  }
++  if (!r || !kind) return null
++  const n = Math.hypot(r.at[0] - r.from[0], r.at[1] - r.from[1]) || 1, proud = kind === 'guard' ? ANSWER_SET.guard.proud / n : 0
++  return { frame: r.frame, kind, force: r.force, from: r.from, hit: (kind === 'strike' ? aimed(a.bar, r.at, null, a.caught) : null) ?? [r.hit[0] + (r.at[0] - r.from[0]) * proud, r.hit[1] + (r.at[1] - r.from[1]) * proud, r.hit[2]], at: r.at, leg: a.leg, way: a.way, jolt: a.jolt, reel: a.reel, hurt: a.hurt, shove: a.shove, caught: a.caught, off: offOf(a.off), to: to ?? (kind === 'guard' ? r.at : kind === 'back' && next ? next.boss : undefined), with: a.with, lengths: a.lengths, lands: a.lands, rises: a.rises }
++}
++const phraseAt = (bar: string): string => CUES.find((k) => k.at === bar)?.shot.charAt(0) ?? ''
++function trod(list: readonly AnswerCall[], phrases: readonly string[]): AnswerCall[] {
++  const out = [...list]
++  CUES.forEach((a, n) => {
++    const b = CUES[n + 1]
++    if (!b || !phrases.includes(a.shot.charAt(0)) || Math.hypot(b.boss[0] - a.boss[0], b.boss[1] - a.boss[1]) < REST.near) return
++    const fa = frameAt(a.at), now = list.filter((c) => startAt(c) <= fa + 1).pop(), next = list.find((c) => startAt(c) > fa + 1)
++    if (now && endAt(now) > fa) return
++    out.push({ frame: fa, kind: 'walk', force: ANSWER_SET.strike.force, from: b.arrow, at: a.boss, to: b.boss, lengths: [Math.min(frameAt(b.at), next ? startAt(next) : Infinity) - fa] })
++  })
++  return out.sort((p, q) => startAt(p) - startAt(q))
++}
++function homed(list: readonly AnswerCall[], phrases: readonly string[]): readonly AnswerCall[] {
++  const out: AnswerCall[] = []
++  list.forEach((n, i) => {
++    const p = out[out.length - 1], from = p ? p.frame : REST.from, at = n.at
++    const left = CUES.some((k) => { const f = frameAt(k.at); return f >= from && f < n.frame && !phrases.includes(k.shot.charAt(0)) })
++    if (left && at && (!p || Number.isFinite(endAt(p)))) {
++      const old = unseen(() => bossPlaceAt(fileOf(startAt(n)))), span = Math.max(ANSWER_SET.walk.lengths[0], Math.round(Math.hypot(at[0] - old.x, at[1] - old.y) / REST.back))
++      const within = startAt(n) - span - (p ? endAt(p) + REST.after : REST.from)
++      if (!p || within >= REST.home) {
++        if (p) out[out.length - 1] = { ...p, leaves: within }
++        out.push({ frame: startAt(n) - span, kind: 'walk', force: ANSWER_SET.strike.force, from: n.from, to: at, lengths: [span], comes: true })
++      }
++    }
++    out.push(list[i]!)
++  })
++  return out
++}
++const made = new Map<string, readonly AnswerCall[]>()
++export function answerCallsFor(phrases: readonly string[]): readonly AnswerCall[] {
++  const key = phrases.join()
++  if (!made.has(key)) made.set(key, homed(trod(SETTLED.filter((a) => phrases.includes(phraseAt(a.bar))).map(called).filter((c): c is AnswerCall => c !== null), phrases), phrases))
++  return made.get(key)!
++}
++const listed = (calls: readonly AnswerCall[]): readonly AnswerCall[] => (calls === CALLS ? (callsNow ??= FIGHT_ON ? answerCallsFor(PHRASES) : []) : calls)
++const parted = (list: readonly AnswerCall[], i: number): boolean => i >= list.length || (i > 0 && startAt(list[i]!) - endAt(list[i - 1]!) > REST.gap)
++const starts = new WeakMap<readonly AnswerCall[], Stood[]>()
++function startOf(list: readonly AnswerCall[], i: number): Stood {
++  let known = starts.get(list)
++  if (!known) starts.set(list, (known = []))
++  if (!known[i]) known[i] = unseen(() => { const c = list[i]!, at = bossPlaceAt(fileOf(startAt(c))); if (c.comes) return standing(c.kind, at.x, at.y, at.heading); if (i > 0 && parted(list, i)) { const E = stoodBy(list, i - 1, endAt(list[i - 1]!)); return standing(c.kind, E.x, E.y, E.head) } return i === 0 ? standing(c.kind, c.at ? c.at[0] : at.x, c.at ? c.at[1] : at.y, at.heading) : stoodBy(list, i - 1, startAt(c)) })
++  return known[i]!
++}
++const calms = new WeakMap<readonly AnswerCall[], Stood[]>()
++const PASSING: readonly AnswerKind[] = ['guard', 'strike', 'press', 'back', 'walk']
++function calmOf(list: readonly AnswerCall[], i: number): Stood {
++  let known = calms.get(list)
++  if (!known) calms.set(list, (known = []))
++  if (!known[i]) {
++    const S = startOf(list, i), p = i > 0 ? list[i - 1]! : null
++    if (!p || parted(list, i) || !PASSING.includes(p.kind) || S.lie > 0) known[i] = S
++    else { const R = calmOf(list, i - 1), keep = p.kind === 'walk' || p.rises ? 0 : 1; known[i] = { ...S, up: R.up * keep, pitch: R.pitch * keep, roll: R.roll * keep } }
++  }
++  return known[i]!
++}
++function stoodBy(list: readonly AnswerCall[], i: number, frame: number): Stood {
++  const c = list[i]!, age = frame - startAt(c), S = startOf(list, i), calm = calmOf(list, i)
++  const now = kinds[c.kind](c, age, calm)
++  const B = blended(S, c.kind === 'guard' ? now : { ...now, gun: S.gun * (1 - ease(age / ANSWER_SET.guard.lengths[2])) }, ease(age / ANSWER_SET.blend))
++  if (!c.jolt || c.kind !== 'back') return B
++  const w = wayOf(c, calm, 0), j = c.jolt * (age < 1 ? 0.5 + 0.5 * Math.max(0, age) : 1 - ease((age - 1) / ANSWER_SET.back.jolt))
++  return { ...B, x: B.x + w.dx * j, y: B.y + w.dy * j }
++}
++export const fileOf = (own: number): number => unseen(() => {
++  if (fightClock(own) === own) return own
++  let lo = Math.min(own, CLOCK.from), hi = own
++  for (let n = 0; n < CLOCK.steps; n++) { const mid = (lo + hi) / 2; if (fightClock(mid) < own) lo = mid; else hi = mid }
++  return hi
++})
++export const heldAt = (file: number): boolean => { const own = fightClock(file); return own !== file && fileOf(own + 1) - file < 0.5 }
++const spanOf = (c: AnswerCall): number => (c.lengths ?? (ANSWER_SET[c.kind].lengths as readonly number[])).reduce((a, b) => a + b, 0)
++const endAt = (c: AnswerCall): number => (c.kind === 'guard' ? c.frame + lengthOf(c, 1) + lengthOf(c, 2) : c.kind === 'strike' ? c.frame + lengthOf(c, 2) + lengthOf(c, 3) : c.kind === 'lifted' || c.kind === 'swung' || c.stays ? Infinity : c.frame + spanOf(c))
++const freed = (list: readonly AnswerCall[], i: number, frame: number): boolean => { const end = endAt(list[i]!), next = list[i + 1]; return frame > end && (!next || startAt(next) - end > REST.free) }
++export function stoodAt(frame: number, calls: readonly AnswerCall[] = CALLS): Stood | null {
++  const list = listed(calls)
++  let i = -1
++  for (let n = 0; n < list.length; n++) if (startAt(list[n]!) <= frame) i = n
++  return i < 0 || freed(list, i, frame) ? null : stoodBy(list, i, frame)
++}
++
++function restedAt(own: number, calls: readonly AnswerCall[]): readonly [number, number, number, number?, number?] | null {
++  const list = listed(calls)
++  if (!list.length || own < REST.from) return null
++  let i = -1
++  for (let n = 0; n < list.length; n++) if (startAt(list[n]!) <= own) i = n
++  if (i < 0) { const at = list[0]!.at; return at && !list[0]!.comes ? [at[0], at[1], 0] : null }
++  const end = endAt(list[i]!), E = stoodBy(list, i, end)
++  const within = list[i]!.leaves
++  if (within === undefined) return [E.x, E.y, i + 1 >= list.length ? Math.max(0, own - end - REST.after) : 0, E.head]
++  const old = unseen(() => bossPlaceAt(fileOf(end + REST.after))), far = Math.hypot(E.x - old.x, E.y - old.y) + Math.abs(old.heading - E.head) * REST.turn
++  return [E.x, E.y, Math.max(0, own - end - REST.after), E.head, Math.max(1, Math.min(within, far / REST.haste))]
++}
++const NONE: Limb = { x: 0, y: 0, z: 0, pull: 0, ride: 0, curl: 0 }
++export const hurtAt = (own: number, calls: readonly AnswerCall[] = CALLS): number => listed(calls).reduce((h, c) => h + (c.hurt && own >= c.frame ? c.hurt * ease((own - c.frame) / ANSWER_SET.back.hurt.over) : 0), 0)
++const sunkAt = (own: number, calls: readonly AnswerCall[]): number => (calls !== CALLS || !FIGHT_ON ? 0 : ANSWER_SET.back.hurt.sinks.reduce((h, [bar, far]) => h + (PHRASES.includes(phraseAt(bar)) && own >= frameAt(bar) ? far * ease((own - frameAt(bar)) / ANSWER_SET.back.hurt.slow) : 0), 0))
++function worn(A: Answered | null, own: number, calls: readonly AnswerCall[], keep: number): Answered | null {
++  const W = ANSWER_SET.back.hurt, H = hurtAt(own, calls) * keep, low = sunkAt(own, calls) * keep
++  if (H <= 0 && low <= 0) return A
++  const B: Answered = A ?? { kind: 'walk', age: 0, x: 0, y: 0, up: 0, lie: 0, pitch: 0, roll: 0, yaw: 0, gun: 0, feet: HIPS.map(() => NONE), shield: 0, flash: 0, lash: null, lash2: null, grind: 0, landed: -1, free: true }
++  return { ...B, up: B.up - W.sag * H - low, pitch: B.pitch + W.nose * H, roll: B.roll + W.roll * H, gun: B.gun + W.gun * H, feet: B.feet.map((f, i) => (i === W.leg ? { ...f, pull: f.pull + W.pull * H } : f)) }
++}
++export const wornAt = (file: number, keep: number, calls: readonly AnswerCall[] = CALLS): Answered | null => worn(null, fightClock(file), calls, keep)
++export const answeredAt = (file: number, calls: readonly AnswerCall[] = CALLS): Answered | null => (file >= CUE.FALL ? posedAt(file, calls) : worn(posedAt(file, calls), fightClock(file), calls, 1))
++function posedAt(file: number, calls: readonly AnswerCall[]): Answered | null {
++  const own = fightClock(file), P = stoodAt(Math.floor(own + ANSWER_SET.whole), calls), at = bossPlaceAt(file)
++  if (!P) {
++    const to = restedAt(own, calls)
++    if (!to) return null
++    const head = to[3] ?? at.heading, far = Math.hypot(to[0] - at.x, to[1] - at.y) + Math.abs(at.heading - head) * REST.turn, k = 1 - ease(to[2] / (to[4] ?? (far / REST.pace || 1))), old = planted(at.x, at.y, at.heading)
++    return k <= 0 ? null : { kind: 'walk', age: 0, x: (to[0] - at.x) * k, y: (to[1] - at.y) * k, up: 0, lie: 0, pitch: 0, roll: 0, yaw: (at.heading - head) * k, gun: 0, feet: planted(to[0], to[1], head).map((f, i) => ({ ...f, x: (f.x - old[i]!.x) * k, y: (f.y - old[i]!.y) * k })), shield: 0, flash: 0, lash: null, lash2: null, grind: 0, landed: -1, free: true }
++  }
++  const base = planted(at.x, at.y, at.heading)
++  return {
++    kind: P.kind, age: P.age, x: P.x - at.x, y: P.y - at.y, up: P.up, lie: P.lie, pitch: P.pitch, roll: P.roll, yaw: at.heading - P.head, gun: P.gun,
++    feet: P.feet.map((f, i) => ({ x: f.x - base[i]!.x, y: f.y - base[i]!.y, z: f.z, pull: f.pull, ride: f.ride, curl: f.curl })),
++    shield: 0, flash: P.flash, lash: P.lash, lash2: P.lash2, grind: P.grind, landed: P.landed, free: false
++  }
++}
++
++export const answersBlow = (own: number, calls: readonly AnswerCall[] = CALLS): AnswerKind | null => listed(calls).find((c) => c.kind !== 'walk' && c.kind !== 'up' && Math.abs(c.frame - own) <= ANSWER_FX.same)?.kind ?? null
++export interface AnswerSpark { index: number; frame: number; x: number; y: number; z: number; from: [number, number]; age: number; force: number; kind: 'kick'; flash: number; count: number; down: number; chip?: boolean }
++export function answerSparks(file: number, calls: readonly AnswerCall[] = CALLS): AnswerSpark[] {
++  const frame = fightClock(file)
++  const F = ANSWER_FX, G = ANSWER_SET.guard, list = listed(calls), out: AnswerSpark[] = []
++  list.forEach((c, n) => {
++    if (frame < startAt(c) || frame > c.frame + 240) return
++    const S = startOf(list, n), w = wayOf(c, S, 0), from: [number, number] = [w.dx, w.dy]
++    const add = (slot: number, at: number, x: number, y: number, z: number, count: number, force: number, flash = 0, chip = false, lit: readonly number[] = G.flash): void => {
++      const age = frame - at
++      if (age >= 0 && age <= (chip ? F.chip.life : F.life)) out.push({ index: F.own + n * 64 + slot, frame: at, x, y, z, from, age, force, kind: 'kick', flash: age < lit.length ? flash * lit[age]! : 0, count, down: 0, chip })
++    }
++    if (c.kind === 'back') F.grind.at.forEach((g, k) => stoodBy(list, n, c.frame + g).feet.forEach((p, i) => add(k * 4 + i, c.frame + g, p.x, p.y, F.grind.z, F.grind.count, F.grind.force)))
++    if (c.kind === 'over' || c.kind === 'thrown' || c.kind === 'swung') {
++      const fell = c.frame + lengthOf(c, 0), count = Math.round(mix(F.crash.count, c.force)), p = stoodBy(list, n, fell)
++      add(0, fell, p.x, p.y, F.crash.z, count, F.crash.force)
++      if (c.kind === 'thrown') F.crash.skid.forEach((g, k) => { const q = stoodBy(list, n, fell + g); add(1 + k, fell + g, q.x, q.y, F.crash.z, Math.round(count * F.crash.less), F.crash.force) })
++    }
++    if (c.kind === 'guard') { const at = c.frame, p = guardAt(c, S); add(0, at, p[0], p[1], p[2], F.guard.count, F.guard.force, G.px); const far = G.rock.px; add(5, at + G.rock.from + F.chip.after, p[0] + w.dx * far, p[1] + w.dy * far, p[2], F.chips.count, F.chips.force, 0, true); F.scrape.at.forEach((g, k) => F.scrape.feet.forEach((i, j) => { const q = stoodBy(list, n, at + g).feet[i]!; add(1 + k * 2 + j, at + g, q.x, q.y, F.scrape.z, F.scrape.count, F.scrape.force) })); if (c.shove !== undefined) { const V = G.shove, t = at + c.shove, q = shoveAt(c, Math.sign(w.dx)), foot = stoodBy(list, n, t).feet[V.foot + V.arm]!; add(6, t, q[0], q[1], q[2], 0, F.guard.force, V.px, false, V.flash); add(7, t, foot.x, foot.y, F.grind.z, F.chips.count, F.chips.force, 0, true); add(8, t, foot.x, foot.y, F.scrape.z, F.grind.count, F.grind.force) } }
++    if (c.kind === 'strike') { const at = c.frame, p = struckAt(c); add(0, at, p[0], p[1], p[2], F.lash.count, F.lash.force) }
++  })
++  return out
++}
+diff --git a/src/boss/film/blows-answer.ts b/src/boss/film/blows-answer.ts
+index fc9e12a3..87096018 100644
+--- a/src/boss/film/blows-answer.ts
++++ b/src/boss/film/blows-answer.ts
+@@ -2,6 +2,9 @@ import { hash01 } from '../../core/random'
+ import { BLOWS, type Blow } from '../../cursor/film/blows'
+ import { barrelSparks } from './barrel'
+ import { bossPlaceAt } from './act'
++import { answersBlow } from './answers'
++import { fightClock } from '../fight/score'
++import { FIGHT_BEFORE, fileFilm } from '../../film-clock'
+ 
+ export const ANSWER = {
+   own: 1000,
+@@ -14,6 +17,9 @@ export const ANSWER = {
+ 
+ const mix = (r: readonly number[], k: number): number => r[0]! + (r[1]! - r[0]!) * k
+ 
++export const blowClock = (file: number): number => fightClock(file)
++export const blowFile = (own: number): number => (fightClock(own) === own ? own : fileFilm(own + FIGHT_BEFORE))
++
+ export interface Stagger { x: number; y: number; pitch: number; roll: number; helm: number; dip: number }
+ export function staggerOf(b: Blow, index: number, age: number): Stagger | null {
+   const S = ANSWER.stagger
+@@ -24,9 +30,9 @@ export function staggerOf(b: Blow, index: number, age: number): Stagger | null {
+   return { x: b.from[0] * back * (1 - down), y: b.from[1] * back * (1 - down), dip: mix(S.dip, b.force) * down * e, pitch: mix(S.pitch, b.force) * (b.kind === 'kick' ? S.kick : 1) * e * (1 - down * (1 + S.nod)), roll: S.roll * b.force * e * (hash01(index, 1, 131) < 0.5 ? -1 : 1), helm: b.kind === 'kick' ? 0 : mix(S.helm, b.force) * e }
+ }
+ export function staggerAt(frame: number): Stagger {
+-  const out: Stagger = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 }
++  const out: Stagger = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 }, own = blowClock(frame)
+   BLOWS.forEach((b, i) => {
+-    const one = staggerOf(b, i, frame - b.frame)
++    const one = answersBlow(b.frame) ? null : staggerOf(b, i, own - b.frame)
+     if (!one) return
+     out.x += one.x
+     out.y += one.y
+@@ -39,34 +45,35 @@ export function staggerAt(frame: number): Stagger {
+ }
+ 
+ export interface Landed { index: number; fwd: number; left: number; z: number; dir: [number, number]; force: number; kind: Blow['kind']; age: number }
+-const landed = (b: Blow, index: number, frame: number): Landed => {
+-  const at = bossPlaceAt(b.frame)
++const landed = (b: Blow, index: number, own: number): Landed => {
++  const at = bossPlaceAt(blowFile(b.frame))
+   const c = Math.cos(at.heading), s = Math.sin(at.heading)
+   const dx = b.x - at.x, dy = b.y - at.y
+-  return { index, fwd: dx * c + dy * s, left: dx * s - dy * c, z: b.z, dir: [b.from[0] * c + b.from[1] * s, b.from[0] * s - b.from[1] * c], force: b.force, kind: b.kind, age: frame - b.frame }
++  return { index, fwd: dx * c + dy * s, left: dx * s - dy * c, z: b.z, dir: [b.from[0] * c + b.from[1] * s, b.from[0] * s - b.from[1] * c], force: b.force, kind: b.kind, age: own - b.frame }
+ }
+ 
+ export interface Dent extends Landed { r: number; heat: number }
+ export function dentsAt(frame: number): Dent[] {
+   const D = ANSWER.dent
+-  const out: Dent[] = []
++  const out: Dent[] = [], own = blowClock(frame)
+   BLOWS.forEach((b, i) => {
+-    if (frame < b.frame) return
+-    const l = landed(b, i, frame)
++    if (own < b.frame || answersBlow(b.frame) === 'guard') return
++    const l = landed(b, i, own)
+     out.push({ ...l, r: mix(D.r, b.force), heat: D.keep + (1 - D.keep) * Math.exp(-l.age / D.cool) })
+   })
+   return out
+ }
+ 
+ export function tornAt(frame: number): Landed[] {
+-  const out: Landed[] = []
+-  BLOWS.forEach((b, i) => { if (b.force >= ANSWER.torn.force && frame >= b.frame) out.push(landed(b, i, frame)) })
++  const out: Landed[] = [], own = blowClock(frame)
++  BLOWS.forEach((b, i) => { if (b.force >= ANSWER.torn.force && own >= b.frame) out.push(landed(b, i, own)) })
+   return out
+ }
+ 
+ export function handClear(frame: number, lead: number, trail: number): number {
+   let near = Infinity
+-  for (const b of BLOWS) if (b.kind !== 'blast') { const d = frame - b.frame; near = Math.min(near, d < 0 ? -d - lead : d - trail) }
++  const own = blowClock(frame)
++  for (const b of BLOWS) if (b.kind !== 'blast') { const d = own - b.frame; near = Math.min(near, d < 0 ? -d - lead : d - trail) }
+   return near
+ }
+ 
+@@ -79,11 +86,11 @@ function crowdOf(i: number, frame: number): number {
+ 
+ export function blowSparks(frame: number): BlowSpark[] {
+   const A = ANSWER
+-  const out: BlowSpark[] = []
++  const out: BlowSpark[] = [], own = blowClock(frame)
+   BLOWS.forEach((b, i) => {
+-    const age = frame - b.frame
++    const age = own - b.frame
+     if (age < 0 || age > A.sparks.life) return
+-    out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, down: b.down ?? 0, flash: age < A.flash.frames ? mix(A.flash.px, b.force) * (b.kind === 'blast' ? 1 : A.flash.hand) : 0, count: b.kind !== 'blast' && age < A.sparks.late ? 0 : Math.round(mix(A.sparks.count, b.force) * crowdOf(i, frame)) })
++    out.push({ index: i, x: b.x, y: b.y, z: b.z, from: b.from, age, force: b.force, kind: b.kind, down: b.down ?? 0, flash: age < A.flash.frames ? mix(A.flash.px, b.force) * (b.kind === 'blast' ? 1 : A.flash.hand) : 0, count: (b.kind !== 'blast' && age < A.sparks.late) || answersBlow(b.frame) ? 0 : Math.round(mix(A.sparks.count, b.force) * crowdOf(i, own)) })
+   })
+   barrelSparks().forEach((b, i) => {
+     const age = frame - b.frame
+diff --git a/src/boss/film/top.ts b/src/boss/film/top.ts
+index 207af96c..c89da8a4 100644
+--- a/src/boss/film/top.ts
++++ b/src/boss/film/top.ts
+@@ -3,7 +3,8 @@ import { ARMOUR, EYE_FILM, bodySpikes } from '../look1/armour'
+ import { CANNON, FEET, HIPS, HULL, LEG } from '../look1/numbers'
+ import { K, legIk, spearEnd } from '../look1/pose'
+ import { ROAR, SHOWN, STAB, STATE, bossPlaceAt, legActAt, roarAct, roarAt, stateAt } from './act'
+-import { staggerAt } from './blows-answer'
++import { answeredAt, lashOf, restOf } from './answers'
++import { blowClock, blowFile, staggerAt } from './blows-answer'
+ import { CUE } from './cues'
+ 
+ export const BODY = {
+@@ -17,20 +18,24 @@ export const BODY = {
+   round: [[CANNON.pivotX + CANNON.breech[0], CANNON.pivotX + CANNON.breech[1], CANNON.r.breech], [CANNON.pivotX + CANNON.ribs[0], CANNON.pivotX + CANNON.ribs[1], CANNON.r.ribs]]
+ } as const
+ 
+-export interface Lean { x: number; y: number; heading: number; pitch: number; risen: number }
++const STILL = { x: 0, y: 0, pitch: 0, roll: 0, helm: 0, dip: 0 } as const
++export interface Lean { x: number; y: number; heading: number; pitch: number; roll: number; risen: number }
+ export function leanAt(frame: number): Lean {
+-  const at = bossPlaceAt(frame), st = staggerAt(Math.floor(frame)), act = roarAct(frame), c = Math.cos(at.heading), s = Math.sin(at.heading)
++  const an = frame > CUE.FALL ? null : answeredAt(frame), own = an && !an.free
++  const at = bossPlaceAt(frame), st = own ? STILL : staggerAt(Math.floor(frame)), act = own ? null : roarAct(frame), c = Math.cos(at.heading), s = Math.sin(at.heading)
+   const away = (ROAR.back * (act?.gather ?? 0) - ROAR.fore * (act?.lift ?? 0)) * K
++  const pitch = BODY.pitch + (an && own ? an.pitch : SHOWN.bow * roarAt(frame)) - st.pitch, roll = an ? an.roll : 0
++  const risen = BODY.risen - ROAR.sink * (act?.gather ?? 0) + ROAR.rise * (act?.lift ?? 0) - (st.dip + stateAt(Math.floor(frame)).sag) / K
+   return {
+-    x: at.x - c * away + st.x, y: at.y - s * away + st.y, heading: at.heading,
+-    pitch: BODY.pitch + SHOWN.bow * roarAt(frame) - st.pitch,
+-    risen: BODY.risen - ROAR.sink * (act?.gather ?? 0) + ROAR.rise * (act?.lift ?? 0) - (st.dip + stateAt(Math.floor(frame)).sag) / K
++    x: at.x - c * away + st.x + (an ? an.x : 0), y: at.y - s * away + st.y + (an ? an.y : 0), heading: at.heading - (an ? an.yaw : 0),
++    pitch, roll,
++    risen: an ? risen + (restOf(roll, pitch) - risen) * an.lie + an.up / K : risen
+   }
+ }
+ export function hullPointAt(frame: number, fwd: number, left: number, up: number): [number, number, number] {
+   const L = leanAt(frame), c = Math.cos(L.heading), s = Math.sin(L.heading), cp = Math.cos(L.pitch), sp = Math.sin(L.pitch)
+-  const z = up - BODY.risen * K, ahead = fwd * cp + z * sp
+-  return [L.x + ahead * c + left * s, L.y + ahead * s - left * c, z * cp - fwd * sp + L.risen * K]
++  const z0 = up - BODY.risen * K, cr = Math.cos(L.roll), sr = Math.sin(L.roll), side = left * cr - z0 * sr, z = z0 * cr + left * sr, ahead = fwd * cp + z * sp
++  return [L.x + ahead * c + side * s, L.y + ahead * s - side * c, z * cp - fwd * sp + L.risen * K]
+ }
+ 
+ export const barrelDroopAt = (frame: number): number => (frame < CUE.DOWN ? (STATE.dead.droop * stateAt(Math.floor(frame)).sag) / STATE.dead.sag : 0)
+@@ -56,10 +61,11 @@ export function hullTopAt(frame: number, x: number, y: number): number | null {
+ }
+ 
+ export function feetAt(frame: number): { x: number; y: number }[] {
+-  const at = bossPlaceAt(frame), c = Math.cos(at.heading), s = Math.sin(at.heading)
++  const at = bossPlaceAt(frame), c = Math.cos(at.heading), s = Math.sin(at.heading), an = frame > CUE.FALL ? null : answeredAt(frame)
+   return FEET.map((f, i) => {
+     const h = HIPS[i]!, fwd = (f[0] + (f[0] - h[0]) * BODY.spread) * K, left = (f[1] + (f[1] - h[1]) * BODY.spread) * K
+-    return { x: at.x + fwd * c + left * s, y: at.y + fwd * s - left * c }
++    const limb = an ? an.feet[i]! : null
++    return { x: at.x + fwd * c + left * s + (limb ? limb.x : 0), y: at.y + fwd * s - left * c + (limb ? limb.y : 0) }
+   })
+ }
+ 
+@@ -69,9 +75,13 @@ export function legsAt(frame: number): { hip: P3; knee: P3; spike: P3; foot: P3;
+   const feet = feetAt(frame)
+   return HIPS.map((h, i) => {
+     const hip = hullPointAt(frame, h[0] * K, h[1] * K, (LEG.hipZ + BODY.risen) * K), foot: P3 = [feet[i]!.x, feet[i]!.y, 0]
+-    const act = legActAt(Math.floor(frame), i)
++    const an = frame > CUE.FALL ? null : answeredAt(frame), limb = an ? an.feet[i]! : null
++    if (limb) foot[2] += limb.z
++    const act = an && !an.free ? lashOf(an, i) : legActAt(Math.floor(frame), i)
+     const reach = act ? (act.out * STAB.stake) / K : 0
+     if (act) for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (act.at[n]! - (n === 2 ? act.out * LEG.ankle * K : 0) - foot[n]!) * act.k
++    if (limb && limb.pull !== 0) { foot[0] += (hip[0] - foot[0]) * limb.pull; foot[1] += (hip[1] - foot[1]) * limb.pull }
++    if (limb && limb.ride) { const f = FEET[i]!, rest = hullPointAt(frame, (f[0] + (f[0] - h[0]) * BODY.spread) * K, (f[1] + (f[1] - h[1]) * BODY.spread) * K, 0); for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (hip[n]! + (rest[n]! - hip[n]!) * (1 - (limb.curl ?? 0)) - foot[n]!) * limb.ride }
+     const at: P3 = [foot[0] / K, -foot[1] / K, foot[2] / K]
+     const knee = legIk([hip[0] / K, -hip[1] / K, hip[2] / K], at, (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean + (act ? act.knee * act.k : 0), LEG.a * BODY.legs, LEG.b * BODY.legs + reach).knee
+     const end = reach > 0 ? spearEnd(knee, at, LEG.b * BODY.legs, reach) : null
+@@ -99,16 +109,17 @@ export function reachAt(frame: number): { feet: number; knees: number; kneeHigh:
+ const onEye = (b: Blow): { y: number; z: number } | null => {
+   const H = ARMOUR.helm
+   if (b.kind === 'blast') return null
+-  const L = leanAt(b.frame), c = Math.cos(L.heading), s = Math.sin(L.heading)
++  const at = blowFile(b.frame), L = leanAt(at), c = Math.cos(L.heading), s = Math.sin(L.heading)
+   if (b.from[0] * c + b.from[1] * s >= 0) return null
+-  const e = hullPointAt(b.frame, (H.x + H.deep + H.bevel) * K, 0, (H.slit.z + BODY.risen) * K)
++  const e = hullPointAt(at, (H.x + H.deep + H.bevel) * K, 0, (H.slit.z + BODY.risen) * K)
+   return { y: ((b.x - e[0]) * s - (b.y - e[1]) * c) / K, z: H.slit.z + (b.z - e[2]) / Math.cos(L.pitch) / K }
+ }
+ export function eyeHotAt(frame: number): { y: number; z: number; heat: number; soft: number } {
+   let best = { y: 0, z: ARMOUR.helm.slit.z as number, heat: 0, soft: 0 }
+   let soft = 0
++  const own = blowClock(frame)
+   for (const b of BLOWS) {
+-    const age = frame - b.frame
++    const age = own - b.frame
+     if (age < 0 || age > EYE_FILM.seen) continue
+     const at = onEye(b)
+     if (!at) continue
+diff --git a/src/boss/look1/blows.ts b/src/boss/look1/blows.ts
+index e40779ad..20bce2c6 100644
+--- a/src/boss/look1/blows.ts
++++ b/src/boss/look1/blows.ts
+@@ -1,14 +1,16 @@
+ import * as THREE from 'three'
+ import { hash01 } from '../../core/random'
+-import { ANSWER, blowSparks, dentsAt } from '../film/blows-answer'
++import { ANSWER, blowFile, blowSparks, dentsAt, type BlowSpark } from '../film/blows-answer'
++import { ANSWER_FX, answerSparks, type AnswerSpark } from '../film/answers'
+ import { BLOWS } from '../../cursor/film/blows'
+ import { BODY, eyeStruckAt } from '../film/top'
+-import { cracked, order, soft, spindle, star, streak } from './draw'
++import { CUE } from '../film/cues'
++import { STREAK, cracked, order, soft, spindle, star, streak } from './draw'
+ import { ARMOUR } from './armour'
+ import { K } from './pose'
+ 
+ export const BLOWN = {
+-  max: 64, sparks: 240, risen: BODY.risen, proud: 1, gouge: 2.6, far: 2000, seen: 40,
++  max: 64, sparks: 240, risen: BODY.risen, proud: 1, gouge: 2.6, far: 2000, seen: 40, behind: 30,
+   boxes: [BODY.hull, BODY.helm],
+   soot: [0.03, 0.028, 0.026], hot: [3.2, 1.5, 0.35], flash: [1, 0.97, 0.9], spark: [3, 1.9, 0.6], cool: [1.6, 0.5, 0.08]
+ } as const
+@@ -37,19 +39,28 @@ export const onFace = (y: number, z: number): boolean => {
+ }
+ 
+ export const SPARKS = 'blow-sparks'
+-export interface Lens { eye: readonly number[]; right: readonly number[]; up: readonly number[] }
++export interface Lens { eye: readonly number[]; right: readonly number[]; up: readonly number[]; px?: number }
+ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(frame: number | null, live: boolean, tall: number, lens?: Lens | null): void } {
+   const dot = soft()
+   const puffs = star()
+   const flashMat = new THREE.MeshBasicMaterial({ map: dot, color: new THREE.Color(BLOWN.flash[0], BLOWN.flash[1], BLOWN.flash[2]), transparent: true, depthWrite: false, depthTest: false, toneMapped: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })
+   const flashAt = new THREE.Vector3(), eyeAt = new THREE.Vector3()
+-  const flashes = Array.from({ length: 4 }, () => {
++  const struck = Array.from({ length: 4 }, () => ({ at: new THREE.Vector3(), back: 0 }))
++  const flashes = Array.from({ length: 4 }, (_, slot) => {
+     const mesh = order(new THREE.Mesh(puffs, flashMat), 49.2)
+     mesh.visible = false
+     mesh.frustumCulled = false
+     mesh.onBeforeRender = (_renderer, _scene, camera) => {
+       const cam = camera as THREE.PerspectiveCamera
+       if (!cam.isPerspectiveCamera) return
++      const hit = struck[slot]!
++      if (hit.back > 0) {
++        const span = eyeAt.setFromMatrixColumn(mesh.parent!.matrixWorld, 0).length()
++        flashAt.copy(hit.at).applyMatrix4(mesh.parent!.matrixWorld)
++        flashAt.addScaledVector(eyeAt.setFromMatrixPosition(cam.matrixWorld).sub(flashAt).normalize(), -hit.back * span)
++        mesh.position.copy(mesh.parent!.worldToLocal(flashAt))
++        mesh.updateMatrixWorld()
++      }
+       const far = flashAt.setFromMatrixPosition(mesh.matrixWorld).distanceTo(eyeAt.setFromMatrixPosition(cam.matrixWorld))
+       const unit = eyeAt.setFromMatrixColumn(mesh.parent!.matrixWorld, 0).length()
+       mesh.scale.setScalar(Math.min(mesh.scale.x, (BLOWN.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
+@@ -61,7 +72,17 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
+   sparks.name = SPARKS
+   sparks.frustumCulled = false
+   sparks.visible = false
+-  object.add(...flashes, sparks)
++  const dartOf = (): THREE.BufferGeometry => new THREE.ConeGeometry(1, 2, 6).rotateX(Math.PI / 2)
++  const darts = order(new THREE.InstancedMesh(dartOf(), new THREE.MeshBasicMaterial({ toneMapped: false }), ANSWER_FX.fly.keep.length * ANSWER_FX.same * 4), 49.1)
++  const beads = order(new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), ANSWER_FX.fly.keep.length * ANSWER_FX.same * 4), 49.15)
++  for (const mesh of [darts, beads]) { mesh.frustumCulled = false; mesh.visible = false }
++  const white = new THREE.Color()
++  const chips = order(new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(ANSWER_FX.chip.dark[0], ANSWER_FX.chip.dark[1], ANSWER_FX.chip.dark[2]), toneMapped: false }), ANSWER_FX.chip.max), 49)
++  const edges = order(new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(ANSWER_FX.chip.lit[0], ANSWER_FX.chip.lit[1], ANSWER_FX.chip.lit[2]), toneMapped: false }), ANSWER_FX.chip.max), 49.05)
++  const scuffs = order(new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(ANSWER_FX.chip.scuff.pale[0], ANSWER_FX.chip.scuff.pale[1], ANSWER_FX.chip.scuff.pale[2]), toneMapped: false }), ANSWER_FX.chip.max), 48.9)
++  for (const mesh of [chips, edges, scuffs]) { mesh.frustumCulled = false; mesh.visible = false; mesh.material.depthTest = true }
++  const flat = new THREE.Quaternion(), spinAxis = new THREE.Vector3(), rim = new THREE.Vector3()
++  object.add(...flashes, sparks, darts, beads, chips, edges, scuffs)
+   const dents = Array.from({ length: BLOWN.max }, (_, i) => {
+     const soot = new THREE.Mesh(cracked(i + 140, BLOWN.gouge, false), new THREE.MeshBasicMaterial({ color: new THREE.Color(BLOWN.soot[0], BLOWN.soot[1], BLOWN.soot[2]), side: THREE.DoubleSide, toneMapped: false }))
+     const coreMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false, vertexColors: true })
+@@ -127,27 +148,77 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
+     })
+ 
+     const S = ANSWER.sparks
+-    const live2 = frame !== null ? blowSparks(f) : []
++    const fought = on && f < CUE.FALL
++    const live2: (BlowSpark | AnswerSpark)[] = frame !== null ? blowSparks(f) : []
++    if (fought) for (const q of answerSparks(f)) live2.push(q)
++    const lit = live2.filter((s) => s.flash > 0)
++    flashMat.depthTest = lens !== null || lit.some((s) => s.index >= ANSWER_FX.own)
+     flashes.forEach((mesh, i) => {
+-      const b = live2.filter((s) => s.flash > 0)[i]
++      const b = lit[i]
+       mesh.visible = !!b
+-      if (b) { mesh.position.set(b.x - 960, 540 - b.y, b.z); mesh.scale.setScalar(b.flash) }
++      if (!b) return
++      struck[i]!.at.set(b.x - 960, 540 - b.y, b.z)
++      struck[i]!.back = b.index >= ANSWER_FX.own ? BLOWN.behind : 0
++      mesh.position.copy(struck[i]!.at)
++      mesh.scale.setScalar(b.flash)
+     })
+-    let n = 0
++    let n = 0, nd = 0, nb = 0
+     for (const b of live2) {
+       const back = Math.atan2(b.from[1], -b.from[0])
+       const tx = b.from[0], ty = -b.from[1]
+       const ax = lens ? tx * lens.right[0]! + ty * lens.right[1]! : 0
+       const ay = lens ? tx * lens.up[0]! + ty * lens.up[1]! : 0
+       const away = lens !== null && b.index < ANSWER.own && b.kind !== 'blast' && b.down < S.cone.down && Math.hypot(ax, ay) > S.cone.least
+-      const struck = away ? eyeStruckAt(BLOWS[b.index]!, f - b.age + S.late) : null
++      const struck = away ? eyeStruckAt(BLOWS[b.index]!, blowFile(BLOWS[b.index]!.frame + S.late)) : null
+       const ox = struck ? struck[0] : b.x, oy = struck ? struck[1] : b.y, oz = struck ? struck[2] : b.z
++      const own = b.index >= ANSWER_FX.own, chip = 'chip' in b && b.chip === true, life = own ? ANSWER_FX.life : S.life, thrown = own && lens !== null, Y = ANSWER_FX.fly, pull = own ? Y.pull : S.pull
++      if (chip) continue
+       for (let i = 0; i < b.count && n < BLOWN.sparks; i++) {
+         const h = hash01(i, b.index, 151) * 2
+-        const out = (S.out[0] + (S.out[1] - S.out[0]) * hash01(i, b.index, 152)) * (0.6 + 0.4 * b.force)
++        const out = (S.out[0] + (S.out[1] - S.out[0]) * hash01(i, b.index, 152)) * (0.6 + 0.4 * b.force) * (own ? Y.fast : 1)
+         const up = S.up[0] + (S.up[1] - S.up[0]) * hash01(i, b.index, 153)
+         let vx = 0, vy = 0, vz = up, lead = 0, nx = 0, ny = 0, nz = 0
+-        if (away && lens) {
++        if (thrown && lens) {
++          const cell = (i * Y.mix[0] + 3) % b.count, rank = (Y.keep as readonly number[]).indexOf(cell), hops = rank >= 0 && rank < Y.hops
++          if (b.age > 0 && rank < 0) continue
++          const kind = (((i * Y.mix[1] + 3) % b.count) + hash01(i, b.index, 157)) / b.count, long = kind >= Y.kinds[1], g = Y.drop
++          const off = -Y.fan[1] + ((Y.fan[0] + Y.fan[1]) * (cell + hash01(i, b.index, 151))) / b.count, th = -Math.PI / 2 - (ax >= 0 ? 1 : -1) * off, c = Math.cos(th), sn = Math.sin(th)
++          const ex = lens.eye[0]! - (ox - 960), ey = lens.eye[1]! - (540 - oy), ez = lens.eye[2]! - oz, far = Math.hypot(ex, ey, ez) || 1
++          const near = Y.near[0] + (Y.near[1] - Y.near[0]) * hash01(i, b.index, 153), wide = Math.sqrt(1 - near * near)
++          const ux = wide * (c * lens.right[0]! + sn * lens.up[0]!) + (near * ex) / far, uy = wide * (c * lens.right[1]! + sn * lens.up[1]!) + (near * ey) / far, uz = wide * (c * lens.right[2]! + sn * lens.up[2]!) + (near * ez) / far
++          const due = Y.hopAt[0] + (Y.hopAt[1] - Y.hopAt[0]) * hash01(i, b.index, 158)
++          const fast = hops && uz < -Y.steep ? (0.5 * g * due * due - oz) / (uz * due) : Y.speed[0] + (Y.speed[1] - Y.speed[0]) * hash01(i, b.index, 152)
++          let wx = fast * ux, wy = fast * uy
++          const v0 = fast * uz, lands = (v0 + Math.sqrt(v0 * v0 + 2 * g * oz)) / g, ember = hops && b.age > lands
++          let px = ox - 960 + wx * Math.min(b.age, lands), py = 540 - oy + wy * Math.min(b.age, lands), pz = oz + v0 * b.age - 0.5 * g * b.age * b.age, wz = v0 - g * b.age
++          if (ember) { const t2 = b.age - lands, up2 = -(v0 - g * lands) * Y.spring; wx *= Y.drag; wy *= Y.drag; px += wx * t2; py += wy * t2; pz = up2 * t2 - 0.5 * g * t2 * t2; wz = up2 - g * t2 }
++          if (pz < 0 || b.age > (hops ? Y.last : Y.brief)) continue
++          const per = (lens.px ?? Y.px) / (Math.hypot(lens.eye[0]! - px, lens.eye[1]! - py, lens.eye[2]! - pz) || 1), cap = Y.long[Math.min(b.age, Y.long.length - 1)]! / per / 2
++          const k = Math.max(0, 1 - b.age / life), tail = Y.tail[kind < Y.kinds[0] ? 0 : long ? 2 : 1]! / STREAK.frames
++          tint.setRGB(BLOWN.cool[0] + (BLOWN.spark[0] - BLOWN.cool[0]) * k, BLOWN.cool[1] + (BLOWN.spark[1] - BLOWN.cool[1]) * k, BLOWN.cool[2] + (BLOWN.spark[2] - BLOWN.cool[2]) * k)
++          if (b.age === 0) {
++            streak(turn, size, (S.size[0] + (S.size[1] - S.size[0]) * hash01(i, b.index, 154)) * (0.4 + 0.6 * k), wx * tail, wy * tail, wz * tail)
++            size.x *= Y.thick; size.y *= Y.thick; size.z = Math.min(size.z, cap)
++            sparks.setMatrixAt(n, at.compose(place.set(px, py, pz), turn, size))
++            sparks.setColorAt(n, tint)
++            n++
++            continue
++          }
++          const v = Math.hypot(wx, wy, wz) || 1, half = Math.min(v * tail * STREAK.frames * 0.5, cap), wideAt = Y.body / per / 2
++          streak(turn, size, 1, wx, wy, wz)
++          if (!ember && nd < Y.keep.length * ANSWER_FX.same * 4) {
++            darts.setMatrixAt(nd, at.compose(place.set(px - (wx / v) * half, py - (wy / v) * half, pz - (wz / v) * half), turn, size.set(wideAt, wideAt, half)))
++            darts.setColorAt(nd, tint)
++            nd++
++          }
++          if ((ember || hops || hash01(i, b.index, 156) < Y.heads) && nb < Y.keep.length * ANSWER_FX.same * 4) {
++            const r = (ember ? Y.ember : Y.head[0] + (Y.head[1] - Y.head[0]) * hash01(i, b.index, 159)) / per / 2
++            beads.setMatrixAt(nb, at.compose(place.set(px, py, pz), turn, size.set(r, r, r)))
++            beads.setColorAt(nb, ember ? tint : white.setRGB(Y.white[0], Y.white[1], Y.white[2]))
++            nb++
++          }
++          continue
++        } else if (away && lens) {
+           const th = Math.atan2(ay, ax) + (h - 1) * S.cone.wide
+           const c = Math.cos(th), sn = Math.sin(th)
+           vx = c * lens.right[0]! + sn * lens.up[0]!
+@@ -169,10 +240,10 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
+         }
+         const flown = away ? Math.max(0, b.age - S.late) : b.age
+         const t = flown + lead
+-        const z = oz + nz + vz * t - 0.5 * S.pull * flown * flown
+-        const k = 1 - b.age / S.life
+-        const s = z < 0 ? 0 : (S.size[0] + (S.size[1] - S.size[0]) * hash01(i, b.index, 154)) * (0.4 + 0.6 * k) * (away ? S.cone.thin : 1)
+-        streak(turn, size, s, vx * S.short, vy * S.short, (vz - S.pull * flown) * S.short)
++        const z = oz + nz + vz * t - 0.5 * pull * flown * flown
++        const k = Math.max(0, 1 - b.age / life)
++        const s = z < 0 ? 0 : (S.size[0] + (S.size[1] - S.size[0]) * hash01(i, b.index, 154)) * (0.4 + 0.6 * k) * (away ? S.cone.thin : 1) * (own && hash01(i, b.index, 155) < b.age / (life + 1) ? 0 : 1), short = S.short
++        streak(turn, size, s, vx * short, vy * short, (vz - pull * flown) * short)
+         at.compose(place.set(ox - 960 + nx + vx * t, 540 - oy + ny + vy * t, z), turn, size)
+         sparks.setMatrixAt(n, at)
+         sparks.setColorAt(n, tint.setRGB(BLOWN.cool[0] + (BLOWN.spark[0] - BLOWN.cool[0]) * k, BLOWN.cool[1] + (BLOWN.spark[1] - BLOWN.cool[1]) * k, BLOWN.cool[2] + (BLOWN.spark[2] - BLOWN.cool[2]) * k))
+@@ -181,6 +252,37 @@ export function makeBlows(object: THREE.Group, body: THREE.Object3D): { pose(fra
+     }
+     sparks.count = n
+     sparks.visible = n > 0
++    for (const [mesh, count] of [[darts, nd], [beads, nb]] as const) { mesh.count = count; mesh.visible = count > 0; if (count > 0) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true } }
++    let m = 0
++    const C = ANSWER_FX.chip
++    for (const b of live2) {
++      if (!('chip' in b) || b.chip !== true) continue
++      const tx = b.from[0], ty = -b.from[1]
++      let ex = lens ? lens.eye[0]! - (b.x - 960) : -ty, ey = lens ? lens.eye[1]! - (540 - b.y) : tx
++      const far = Math.hypot(ex, ey) || 1
++      ex /= far; ey /= far
++      for (let i = 0; i < b.count && m < C.max; i++) {
++        const long = C.long[0] + (C.long[1] - C.long[0]) * hash01(i, b.index, 161), rest = (long * C.thick) / 2
++        const fast = C.side[0] + (C.side[1] - C.side[0]) * hash01(i, b.index, 162), lean = C.lean[0] + (C.lean[1] - C.lean[0]) * hash01(i, b.index, 163)
++        const ux = -tx * Math.cos(lean) + ex * Math.sin(lean), uy = -ty * Math.cos(lean) + ey * Math.sin(lean), vz = C.up[0] + (C.up[1] - C.up[0]) * hash01(i, b.index, 164)
++        const lands = (vz + Math.sqrt(vz * vz + 2 * C.pull * Math.max(0, b.z - rest))) / C.pull, t = Math.min(b.age, lands), lain = Math.max(0, Math.min(1, (t - (lands - 2)) / 2))
++        const far2 = fast * t + (b.age > lands ? C.skid * (1 - Math.exp(-(b.age - lands) / C.slow)) : 0)
++        const k = Math.max(0, Math.min(1, (C.life - b.age) / C.lie))
++        spinAxis.set(hash01(i, b.index, 165) - 0.5, hash01(i, b.index, 166) - 0.5, hash01(i, b.index, 167) - 0.5).normalize()
++        turn.setFromAxisAngle(spinAxis, (C.spin[0] + (C.spin[1] - C.spin[0]) * hash01(i, b.index, 168)) * t + hash01(i, b.index, 169) * 6.283)
++        flat.setFromAxisAngle(spinAxis.set(0, 0, 1), hash01(i, b.index, 170) * 6.283)
++        turn.slerp(flat, lain)
++        const sx = b.x - 960 + ex * C.out, sy = 540 - b.y + ey * C.out
++        place.set(sx + ux * far2, sy + uy * far2, Math.max(rest, b.z + vz * t - 0.5 * C.pull * t * t))
++        chips.setMatrixAt(m, at.compose(place, turn, size.set(long * k, long * C.wide * k, long * C.thick * k)))
++        rim.set(0, (long * C.wide * k) / 2, (long * C.thick * k) / 2).applyQuaternion(turn)
++        edges.setMatrixAt(m, at.compose(place.add(rim), turn, size.set(long * k, C.edge * k * (1 - lain * (1 - C.dim)), C.edge * k * (1 - lain * (1 - C.dim)))))
++        const run = b.age > lands ? far2 - fast * lands + C.scuff.lead : 0, mid = fast * lands - C.scuff.lead + run / 2
++        scuffs.setMatrixAt(m, at.compose(place.set(sx + ux * mid, sy + uy * mid, C.scuff.z), flat.setFromAxisAngle(spinAxis.set(0, 0, 1), Math.atan2(uy, ux)), size.set(run * k, C.scuff.wide * k * (run > 0 ? 1 : 0), 1)))
++        m++
++      }
++    }
++    for (const mesh of [chips, edges, scuffs]) { mesh.count = m; mesh.visible = m > 0; if (m > 0) mesh.instanceMatrix.needsUpdate = true }
+     if (n > 0) { sparks.instanceMatrix.needsUpdate = true; if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true }
+   }
+   return { pose }
+diff --git a/src/boss/look1/dread.ts b/src/boss/look1/dread.ts
+index dfb121f2..ff23fb2f 100644
+--- a/src/boss/look1/dread.ts
++++ b/src/boss/look1/dread.ts
+@@ -22,6 +22,7 @@ import { underlit } from '../../arena/lava/under'
+ import { studio } from '../../post/studio'
+ import { makeBlows, type Lens } from './blows'
+ import { handClear, staggerAt } from '../film/blows-answer'
++import { answeredAt, lashOf, restOf, wornAt } from '../film/answers'
+ import { MARK, makeMarks } from './marks'
+ import { BTN, CANNON, GUN, HIPS, HULL, LEG } from './numbers'
+ import { GONE, K, RISEN, WORD, legIk, spearEnd, wordOwn, type Pose } from './pose'
+@@ -31,13 +32,14 @@ import { words } from '../../shell/words'
+ import { STEP, makeTreads, pairOf, plantOf, turnedAt } from './steps'
+ 
+ export const TALL = { legs: 1.9, thick: 1.6, drop: 24, rise: 170, pitch: 0.13, from: RISEN.from, to: 10, fall: 5, clear: 6, crush: 70, dark: 0.8, day: 0.6, metal: 0.94, limb: 0x131417, button: 0.7, ember: 1, gloss: 0.35, env: 0.4, spread: 0.36, daylit: 0.3, dusk: 1, deep: [0.95, 0.52], face: [1, 0.88, 0.52], matt: 0.95 } as const
++const hipWas = new THREE.Quaternion(), hipNow = new THREE.Quaternion(), hipRide = new THREE.Quaternion(), hipLie = new THREE.Euler(), hipAt = new THREE.Vector3(), hipOld = new THREE.Vector3()
+ export const buttonDay = dayBack
+ export function buttonGlow(frame: number, light: number): number {
+   if (frame <= CUE.GONE) return TALL.ember * light
+   const day = buttonDay(frame, light)
+   return TALL.ember * (Math.max(light, roomLight(CUE.GONE)) + TALL.daylit * day + TALL.dusk * 4 * day * (1 - day))
+ }
+-export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, streak: [900, 30], flare: [190, 460], clear: [12, 60], blow: [6, 3, 8], fist: 0.4, film: false } as const
++export const EYE = { wide: 2 * ARMOUR.helm.slit.y[1], deep: 26, high: ARMOUR.helm.slit.high, pupil: 64, shut: 0.3, cone: 1000, spread: 0.2, red: [1, 0.05, 0.02], white: [3, 2.4, 1.6], tint: 0.85, open: 40, streak: [900, 30], flare: [190, 460, 0], clear: [12, 60], blow: [6, 3, 8], fist: 0.4, strike: [1, 4], film: false } as const
+ export const eyeCone = (film: boolean): number => (film && !EYE.film ? 0 : 1)
+ export const SCAR = { count: 16, r: [15, 27], core: 0.55, soot: [0.02, 0.016, 0.014], hot: [2.6, 1.3, 0.5], keep: 0.4, cool: 2.5 } as const
+ export const FURNACE = { floor: 520, dark: [0.06, 0.03, 0.02, 0.5], glow: [1, 0.36, 0.04, 0.6], inner: 620, seam: [2.2, 0.62, 0.1], beat: 5, smoke: 10, rise: 420, back: 440, puff: [50, 190], grey: 0.09, thin: 0.38, embers: 30, spark: [7, 15], pool: 880, cast: [1, 0.4, 0.06, 0.55], drift: [46, 34], flick: [9.1, 23.7], vent: 20 } as const
+@@ -59,7 +61,7 @@ const lensOf = (f: number, view: BossView): Lens | null => {
+   const r = [w[1]! * u[2] - w[2]! * u[1], w[2]! * u[0] - w[0]! * u[2], w[0]! * u[1] - w[1]! * u[0]]
+   const m = Math.hypot(r[0]!, r[1]!, r[2]!) || 1
+   const right = [r[0]! / m, r[1]! / m, r[2]! / m]
+-  return { eye: [e[0], e[1], e[2]], right, up: [right[1]! * w[2]! - right[2]! * w[1]!, right[2]! * w[0]! - right[0]! * w[2]!, right[0]! * w[1]! - right[1]! * w[0]!] }
++  return { eye: [e[0], e[1], e[2]], right, up: [right[1]! * w[2]! - right[2]! * w[1]!, right[2]! * w[0]! - right[0]! * w[2]!, right[0]! * w[1]! - right[1]! * w[0]!], px: 540 / Math.tan((shot.rig.fov * Math.PI) / 360) }
+ }
+ const SAYS = 'copy:step4.submit'
+ export const TREADS = { film: false } as const
+@@ -85,10 +87,11 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+   streak.scale.set(EYE.streak[0], EYE.streak[1], 1)
+   const seen = new THREE.Vector3()
+   let fistFree = 1
++  let gaze = 1
+   streak.onBeforeRender = (_renderer, _scene, camera) => {
+     if (filmFrameNow() === null) { streak.material.opacity = 1; return }
+     seen.setFromMatrixPosition(streak.matrixWorld).project(camera)
+-    streak.material.opacity = fistFree * Math.max(0, Math.min(1, ((1 - seen.y) * 540 - SOLID.frame[3]! - EYE.clear[0]) / EYE.clear[1]))
++    streak.material.opacity = gaze * fistFree * Math.max(0, Math.min(1, ((1 - seen.y) * 540 - SOLID.frame[3]! - EYE.clear[0]) / EYE.clear[1]))
+   }
+   eye.add(pupil, flare, streak)
+   eye.position.set(ARMOUR.helm.x + ARMOUR.helm.deep + ARMOUR.helm.bevel, 0, ARMOUR.helm.slit.z)
+@@ -262,10 +265,11 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     const live = tall > 0
+     figure.rotation.set(0, 0, 0)
+     const tell = film ? Math.max(tellAt(f), b.big && b.big.firedAt === null ? b.big.tell : 0) : 0
+-    const stage2 = film ? roarAt(f) : 0
+-    const roar = film ? Math.max(slamAt(f).lift, stage2) : 0
+-    const brace = film ? braceAt(f) : 0
+-    const recoil = film ? recoilAt(f) : 0
++    const hush = film && !fallAt(f) && answeredAt(f)?.free === false
++    const stage2 = film && !hush ? roarAt(f) : 0
++    const roar = film && !hush ? Math.max(slamAt(f).lift, stage2) : 0
++    const brace = film && !hush ? braceAt(f) : 0
++    const recoil = film && !hush ? recoilAt(f) : 0
+     if (word || (film && wordOwn())) { const w = wordOn(); w.visible = film && wordOwn() && p.shown; w.scale.set(1 / (K * p.button.sx), 1 / (K * p.button.sy), 1) }
+     eye.visible = live && f < CUE.DOWN
+     const dim = 1 - TALL.dark * tall * (TALL.day + (1 - TALL.day) * roomLightNow())
+@@ -293,7 +297,7 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     blows.pose(frame, live, tall, film ? lensOf(f, view) : null)
+     treadMarks.pose(wounds && TREADS.film ? frame : null)
+     const stage = film ? ease((f - CUE.STAGE2) / 20) * (1 - 0.8 * ease((f - CUE.DOWN) / 40)) : 0
+-    const act = film ? roarAct(f) : null
++    const act = film && !hush ? roarAct(f) : null
+     const state = film ? stateAt(Math.floor(f)) : { lit: 1, sputter: 0, eye: 1, sag: 0 }
+     const vent = film ? Math.max(act?.slit ?? 0, slamAt(f).lift, state.sputter) : 0
+     const wave = film && WAVE.on ? linesAt(Math.floor(f)) : null
+@@ -417,25 +421,37 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     const legs = 1 + (TALL.legs - 1) * tall
+     const thick = 1 + (TALL.thick - 1) * tall
+     const fa = fallAt(f)
+-    const sl = slamAt(f)
+-    const st = staggerAt(Math.floor(f))
+-    const pitch = (-st.pitch + TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) + SHOWN.slam * sl.lift + SHOWN.bow * stage2 - BRACE.pitch * brace - BRACE.rear * recoil) * tall
+-    const roll = fa ? fa.roll * tall : (st.roll - SHOWN.roll * roar) * tall
++    const sl = hush ? { lift: 0, leg: 0, dip: 0 } : slamAt(f)
++    const st0 = staggerAt(Math.floor(f)), st = hush ? { ...st0, x: 0, y: 0, pitch: 0, roll: 0, dip: 0 } : st0
++    const an = film ? (fa ? wornAt(f, 1 - fa.sink) : answeredAt(f)) : null
++    const pitch0 = (-st.pitch + TALL.pitch * (fa ? 1 - fa.sink : 1) + (fa ? fa.pitch : 0) + SHOWN.slam * sl.lift + SHOWN.bow * stage2 - BRACE.pitch * brace - BRACE.rear * recoil) * tall
++    const roll0 = fa ? fa.roll * tall : (st.roll - SHOWN.roll * roar) * tall
++    const pitch = pitch0 + (an ? an.pitch * tall : 0), roll = roll0 + (an ? an.roll * tall : 0)
+     const stand = (TALL.drop - TALL.rise) * tall - SLAMS.lift * sl.lift * tall + SLAMS.dip * sl.dip * tall + BRACE.dip * brace * tall + (ROAR.sink * (act?.gather ?? 0) - ROAR.rise * (act?.lift ?? 0) + (st.dip + state.sag) / K) * tall
+     const lie = m.body.position.z + HULL.belly - HULL.hx * Math.sin(Math.abs(pitch)) - TALL.clear - TALL.crush
+-    const sink = fa ? stand + (lie - stand) * fa.sink - fa.hop : stand
++    const laid = m.body.position.z - restOf(roll, pitch)
++    const sink = fa ? stand + (lie - stand) * fa.sink - fa.hop - (an ? (an.up / K) * tall : 0) : an ? stand + (laid - stand) * an.lie - (an.up / K) * tall : stand
+     m.body.position.z -= sink
+     m.body.rotation.y += pitch
+     m.body.rotation.x += roll
++    if (an) {
++      hipWas.setFromEuler(hipLie.set(m.body.rotation.x - an.roll * tall, m.body.rotation.y - an.pitch * tall, m.body.rotation.z, 'ZYX'))
++      m.body.rotation.z += an.yaw * tall
++      hipNow.setFromEuler(m.body.rotation)
++      hipRide.copy(hipWas).invert().premultiply(hipNow)
++    }
+     m.wings.forEach((w, i) => { const side = i === 0 ? 1 : -1; const a = SHOWN.wing * (act?.wings ?? 0) * tall; w.rotation.x += side * a; w.position.y += side * HULL.hy * (1 - Math.cos(a)); w.position.z -= HULL.hy * Math.sin(a) })
+     if (fa) { m.cannon.root.rotation.z += fa.swing; m.cannon.root.rotation.y += fa.droop }
+     if (film) m.cannon.root.rotation.y += barrelDroopAt(f) * tall
++    if (an) m.cannon.root.rotation.y -= an.gun * tall
+     m.cannon.root.rotation.y -= Math.max(0, Math.PI / 2 - p.cannon.elev) * ROAR.cannon * stage2 * tall
+     m.cannon.barrel.position.x -= ROAR.kick[0] * (act?.kick ?? 0) * tall
+     m.cannon.root.rotation.y += (ROAR.droop * (act?.gather ?? 0) - ROAR.jerk * (act?.kick ?? 0)) * tall
+-    const yawNow = m.body.rotation.z
++    const yawNow = m.body.rotation.z - (an ? an.yaw * tall : 0)
+     const away = (BRACE.back * brace + BRACE.away * recoil + ROAR.back * (act?.gather ?? 0) - ROAR.fore * (act?.lift ?? 0)) * tall
+-    const backX = -Math.cos(yawNow) * away + st.x / K * tall, backY = -Math.sin(yawNow) * away - st.y / K * tall
++    const paged = (x: number, y: number): [number, number] => { const cz = Math.cos(figure.rotation.z), sz = Math.sin(figure.rotation.z); return [((x * cz - y * sz) / K) * tall, ((-y * cz - x * sz) / K) * tall] }
++    const flung = an ? paged(an.x, an.y) : [0, 0]
++    const backX = -Math.cos(yawNow) * away + st.x / K * tall + flung[0]!, backY = -Math.sin(yawNow) * away - st.y / K * tall + flung[1]!
+     m.body.position.x += backX
+     m.body.position.y += backY
+     const first = [0, 1, 2, 3].sort((a, b) => HIPS[b]![0] - HIPS[a]![0] || HIPS[b]![1] - HIPS[a]![1])
+@@ -444,7 +460,11 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+       if (l.show <= 0) return
+       const g = m.legs[i]!
+       const h = HIPS[i]!
+-      const hip: [number, number, number] = [l.hip[0] + backX, l.hip[1] + backY, l.hip[2] - sink - h[0] * Math.sin(pitch) + h[1] * Math.sin(roll)]
++      const hip: [number, number, number] = [l.hip[0] + backX, l.hip[1] + backY, l.hip[2] - sink - h[0] * Math.sin(pitch0) + h[1] * Math.sin(roll0)]
++      if (an) {
++        hipAt.set(h[0], h[1], LEG.hipZ).applyQuaternion(hipNow).sub(hipOld.set(h[0], h[1], LEG.hipZ).applyQuaternion(hipWas))
++        hip[0] += hipAt.x; hip[1] += hipAt.y; hip[2] += hipAt.z
++      }
+       const nth = first.indexOf(i)
+       const gone = fa ? fa.legs[nth]! * FALLS.slide : 0
+       const raised = nth === SLAMS.far ? sl.leg : 0
+@@ -453,20 +473,39 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+       const wide = gone + TALL.spread * tall
+       const fx = l.foot[0] + (l.foot[0] - l.hip[0]) * wide + SLAMS.reach * raised, fy = l.foot[1] + (l.foot[1] - l.hip[1]) * wide
+       const foot: [number, number, number] = [fx * ct - fy * st, fx * st + fy * ct, l.foot[2] + (plant ? plant.lift * STEP.lift : 0) + SLAMS.leg * raised]
+-      const sw = film ? legActAt(f, i) : null
++      const limb = an ? an.feet[i]! : null
++      if (limb) { const to = paged(limb.x, limb.y); foot[0] += to[0]; foot[1] += to[1]; foot[2] += (limb.z / K) * tall }
++      const sw = film ? (an && !an.free ? lashOf(an, i) : legActAt(f, i)) : null
+       const reach = sw ? (sw.out * STAB.stake) / K : 0
+       if (sw) {
+         const px = sw.at[0] - 960 - figure.position.x, py = 540 - sw.at[1] - figure.position.y, cz = Math.cos(figure.rotation.z), sz = Math.sin(figure.rotation.z)
+         const to = [(px * cz + py * sz) / K, (py * cz - px * sz) / K, l.foot[2] + sw.at[2] / K - sw.out * LEG.ankle]
+         for (let n = 0; n < 3; n++) foot[n] = foot[n]! + (to[n]! - foot[n]!) * sw.k
+       }
++      if (limb && limb.pull !== 0) { foot[0] += (hip[0] - foot[0]) * limb.pull; foot[1] += (hip[1] - foot[1]) * limb.pull }
++      if (limb && limb.ride) { hipOld.set(fx - l.hip[0], fy - l.hip[1], l.foot[2] - l.hip[2]).applyQuaternion(hipRide).multiplyScalar(1 - (limb.curl ?? 0)); foot[0] += (hip[0] + hipOld.x - foot[0]) * limb.ride; foot[1] += (hip[1] + hipOld.y - foot[1]) * limb.ride; foot[2] += (hip[2] + hipOld.z - foot[2]) * limb.ride }
+       if (plant || fa) g.foot.rotation.z = l.footYaw + (plant ? plant.turn : 0)
+       const ik = legIk(hip, foot, (h[0] * h[1] > 0 ? 1 : -1) * (LEG.lean - (fa ? fa.legs[nth]! * FALLS.flop : 0)) + (sw ? sw.knee * sw.k : 0), LEG.a * legs, LEG.b * legs + reach)
++      const lash = an ? lashOf(an, i) : null
++      let stretch = 1
++      if (lash && lash.tip && lash.way) {
++        const wx = lash.way[0], wy = -lash.way[1], cz = Math.cos(figure.rotation.z), sz = Math.sin(figure.rotation.z), ux = wx * cz + wy * sz, uy = wy * cz - wx * sz, ankle = foot[2] + LEG.ankle
++        const vx = ik.knee[0] - foot[0], vy = ik.knee[1] - foot[1], vz = ik.knee[2] - ankle, along = vx * ux + vy * uy, c = Math.cos(lash.tip * lash.k), sn = Math.sin(lash.tip * lash.k), tipped = along * c + vz * sn
++        ik.knee[0] += (tipped - along) * ux
++        ik.knee[1] += (tipped - along) * uy
++        ik.knee[2] = ankle - along * sn + vz * c
++        const hx = ik.knee[0] - hip[0], hy = ik.knee[1] - hip[1], lx = foot[0] - ik.knee[0], ly = foot[1] - ik.knee[1]
++        ik.yaw = Math.atan2(hy, hx)
++        ik.up = Math.atan2(ik.knee[2] - hip[2], Math.hypot(hx, hy))
++        ik.yaw2 = Math.atan2(ly, lx)
++        ik.down = Math.atan2(ankle - ik.knee[2], Math.hypot(lx, ly))
++        stretch = Math.hypot(hx, hy, ik.knee[2] - hip[2]) / (LEG.a * legs)
++      }
+       g.foot.position.set(...(reach > 0 ? spearEnd(ik.knee, foot, LEG.b * legs, reach).foot : foot))
+       if (i === STAB.leg) { armour.stake.visible = reach > 0; armour.stake.scale.set(1, Math.max(0.001, reach / legs / ARMOUR.stake.long), 1) }
+       g.upper.position.set(...hip)
+       g.upper.rotation.set(0, -ik.up, ik.yaw)
+-      g.upper.scale.set(legs, thick, thick)
++      g.upper.scale.set(legs * stretch, thick, thick)
+       g.lower.position.set(...ik.knee)
+       g.lower.rotation.set(0, -ik.down, ik.yaw2)
+       g.lower.scale.set(legs, thick, thick)
+@@ -501,7 +540,9 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
+     flare.position.y = off
+     const lit = (1 + Math.max(tell, vent)) * (act?.lit ?? 1) * state.eye
+     fistFree = film ? Math.max(0, Math.min(1, handClear(f, EYE.blow[0], EYE.blow[1]) / EYE.blow[2])) : 1
+-    flare.scale.setScalar((EYE.flare[0] + (EYE.flare[1] - EYE.flare[0]) * Math.max(tell, vent)) * state.eye * (EYE.fist + (1 - EYE.fist) * fistFree))
++    gaze = an && an.kind === 'strike' ? Math.max(0, Math.min(1, (an.landed - EYE.strike[0]) / EYE.strike[1])) : 1
++    const small = film && f >= CUE.ROUND2 ? EYE.flare[2] : EYE.flare[0]
++    flare.scale.setScalar((small + (EYE.flare[1] - small) * Math.max(tell, vent)) * state.eye * (EYE.fist + (1 - EYE.fist) * fistFree) * gaze)
+     streak.visible = state.eye > 0
+     pupilMat.color.setRGB(EYE.white[0] * lit, EYE.white[1] * lit, EYE.white[2] * lit)
+     smoke.forEach((s, i) => {
+diff --git a/tests/c8s-boss-answers-calls.test.ts b/tests/c8s-boss-answers-calls.test.ts
+new file mode 100644
+index 00000000..44e02646
+--- /dev/null
++++ b/tests/c8s-boss-answers-calls.test.ts
+@@ -0,0 +1,168 @@
++await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
++import { afterEach, describe, expect, test, vi } from 'vitest'
++import { FIGHT_BEFORE, fileFilm, setPlayedFrame } from '../src/film/fight'
++import { bossPlaceAt } from '../src/boss/film/act'
++import { fightCallAt, fightCalls } from '../src/boss/fight/calls'
++import { CUES, frameAt } from '../src/boss/fight/score'
++import { BLOWS } from '../src/cursor/film/blows'
++import { ANSWER_SET, PHRASES, REST, SETTLED, answerCallsFor, answeredAt, answersBlow, stoodAt, type AnswerCall, type AnswerKind } from '../src/boss/film/answers'
++import { blowSparks, dentsAt, staggerAt } from '../src/boss/film/blows-answer'
++
++const G = ANSWER_SET.guard, TURN = (2 * REST.pace + 2) / REST.turn
++const ASKED: Record<string, AnswerKind> = { BLOCK: 'guard', BACK: 'back', OVER: 'over', THROWN: 'thrown' }
++const row = fightCallAt(SETTLED[0]!.bar)!
++const begins = row.frame - G.lengths[0], ends = row.frame + G.lengths[1] + G.lengths[2]
++const lone: AnswerCall[] = [{ frame: row.frame, kind: 'guard', force: row.force, from: row.from, hit: row.hit, at: row.at, to: row.at }]
++const stands = (own: number): { x: number; y: number; head: number; free: boolean | null } => {
++  setPlayedFrame(own + FIGHT_BEFORE, own + FIGHT_BEFORE)
++  const file = fileFilm(own + FIGHT_BEFORE), at = bossPlaceAt(file), an = answeredAt(file)
++  return { x: at.x + (an ? an.x : 0), y: at.y + (an ? an.y : 0), head: at.heading - (an ? an.yaw : 0), free: an ? an.free : null }
++}
++const asked = fightCalls().filter((r) => r.answer !== null && r.answer in ASKED)
++const first = Math.min(...asked.map((r) => r.frame)), last = Math.max(...asked.map((r) => r.frame))
++let lastStood = last
++for (let own = last; own <= last + 400; own++) if (stoodAt(own)) lastStood = own
++
++describe('the answers read the calls of the fight by the name of the bar', () => {
++  afterEach(() => setPlayedFrame(null))
++
++  test('every settled bar is a cue of the sheet, and where it takes no kind of its own the fight asks one of the four on it', () => {
++    expect(SETTLED.length).toBeGreaterThan(0)
++    for (const s of SETTLED) {
++      expect(CUES.some((c) => c.at === s.bar)).toBe(true)
++      if (!s.take) expect(Object.keys(ASKED)).toContain(fightCallAt(s.bar)?.answer)
++    }
++  })
++
++  test('every contact of the fight that asks a block, a knock back, a knock over or a throw has a settled row and the boss is in an answer on its frame', () => {
++    expect(asked.length).toBeGreaterThan(SETTLED.filter((s) => !s.take).length - 1)
++    for (const r of asked) {
++      const s = SETTLED.find((a) => a.bar === r.bar)
++      expect(s, r.bar).toBeDefined()
++      expect(stoodAt(r.frame)?.kind, r.bar).toBe(s!.take ?? ASKED[r.answer!])
++      expect(stands(r.frame).free, r.bar).toBe(false)
++    }
++  })
++
++  test('the guard stands on the frame of the call and begins its own lead before it', () => {
++    expect(row.answer).toBe('BLOCK')
++    expect(stoodAt(begins - 1)).toBeNull()
++    expect(stoodAt(row.frame)?.kind).toBe('guard')
++    expect(stoodAt(row.frame)?.age).toBe(G.lengths[0])
++    for (const r of asked) {
++      const s = SETTLED.find((a) => a.bar === r.bar)!
++      if (!s.take && r.answer === 'BLOCK') expect(stoodAt(r.frame)?.age, r.bar).toBe(s.lengths?.[0] ?? G.lengths[0])
++    }
++  })
++
++  test('the boss is given back as it stood once a guard that stands alone is lowered', () => {
++    const was = stoodAt(begins, lone)!, back = stoodAt(ends, lone)!
++    expect(stoodAt(ends + 1, lone)).toBeNull()
++    expect(Math.hypot(was.x - row.at[0], was.y - row.at[1])).toBeLessThan(0.01)
++    expect(Math.hypot(back.x - was.x, back.y - was.y)).toBeLessThan(0.01)
++    expect(Math.abs(back.pitch - was.pitch) + Math.abs(back.roll - was.roll) + Math.abs(back.up - was.up)).toBeLessThan(0.001)
++    expect(back.lash).toBeNull()
++    back.feet.forEach((f, i) => expect(Math.hypot(f.x - was.feet[i]!.x, f.y - was.feet[i]!.y, f.z - was.feet[i]!.z)).toBeLessThan(0.01))
++  })
++
++  test('the boss stands where the fight has it before the guard, with its old acts left free', () => {
++    for (const own of [REST.from, begins - 40, begins - 1]) {
++      const b = stands(own)
++      expect(b.free).not.toBe(false)
++      expect(Math.hypot(b.x - row.at[0], b.y - row.at[1])).toBeLessThan(0.01)
++    }
++    expect(stands(row.frame).free).toBe(false)
++  })
++
++  test('between two answers no further apart than the gap it is held where the last one left it, nose as it was', () => {
++    let runs = 0, from = -1, was = stands(begins)
++    for (let own = begins + 1; own <= lastStood; own++) {
++      const in1 = stoodAt(own) !== null
++      if (!in1 && from < 0) { from = own; was = stands(own) }
++      if (in1 && from >= 0) {
++        if (own - from < REST.gap) {
++          runs++
++          for (let f = from; f < own; f++) {
++            const b = stands(f)
++            expect(b.free, `${f}`).toBe(true)
++            expect(Math.hypot(b.x - was.x, b.y - was.y), `${f}`).toBeLessThan(0.01)
++            expect(b.head, `${f}`).toBeCloseTo(was.head, 6)
++          }
++        }
++        from = -1
++      }
++    }
++    expect(runs).toBeGreaterThan(0)
++  })
++
++  test('from the start of the round until the old track has it again no step of the boss outside an answer is a jump, and none in a guard', () => {
++    let was = stands(REST.from), back = -1
++    const until = lastStood + REST.after
++    for (let own = REST.from + 1; own <= until + 200 && back < 0; own++) {
++      const b = stands(own), kind = stoodAt(own)?.kind ?? null, before = stoodAt(own - 1)?.kind ?? null
++      if (kind === 'guard' && before === 'guard') expect(Math.hypot(b.x - was.x, b.y - was.y), `${own}`).toBeLessThan(G.far[1])
++      if (kind === null || before === null) {
++        expect(Math.hypot(b.x - was.x, b.y - was.y), `${own}`).toBeLessThan(2 * REST.pace + 2)
++        expect(Math.abs(b.head - was.head), `${own}`).toBeLessThan(TURN)
++      }
++      if (own > lastStood && b.free === null) back = own
++      was = b
++    }
++    expect(back).toBeGreaterThan(until + 20)
++  })
++
++  test('the old answer is not drawn for a blow that has a new one', () => {
++    const i = BLOWS.findIndex((b) => Math.abs(b.frame - row.frame) <= 1), at = BLOWS[i]!.frame
++    expect(i).toBeGreaterThanOrEqual(0)
++    expect(answersBlow(at)).toBe('guard')
++    for (let age = 0; age <= 60; age++) for (const s of blowSparks(at + age)) if (s.index === i) expect(s.count + s.flash).toBe(0)
++    expect(dentsAt(at + 5)).toHaveLength(dentsAt(at - 1).length)
++    expect(staggerAt(at + 2)).toEqual(staggerAt(at - 1))
++    let seen = 0
++    BLOWS.forEach((b, n) => {
++      if (!answersBlow(b.frame)) return
++      seen++
++      for (let age = 0; age <= 60; age++) for (const s of blowSparks(b.frame + age)) if (s.index === n) expect(s.count, `${b.frame}`).toBe(0)
++      if (answersBlow(b.frame) === 'guard') expect(dentsAt(b.frame + 5).filter((d) => d.age <= 5), `${b.frame}`).toHaveLength(0)
++    })
++    expect(seen).toBeGreaterThanOrEqual(asked.filter((r) => BLOWS.some((b) => Math.abs(b.frame - r.frame) <= 1)).length)
++  })
++})
++
++describe('a phrase of the sheet may be left out of the answers', () => {
++  afterEach(() => setPlayedFrame(null))
++  const KEPT = 1 / 3
++  const spanOf = (x: string): [number, number] => {
++    const mine = CUES.filter((c) => c.shot.charAt(0) === x), after = CUES[CUES.indexOf(mine[mine.length - 1]!) + 1]!
++    return [frameAt(mine[0]!.at), frameAt(after.at)]
++  }
++
++  test('with every phrase in, the list is the one the film reads', () => {
++    expect(PHRASES.length).toBeGreaterThan(0)
++    for (const r of asked) expect(answersBlow(r.frame, answerCallsFor(PHRASES)), r.bar).toBe(answersBlow(r.frame))
++  })
++
++  test('no contact of a phrase left out is answered, the boss is on its old track for more than a third of it, and it goes and comes back with no step further than a walk past what the old track itself moves', () => {
++    for (const x of PHRASES) {
++      const list = answerCallsFor(PHRASES.filter((y) => y !== x)), [from, until] = spanOf(x)
++      for (const c of list) if (c.frame >= from && c.frame < until) expect(c.comes, `${x} ${c.frame} ${c.kind}`).toBe(true)
++      for (const r of fightCalls()) if (r.frame >= from && r.frame < until) expect(answersBlow(r.frame, list), `${x} ${r.bar}`).toBeNull()
++      const at = (own: number): { x: number; y: number; ox: number; oy: number; head: number; free: boolean | null } => {
++        setPlayedFrame(own + FIGHT_BEFORE, own + FIGHT_BEFORE)
++        const file = fileFilm(own + FIGHT_BEFORE), old = bossPlaceAt(file), an = answeredAt(file, list)
++        return { x: old.x + (an ? an.x : 0), y: old.y + (an ? an.y : 0), ox: old.x, oy: old.y, head: old.heading - (an ? an.yaw : 0), free: an ? an.free : null }
++      }
++      let was = at(REST.from - 1), old = 0
++      for (let own = REST.from; own < Math.max(until, lastStood); own++) {
++        const b = at(own), kind = stoodAt(own, list)?.kind ?? null, before = stoodAt(own - 1, list)?.kind ?? null
++        if (kind === null || before === null) {
++          expect(Math.hypot(b.x - was.x, b.y - was.y), `${x} ${own}`).toBeLessThan(2 * REST.pace + 2 + Math.hypot(b.ox - was.ox, b.oy - was.oy))
++          expect(Math.abs(b.head - was.head), `${x} ${own}`).toBeLessThan(TURN)
++        }
++        if (own >= from && own < until && b.free === null) old++
++        was = b
++      }
++      expect(old, x).toBeGreaterThan((until - from) * KEPT)
++    }
++  })
++})
+diff --git a/tests/c8s-boss-answers-clock.test.ts b/tests/c8s-boss-answers-clock.test.ts
+new file mode 100644
+index 00000000..db33789e
+--- /dev/null
++++ b/tests/c8s-boss-answers-clock.test.ts
+@@ -0,0 +1,62 @@
++await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
++import { afterEach, describe, expect, test, vi } from 'vitest'
++import { config } from '../src/config'
++import { FIGHT_BEFORE, fileFilm, setPlayedFrame } from '../src/film/fight'
++import { fightClock, frameAt } from '../src/boss/fight/score'
++import { answeredAt, answerSparks, fileOf, startAt, type AnswerCall } from '../src/boss/film/answers'
++
++const GUARD = frameAt('43.3')
++const calls: AnswerCall[] = [{ frame: GUARD, kind: 'guard', force: 0.6, from: [670, 590], hit: [783, 608, 93] }]
++const begins = startAt(calls[0]!)
++const play = (own: number): number => { setPlayedFrame(own + FIGHT_BEFORE, own + FIGHT_BEFORE); return fileFilm(own + FIGHT_BEFORE) }
++
++describe('the answers on the clock of the film file', () => {
++  afterEach(() => setPlayedFrame(null))
++
++  test('with the lengths on the fight plays later than the file counts and the file lies under it', () => {
++    expect(FIGHT_BEFORE).toBeGreaterThan(0)
++    const file = play(GUARD)
++    expect(file).toBeLessThan(GUARD)
++    expect(fightClock(file)).toBe(GUARD)
++  })
++
++  test('the guard of 43.3 meets the fist on the film frame where the fight plays 43.3', () => {
++    const file = play(GUARD), an = answeredAt(file, calls), sparks = answerSparks(file, calls)
++    expect(an?.kind).toBe('guard')
++    expect(an?.age).toBe(GUARD - begins)
++    expect(sparks).toHaveLength(1)
++    expect(sparks[0]?.frame).toBe(GUARD)
++    expect(sparks[0]?.age).toBe(0)
++    expect(sparks[0]?.flash).toBeGreaterThan(0)
++  })
++
++  test('nothing answers before the guard begins and nothing flashes before the fist lands', () => {
++    expect(answeredAt(play(begins - 1), calls)).toBeNull()
++    for (let own = begins; own < GUARD; own++) {
++      const file = play(own)
++      expect(answeredAt(file, calls)?.age).toBe(own - begins)
++      expect(answerSparks(file, calls)).toHaveLength(0)
++    }
++  })
++
++  test('the number of the fight frame read as a frame of the file is not the guard', () => {
++    expect(fightClock(GUARD)).toBeGreaterThan(GUARD + calls.length)
++    expect(answeredAt(GUARD, calls)?.kind).not.toBe('guard')
++    expect(answerSparks(GUARD, calls).filter((s) => s.flash > 0)).toHaveLength(0)
++  })
++
++  test('inside an answer the machine is one pose across the open shutter of every frame of the rise', () => {
++    const open = config.film.shutterDegrees / 360
++    for (let own = begins; own < GUARD; own++) {
++      const first = answeredAt(play(own), calls)
++      for (const share of [open / 4, open / 2, open]) expect(answeredAt(play(own + share), calls)).toEqual(first)
++    }
++    expect(answeredAt(play(begins), calls)?.lash).toBeNull()
++    expect(answeredAt(play(begins + 2), calls)?.lash?.k).toBeGreaterThan(answeredAt(play(begins + 1), calls)?.lash?.k ?? 1)
++  })
++
++  test('the first answer starts from the place of the boss on the frame of the file under it', () => {
++    expect(fileOf(begins)).toBeCloseTo(play(begins), 4)
++    expect(fileOf(GUARD)).toBeCloseTo(play(GUARD), 4)
++  })
++})

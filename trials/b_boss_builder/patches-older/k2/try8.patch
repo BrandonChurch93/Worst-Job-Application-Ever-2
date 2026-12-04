@@ -1,0 +1,396 @@
+diff --git a/src/boss/film/cues.ts b/src/boss/film/cues.ts
+index bdd5f10a..85834b41 100644
+--- a/src/boss/film/cues.ts
++++ b/src/boss/film/cues.ts
+@@ -12,14 +12,17 @@ const part1 = FORMED_AT + (LINE7.part0 + LINE7.gap) * fps
+ const part2 = part1 + (LINE7.part1 + LINE7.gap) * fps
+ const word = (from: number, s: number): number => Math.round(from + s * fps)
+ 
++// Round one lies on the music: the boss formed on bar 21 beat 1 and the arrow lands flat on bar 24 beat 3. These are the file's frames for the beats named in the table. `resume` and `ats` below are read by nothing.
++const BEAT = { giveUp: 7875, strafe: 7956, guarantee: 8057, sweep: 8088, sweepEnds: 8170, hit1: 8164, slam: 8217, hit2: 8250, crawl: 8317 } as const
++
+ export const SAID = {
+   applicant: word(FORMED_AT, 0),
+-  giveUp: word(FORMED_AT, LINE7.ends[0]),
+-  salary: word(FORMED_AT, LINE7.ends[1]),
+-  guarantee: word(FORMED_AT, LINE7.ends[2]),
++  giveUp: BEAT.giveUp,
++  salary: BEAT.strafe,
++  guarantee: BEAT.guarantee,
+   resume: word(FORMED_AT, LINE7.ends[3]),
+   ats: word(FORMED_AT, LINE7.ends[4]),
+-  hand: word(FORMED_AT, LINE7.ends[5]),
++  hand: BEAT.crawl,
+   chromeTab: word(FORMED_AT, LINE7.ends[6]),
+   part0Ends: word(FORMED_AT, LINE7.part0),
+   butThen: word(part1, 0),
+@@ -45,11 +48,11 @@ export const CUES: readonly Cue[] = [
+   { name: 'ARRIVAL', frame: 7644, kept: true, what: 'the arena rises, the boss stands up to its full height' },
+   { name: 'FORMED', frame: 7819, kept: true, what: 'the health bar has landed, line 7 starts' },
+   { name: 'ROUND1', frame: 7819, said: 'applicant', what: 'the first burst of the arrow glances off the shield' },
+-  { name: 'STRAFE', frame: SAID.salary, said: 'salary', what: 'both guns stitch the floor; pillar 1 and pane 1 are down by the next sentence' },
+-  { name: 'SWEEP', frame: 8088, until: 8184, what: 'the beam of the back cannon held and swept; pillars 2, 3, 4 cut at the waist' },
+-  { name: 'HIT1', frame: 8178, what: 'the end of the sweep throws the arrow through pane 2' },
+-  { name: 'SLAM', frame: 8226, what: 'the boss rears and drops both forelegs; a ring lifts the slabs' },
+-  { name: 'HIT2', frame: 8250, what: 'the arrow lands flat' },
++  { name: 'STRAFE', frame: SAID.salary, said: 'salary', what: 'the boss turns its guns; their first shot is on 22.1a; both guns stitch the floor; pillar 1 and pane 1 are down' },
++  { name: 'SWEEP', frame: BEAT.sweep, until: BEAT.sweepEnds, what: 'the beam of the back cannon held and swept; pillars 2, 3, 4 cut at the waist' },
++  { name: 'HIT1', frame: BEAT.hit1, what: 'on 23.4 the end of the sweep throws the arrow through pane 2' },
++  { name: 'SLAM', frame: BEAT.slam, what: 'the boss rears and drops both forelegs, which land on 24.2e; a ring lifts the slabs' },
++  { name: 'HIT2', frame: BEAT.hit2, what: 'on 24.3 the arrow lands flat' },
+   { name: 'CRAWL', frame: SAID.hand, said: 'hand', what: 'it peels itself up and drags itself toward the top edge' },
+   { name: 'HOLD', frame: SAID.butThen, said: 'butThen', what: 'it stops; the cannon charges behind it' },
+   { name: 'MUSIC', frame: SAID.loans, said: 'loans', kept: true, what: 'the music comes in' },
+diff --git a/src/boss/film/path.ts b/src/boss/film/path.ts
+index 4413e71b..be28e161 100644
+--- a/src/boss/film/path.ts
++++ b/src/boss/film/path.ts
+@@ -1,6 +1,7 @@
+ import { makeScript } from '../../pages/step4/script'
+ import type { Step4Layout } from '../../pages/step4/layout'
+ import { CUE, SCENE } from './cues'
++import { lostPlaceAt } from '../../cursor/act/pain'
+ 
+ const script = makeScript({ checkbox: { cx: 0, cy: 0 } } as Step4Layout)
+ 
+@@ -23,6 +24,8 @@ export function arrowAt(frame: number): { x: number; y: number; z?: number } | n
+   if (frame < CUE.FORMED || frame > SCENE.last) return null
+   const f = fightAt(frame)
+   if (f) return { x: f[0], y: f[1], z: f[2] }
++  const l = lostPlaceAt(frame)
++  if (l) return { x: l.x, y: l.y }
+   const p = script.directed((frame - SCENE.first) / SCENE.fps)
+   return { x: p.x, y: p.y }
+ }
+diff --git a/src/boss/film/shots.ts b/src/boss/film/shots.ts
+index d952951b..e35f9b4f 100644
+--- a/src/boss/film/shots.ts
++++ b/src/boss/film/shots.ts
+@@ -43,8 +43,8 @@ export const ROWS: readonly Row[] = [
+   row('sweep', CUE.SWEEP, CUE.HIT1, { on: 'boss', lift: 60, az: -100, el: 13, tall: 540, fov: 52 }, undefined, 'three pillars cut by the sweep: the boss helper'),
+   row('hit1', CUE.HIT1, CUE.SLAM - 8, { on: 'arrow', at: [350, 535], lift: 40, az: -178, el: 6, tall: 246, fov: 46, drop: 0.1, open: 0.08, out: ['pillar.0', 'pillar.3'] }, undefined, 'the arrow thrown through the left pane: the acting helper'),
+   row('slam-rear', CUE.SLAM - 8, SLAMMED - 5, { on: 'boss', lift: 80, az: -168, el: -10, tall: 330, fov: 50, drop: 0.04 }),
+-  row('slam-button', SLAMMED - 5, SLAMMED + 1, { on: 'boss', lift: 130, az: 180, rel: true, el: 30, tall: 400, fov: 36, drop: 0.08 }, undefined, 'the button on the hull is seen: the boss helper'),
+-  row('slam-ring', SLAMMED + 1, SLAMMED + 23, { on: 'arrow', at: [175, 501], lift: 38, az: 160, free: true, el: 2, tall: 110, fov: 46, drop: 0, open: 0.12 }, { on: 'arrow', at: [175, 501], lift: 38, az: 160, free: true, el: 2, tall: 107, fov: 46, drop: 0, open: 0.12 }),
++  row('slam-button', SLAMMED - 5, SLAMMED + 1, { on: 'boss', lift: 130, az: 180, rel: true, el: 55, tall: 400, fov: 36, drop: 0.08 }, undefined, 'the button on the hull is seen: the boss helper'),
++  row('slam-ring', SLAMMED + 1, SLAMMED + 23, { on: 'arrow', at: [252, 502], lift: 30, az: -8, el: 28, tall: 235, fov: 44, drop: 0.04 }),
+   row('hit2', SLAMMED + 23, CUE.CRAWL, { on: 'arrow', lift: 10, az: -60, el: 55, tall: 260, fov: 38, drop: 0 }, { on: 'arrow', lift: 10, az: -60, el: 55, tall: 230, fov: 38, drop: 0 }),
+   row('lies', CUE.CRAWL, 8357, { on: 'arrow', lift: 30, az: -150, el: 8, tall: 300, fov: 55, drop: 0.05 }, { on: 'arrow', lift: 30, az: -150, el: 8, tall: 270, fov: 55, drop: 0.05 }),
+   row('lies-near', 8357, CUE.HOLD, { on: 'arrow', lift: 14, az: -25, el: 16, tall: 170, fov: 45, drop: 0.05 }, { on: 'arrow', lift: 14, az: -25, el: 16, tall: 150, fov: 45, drop: 0.05 }),
+diff --git a/src/boss/look1/marks.ts b/src/boss/look1/marks.ts
+index f32a42f1..73e783cb 100644
+--- a/src/boss/look1/marks.ts
++++ b/src/boss/look1/marks.ts
+@@ -36,7 +36,11 @@ export const MARK = {
+   bolt: { glow: CUE.GALLOP - 20, leave: CUE.GALLOP - 18, until: CUE.GALLOP - 13, again: { glow: CUE.GALLOP + 10, leave: CUE.GALLOP + 14, until: CUE.GALLOP + 19, flare: 90, under: 70 }, tell: 5, speed: 135, tail: 300, half: 10, sheath: 2.6, puff: [20, 110], flare: [170, 3], faint: 0.35 },
+   beams: { span: 0.56, lead: 10, tell: 8, thin: 2, swell: 3, over: 0.04, pass: 2, fade: 4, reach: 1150, half: 13, sheath: 2.8, high: [112, 46], muzzle: (CANNON.pivotX + CANNON.brake[1]) * K, breech: (CANNON.pivotX + CANNON.breech[0]) * K, bore: (CANNON.z + BODY.risen) * K, end: 2.6, hit: [260, 70], hitFor: 5, sides: [1, -1, -1, 1] },
+   shock: {
+-    segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, ring: [1, 3], haze: { slam: [560, 700], stage2: [330, 440] },
++    segs: 96, jag: [0.55, 1.45], lift: 9, flash: 3, after: 0.9, night: 0.45, ring: [1, 3], pane: [0, 1], line: [0, 1], fine: [0.4, 1], haze: { slam: [780, 940], stage2: [330, 440] },
++    crest: { count: 600, toward: [0.75, 1], period: [5, 7], size: [28, 56], grow: 1.6, lag: 0.25, sit: 0.3, rise: 2, thick: 1, thin: 0.3, uneven: [0.6, 1.4], sector: 0.16, lumps: [0.3, 1.5], dense: 1.7, edge: { share: 0.6, period: [3, 4], size: [22, 40], lag: 0.85 }, tint: [0.6, 0.57, 0.52] },
++    skirt: { count: 26, ring: [40, 170], size: [150, 260], grow: 1.4, rise: [30, 90], life: [10, 16], thick: 0.9 },
++    plates: { count: 90, toward: [0.75, 0.9], reach: [0.12, 0.74], late: [1, 3], life: [5, 8], up: [14, 40], size: [3, 7], near: 0.5, thick: 0.3, turn: [1, 3], early: { share: 0.3, half: 0.25, at: [1, 3], up: [14, 34] }, top: [0.3, 0.3, 0.3], side: [0.19, 0.19, 0.19], under: [0.09, 0.09, 0.09] },
++    jolt: { count: 36, over: 3, along: [0.1, 0.96], across: 120, size: [30, 90], rise: [5, 24], life: [10, 18], thick: 0.8, tint: [0.62, 0.59, 0.54] },
+     dust: [[0.9, 0, 0.3, 0.27, 0.24, 0], [0.93, 0.7, 0.34, 0.3, 0.26, 0.35], [0.955, 1, 0.38, 0.33, 0.28, 0.3], [0.975, 0.5, 0.36, 0.3, 0.24, 0.2], [0.99, 0, 0.36, 0.3, 0.24, 0]],
+     glow: [[0.975, 0, 1, 0.4, 0.08, 0], [0.992, 0.35, 1, 0.55, 0.16, 0.8], [1, 0, 1, 0.92, 0.7, 1]],
+     scorch: [[0.25, 0.05, 0.04, 0.035, 0], [0.6, 0.05, 0.04, 0.035, 0.5], [0.93, 0.04, 0.03, 0.025, 0.78], [0.99, 0.04, 0.03, 0.025, 0.85], [1, 0.04, 0.03, 0.025, 0]],
+@@ -180,6 +184,14 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x:
+     }
+   }
+   const shocks = { slam: shockOf(1), stage2: shockOf(2) }
++  const puffOf = (n: number): THREE.Sprite[] => Array.from({ length: n }, () => { const puff = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, transparent: true, depthWrite: false, toneMapped: false })); puff.visible = false; puff.renderOrder = 46.41; return puff })
++  const jolts = puffOf(S.jolt.count), crest = puffOf(S.crest.count), skirt = puffOf(S.skirt.count)
++  const plateGeo = new THREE.BoxGeometry(1, 1, 1).toNonIndexed()
++  { const n = plateGeo.getAttribute('normal'), c: number[] = []; for (let i = 0; i < n.count; i++) c.push(...(n.getZ(i) > 0.5 ? S.plates.top : n.getZ(i) < -0.5 ? S.plates.under : S.plates.side)); plateGeo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)) }
++  const plates = order(new THREE.InstancedMesh(plateGeo, new THREE.MeshBasicMaterial({ vertexColors: true }), S.plates.count), 46.4)
++  plates.frustumCulled = false
++  plates.visible = false
++  const joltAt = new THREE.Vector3()
+   const R = MARK.rocket
+   const flatOf = (g: THREE.BufferGeometry, n: number): THREE.Mesh => { const mesh = order(new THREE.Mesh(g, paint(true, true)), n); mesh.frustumCulled = false; return mesh }
+   const poolGeo = strip(() => R.pool.map(([r, ...c]) => [r, 0, ...c]), R.segs)
+@@ -230,7 +242,7 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x:
+     burst.scale.setScalar(Math.min(burst.scale.x, (MARK.split.seen * 2 * far * Math.tan((cam.fov * Math.PI) / 360) * cam.aspect) / 1920 / unit))
+     burst.updateMatrixWorld()
+   }
+-  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...smokes.flat(), ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastBurst.sparks, lastBurst.flash, stabBurst.sparks, stabBurst.flash, ...shockMeshes)
++  object.add(char, ember, thrown, sparks, ...lamps, ...pools, ...blasts, ...burns, ...flames, ...smokes.flat(), ...streaks, ...heads, ...shot, burst, ...sheaths, ...beams, ...ends, ...hits, boltSheath, bolt, boltGlow, lastBurst.sparks, lastBurst.flash, stabBurst.sparks, stabBurst.flash, ...shockMeshes, ...jolts, ...crest, ...skirt, plates)
+ 
+   const carry = new THREE.Matrix4()
+   const flat = new THREE.Matrix4()
+@@ -254,23 +266,23 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x:
+     if (!at) return
+     const high = SHOCK[which].high
+     const light = roomLightNow()
+-    const age = at.k * SHOCK[which].long
++    const age = at.k * SHOCK[which].long, n = s.salt - 1
+     for (const mesh of s.wall) { mesh.position.set(x, y, S.lift); mesh.scale.set(at.r, at.r, high[0] + (high[1] - high[0]) * at.k) }
+     for (const mesh of [...s.floor, s.pale]) { mesh.position.set(x, y, S.lift); mesh.scale.set(at.r, at.r, 1) }
+     const haze = S.haze[which]
+-    opaque(s.wall[0]!, at.fade * Math.min(1, Math.max(0, (haze[1] - at.r) / (haze[1] - haze[0]))))
++    opaque(s.wall[0]!, S.pane[n]! * at.fade * Math.min(1, Math.max(0, (haze[1] - at.r) / (haze[1] - haze[0]))))
+     ;(s.wall[0]!.material as THREE.MeshBasicMaterial).color.setScalar(1 - S.night * light)
+-    opaque(s.wall[1]!, at.fade * at.fade * light * (age < S.flash ? 1 : S.after))
++    opaque(s.wall[1]!, S.line[n]! * at.fade * at.fade * light * (age < S.flash ? 1 : S.after))
+     opaque(s.floor[0]!, at.fade)
+-    opaque(s.floor[1]!, at.fade * at.fade * light)
++    opaque(s.floor[1]!, S.line[n]! * at.fade * at.fade * light)
+     s.pale.visible = age < S.flash
+     opaque(s.pale, light * (1 - age / S.flash))
+-    for (const [mesh, C, salt] of [[s.chips, S.chips, s.salt], [s.embers, { ...S.embers, ahead: 1 }, s.salt + 7]] as const) {
++    for (const [mesh, C, salt, fine] of [[s.chips, S.chips, s.salt, 1], [s.embers, { ...S.embers, ahead: 1 }, s.salt + 7, S.fine[n]!]] as const) {
+       for (let i = 0; i < C.count; i++) {
+         const reach = C.reach[0] + (C.reach[1] - C.reach[0]) * hash01(i, salt, 74)
+         const t = age - (1 - Math.sqrt(1 - reach * C.ahead)) * SHOCK[which].long
+         const z = (C.up[0] + (C.up[1] - C.up[0]) * hash01(i, salt, 75)) * t - 0.5 * C.pull * t * t
+-        const size = t < 0 || t > C.life || z < 0 ? 0 : C.size[0] + (C.size[1] - C.size[0]) * hash01(i, salt, 76)
++        const size = t < 0 || t > C.life || z < 0 ? 0 : fine * (C.size[0] + (C.size[1] - C.size[0]) * hash01(i, salt, 76))
+         const a = hash01(i, salt, 77) * 2 * Math.PI
+         const r = reach * SHOCK[which].far + (C.out[0] + (C.out[1] - C.out[0]) * hash01(i, salt, 78)) * t
+         chipAt.compose(chipPlace.set(x + Math.cos(a) * r, y + Math.sin(a) * r, S.lift + z), chipTurn.setFromEuler(chipSpin.set(t * 0.5 + i, t * 0.37 + 2 * i, 0)), scaled.set(size, size, size))
+@@ -463,6 +475,57 @@ export function makeMarks(object: THREE.Group): { pose(frame: number | null, x:
+ 
+     shock('stage2', frame, x, y)
+     shock('slam', frame, x, y)
++    {
++    const Q = MARK.shock, J = Q.jolt, landed = CUE.SLAM + SLAM.rear, lies = film ? arrowAt(landed) : null, shade = 1 - Q.night * roomLightNow()
++    const dx = lies ? lies.x - 960 - x : 1, dy = lies ? 540 - lies.y - y : 0, d = Math.hypot(dx, dy) || 1, toward = Math.atan2(dy, dx), since = f - landed
++    const mixed = (r: readonly number[], k: number): number => r[0]! + (r[1]! - r[0]!) * k
++    const front = (t: number): number => shockAt(landed + Math.max(0, Math.min(SHOCK.slam.long - 0.001, t)), 'slam')!.r
++    const aimed = (T: readonly number[], i: number, n: number): number => (hash01(i, n, 101) < T[0]! ? toward + (hash01(i, n, 102) * 2 - 1) * T[1]! : hash01(i, n, 102) * 2 * Math.PI)
++    const put = (puff: THREE.Sprite, px: number, py: number, z: number, size: number, thick: number, tint: readonly number[]): void => {
++      puff.position.copy(joltAt.set(px, py, z).applyMatrix4(slabMatrix(slabAt(px + 960, 540 - py), f, carry)))
++      puff.scale.setScalar(size)
++      puff.material.opacity = thick
++      puff.material.color.setRGB(tint[0]! * shade, tint[1]! * shade, tint[2]! * shade)
++    }
++    jolts.forEach((puff, i) => {
++      const t = since - 1 - J.over * hash01(i, 5, 96), life = mixed(J.life, hash01(i, 5, 97))
++      puff.visible = film && lies !== null && t >= 0 && t < life
++      if (!puff.visible) return
++      const along = mixed(J.along, hash01(i, 5, 98)), across = (hash01(i, 5, 99) - 0.5) * J.across, k = t / life
++      put(puff, x + dx * along - (dy / d) * across, y + dy * along + (dx / d) * across, mixed(J.rise, k * (2 - k)), mixed(J.size, k * (2 - k)), J.thick * Math.sin(Math.PI * Math.sqrt(k)), J.tint)
++    })
++    const C = Q.crest, ring = film ? shockAt(f, 'slam') : null, seen = ring ? ring.fade * Math.min(1, Math.max(0, (Q.haze.slam[1] - ring.r) / (Q.haze.slam[1] - Q.haze.slam[0]))) : 0
++    crest.forEach((puff, i) => {
++      const edge = hash01(i, 6, 120) < C.edge.share, span = mixed(edge ? C.edge.period : C.period, hash01(i, 6, 103)), n = Math.floor((since - hash01(i, 6, 104) * span) / span), born = hash01(i, 6, 104) * span + n * span, age = since - born
++      puff.visible = seen > 0 && born >= 1
++      if (!puff.visible) return
++      const k = age / span, a = aimed(C.toward, i, n + 7), r = front(born) + (front(since) - front(born)) * (edge ? C.edge.lag : C.lag), lump = mixed(C.lumps, hash01(Math.floor(a / C.sector), 6, 122)), size = mixed(edge ? C.edge.size : C.size, hash01(i, n + 7, 105)) * (1 + (C.grow - 1) * k) * lump
++      put(puff, x + Math.cos(a) * r, y + Math.sin(a) * r, size * C.sit * mixed(C.uneven, hash01(i, n + 7, 121)) + C.rise * age, size, seen * Math.min(1, lump * C.dense) * (edge ? C.thick * (1 - k * k * k * k) : C.thin * (1 - k) * (1 - k * k)), C.tint)
++    })
++    const K2 = Q.skirt
++    skirt.forEach((puff, i) => {
++      const life = mixed(K2.life, hash01(i, 8, 106)), k = since / life
++      puff.visible = film && since >= 0 && k < 1
++      if (!puff.visible) return
++      const a = hash01(i, 8, 107) * 2 * Math.PI, r = mixed(K2.ring, hash01(i, 8, 108)) * (1 + 0.5 * k), size = mixed(K2.size, hash01(i, 8, 109)) * (1 + (K2.grow - 1) * k)
++      put(puff, x + Math.cos(a) * r, y + Math.sin(a) * r, size * 0.3 + mixed(K2.rise, hash01(i, 8, 110)) * k, size, K2.thick * (1 - k) * (1 - k * k), C.tint)
++    })
++    const P = Q.plates
++    plates.visible = film && since >= 0 && since < SHOCK.slam.long + P.late[1] + P.life[1]
++    if (plates.visible) {
++      ;(plates.material as THREE.MeshBasicMaterial).color.setScalar(shade)
++      for (let i = 0; i < P.count; i++) {
++        const early = hash01(i, 9, 111) < P.early.share, reach = mixed(P.reach, hash01(i, 9, 112)), r = reach * SHOCK.slam.far
++        const a = early ? toward + (hash01(i, 9, 113) * 2 - 1) * P.early.half : aimed(P.toward, i, 9)
++        const pops = early ? mixed(P.early.at, hash01(i, 9, 114)) : (1 - Math.sqrt(1 - reach)) * SHOCK.slam.long + mixed(P.late, hash01(i, 9, 114))
++        const u = (since - pops) / mixed(P.life, hash01(i, 9, 115)), size = u < 0 || u >= 1 ? 0 : mixed(P.size, hash01(i, 9, 116)) * (1 - P.near * reach) * Math.min(1, (1 - u) * 6)
++        const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, z = 4 * mixed(early ? P.early.up : P.up, hash01(i, 9, 117)) * u * (1 - u)
++        chipAt.compose(chipPlace.set(px, py, z + size * P.thick), chipTurn.setFromEuler(chipSpin.set(Math.PI * mixed(P.turn, hash01(i, 9, 118)) * u, 0, hash01(i, 9, 119) * 6.283, 'ZYX')), scaled.set(size, size * 0.7, size * P.thick))
++        plates.setMatrixAt(i, chipAt.premultiply(slabMatrix(slabAt(px + 960, 540 - py), f, carry)))
++      }
++      plates.instanceMatrix.needsUpdate = true
++    }
++    }
+   }
+   return { pose }
+ }
+diff --git a/src/cursor/act/pain.ts b/src/cursor/act/pain.ts
+index 0281980a..7ede14b0 100644
+--- a/src/cursor/act/pain.ts
++++ b/src/cursor/act/pain.ts
+@@ -99,9 +99,9 @@ export function thirdThrow(): Throw {
+   return { from: [foot.x + ux * (THIRD.off + THIRD.far), foot.y + uy * (THIRD.off + THIRD.far)], to: [foot.x + ux * THIRD.off, foot.y + uy * THIRD.off], fly: THIRD.fly, high: THIRD.high, turns: THIRD.turns, hop: 0, skid: 0, lie: THIRD.lie, wall: true }
+ }
+ 
+-// The first round, lost: seconds and px of what follows the first hit. `chest`: how much of its size the whole body swells on a breath as it lies.
++// The first round, lost: seconds and px of what follows the first hit. `hangs`: how much of the toss's way it keeps for its first and last frames, so that it hangs whole at the top (1 is an even way). `chest`: how much of its size the whole body swells on a breath as it lies. `stop`: where it lies, clear of the foot of pillar.0. `stood`: the place its way home is reckoned from, as it was, so the power-up stands where it stood.
+ export const LOST = {
+-  toss: 0.2, tossHigh: 90, tossFar: 28, stop: [256, 384] as const, flat: 1.35,
++  toss: 0.12, tossHigh: 90, tossFar: 28, hangs: 2, stop: [195, 495] as const, stood: [256, 384] as const, flat: 1.35,
+   tryUp: 0.25, tryHold: 0.22, tryDown: 0.15, tryHigh: 0.16, still: 0.85, up: 0.2, bowed: 0.3, shakes: 0.09, askew: -0.7,
+   twitch: 0.5, late: 0.2, low: 0.35, bend: 0.6, spent: 0.06, turn: [0.4, 0.6] as const, home: [0.4, 1] as const, breath: [1.3, 0.6, 0.14, 0.3] as const, chest: 0.08, start: [0.1, 0.5, 0.72] as const
+ } as const
+@@ -116,8 +116,8 @@ export function lostPlaces(): { first: Throw & { cross: number; y: number }; fla
+   const away = Math.hypot(first.to[0] - PLACES.boss[0], first.to[1] - PLACES.boss[1]) || 1
+   const flat: V2 = [clamp(first.to[0] + ((first.to[0] - PLACES.boss[0]) / away) * LOST.tossFar, PLACES.floor[0] + 20, PLACES.floor[2] - 20), clamp(first.to[1] + ((first.to[1] - PLACES.boss[1]) / away) * LOST.tossFar, PLACES.floor[1] + 60, PLACES.floor[3] - 30)]
+   const stop: V2 = [LOST.stop[0], LOST.stop[1]]
+-  const face = facing(PLACES.boss[0] - stop[0], PLACES.boss[1] - stop[1])
+-  return { first, flat, stop, home: [stop[0] - (CENTRE[0] * Math.cos(face) - CENTRE[1] * Math.sin(face)), stop[1] - (CENTRE[0] * Math.sin(face) + CENTRE[1] * Math.cos(face))] }
++  const face = facing(PLACES.boss[0] - LOST.stood[0], PLACES.boss[1] - LOST.stood[1])
++  return { first, flat, stop, home: [LOST.stood[0] - (CENTRE[0] * Math.cos(face) - CENTRE[1] * Math.sin(face)), LOST.stood[1] - (CENTRE[0] * Math.sin(face) + CENTRE[1] * Math.cos(face))] }
+ }
+ 
+ const NONE: Acted = { own: 0, cx: 0, cy: 0, z: 0, spin: 0, squash: 1, scale: 1, bend: 0, flat: 0, peel: 0, rear: 0, dust: -1, still: false }
+@@ -138,7 +138,8 @@ function lostOf(t: number): Acted {
+   const lie2 = TAU * Math.round((lie1 + Math.PI) / TAU) + L.askew
+   if (t < at('HIT2')) {
+     const k = (t - toss) / L.toss
+-    return { ...NONE, own: 1, cx: mix(first.to[0], stop[0], k), cy: mix(first.to[1], stop[1], k), z: L.tossHigh * arc(k), spin: mix(lie1, lie2, k), squash: 1 + 0.1 * arc(k) }
++    const h = 0.5 + 0.5 * Math.sign(2 * k - 1) * Math.pow(Math.abs(2 * k - 1), L.hangs)
++    return { ...NONE, own: 1, cx: mix(first.to[0], stop[0], h), cy: mix(first.to[1], stop[1], h), z: L.tossHigh * arc(k), spin: mix(lie1, lie2, k), squash: 1 + 0.1 * arc(k) }
+   }
+   const try0 = (SAID.remember - SCENE.first) / SCENE.fps
+   const try1 = try0 + L.tryUp
+@@ -203,6 +204,13 @@ export function lyingTip(): V2 {
+   return [o.cx - (CENTRE[0] * c - CENTRE[1] * s) * o.scale, o.cy - (CENTRE[0] * s + CENTRE[1] * c) * o.scale]
+ }
+ export const lyingHigh = (): number => 2
++// Where the thrown and lying arrow is drawn through the lost round, by film frame: the middle of its body in page px and its px above the floor; null before the catch and from the turn on. The film's path reads it, so that no place of it is typed twice.
++export function lostPlaceAt(frame: number): { x: number; y: number; z: number } | null {
++  const t = (frame - SCENE.first) / SCENE.fps
++  if (t < caught() || t >= at('TURN')) return null
++  const o = lostOf(t)
++  return { x: o.cx, y: o.cy, z: o.z }
++}
+ 
+ export function actOf(m: Marks): Acted {
+   const t = m.t
+diff --git a/src/pages/step4/script.ts b/src/pages/step4/script.ts
+index 13430a91..65277543 100644
+--- a/src/pages/step4/script.ts
++++ b/src/pages/step4/script.ts
+@@ -1,7 +1,8 @@
+ import type { Reaction } from '../../cursor/body'
+ import { FALLEN } from '../../boss/plan'
+ import { BIG, FINISH, LAST as LAST_MOMENT, LINE6, LINE7, LOOK1_ON, RAISE, SHOUT } from '../../boss/tune'
+-import { CUE, SCENE } from '../../boss/film/cues'
++import { STRAFE } from '../../boss/film/breaks'
++import { CUE, SAID, SCENE, cueEnd } from '../../boss/film/cues'
+ import type { Pointer } from '../../stage/types'
+ import type { Step4Layout } from './layout'
+ 
+@@ -64,8 +65,9 @@ const DRIFT = [{ x: 520, y: 430 }, { x: 478, y: 26 }, { x: 520, y: 22 }] as cons
+ const RISE_AT = { x: 680, y: 500 } as const
+ export const TALK = { top: DRIFT[2], stand: RISE_AT } as const
+ // The director's path of the lost round, for the frames of the film only. CATCH and LEFT are the acting helper's places (its lostPlaces(): the pointer where the beam catches the arrow, and where its track gives the arrow back, which is where the power-up stands).
+-export const CATCH = { x: 513.9, y: 500.6 } as const
++export const CATCH = { x: 513.2, y: 559.4 } as const
+ export const LEFT = { x: 292.4, y: 389.1 } as const
++const LAIN = { first: { x: 292.4, y: 615.6 }, rest: { x: 248.6, y: 620 }, stop: { x: 195, y: 495 } } as const
+ const HIDE = { x: 1872, y: 736 } as const
+ // The third hit, the acting helper's places too: where the arrow stands when it is taken, and the foot of the pillar it is thrown against, where it is given back.
+ export const THROW3 = { from: { x: 1157, y: 457 }, foot: { x: 1335, y: 375 } } as const
+@@ -74,11 +76,16 @@ const SOUTH = { x: 940, y: 850 } as const
+ const FLANK_ENDS = 13.3
+ const OTHER_ENDS = 17.2
+ const at = (frame: number): number => (frame - SCENE.first) / SCENE.fps
++// Its run under the sweep, as shares of the way from the sweep's start to the catch, which is `caught` frames before the first hit; `slid`: frames after the sweep's end at which it has slid to rest; `toss`: frames before it lands flat at which the ring throws it, the acting's own.
++const RUN = { caught: 12, shares: [0.205, 0.436, 0.667, 0.846], slid: 23, toss: 7 } as const
++const SHOT = CUE.STRAFE + STRAFE.lead
++const CAUGHT = CUE.HIT1 - RUN.caught
++const run = (i: number): number => at(Math.round(CUE.SWEEP + (CAUGHT - CUE.SWEEP) * RUN.shares[i]!))
+ const ROUND: Key[] = [
+-  [at(7869), COVER.x, COVER.y], [at(7930), 940, 880], [at(7975), RIGHT.x, 560, 'out'], [at(7984), RIGHT.x, 560],
+-  [at(8012), 1600, 815, 'line'], [at(8040), HIDE.x, HIDE.y, 'out'], [at(8088), HIDE.x, HIDE.y],
+-  [at(8104), 1328, 1018, 'line'], [at(8122), 960, 1030, 'line'], [at(8140), 520, 1000, 'line'], [at(8154), 478, 740, 'line'], [at(8166), CATCH.x, CATCH.y, 'line'],
+-  [at(8178), 372, 527, 'line'], [at(8184), 292, 524, 'line'], [at(8207), 248, 522, 'out'], [at(8238), 248, 522], [at(8250), 256, 384, 'line'], [at(8689), 256, 384], [at(8707), LEFT.x, LEFT.y]
++  [at(SAID.giveUp), COVER.x, COVER.y], [at(7930), 940, 880], [at(7975), RIGHT.x, 560, 'out'], [at(SHOT), RIGHT.x, 560],
++  [at(8012), 1600, 815, 'line'], [at(8040), HIDE.x, HIDE.y, 'out'], [at(CUE.SWEEP), HIDE.x, HIDE.y],
++  [run(0), 1328, 1018, 'line'], [run(1), 960, 1030, 'line'], [run(2), 520, 1000, 'line'], [run(3), 478, 740, 'line'], [at(CAUGHT), CATCH.x, CATCH.y, 'line'],
++  [at(CUE.HIT1), 372, 527, 'line'], [at(cueEnd('SWEEP')), LAIN.first.x, LAIN.first.y, 'line'], [at(cueEnd('SWEEP') + RUN.slid), LAIN.rest.x, LAIN.rest.y, 'out'], [at(CUE.HIT2 - RUN.toss), LAIN.rest.x, LAIN.rest.y], [at(CUE.HIT2), LAIN.stop.x, LAIN.stop.y, 'line'], [at(8689), LAIN.stop.x, LAIN.stop.y], [at(8707), LEFT.x, LEFT.y]
+ ]
+ 
+ export function makeScript(L: Step4Layout): FilmScript {
+diff --git a/tests/k-film-cues.test.ts b/tests/k-film-cues.test.ts
+index 4cb04b1e..255900bd 100644
+--- a/tests/k-film-cues.test.ts
++++ b/tests/k-film-cues.test.ts
+@@ -1,6 +1,7 @@
+ import { readdirSync, readFileSync } from 'node:fs'
+ import { describe, expect, it } from 'vitest'
+ import { BREAKS, CUE, CUES, SAID, SCENE, cueAt, cueEnd, filmFrameNow, filmFrameOf, setFilmFrame, sinceCue } from '../src/boss/film/cues'
++import { SLAM, STRAFE } from '../src/boss/film/breaks'
+ 
+ const index = JSON.parse(readFileSync('public/audio/index.json', 'utf8')) as { lines: { id: string; seconds: number; starts: number[] }[] }
+ const line = (i: number) => index.lines.find((l) => l.id === `line.boss.unfold.${i}`)!
+@@ -26,12 +27,6 @@ describe('the cue table of the film fight', () => {
+     const near = (frame: number, want: number) => expect(Math.abs(frame - want)).toBeLessThanOrEqual(2.5)
+     const p0 = starts(0)
+     near(SAID.applicant, p0[0]!)
+-    near(SAID.giveUp, p0[1]!)
+-    near(SAID.salary, p0[2]!)
+-    near(SAID.guarantee, p0[3]!)
+-    near(SAID.resume, p0[4]!)
+-    near(SAID.ats, p0[5]!)
+-    near(SAID.hand, p0[6]!)
+     near(SAID.chromeTab, p0[7]!)
+     const p1 = starts(1)
+     near(SAID.butThen, p1[0]!)
+@@ -42,6 +37,15 @@ describe('the cue table of the film fight', () => {
+     near(SAID.oneMore, p2[1]!)
+     for (const c of CUES) if (c.said && !c.kept && c.name !== 'ROUND1') expect(c.frame, c.name).toBe(SAID[c.said])
+   })
++  it('lays the blows of round one on the beats of the music, counted back from the arrow landing flat on bar 24 beat 3', () => {
++    const beat = 28.5749
++    const on = (frame: number, beats: number) => expect(Math.abs(frame - (CUE.HIT2 - beats * beat))).toBeLessThanOrEqual(0.5)
++    on(CUE.STRAFE + STRAFE.lead, 9.25)
++    on(CUE.HIT1, 3)
++    on(CUE.SLAM + SLAM.rear, 0.75)
++    expect([CUE.FORMED, CUE.STRAFE, CUE.SWEEP, cueEnd('SWEEP'), CUE.HIT1, CUE.SLAM, CUE.HIT2, CUE.CRAWL]).toEqual([7819, 7956, 8088, 8170, 8164, 8217, 8250, 8317])
++    expect([SAID.giveUp, SAID.salary, SAID.guarantee, SAID.hand]).toEqual([7875, CUE.STRAFE, 8057, CUE.CRAWL])
++  })
+   it('keeps the present marks of the code within a frame of the events of the cut list', () => {
+     const ev = (name: string) => cut.events.find((e) => e.frame >= SCENE.first && e.frame <= SCENE.last && e.name === name)!.frame
+     const pairs: [number, string][] = [[CUE.DARK, 'checkbox'], [CUE.ARRIVAL, 'button-crack'], [CUE.FORMED, 'boss-formed'], [CUE.POWERUP, 'power-up'], [CUE.DOWN, 'power-down'], [CUE.ARMS, 'finish-arms'], [CUE.FIRE, 'finish-fire'], [CUE.GONE, 'boss-gone'], [CUE.WALK, 'finish-walk'], [CUE.PRESS, 'finish-press']]
+@@ -71,7 +75,7 @@ describe('the cue table of the film fight', () => {
+     expect(filmFrameOf(1)).toBe(SCENE.first + 60)
+     expect(sinceCue('FIRE', CUE.FIRE + 30)).toBe(0.5)
+     expect(cueAt(CUE.SWEEP + 1)).toBe('SWEEP')
+-    expect(cueEnd('SWEEP')).toBe(8184)
++    expect(cueEnd('SWEEP')).toBe(8170)
+     expect(cueEnd('HOLD')).toBe(CUE.MUSIC)
+   })
+ })
+diff --git a/tests/c8s-acting-place.test.ts b/tests/c8s-acting-place.test.ts
+new file mode 100644
+index 00000000..55e61444
+--- /dev/null
++++ b/tests/c8s-acting-place.test.ts
+@@ -0,0 +1,35 @@
++import { describe, expect, it } from 'vitest'
++import { CursorBody } from '../src/cursor/body'
++import { CENTRE, directed, filmed, lostPlaceAt } from '../src/cursor/act/pain'
++import { arrowAt } from '../src/boss/film/path'
++import { CUE, SCENE } from '../src/boss/film/cues'
++
++const emit = (): void => {}
++
++describe('the lost round: the film\'s path and the drawn arrow are one place', () => {
++  it('arrowAt is within 2 px of the middle of the body as it is drawn, on every frame from 50 before the slam to the crawl cue and 3 on', () => {
++    const c = new CursorBody()
++    c.reset(600, 520)
++    let worst = 0
++    for (let f = CUE.HIT2 - 50; f <= CUE.CRAWL + 3; f++) {
++      const t = (f - SCENE.first) / SCENE.fps
++      c.direct(t)
++      c.step({ x: 600, y: 520 }, emit, false)
++      const p = filmed(c.pose(), directed(t), [0, 0])
++      const cos = Math.cos(p.spin), sin = Math.sin(p.spin)
++      const drawn = [p.x + (CENTRE[0] * cos - CENTRE[1] * sin) * p.scale, p.y + (CENTRE[0] * sin + CENTRE[1] * cos) * p.scale]
++      const a = arrowAt(f)!
++      const apart = Math.hypot(a.x - drawn[0], a.y - drawn[1])
++      worst = Math.max(worst, apart)
++      expect(apart, `frame ${f}: drawn ${drawn[0].toFixed(1)}, ${drawn[1].toFixed(1)}; arrowAt ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`).toBeLessThan(2)
++      expect(lostPlaceAt(f)).not.toBeNull()
++    }
++    expect(worst).toBeLessThan(2)
++  })
++  it('the track is given from the catch to the turn and nowhere else', () => {
++    expect(lostPlaceAt(CUE.FORMED)).toBeNull()
++    expect(lostPlaceAt(CUE.TURN)).toBeNull()
++    expect(lostPlaceAt(CUE.TURN - 1)).not.toBeNull()
++    expect(lostPlaceAt(CUE.HIT2)!.z).toBe(0)
++  })
++})

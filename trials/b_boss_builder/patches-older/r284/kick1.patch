@@ -1,0 +1,67 @@
+diff --git a/src/boss/film/answers.ts b/src/boss/film/answers.ts
+index c2aefcbe..43dc92f4 100644
+--- a/src/boss/film/answers.ts
++++ b/src/boss/film/answers.ts
+@@ -34,6 +34,7 @@ export interface AnswerCall {
+   leg?: number
+   way?: StrikeWay
+   jolt?: number
++  snap?: number
+   reel?: number
+   hurt?: number
+   shove?: number
+@@ -41,7 +42,7 @@ export interface AnswerCall {
+   off?: readonly [number, number, number]
+ }
+ 
+-export interface Settled { bar: string; take?: AnswerKind; with?: AnswerCall['with']; lengths?: readonly number[]; lands?: AnswerCall['lands']; to?: readonly [number, number]; rises?: boolean; toBar?: string; on?: number; low?: boolean; still?: boolean; tall?: boolean; leg?: number; way?: StrikeWay; jolt?: number; reel?: number; hurt?: number; shove?: number; caught?: readonly number[]; off?: string }
++export interface Settled { bar: string; take?: AnswerKind; with?: AnswerCall['with']; lengths?: readonly number[]; lands?: AnswerCall['lands']; to?: readonly [number, number]; rises?: boolean; toBar?: string; on?: number; low?: boolean; still?: boolean; tall?: boolean; leg?: number; way?: StrikeWay; jolt?: number; snap?: number; reel?: number; hurt?: number; shove?: number; caught?: readonly number[]; off?: string }
+ const JAB = { take: 'back', lengths: [5, 2] } as const
+ const CARRY = { take: 'lifted' } as const
+ const STAMP = { take: 'strike', on: -1, still: true, lengths: [3, 2, 1, 1] } as const
+@@ -61,7 +62,7 @@ const WIDE: readonly Settled[] = [
+   { bar: '67.3e', ...JAB, jolt: 24, hurt: 1 }, { bar: '67.3+', ...JAB, jolt: 13 }, { bar: '67.3a', ...JAB, jolt: 20 }, { bar: '67.4', ...JAB, jolt: 15, hurt: 1 },
+   { bar: '67.4e', ...JAB, jolt: 23 }, { bar: '67.4+', ...JAB, jolt: 17 }, { bar: '67.4a', ...JAB, jolt: 24, reel: 130, hurt: 0.6, lengths: [12, 24] }
+ ]
+-export const SETTLED: readonly Settled[] = [{ bar: '43.3', shove: 6 }, { bar: '43.4', take: 'strike', on: 0 }, { bar: '44.1', lands: 'knee' }, { bar: '44.2', ...JAB, jolt: 18 }, { bar: '44.2e', ...JAB, jolt: 12 }, { bar: '44.2+', ...JAB, jolt: 24 }, { bar: '44.2a', ...JAB, jolt: 15 }, { bar: '44.3', rises: true }, ...WIDE]
++export const SETTLED: readonly Settled[] = [{ bar: '43.3', shove: 6 }, { bar: '43.4', take: 'strike', on: 0 }, { bar: '44.1', lands: 'knee' }, { bar: '44.2', ...JAB, jolt: 18 }, { bar: '44.2e', ...JAB, jolt: 12 }, { bar: '44.2+', ...JAB, jolt: 24 }, { bar: '44.2a', ...JAB, jolt: 15 }, { bar: '44.3', rises: true, jolt: 26, snap: 0.14 }, ...WIDE]
+ const TAKES: Record<string, AnswerKind> = { BLOCK: 'guard', BACK: 'back', OVER: 'over', THROWN: 'thrown' }
+ export const CALLS: readonly AnswerCall[] = []
+ export const PHRASES: readonly string[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G']
+@@ -69,7 +70,7 @@ export const PHRASES: readonly string[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G']
+ export const ANSWER_SET = {
+   blend: 3,
+   whole: 1e-6,
+-  back: { lengths: [14, 12], far: [40, 420], lag: 2, rock: [0.08, 0.5], peak: 4, fade: 7, sway: 0.1, dip: 22, step: 20, jolt: 3.5, reel: { out: 0.35, back: 0.45, feet: 0.6, late: 2, more: 0.7, lift: 2.2, tilt: 0.16 }, hurt: { over: 6, slow: 30, sinks: [['69.2+', 22]] as readonly (readonly [string, number])[], roll: 0.0873, gun: -0.12, sag: 9, nose: 0.06, pull: 0.16, leg: 3 } },
++  back: { lengths: [14, 12], far: [40, 420], lag: 2, rock: [0.08, 0.5], peak: 4, fade: 7, sway: 0.1, dip: 22, step: 20, jolt: 3.5, lift: 40, reel: { out: 0.35, back: 0.45, feet: 0.6, late: 2, more: 0.7, lift: 2.2, tilt: 0.16 }, hurt: { over: 6, slow: 30, sinks: [['69.2+', 22]] as readonly (readonly [string, number])[], roll: 0.0873, gun: -0.12, sag: 9, nose: 0.06, pull: 0.16, leg: 3 } },
+   down: { side: 1.32, flat: 2.95, mass: 190, sway: [6, 24, 0.05], near: 0.9, off: 4, fold: 0.55, out: 0.08, tread: 0.22, kick: 0.14, wave: 0.9, bounce: [14, 30], spring: 8, rest: [0.1, 5, 0.75], step: 18, rise: { rock: 0.27, sway: 0.13, turn: [0.2, 0.5], lie: [0.3, 0.55], legs: [0.24, 0.12, 0.16], heave: [0.62, 0.22, 14], sag: [0.84, 0.16, 9] } },
+   over: { lengths: [16, 26, 54], far: [30, 90], run: 6 },
+   knee: { lengths: [7, 26, 30], roll: 0.34, pitch: 0.3, dip: 32, pull: 0.3, jolt: 8, spring: 6, buckle: 3, drop: 1.5, shove: [12, 5] },
+@@ -381,11 +382,11 @@ function called(a: Settled): AnswerCall | null {
+     const stood = CUES[n0 + (a.on ?? 0)] ?? cue, A = ANSWER_SET.strike, span = a.toBar ? frameAt(a.toBar) - frameAt(a.bar) : 0
+     const lengths = a.lengths ?? (span <= 0 ? undefined : kind === 'lifted' ? [ANSWER_SET.lifted.lengths[0], span] : kind === 'swung' ? [span] : kind === 'thrown' ? [span, ...ANSWER_SET.thrown.lengths.slice(1)] : undefined)
+     const high = !a.tall ? undefined : kind === 'swung' ? ANSWER_SET.swung.tall : kind === 'thrown' ? ANSWER_SET.thrown.tall : undefined
+-    return { frame: frameAt(a.bar), kind, force: A.force, from: stood.arrow, hit: (kind === 'strike' ? aimed(a.bar, cue.boss, a.on !== undefined ? A.floor : a.low ? A.low : null, a.caught) : null) ?? (a.on !== undefined || a.low ? [stood.arrow[0], stood.arrow[1], a.on !== undefined ? A.floor : A.low] : undefined), at: kind === 'swung' ? cue.arrow : cue.boss, to, lengths, lands: a.lands, stays: a.still, high, leg: a.leg, way: a.way, jolt: a.jolt, reel: a.reel, hurt: a.hurt, shove: a.shove, caught: a.caught, off: offOf(a.off) }
++    return { frame: frameAt(a.bar), kind, force: A.force, from: stood.arrow, hit: (kind === 'strike' ? aimed(a.bar, cue.boss, a.on !== undefined ? A.floor : a.low ? A.low : null, a.caught) : null) ?? (a.on !== undefined || a.low ? [stood.arrow[0], stood.arrow[1], a.on !== undefined ? A.floor : A.low] : undefined), at: kind === 'swung' ? cue.arrow : cue.boss, to, lengths, lands: a.lands, stays: a.still, high, leg: a.leg, way: a.way, jolt: a.jolt, snap: a.snap, reel: a.reel, hurt: a.hurt, shove: a.shove, caught: a.caught, off: offOf(a.off) }
+   }
+   if (!r || !kind) return null
+   const n = Math.hypot(r.at[0] - r.from[0], r.at[1] - r.from[1]) || 1, proud = kind === 'guard' ? ANSWER_SET.guard.proud / n : 0
+-  return { frame: r.frame, kind, force: r.force, from: r.from, hit: (kind === 'strike' ? aimed(a.bar, r.at, null, a.caught) : null) ?? [r.hit[0] + (r.at[0] - r.from[0]) * proud, r.hit[1] + (r.at[1] - r.from[1]) * proud, r.hit[2]], at: r.at, leg: a.leg, way: a.way, jolt: a.jolt, reel: a.reel, hurt: a.hurt, shove: a.shove, caught: a.caught, off: offOf(a.off), to: to ?? (kind === 'guard' ? r.at : kind === 'back' && next ? next.boss : undefined), with: a.with, lengths: a.lengths, lands: a.lands, rises: a.rises }
++  return { frame: r.frame, kind, force: r.force, from: r.from, hit: (kind === 'strike' ? aimed(a.bar, r.at, null, a.caught) : null) ?? [r.hit[0] + (r.at[0] - r.from[0]) * proud, r.hit[1] + (r.at[1] - r.from[1]) * proud, r.hit[2]], at: r.at, leg: a.leg, way: a.way, jolt: a.jolt, snap: a.snap, reel: a.reel, hurt: a.hurt, shove: a.shove, caught: a.caught, off: offOf(a.off), to: to ?? (kind === 'guard' ? r.at : kind === 'back' && next ? next.boss : undefined), with: a.with, lengths: a.lengths, lands: a.lands, rises: a.rises }
+ }
+ const phraseAt = (bar: string): string => CUES.find((k) => k.at === bar)?.shot.charAt(0) ?? ''
+ function trod(list: readonly AnswerCall[], phrases: readonly string[]): AnswerCall[] {
+@@ -447,9 +448,10 @@ function stoodBy(list: readonly AnswerCall[], i: number, frame: number): Stood {
+   const c = list[i]!, age = frame - startAt(c), S = startOf(list, i), calm = calmOf(list, i)
+   const now = kinds[c.kind](c, age, calm)
+   const B = blended(S, c.kind === 'guard' ? now : { ...now, gun: S.gun * (1 - ease(age / ANSWER_SET.guard.lengths[2])) }, ease(age / ANSWER_SET.blend))
+-  if (!c.jolt || c.kind !== 'back') return B
+-  const w = wayOf(c, calm, 0), j = c.jolt * (age < 1 ? 0.5 + 0.5 * Math.max(0, age) : 1 - ease((age - 1) / ANSWER_SET.back.jolt))
+-  return { ...B, x: B.x + w.dx * j, y: B.y + w.dy * j }
++  if (c.kind !== 'back' || (!c.jolt && !c.snap)) return B
++  const w = wayOf(c, calm, 0), on = age < 1 ? 0.5 + 0.5 * Math.max(0, age) : 1 - ease((age - 1) / ANSWER_SET.back.jolt), j = (c.jolt ?? 0) * on, q = (c.snap ?? 0) * on
++  const along = (f: Foot): number => (f.x - B.x) * w.dx + (f.y - B.y) * w.dy, near = q > 0 ? B.feet.reduce((b, f, i) => (along(f) < along(B.feet[b]!) ? i : b), 0) : -1
++  return { ...B, x: B.x + w.dx * j, y: B.y + w.dy * j, pitch: B.pitch + q * w.fwd, roll: B.roll - q * w.left, feet: B.feet.map((f, i) => (i === near ? { ...f, z: f.z + ANSWER_SET.back.lift * on } : f)) }
+ }
+ export const fileOf = (own: number): number => unseen(() => {
+   if (fightClock(own) === own) return own

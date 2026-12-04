@@ -1,0 +1,29 @@
+diff --git a/src/boss/film/answers.ts b/src/boss/film/answers.ts
+index c2aefcbe..ecad7302 100644
+--- a/src/boss/film/answers.ts
++++ b/src/boss/film/answers.ts
+@@ -6,7 +6,7 @@ import { fightPlaceIn } from '../fight/choreo'
+ import { CUES, fightClock, frameAt } from '../fight/score'
+ import { FIGHT_ON } from '../../film-clock'
+ import { unseen } from './alone'
+-import { bossPlaceAt, PLACE2 } from './act'
++import { bossPlaceAt, PLACE2, STATE } from './act'
+ import { CUE } from './cues'
+ import { BODY } from './top'
+ 
+@@ -476,7 +476,14 @@ function restedAt(own: number, calls: readonly AnswerCall[]): readonly [number,
+   if (i < 0) { const at = list[0]!.at; return at && !list[0]!.comes ? [at[0], at[1], 0] : null }
+   const end = endAt(list[i]!), E = stoodBy(list, i, end)
+   const within = list[i]!.leaves
+-  if (within === undefined) return [E.x, E.y, i + 1 >= list.length ? Math.max(0, own - end - REST.after) : 0, E.head]
++  if (within === undefined) {
++    if (i + 1 < list.length) return [E.x, E.y, 0, E.head]
++    const dead = Math.round(fightClock(CUE.FALL)) - STATE.end.eye.length - STATE.end.drop.length - 1
++    const was = unseen(() => bossPlaceAt(fileOf(end + REST.after))), span = (Math.hypot(E.x - was.x, E.y - was.y) + Math.abs(was.heading - E.head) * REST.turn) / REST.pace || 1
++    if (calls !== CALLS || !FIGHT_ON || end >= dead || end + REST.after + span <= dead) return [E.x, E.y, Math.max(0, own - end - REST.after), E.head]
++    const from = Math.max(end, dead - span)
++    return [E.x, E.y, Math.max(0, own - from), E.head, dead - from]
++  }
+   const old = unseen(() => bossPlaceAt(fileOf(end + REST.after))), far = Math.hypot(E.x - old.x, E.y - old.y) + Math.abs(old.heading - E.head) * REST.turn
+   return [E.x, E.y, Math.max(0, own - end - REST.after), E.head, Math.max(1, Math.min(within, far / REST.haste))]
+ }

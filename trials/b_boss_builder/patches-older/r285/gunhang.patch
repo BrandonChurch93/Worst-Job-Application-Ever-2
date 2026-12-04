@@ -1,0 +1,54 @@
+diff --git a/src/boss/film/act.ts b/src/boss/film/act.ts
+index 01957515..d78d9f4a 100644
+--- a/src/boss/film/act.ts
++++ b/src/boss/film/act.ts
+@@ -203,10 +203,10 @@ export const pinnedAt = (frame: number | null): frame is number => frame !== nul
+ export const STATE = {
+   flicker: { every: 3, low: 0.5, share: 0.2, dip: 0.12 },
+   gutter: { window: 14, low: [0.1, 0.03], share: [0.55, 1], out: [4, 10], lead: 3, dips: [0.35, 0.8, 0.2], strike: 1.25, sag: 0.5, puff: [0.3, 0.75], cough: 2, eye: 0.8, jerk: 0.35 },
+-  end: { dip: [0.3, 0.6], lit: 0.4, eye: [0.15, 0.15, 0.8, 0.8, 0.12, 0.12, 0.12, 0.12, 0.6, 0.6] as readonly number[], drop: [0.05, 0.05, 0.16, 0.16, 0.36, 0.36, 0.66, 0.66, 1, 1, 0.88, 0.88, 1, 1] as readonly number[] },
++  end: { dip: [0.3, 0.6], gun: [0.24, 0.42, 0.5], rise: [4, 14], lit: 0.4, eye: [0.15, 0.15, 0.8, 0.8, 0.12, 0.12, 0.12, 0.12, 0.6, 0.6] as readonly number[], drop: [0.05, 0.05, 0.16, 0.16, 0.36, 0.36, 0.66, 0.66, 1, 1, 0.88, 0.88, 1, 1] as readonly number[] },
+   dead: { lead: 10, stutter: 4, keep: 0.3, low: 0.04, warm: 0.02, glow: 0.7, wake: 40, droop: 0.22, sag: 16, eye: [0.25, 0.9, 0.15, 0] as readonly number[], strikes: [[14, 4, 0.5], [31, 3, 0.28]] as readonly (readonly [number, number, number])[] }
+ } as const
+-export interface Lamps { lit: number; sputter: number; eye: number; sag: number }
++export interface Lamps { lit: number; sputter: number; eye: number; sag: number; gun?: number }
+ export const WAVE = { on: false as boolean, from: CUE.FALL - 32, step: 5, groups: 5, beats: [0.2, 1.3, 0.1, 0.8, 0.05, 0.45, 0.05] as readonly number[], dead: 0.03, eye: [0.6, 1.3, 0.3, 1, 0.2, 0.8, 0.1, 0] as readonly number[] } as const
+ export interface Lines { body: number; lines: number[] }
+ export function linesAt(frame: number): Lines {
+@@ -224,9 +224,20 @@ export function stateAt(file: number): Lamps {
+ }
+ function heldEnd(at: number): Lamps {
+   const G = STATE.gutter, D = STATE.dead, E = STATE.end, n = at - (CUE.FALL - E.eye.length - E.drop.length)
+-  if (n < 0) { const L = lampsOn(at, at), k = (at - CUE.VOLLEY) / (CUE.FALL - CUE.VOLLEY); return { ...L, sag: L.sag * (E.dip[0] + (E.dip[1] - E.dip[0]) * k) } }
+-  const eye = E.eye[n] ?? 0
+-  return { lit: eye > E.lit ? (1 - G.sag) * eye : D.low, sputter: 0, eye, sag: D.sag * (E.drop[n - E.eye.length] ?? 0) }
++  if (n < 0) { const L = lampsOn(at, at), k = (at - CUE.VOLLEY) / (CUE.FALL - CUE.VOLLEY); return { ...L, sag: L.sag * (E.dip[0] + (E.dip[1] - E.dip[0]) * k), gun: hungAt(at) } }
++  const eye = E.eye[n] ?? 0, drop = E.drop[n - E.eye.length] ?? 0
++  return { lit: eye > E.lit ? (1 - G.sag) * eye : D.low, sputter: 0, eye, sag: D.sag * drop, gun: Math.max(hungAt(at), E.gun[2] * drop) }
++}
++function hungAt(at: number): number {
++  const D = STATE.dead, E = STATE.end, last = CUE.FALL - E.eye.length - E.drop.length - 1
++  let hung = 0
++  for (let a = Math.min(at, last); at - a <= E.rise[1] && a >= CUE.VOLLEY; a--) {
++    const sag = lampsOn(a, a).sag
++    if (sag <= 0) continue
++    const k = (a - CUE.VOLLEY) / (CUE.FALL - CUE.VOLLEY)
++    hung = Math.max(hung, (E.gun[0] + (E.gun[1] - E.gun[0]) * k) * (sag / D.sag) * (1 - ease((at - a) / (E.rise[0] + (E.rise[1] - E.rise[0]) * k))))
++  }
++  return hung
+ }
+ function lampsOn(frame: number, tick: number): Lamps {
+   const G = STATE.gutter, D = STATE.dead
+diff --git a/src/boss/film/top.ts b/src/boss/film/top.ts
+index c89da8a4..f2de0ef5 100644
+--- a/src/boss/film/top.ts
++++ b/src/boss/film/top.ts
+@@ -38,7 +38,7 @@ export function hullPointAt(frame: number, fwd: number, left: number, up: number
+   return [L.x + ahead * c + side * s, L.y + ahead * s - side * c, z * cp - fwd * sp + L.risen * K]
+ }
+ 
+-export const barrelDroopAt = (frame: number): number => (frame < CUE.DOWN ? (STATE.dead.droop * stateAt(Math.floor(frame)).sag) / STATE.dead.sag : 0)
++export const barrelDroopAt = (frame: number): number => { if (frame >= CUE.DOWN) return 0; const s = stateAt(Math.floor(frame)); return (STATE.dead.droop * s.sag) / STATE.dead.sag + (s.gun ?? 0) }
+ export function barrelPointAt(frame: number, fwd: number, left: number, up: number): [number, number, number] {
+   const d = barrelDroopAt(frame), px = CANNON.pivotX * K, pz = (CANNON.z + BODY.risen) * K, x = fwd - px, z = up - pz
+   return hullPointAt(frame, px + x * Math.cos(d) + z * Math.sin(d), left, pz - x * Math.sin(d) + z * Math.cos(d))
