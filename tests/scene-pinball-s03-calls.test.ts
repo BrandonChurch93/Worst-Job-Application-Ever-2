@@ -192,6 +192,13 @@ describe('pinball scene, sequence 3: the effects, the room and the cues', () => 
     expect(at('click') - ringOnAt()).toBeGreaterThanOrEqual(12)
     expect(until - at('click')).toBeGreaterThanOrEqual(9)
     expect(ids(at('land')).includes('kitfx.trail')).toBe(true)
+    // The trail ends at his landing and begins again on the click (ruling T101 a): none on the click's own frame, his new way three frames on.
+    expect(fxAt(at('land') - 1).scorch).toMatchObject({ from: at('kick'), to: at('land') - 1, left: 1 })
+    expect(fxAt(at('click') - 1).scorch.to).toBe(at('land'))
+    expect(fxAt(at('click') - 1).scorch.left).toBeLessThan(0.5)
+    expect(ids(at('click')).includes('kitfx.trail')).toBe(false)
+    expect(fxAt(at('click') + 3).scorch).toMatchObject({ on: true, from: at('click'), to: at('click') + 3, left: 1 })
+    expect(ids(at('click') + 3).includes('kitfx.trail')).toBe(true)
     // The fire is handed the path he came by, newest first: it streams back along his path, never ahead of him.
     const fire = drawn(at('sling') - 1).find((s) => s.id === 'kitfx.fire.0')!
     const b = ballAt(at('sling') - 1), w = ballAt(at('sling') - 3)

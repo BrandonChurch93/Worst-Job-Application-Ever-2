@@ -42,7 +42,7 @@ export const FX = {
 export interface FxCalls {
   steam: { level: number; seconds: number } // from the firehouse's eaves, rising through the hold, cleared at the kick
   fire: { on: boolean; level: number; seconds: number; lean: [number, number]; speed: number } // the burning ball: true seconds since it caught, the way the flames lean (against his way), his speed
-  scorch: { on: boolean; from: number } // the scorch trail on the floor: drawn along his path from the frame `from`
+  scorch: { on: boolean; from: number; to: number; left: number } // the scorch trail on the floor: his way from the frame `from` to the frame `to`; `left` 1 to 0 as it dies away
   embers: { on: boolean; seconds: number } // embers off him in shots 3.2 and 3.3; they hang as the film slows
   rate: number // the film's rate: 1, down to a tenth in the one slow motion
   // The pointer's ring round the flipper, the orange outline of the active Email field, 0 to 1. It FLICKERS on the flipper from the first picture of the
@@ -68,7 +68,10 @@ export function fxAt(n: number): FxCalls {
   return {
     steam: { level: held ? (since(n, 'slam') + 1) / (kick - at('slam')) : fall(since(n, 'kick'), FX.steamClear), seconds: Math.max(0, timeAt(n) - timeAt(at('slam'))) },
     fire: { on: lit, level: Math.min(1, Math.max(0, (shown - FX.coalUnder) / (FX.flameFrom - FX.coalUnder))), seconds: lit ? timeAt(n) - timeAt(kick) : 0, lean: b.speed > 0 ? [-b.vx / b.speed, -b.vy / b.speed] : [0, 0], speed: b.speed },
-    scorch: { on: lit, from: kick },
+    // THE TRAIL ENDS AT try3Land, where his fire falls with his speed, and begins again with his fire on click1 (ruling T101 a): to his landing it is
+    // his way from the kick; from his landing it grows no more and dies away over the frames of his roll; from the click it is his way from the click
+    // (sequence 4 goes on with that same call).
+    scorch: n >= click ? { on: true, from: click, to: n, left: 1 } : { on: lit, from: kick, to: Math.min(n, at('land')), left: n < at('land') ? 1 : Math.max(0, 1 - (n - at('land')) / Math.max(1, click - at('land'))) },
     embers: { on: n >= at('sling'), seconds: Math.max(0, timeAt(n) - timeAt(at('sling'))) },
     rate: rateAt(n),
     ring: { id: FLIPPER_ID, state, level: state === 'burst' ? fall(since(n, 'click'), FX.clickRing) : state === 'flicker' ? FX.flicker + (FX.flickerTo - FX.flicker) * Math.min(1, (n - ringOnAt()) / Math.max(1, click - ringOnAt())) : 0 },
@@ -102,7 +105,8 @@ export const draw: Draw = (c, out) => {
   // frames stays burning there after he has left. On the take's true seconds his flames lean back along the way he came, at the world's speed.
   // The kit lays his fire along the places `was` gives; a whole frame apart at his speed they lie 0.6 balls apart and the fire's tail stands where he
   // has left. `LEAN` of a true frame apart they lie close behind him: the fire rides on him and leans back along his way.
-  const was: fx.Was = (back) => ballAt(frameAtTime(timeAt(n) - (back * LEAN) / FPS, n))
+  const wasAt = (m: number): fx.Was => (back) => ballAt(frameAtTime(timeAt(m) - (back * LEAN) / FPS, m))
+  const was = wasAt(n)
   const clock = timeAt(n) * FPS // the take's slowed clock, in frames: flames, steam and lamps run on it (ruling R8)
   // NO STEAM at the eaves (the director, 5:16 AM MT December 4: struck; a pale thing on the brick with no cause the eye sees is worse than
   // nothing in the hold). `steam` stays in fxAt for the sound's hiss alone; nothing of it is drawn.
@@ -111,7 +115,7 @@ export const draw: Draw = (c, out) => {
   // HIS FIRE FOLLOWS HIS SPEED (ruling T67 c): the kit's own doing inside fx.burn (a coal no larger than he while he is slow in the picture, the
   // whole fire when he flies; the burst of catching whole from houseKick's own frame, T75 e). `fire.level` says the same for the tests and the sound.
   if (f.fire.on) fx.burn(out, { n, clock, ball, was, lit: f.fire.seconds * FPS })
-  if (f.scorch.on) fx.scorch(out, { was, frames: n - f.scorch.from })
+  if (f.scorch.on) fx.scorch(out, { was: wasAt(f.scorch.to), frames: f.scorch.to - f.scorch.from, left: f.scorch.left })
   // The pointer's ring round the flipper: flickering from the kick, lit while his point is on the flipper, bursting outward at the click. The click's
   // ring of light over the glass.
   if (f.ring.state !== 'off' && f.ring.level > 0) fx.flipperRing(out, { flipper: FLIPPER_INDEX, deg: flipperDeg(FLIPPER_INDEX, n), state: f.ring.state, k: f.ring.state === 'burst' ? since(n, 'click') / FX.clickRing : f.ring.level, n, of: f.ring.state === 'flicker' ? 'before' : 'click' })
