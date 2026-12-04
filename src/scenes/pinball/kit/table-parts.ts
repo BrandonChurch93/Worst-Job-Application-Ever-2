@@ -37,6 +37,7 @@ import type { DrawList, Shape } from '../../../stage/types'
 import { DOORS, anchorId, fixedShapes, movingShapes } from '../../../table/draw'
 import { BALL, FLIP, FLIP_REACH, TIER_Y, floorZ, holdOf, table } from '../../../table/layout'
 import type { Machine } from '../../../table/physics'
+import { parts as PLAY } from '../../../table/real/play'
 import { parts as CORPORATE } from '../../../table/real/models/corporate'
 import { DOOR as OLD_DOOR, buildRevolving, dropRevolving } from '../../../table/real/models/corporate/revolving'
 import { doorOf as oldHouseDoor, parts as STREET } from '../../../table/real/models/street'
@@ -188,9 +189,10 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
 /** This kit's own picture switches, each on by default and each off alone (they lie here until wiring gives them a home in ../switches):
  *  doorSweep: the whirling door's swept glass (off: the old sharp wings turn); houseDoorShuts: the firehouse's door shutting on him (off: it hangs
  *  where it hangs at rest, as approved); sweepClear: the sweep left out where it stands between him and the lens (off: every rib is drawn); clicksStandIn: the right Street flipper's answer to the clicks while the take has no track of it;
- *  slingJolt: a Street slingshot's plate leaping on a blow (off: the old plate's own small lift);
+ *  slingJolt: a Street slingshot's plate leaping on a blow (off: the old plate's own small lift); plateShudder: the Student Loans plate he
+ *  runs into on houseSlam shuddering and standing (off: it stands still); doorPushed: the revolving door's struck wing going ahead of him;
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true }
+export const KIT_SWITCH = { doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -670,6 +672,8 @@ export interface PartsAt {
   hq: number
   // Radians the door had turned when it met HQ's shut doors (only with the doors left shut; absent: as `door`).
   lie?: number
+  // The drop plate he runs into, shuddering: the layout's index of the target and the share of its lean (absent: none).
+  plate?: [number, number]
   // Seconds since a thing of the layout was last struck, by the old table's own key; absent: long ago.
   since: Record<string, number>
   // The cold steel balls on the table.
@@ -688,6 +692,10 @@ const houseLeaf = (n: number): PartsAt['house'] => {
 // which no view of the scene shows. Struck in the scene, the plate leaps and is shoved the way it kicks, on the blow's own frame and the next
 // (T48, point 6), and settles. The plate at rest is the old plate, untouched; the lamp under it is the lights kit's and the flash the effects'.
 export const JOLT = { part: 'pinball-road-signs', old: 'model-road-signs', up: 18, out: 12, die: 14, beat: 40, seconds: 0.5 }
+/** The share of its leap a struck plate stands at, the seconds since its blow. */
+const leap = (t: number): number => (t >= 0 && t < JOLT.seconds ? Math.exp(-JOLT.die * t) * Math.abs(Math.cos(JOLT.beat * t)) : 0)
+/** Pixels a slingshot's plate stands lifted over its rest on a frame (0 for any but the Street's, and with the switch off): for a light laid on it. */
+export const slingLift = (id: string, n: number): number => (KIT_SWITCH.slingJolt && id.startsWith('street.sling.') ? JOLT.up * leap(struckSince(id, n)) : 0)
 const oldSigns = STREET[JOLT.old]!
 const jolted: PartMaker = {
   key: (s, ctx) => { const k = oldSigns.key(s, ctx); return k ? `jolt-1|${k}` : k },
@@ -698,15 +706,56 @@ const jolted: PartMaker = {
     for (const plate of o.children) {
       const side = plate.userData.side as string
       const t = side === 'left' ? left : right
-      const live = t >= 0 && t < JOLT.seconds ? Math.exp(-JOLT.die * t) * Math.abs(Math.cos(JOLT.beat * t)) : 0
+      const live = leap(t)
       plate.position.z += JOLT.up * live
       plate.position.x = JOLT.out * live * (side === 'left' ? 1 : -1)
     }
   },
   drop: (o) => oldSigns.drop?.(o)
 }
+// THE STUDENT LOANS PLATE SHUDDERS AND STANDS (T59 f, 4:13 AM; switch plateShudder). On the take's name `name` he runs into a drop plate of the
+// Street (the one his glass touches there, found from his place: no plate is named here); it is what stops him. The plate rocks back under the
+// blow on the name's frame and the three after (`shares` of `lean`, dying, T48 point 6) and STANDS: it does not fall, and it is not moved at rest.
+export const SHUDDER = { part: 'pinball-targets', old: 'targets', name: 'houseSlam', lean: 9 * DEG, shares: [1, 0.55, -0.3, 0.12], reach: 0.08 }
+/** The drop plate he strikes on `name` (the layout's index of the target, -1: none) and the share of its lean on a frame. */
+export const plateShudder = (n: number): [number, number] | undefined => {
+  if (!KIT_SWITCH.plateShudder || !has(SHUDDER.name)) return undefined
+  const f = Math.floor(n - at(SHUDDER.name) + 1e-6)
+  if (f < 0 || f >= SHUDDER.shares.length) return undefined
+  const b = ballAt(at(SHUDDER.name))
+  let best = -1
+  let near = 0.5 + SHUDDER.reach
+  for (const t of table.targets) {
+    if (t.kind !== 'drop' || t.tier !== 2) continue
+    const dx = Math.max(t.box[0] - b.x, 0, b.x - t.box[0] - t.box[2])
+    const dy = Math.max(t.box[1] - b.y, 0, b.y - t.box[1] - t.box[3])
+    const d = Math.hypot(dx, dy)
+    if (d < near) { near = d; best = t.index }
+  }
+  return best < 0 ? undefined : [best, SHUDDER.shares[f]!]
+}
+const oldTargets = PLAY[SHUDDER.old]!
+const rock = { at: new THREE.Matrix4(), turn: new THREE.Matrix4() }
+const shuddering: PartMaker = {
+  key: (s, ctx) => { const k = oldTargets.key(s, ctx); return k ? `shudder-1|${k}` : k },
+  make: (s, ctx) => oldTargets.make(s, ctx),
+  pose(o, s, ctx) {
+    oldTargets.pose?.(o, s, ctx)
+    const [index = -1, share = 0] = s.v ?? []
+    const built = o.userData.built as { plates: { mesh: THREE.InstancedMesh; bank: { list: { index: number; n: [number, number] }[] }; at: [number, number][] }[] } | undefined
+    for (const p of built?.plates ?? []) {
+      p.bank.list.forEach((t, i) => {
+        if (t.index !== index) return
+        // The plate rocks about its foot, its top going back, away from the face he struck.
+        p.mesh.setMatrixAt(i, rock.at.makeTranslation(p.at[i]![0], p.at[i]![1], 0).multiply(rock.turn.makeRotationY(-SHUDDER.lean * share * t.n[0])))
+        p.mesh.instanceMatrix.needsUpdate = true
+      })
+    }
+  },
+  drop: (o) => oldTargets.drop?.(o)
+}
 /** The makers of this kit's parts of the scene (the scene's page finds them by their place). */
-export const parts: Record<string, PartMaker> = { ...PARTS, [HOUSE.part]: house, [JOLT.part]: jolted }
+export const parts: Record<string, PartMaker> = { ...PARTS, [HOUSE.part]: house, [JOLT.part]: jolted, [SHUDDER.part]: shuddering }
 
 /** The state of every moving part on a frame. */
 export const partsAt = (n: number): PartsAt => {
@@ -715,7 +764,7 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), since, steel }
 }
 
 /** The old table's shapes with every moving part in a state. */
@@ -733,6 +782,7 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   if (s.hq > 0) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq] }
   const slings = [s.since['street.sling.left'] ?? LONG_AGO, s.since['street.sling.right'] ?? LONG_AGO]
   if (KIT_SWITCH.slingJolt && Math.min(...slings) < JOLT.seconds) stands[JOLT.old] = { part: JOLT.part, v: slings }
+  if (s.plate) stands[SHUDDER.old] = { part: SHUDDER.part, v: s.plate }
   if (Math.abs(s.house.raise - HANGS) > 1e-4 || s.house.bow > 1e-3) stands[HOUSE.old] = { part: HOUSE.part, v: [s.house.raise, s.house.bow, s.house.skew ?? 0, s.house.lean ?? 0] }
   const out: Shape[] = []
   for (const shape of [...fixedShapes(), ...movingShapes(fake, [], false, light.levels, s.pull, true, light.website)]) {
