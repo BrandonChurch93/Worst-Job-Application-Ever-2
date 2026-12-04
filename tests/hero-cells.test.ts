@@ -1,10 +1,14 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { ENTRANCE, heroEntrance } from '../src/cursor/fight/entrance'
 import { PLACES } from '../src/cursor/fight/places'
 import { CURSOR, HERO, beat, keyAt, plainPose } from '../src/cursor/fight/plain'
 import { ROUND1, heroRound1 } from '../src/cursor/fight/round1'
-import { STAND, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
-import { LAST_FEET, LAST_POSE, heroFinish } from '../src/cursor/fight/finish'
+import { POSES, STAND, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
+import { FINISH, LAST_FEET, LAST_POSE, heroFinish } from '../src/cursor/fight/finish'
+import { HUSH, heroHush } from '../src/cursor/fight/hush'
+import { GRID } from '../src/scenes/fight/clock/table'
 import { FIRE, finishState } from '../src/boss/finish/acting'
 import { BUTTON } from '../src/boss/finish/line'
 import { CUE, SCENE, setFilmFrame } from '../src/boss/film/cues'
@@ -250,5 +254,57 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
     expect(Math.hypot(up.x - LAST_FEET[0], up.y - LAST_FEET[1])).toBeGreaterThan(60)
     expect([down.x, down.y]).toEqual([LAST_FEET[0], LAST_FEET[1]])
     expect(tilt(down)).toBeCloseTo(tilt({ rise: down.rise }), 9)
+  })
+})
+
+describe('his length and swell in the fight stay inside the range of his standing figure\'s own poses', () => {
+  const lengths = Object.values(POSES).map((p) => p.stretch)
+  const LEAST = Math.min(...lengths), MOST = Math.max(...lengths)
+  const SWELL = 0.35
+  const quarter = 1 / (GRID.beatSeconds * GRID.fps) / 4
+
+  it('the range is the one his own poses show: length 0.88 to 1.08', () => {
+    expect([LEAST, MOST]).toEqual([POSES.kneesLand.stretch, POSES.fireOver.stretch])
+    expect([LEAST, MOST]).toEqual([0.88, 1.08])
+  })
+
+  it('no key written for the fight is longer or shorter than that, and none swells more than 0.35', () => {
+    for (const k of [...HUSH, ...FINISH]) {
+      expect(k.pose.stretch).toBeGreaterThanOrEqual(LEAST)
+      expect(k.pose.stretch).toBeLessThanOrEqual(MOST)
+      expect(k.pose.puff).toBeLessThanOrEqual(SWELL)
+    }
+    expect(FINISH.filter((k) => k.pose.stretch === MOST).length).toBeGreaterThan(0)
+  })
+
+  it('on every quarter frame of bars 5 to 16 the plain arrow is exactly his own length, with no swell', () => {
+    for (let b = beat(5, 1); b < beat(17, 1); b += quarter) {
+      const p = plainPose(keyAt(b < beat(9, 1) ? ENTRANCE : ROUND1, b))
+      expect(p.stretch).toBe(1)
+      expect(p.puff).toBe(0)
+    }
+  })
+
+  it('on every quarter frame of bars 42 to 55 his length is inside the range and his swell is 0.35 or under', () => {
+    let longest = 0, shortest = 9
+    for (let b = beat(42, 1); b < beat(56, 1); b += quarter) {
+      const p = b < beat(46, 1) ? heroHush(b) : heroFinish(b)
+      longest = Math.max(longest, p.stretch)
+      shortest = Math.min(shortest, p.stretch)
+      expect(p.puff).toBeLessThanOrEqual(SWELL)
+    }
+    expect(longest).toBeLessThanOrEqual(MOST)
+    expect(longest).toBe(MOST)
+    expect(shortest).toBeGreaterThanOrEqual(LEAST)
+  })
+
+  it('the breath of the last frames adds a swell of 0.35 at most and leaves his length inside the range', () => {
+    const text = readFileSync(join(__dirname, '..', 'src', 'scenes', 'fight', 's8-bars-046-055', 'hero.ts'), 'utf8')
+    const given = /const BREATH = \{[^}]*puff: ([0-9.]+)[^}]*stretch: ([0-9.]+) \}/.exec(text)
+    expect(given).not.toBeNull()
+    expect(Number(given![1])).toBeLessThanOrEqual(SWELL)
+    expect(LAST_POSE.puff + Number(given![1])).toBeLessThanOrEqual(SWELL)
+    expect(LAST_POSE.stretch + Number(given![2])).toBeLessThanOrEqual(MOST)
+    expect(LAST_POSE.stretch).toBeGreaterThanOrEqual(LEAST)
   })
 })
