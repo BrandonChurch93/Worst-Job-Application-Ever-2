@@ -50,6 +50,20 @@ describe('the lens of the pinball scene', () => {
     for (let n = out - 1; n >= first; n -= 7) lensAt(n)
     expect(asked.map((n) => JSON.stringify(lensAt(n)))).toEqual(was)
   })
+  it('throws the firehouse view by the whole frame: a frame of a blow is one picture, never two laid over each other (ruling T112 q)', () => {
+    const far = (a: number, b: number) => {
+      const u = viewAt(take, a)!, v = viewAt(take, b)!
+      return Math.hypot(u.eye[0] - v.eye[0], u.eye[1] - v.eye[1], u.eye[2] - v.eye[2])
+    }
+    for (const blow of [NAMES.slam, NAMES.leaf, NAMES.thump1, NAMES.thump2]) {
+      if (!has(blow)) continue
+      const n = take.frameOf(blow)
+      // the throw comes on the blow's own frame, whole
+      expect(far(n - 0.01, n), blow).toBeGreaterThan(0.05)
+      // and while the frame's shutter is open the lens does not go on with it
+      for (let i = 0; i < 4; i++) expect(far(n + i, n + i + 0.5), `${blow} + ${i}`).toBeLessThan(0.02)
+    }
+  })
   it('is the same lens in a cell as in the kit', () => {
     expect(cell1(atOf(200))).toEqual(lensAt(200))
   })

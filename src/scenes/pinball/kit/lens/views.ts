@@ -571,16 +571,18 @@ const fallFar = (take: Take, n: number): View => {
   return n >= slam ? out : keep(out, b)
 }
 
-// VIEW 7, THE FIREHOUSE (shot 3.1, from the mouth's name to the kick; ruling T94 h). LOW, under the leaf's foot, looking up at him: the lens stands
-// on the street before the house's mouth, lower than his crown, so that the leaning leaf's dark underside is what it sees come down on him. IT DOES
+// VIEW 7, THE FIREHOUSE (shot 3.1, from the mouth's name to the kick; rulings T94 h, T117 C, T112 m). OVER HIS CROWN, LOOKING DOWN AT THE MOUTH:
+// the lens stands before the house's mouth, nearly two balls over the street, and looks down at him by about 25 degrees, so that the FACE of the
+// leaf that leans out of the mouth onto his crown is seen above its foot, from his crown up to the lintel, with the house's sign whole in the top
+// and little sky over it (from under his crown, as it stood before, the leaf's face was not seen and he stood free before an open mouth). IT DOES
 // NOT EASE INTO THE STOP: until the slam it goes with him at his own pace, frame for frame, and it stops on the frame he stops; from there it stands
 // still but for the blows. Each blow throws the whole picture (the lens and its look together) a measured way and back on the blow's own frame and
 // the three after, so that the film, which shows every second frame, shows two thrown pictures of every blow; each blow is harder than the last.
 const HOUSE = {
   // the lens's place from his place on the slam: balls to his right, balls down the table from him, balls over the street's floor
-  off: [0.35, 2.5, 0.3] as V3,
+  off: [0.2, 3.0, 1.9] as V3,
   // its glass, and where he stands in the picture at rest
-  fov: 54, across: 0.5, down: 0.66,
+  fov: 46, across: 0.52, down: 0.74,
   // the blows: the name, how far the picture is thrown (balls), and which way (to his right, down the table, up)
   blows: [['slam', 0.07, [-1, 0, 0.3]], ['leaf', 0.1, [0, 0, -1]], ['thump1', 0.14, [0.3, 0, 1]], ['thump2', 0.19, [-0.3, 0, 1]]] as [keyof typeof NAMES, number, V3][],
   // the share of the throw on the blow's frame and on the three after
@@ -592,10 +594,10 @@ export const firehouse = (take: Take, n: number): View => {
   const c = ball(take, n)
   let go: V3 = n < slam ? sub(c, rest) : [0, 0, 0]
   for (const [name, far, way] of HOUSE.blows) {
-    // (between two frames, where the picture's blur asks, the throw lies evenly between theirs)
-    const k = n - at(take, name)
-    const i = Math.floor(k)
-    if (k >= 0 && i < HOUSE.beat.length) go = add(go, mul(unit(way), far * mix(HOUSE.beat[i]!, HOUSE.beat[i + 1] ?? 0, k - i)))
+    // (the throw is the WHOLE FRAME's own: between two frames, where the picture's blur asks, the lens stands where the frame has it, so a frame
+    // of a blow is one sharp picture and never two laid over each other)
+    const i = Math.floor(n - at(take, name) + 1e-6)
+    if (i >= 0 && i < HOUSE.beat.length) go = add(go, mul(unit(way), far * HOUSE.beat[i]!))
   }
   const eye: V3 = [rest[0] + HOUSE.off[0], rest[1] + HOUSE.off[1], G2 + HOUSE.off[2]]
   return { eye: add(eye, go), at: add(aim(eye, rest, HOUSE.across, HOUSE.down, HOUSE.fov), go), fov: HOUSE.fov, sharp: c, open: 0 }
