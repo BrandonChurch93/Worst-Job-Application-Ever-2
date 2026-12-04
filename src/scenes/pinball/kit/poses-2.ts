@@ -214,8 +214,8 @@ const round = (a: Seat, b: Seat, k: number, sense?: 1 | -1): Seat => {
 // its blow knocks him off line; then he lets it go over `back` frames (left out: 10) and is as `rest` again (left out: point first along his heading). COMERS IN ONE FILE:
 // where the next comer's `from` falls before he has let the last one go, he does not go back to his rest between them: his tip goes straight from the one to the other
 // (the short way; `round` only where that is in doubt) and he lets go after the last of them. So three blows ten frames apart are three looks and three knocks, not a spin.
-// Hands in: the frame, the ball, the lens's eye, the comers in order. Comes back: his seat.
-export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer[], opts: { rest?: Seat; back?: number; ring?: number; show?: number } = {}): Seat {
+// `ring`: the frames a blow rings in him (left out: 14). Hands in: the frame, the ball, the lens's eye, the comers in order. Comes back: his seat.
+export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer[], opts: { rest?: Seat; back?: number; ring?: number; swing?: number; show?: number } = {}): Seat {
   const show = opts.show ?? SHOW
   const back = Math.max(1, opts.back ?? 10)
   let seat = opts.rest ?? ride(n, glass, eye, { show })
@@ -236,5 +236,7 @@ export function facing(n: number, glass: Glass, eye: Eye, comers: readonly Comer
     on = Math.max(on, k * (1 - ease((n - ends[i]!) / back)))
   })
   if (look && on > 0) seat = round(seat, look, on, first?.round)
-  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn })), { ring: opts.ring })
+  // A steel ball's blow throws his tip further round than another blow (`swing`, radians at its fullest for a blow of 1; left out: 2.2, about 95 degrees on the frame
+  // after the hardest blow): among three dark balls a small jolt of a small arrow is not seen.
+  return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn })), { ring: opts.ring, swing: opts.swing ?? 2.2 })
 }
