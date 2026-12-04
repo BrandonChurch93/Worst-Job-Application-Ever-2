@@ -1,0 +1,84 @@
+SCRATCH, UNREAD (order 715, December 4), applied by nothing: pin_pose_2's acts 6 and 7 with the one turn back of T123 p, as a patch. It goes on src/scenes/pinball/s04/hero.ts as in the base 6ce7219d, md5 2e1e0d9051987e86c78ca72f0f0f5877, and gives the file of md5 5e26da9ff1fabcd7d5935ec3c98001f1. Switch: none of its own; nothing in the base calls what it adds.
+diff --git a/src/scenes/pinball/s04/hero.ts b/src/scenes/pinball/s04/hero.ts
+index ef70a9678..9ccaa0f22 100644
+--- a/src/scenes/pinball/s04/hero.ts
++++ b/src/scenes/pinball/s04/hero.ts
+@@ -7,8 +7,8 @@ import { BALL, FLIP_REACH, table } from '../../../table/layout'
+ import { ballAt, frameOf, hasFrame, steelAt, trackAt } from '../kit/standin-s04-take'
+ import { F2, firedSign, hqDoor } from '../kit/standin-s04'
+ import { aimed, seatPose, type Glass, type Seat, type V3 } from '../kit/seat'
+-import { facing, glassOf, held, knocked, ride, want, type Blow, type Comer } from '../kit/poses-2'
+-import { drawBack, pointClick } from '../kit/poses-1'
++import { backOnce, facing, seenHeading, glassOf, held, knocked, ride, want, type Blow, type Comer } from '../kit/poses-2'
++import { JAB, drawBack, pointClick } from '../kit/poses-1'
+ import { lens } from './lens'
+ import { N, lockFrom } from './table'
+ 
+@@ -27,14 +27,18 @@ export const H = {
+   // His point goes to the steel ball this many frames after the doors' bang and is on it this many later; he comes round point first over this
+   // many frames from steelHome; the steel ball is home this long after its blow if the take does not name it (the pose kit's call sheet 4).
+   turn: 2, onIt: 5, round: 10, home: 13,
++  // ACTS 6 AND 7 AFTER PASS 6 (T116 a, T117 D 2, T123 p; pin_pose_2's call). Rammed back off the sign he comes round over `lead` frames and his point
++  // LEADS HIS WAY; he turns to the steel ball that comes after him so late that he is on it `faced` frames before its blow (the turn takes `onIt`).
++  // The steel ball's blow is a BUILT throw: fullest `build` frames after its own (the film's next picture), held as the law of every blow says. Then
++  // his point comes back ONCE (T123 p): from the frame after the hold it goes by steps that are each smaller than the last to the heading he has at
++  // the flipper, never past it, and is ON THE FLIPPER `before` frames before flipperOn; it holds there through the click to catchHeld. Two turns in
++  // all: thrown down by the blow, back once. No hunt, no swing through his line.
++  lead: 6, faced: 7, build: 2, before: 2,
+   // Act 5 at the flipper: the last frames before the click in which he is held dead still (the pose sheet: 20; the kit shortens it to the room there is).
+   still: 20,
+   // Act 5 begins this many frames before the flipper has him: he plants while he still rolls onto it, so that the act has the room it asks for
+   // (pin_pose_1: 35 frames or more from its beginning to the click).
+   plant: 2, told: 8,
+-  // Knocked on by the steel ball (T98 c), his point comes off his fall and finds the flipper over this many frames before `told`, with no plant
+-  // (pin_pose_2's call: the same number as his stand's FALL.find).
+-  find: 8,
+   // He begins to turn onto HQ's door this many frames after it lights (T63 a: he answers the light).
+   sees: 1,
+   // The flipper's top lies this high over the floor, in balls.
+@@ -81,7 +85,11 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
+   // round, point first down the Street as he begins to roll (a coal, T81).
+   const hit = f(N.stop), k = N.steelHit.length, out0 = f(N.steelOut[k - 1]!)
+   const doors = hasFrame(N.houseDoors) ? f(N.houseDoors) : out0, home = hasFrame(N.steelHome) ? f(N.steelHome) : hit + H.home
+-  const rammed = knocked(held(n, glass, eye, RAM()), n, [{ n: f(N.signHit), way: glassOf(ballAt(f(N.signHit))).v, hard: H.ram, turn: 1 }], { hold: H.hold, ring: 5, swing: 1.6 })
++  const glance = Math.hypot(...glassOf(ballAt(hit + 2)).v) > 1
++  // (Thrown back, he comes round from the WAY HE RAMMED IN, a way and not a place: the place itself goes by him as he is thrown back past it.)
++  const into = glassOf(ballAt(f(N.signHit) - 1)).v, far = Math.hypot(...into) || 1
++  const ramWay = aimed(glass, eye, [glass.at[0] + (into[0] / far) * BALL, glass.at[1] + (into[1] / far) * BALL, glass.at[2] + (into[2] / far) * BALL])
++  const rammed = knocked(ride(n, glass, eye, { since: f(N.signHit), from: glance ? ramWay : held(n, glass, eye, RAM()), over: H.lead, path, soft: true }), n, [{ n: f(N.signHit), way: glassOf(ballAt(f(N.signHit))).v, hard: H.ram, turn: 1 }], { hold: H.hold, ring: 5, swing: 1.6 })
+   // The steel ball's place: while it is not on the table, where it left the doors (before) and where it went home (after).
+   const s = steelAt(k, n) ?? (n < hit ? steelAt(k, out0) ?? steelAt(k, out0 + 1) : steelAt(k, home - 1) ?? steelAt(k, hit)) ?? steelAt(k, hit - 1)!
+   const b = steelAt(k, hit - 1)!, long = Math.hypot(b.vx, b.vy) || 1, way: V3 = [b.vx / long, -b.vy / long, 0]
+@@ -89,16 +97,28 @@ export const seatAt = (n: number, eye: V3): { seat: Seat; glass: Glass } => {
+   // THE GLANCING BLOW (T98 c, pin_pose_2's call): where the take knocks him on down the page (he still moves two frames after the blow) the blow
+   // throws his point on its frame and the three after, he lets the steel ball go inside those four, and then HIS POINT LEADS HIS FALL to the flipper:
+   // no watching it home, no turn that is not under a blow. Read off the take itself; on a take that stops him dead the watch home plays as before.
+-  const glance = Math.hypot(...glassOf(ballAt(hit + 2)).v) > 1
++  // (the glance: the frame his point is on the flipper, `before` flipperOn where the take names it; the frames his way back has, from the frame after
++  // the hold to that frame)
++  const onIt = hasFrame(N.flipperOn) ? f(N.flipperOn) - H.before : f(N.click2) - H.told, back = Math.max(2, onIt - hit - H.hold - 1)
+   const rest = n < hit ? rammed : glance ? ride(n, glass, eye, { since: hit, path, or: [0, -1, 0] }) : ride(n, glass, eye, { since: home, from, over: H.round, path, or: [0, -1, 0] })
+-  const comers: Comer[] = [{ at: world([s.x, s.y, s.z + 0.5]), from: doors + H.turn, over: H.onIt, hit, way, hard: 1 }]
+-  const rolls = facing(n, glass, eye, comers, { rest, ...(glance ? { back: 4 } : {}), hold: H.hold, ring: glance ? 5 : 9 })
++  const comers: Comer[] = [{ at: world([s.x, s.y, s.z + 0.5]), from: glance ? Math.max(doors + H.turn, hit - H.faced - H.onIt) : doors + H.turn, over: H.onIt, hit, way, hard: 1, ...(glance ? { build: H.build, round: -1 as const } : {}) }]
++  // BACK ONCE (T123 p): knocked on, from the frame after the hold his point leaves the throw as it stood on the last held frame and comes round to
++  // the flipper he will land on: one turn, each step smaller than the last as the lens sees it, none back, on the flipper on `onIt`. The lens and
++  // the flipper both move under him as he falls, so the two ends of the turn are read where they stand: the throw on the first frame of the way
++  // back, the flipper on its last, each with the eye its own frame is drawn with.
++  const last = hit + H.hold
++  const thrown = (m: number, g: Glass, e: V3): Seat => facing(last, g, e, comers, { rest: ride(m, g, e, { since: hit, path, or: [0, -1, 0] }), back: 1, hold: H.hold, ring: back })
++  const flip = (m: number, g: Glass, e: V3): Seat => aimed(g, e, flipperPlace(m))
++  const seen = (m: number, of: (m: number, g: Glass, e: V3) => Seat): number => { const g = glassOf(ballAt(m)), e = eyeAt({ n: m } as At); return seenHeading(of(m, g, e), g, e) }
++  const rolls = glance && n > last
++    ? backOnce(thrown(n, glass, eye), flip(n, glass, eye), n - last - 1, back, glass, eye, { from: seen(last + 1, thrown), to: seen(onIt, flip) })
++    : facing(n, glass, eye, comers, { rest, ...(glance ? { back: 4 } : {}), hold: H.hold, ring: glance ? back : 9 })
+   // 4.4, act 5: in the drop he plants, points at the dead flipper (ahead of him, then under him), is held still, and clicks at click2: THE SAVE
+   // (T68 d). He has come round before he plants.
+   // (However short the take makes the drop, his point is on the flipper `told` frames before the click: T67 b asks six.)
+   const land = Math.min(f(N.click2) - H.told, Math.max(home + H.round, Math.min(hasFrame(N.flipperOn) ? f(N.flipperOn) + H.plant : f(N.click2), f(N.click2) - H.room)))
+   const five = glance
+-    ? pointClick({ n, land: f(N.click2) - H.told - H.find, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still, plant: false })
++    ? pointClick({ n, land: onIt, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: f(N.click2) - JAB - onIt, plant: false, lift: 0 })
+     : pointClick({ n, land, click: f(N.click2), glass, eye, point: flipperPlace(n), rest: rolls, still: H.still })
+   // 4.5: THE DECISION (T63 a). He lands pointing as he came; HQ's door lights; he ANSWERS it, his tip swinging onto the lit door; then he is drawn like an arrow on a
+   // string (act 8): he leans back off his aim and the tremble grows; click3 looses him, point first (act 6).
