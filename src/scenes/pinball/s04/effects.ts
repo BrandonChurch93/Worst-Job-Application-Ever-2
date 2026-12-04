@@ -21,8 +21,9 @@ export const E = {
   wireEase: 6,
   // The ring round the sign flickers on over these frames from the coil's mouth, then it stays; its burst outward at the hit runs this long.
   flicker: 8, burst: 10,
-  // The sign's fire stands whole this many frames after his blow.
-  signUp: 8,
+  // The sign's fire stands whole this many frames after his blow. THE HOLD (T88 M): from lampsOut it dies, and by click2 it is embers at this level,
+  // so that HQ's door is the brightest thing in the hold.
+  signUp: 8, signEmber: 0.12,
   // The coal: its glow as a coal (0 to 1), and the frames over which his fire sinks to it after the third blow.
   coal: 0.55, sink: 6,
   // THE WIND-UP (T88 A 2): the level of the flame on him on windUp's frame and on the last before click3, and how bright his glass's rim goes.
@@ -150,8 +151,11 @@ export const draw: Draw = (at, out) => {
     else if (d < E.flicker) fx.ring(out, { round: signBox, state: 'flicker', k: d / E.flicker, n })
     else fx.ring(out, { round: signBox, state: 'lit', k: 1, n })
   }
-  // The sign burns from his blow: alone until the kick back, and on through the dark.
-  if (burnSign && n >= f(N.signHit)) fx.roofFire(out, { n, model: 'street.firehouse', age: n - f(N.signHit), level: clamp((n - f(N.signHit)) / E.signUp) })
+  // The sign burns from his blow: alone until the kick back; from lampsOut it dies and by click2 it is embers (T88 M), a plain function of n.
+  if (burnSign && n >= f(N.signHit)) {
+    const die = clamp((n - f(N.lampsOut)) / Math.max(1, f(N.click2) - f(N.lampsOut))), fall = die * die * (3 - 2 * die)
+    fx.roofFire(out, { n, model: 'street.firehouse', age: n - f(N.signHit), level: clamp((n - f(N.signHit)) / E.signUp) * (1 - (1 - E.signEmber) * fall), dying: die > 0 })
+  }
 
   // The pointer's ring on the right Street flipper (the kit's ring on a flipper, ruling T39: one closed line round its top). THE CLICK IS TOLD
   // (T67 b, T77 g): the ring flickers under him on the `tell` frames before each click, is solid on the click's own frame and bursts from it. At no
