@@ -826,19 +826,26 @@ export const ROOM_DUST = {
 // c14f5617): it lies beyond the stand from that lens; the beam's way (slabs 7, 0, 3) and the lens's side (slab 4) are left alone. Drawn once in
 // that eye by the arena helper, without the falling figure; a PICK, ruled by nobody yet.
 // `on`: false leaves all of it out. OFF until the director's word: it goes on only together with the boss helper's falling figure.
+// ONE PLACE OF THE CLOCK SETS ALL OF IT (the director, 10:12 AM MT Dec 4: the strike may move to 53.4 in a trial 3, a body that comes down about 180
+// units fast, seen from a low eye with the sky behind): `lands`. Everything else is counted in BEATS from it: the dust is at its full `reach` after
+// `grows` beats and is nothing after `lasts`, or by `gone` (the cut that ends the death's view) if that comes sooner; the dip holds `held` beats and is back after `back`; the heaved slab starts to fall after `hangs` beats
+// and lies again after `lies`. The dust's first frame is the clock's own at(`lands`), the nearest whole frame (53.3+: film 12562; 53.4: film 12576). The dust is thrown out low along the ground (`wide`: how high it stands) and far, a PICK made without a drawn frame
+// (the director's word: tested, not drawn, until the boss helper's numbers are in); it was 70 to 260 pixels out and 120 high for trial 2.
 export const ROOM_HULL = {
   on: false, lands: '53.3+', at: { x: 1792, y: 483 },
-  dust: { on: true, gone: '54.2', from: 70, reach: 260, wide: 120, thick: 2.2, tone: 1.3, side: 1 },
-  dip: { on: false, slab: 3, deep: 18, held: '54.1', back: '54.2' },
-  heave: { on: true, slab: 2, falls: '53.4', down: '53.4+', throw: 8, pose: { lift: 14, tiltY: 0.03, tiltX: 0.03 } }
+  dust: { on: true, grows: 1.5, lasts: 2.5, gone: '54.2', from: 60, reach: 360, wide: 80, thick: 2.2, tone: 1.3, side: 1 },
+  dip: { on: false, slab: 3, deep: 18, held: 1.5, back: 2.5 },
+  heave: { on: true, slab: 2, hangs: 0.5, lies: 1, throw: 8, pose: { lift: 14, tiltY: 0.03, tiltX: 0.03 } }
 } as const
+const BEAT = GRID.beatSeconds * GRID.fps
 
-export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string; down: string; throw: number; pose: RoomSlab }[] = [
+// `falls` and `down`: a place of the clock, or (the hull's two alone) a count of beats after `at`.
+export const ROOM_HEAVES: readonly { slab: number; at: string; falls: string | number; down: string | number; throw: number; pose: RoomSlab }[] = [
   ...(ROOM_HULL.on && ROOM_HULL.dip.on ? [
     { slab: ROOM_HULL.dip.slab, at: ROOM_HULL.lands, falls: ROOM_HULL.dip.held, down: ROOM_HULL.dip.back, throw: 1, pose: { lift: -ROOM_HULL.dip.deep } }
   ] : []),
   ...(ROOM_HULL.on && ROOM_HULL.heave.on ? [
-    { slab: ROOM_HULL.heave.slab, at: ROOM_HULL.lands, falls: ROOM_HULL.heave.falls, down: ROOM_HULL.heave.down, throw: ROOM_HULL.heave.throw, pose: ROOM_HULL.heave.pose }
+    { slab: ROOM_HULL.heave.slab, at: ROOM_HULL.lands, falls: ROOM_HULL.heave.hangs, down: ROOM_HULL.heave.lies, throw: ROOM_HULL.heave.throw, pose: ROOM_HULL.heave.pose }
   ] : []),
   { slab: 1, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: -0.03 } },
   { slab: 5, at: '23.3+', falls: '24.4+', down: '25.1', throw: 16, pose: { lift: 14, tiltY: 0.06, tiltX: 0.03 } },
@@ -887,8 +894,10 @@ export function roomDustAt(n: number): RoomDust | undefined {
     out.ring = { x: h.x, y: h.y, r: far * t.walls, wide: t.wide, thick: t.thick * (1 - after) * (1 - after), deep: far * t.walls * t.deep, flat: far, grain: n - a <= t.grows ? 1 : 0 }
   }
   const F = ROOM_HULL
-  if (F.on && F.dust.on && !out.ring && n >= exact(F.lands) && n < exact(F.dust.gone)) {
-    const u = (n - exact(F.lands)) / (exact(F.dust.gone) - exact(F.lands)), burst = 1 - (1 - u) ** 4
+  const struck = Math.round(exact(F.lands))
+  const over = Math.min(struck + F.dust.lasts * BEAT, exact(F.dust.gone))
+  if (F.on && F.dust.on && !out.ring && n >= struck && n < over) {
+    const u = (n - struck) / (over - struck), burst = 1 - (1 - clamp((n - struck) / (F.dust.grows * BEAT))) ** 4
     out.ring = { x: F.at.x, y: F.at.y, r: F.dust.from + (F.dust.reach - F.dust.from) * burst, wide: F.dust.wide * (0.5 + 0.5 * burst), thick: F.dust.thick * (1 - u) * (1 - u), back: true, cloud: true, tone: F.dust.tone, side: F.dust.side }
   }
   for (const h of ROOM_HITS) {
@@ -902,7 +911,11 @@ export function roomDustAt(n: number): RoomDust | undefined {
 }
 export function roomSlabsAt(n: number): RoomSlab[] | undefined {
   const k = thrown(ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]))
-  const heaved = ROOM_HEAVES.map((h) => { const d = ramp(n, h.falls, h.down); return n < exact(h.at) ? 0 : thrown(clamp((n - exact(h.at)) / h.throw)) * (1 - d * d) })
+  const heaved = ROOM_HEAVES.map((h) => {
+    const d = typeof h.falls === 'string' && typeof h.down === 'string' ? ramp(n, h.falls, h.down) : clamp((n - Math.round(exact(h.at)) - Number(h.falls) * BEAT) / ((Number(h.down) - Number(h.falls)) * BEAT))
+    const from = typeof h.falls === 'string' ? exact(h.at) : Math.round(exact(h.at))
+    return n < from ? 0 : thrown(clamp((n - from) / h.throw)) * (1 - d * d)
+  })
   if (k <= 0 && !heaved.some((u) => u > 0)) return undefined
   return SLABS.map((_, i) => {
     const p = slabPose(i, ROOM_FLOOR.last)
