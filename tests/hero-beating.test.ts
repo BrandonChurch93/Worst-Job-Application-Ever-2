@@ -98,26 +98,34 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(at(T.click)[2] - at(hit)[2]).toBeLessThan(0)
   })
 
-  it('first knock: the picture after the blow is his fastest of the flight, every step after it is shorter and none is under 25 px, lower on the page and lower in height; his path is one curve with no corner that carries him 15 px or more page-left of the straight way on his first four pictures and joins it again at the floor; he spins the same way at one rate, more than half a turn, and meets the floor a quarter beat after the blow standing on his tip', () => {
+  it('first knock: the picture after the blow is his fastest of the flight, no step is under 25 px and each is lower on the page; his path is one arc with no corner that rises above the lid on his first two pictures, stands 15 px or more above the straight way and 12 px or more page-left of it on his first four, is within 4 px of it across the page from the fifth, and comes down onto it at the floor; he spins the same way at one rate, more than half a turn, and meets the floor a quarter beat after the blow standing on his tip', () => {
     const hit = shot(T.flung), land = shot(T.down), n = Math.round((land - hit) * FRAMES)
     expect(T.down - T.flung).toBe(0.25)
     for (let i = 1; i <= n; i++) expect(gone(hit + (i - 1) * STEP, hit + i * STEP)).toBeGreaterThanOrEqual(25)
     for (let i = 2; i <= n; i++) {
-      expect(gone(hit + (i - 1) * STEP, hit + i * STEP)).toBeLessThan(gone(hit + (i - 2) * STEP, hit + (i - 1) * STEP))
-      expect(at(hit + i * STEP)[2]).toBeLessThan(at(hit + (i - 1) * STEP)[2])
+      expect(gone(hit + (i - 1) * STEP, hit + i * STEP)).toBeLessThan(gone(hit, hit + STEP))
+      expect(at(hit + i * STEP)[1]).toBeGreaterThan(at(hit + (i - 1) * STEP)[1])
+      if (i > 2) expect(at(hit + i * STEP)[2]).toBeLessThan(at(hit + (i - 1) * STEP)[2])
     }
     const a = at(hit), b = at(hit + STEP), z = at(land), lid = [0, 36, -37] as const
     expect((b[0] - a[0]) * lid[0] + (b[1] - a[1]) * lid[1] + (b[2] - a[2]) * lid[2]).toBeGreaterThan(0)
     expect(b[1]).toBeGreaterThan(a[1])
     const off = (i: number): number => { const q = at(hit + i * STEP); return a[0] + ((z[0] - a[0]) * (q[1] - a[1])) / (z[1] - a[1]) - q[0] }
-    for (let i = 1; i <= 4; i++) expect(off(i)).toBeGreaterThanOrEqual(15)
-    for (let i = 5; i < n; i++) expect(off(i)).toBeGreaterThan(0)
-    for (let i = 2; i <= n; i++) expect(off(i) < off(i - 1) || i <= 3).toBe(true)
+    const over = (i: number): number => { const q = at(hit + i * STEP); return q[2] - a[2] - ((z[2] - a[2]) * (q[1] - a[1])) / (z[1] - a[1]) }
+    for (let i = 1; i <= 4; i++) {
+      expect(off(i)).toBeGreaterThanOrEqual(12)
+      expect(over(i)).toBeGreaterThanOrEqual(15)
+    }
+    for (let i = 5; i <= n; i++) expect(Math.abs(off(i))).toBeLessThan(4)
+    for (let i = 1; i <= n; i++) expect(over(i)).toBeLessThan(40)
+    for (let i = 4; i <= n; i++) expect(over(i)).toBeLessThan(over(i - 1))
+    expect(at(hit + STEP)[2]).toBeGreaterThan(a[2])
+    expect(at(hit + 2 * STEP)[2]).toBeGreaterThan(a[2])
     const way = (i: number): [number, number, number] => { const p = at(hit + (i - 1) * STEP), q = at(hit + i * STEP); return [q[0] - p[0], q[1] - p[1], q[2] - p[2]] }
     for (let i = 2; i <= n; i++) {
       const u = way(i - 1), v = way(i)
-      expect((u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / Math.hypot(...u) / Math.hypot(...v)).toBeGreaterThan(Math.cos((25 * Math.PI) / 180))
-      expect(v[0]).toBeLessThan(1)
+      expect((u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / Math.hypot(...u) / Math.hypot(...v)).toBeGreaterThan(Math.cos((45 * Math.PI) / 180))
+      expect(v[0]).toBeLessThan(3)
     }
     const turn = (i: number): number => keyAt(BEATING, hit + i * STEP).point - keyAt(BEATING, hit + (i - 1) * STEP).point
     for (let i = 2; i <= n; i++) expect(turn(i)).toBeCloseTo(turn(2), 3)
