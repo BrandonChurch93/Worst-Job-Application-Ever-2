@@ -247,6 +247,23 @@ describe('his rise on 51.1: up and back over his stand, laid out along his beam'
     expect(Math.abs(sees.lean - posed(beat(55, 2)).lean)).toBeGreaterThan(0.4)
   })
 
+  it('from 55.2.3 to 55.3.2 he dives to the cap: his plane stays up, his body lies at a slant, never level and never upright, his leading hand out ahead of his point, his other hand back over him', () => {
+    for (let b = beat(55, 2.3); b <= beat(55, 3.2); b += STEP / 4) {
+      const p = heroFinish(b), down = -(p.lean + Math.PI / 2)
+      expect(tilt(p)).toBeCloseTo(Math.PI / 2, 9)
+      expect(down).toBeGreaterThan(0.6)
+      expect(down).toBeLessThan(0.95)
+      const along = (h: readonly number[]): number => (h[0]! - p.hip[0]) * Math.cos(down) - (h[1]! - p.hip[1]) * Math.sin(down)
+      expect(along(p.hands[1])).toBeGreaterThan(80)
+      expect(along(p.hands[0])).toBeLessThan(20)
+    }
+  })
+
+  it('his plane does not jump on 55.1: it stays up until 55.3.2 and is down on the ground by 55.4', () => {
+    expect(tilt(heroFinish(beat(55, 1)))).toBeCloseTo(tilt(heroFinish(beat(55, 1) - STEP / 4)), 9)
+    for (let b = beat(55, 3.2); b < beat(55, 4); b += STEP / 4) expect(Math.abs(tilt(heroFinish(b + STEP / 4)) - tilt(heroFinish(b)))).toBeLessThan(0.03)
+  })
+
   it('on 55.4 he falls across the picture: still up and off to the side on 55.3, on the ground on 55.4, on the place of the first fixed frame', () => {
     const up = posed(beat(55, 3)), down = posed(beat(55, 4))
     expect(up.ground).toBeGreaterThan(100)
