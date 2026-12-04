@@ -737,3 +737,11 @@ Decisions, each mine unless a ruling is named:
 - `shot3.3` marks no cut (T34): a cue on `try3Land`'s frame.
 - Not on a half second: `click1` falls on 618. The hold is ruled at 30 and the way is the lawful one; law (a) wins over (c).
 - The fire states are left as they were (`none`): no ruling names them yet.
+
+## The firehouse: the door on his shoulder (T41 d and e)
+
+- The stop lies 0.09 balls deeper than the mouth: 4.21 balls down, his middle at [5.05, 41.96]. Measured by running the generator with the stop 0.00 to 0.17 deeper: at 0.09 the way from the slingshot's crack is clear, from 0.10 on he strikes the firehouse's front at the right jamb.
+- Nothing draws him in. In the old film the table's scoop rule settles him and no drawn part does it, so the carry of T41 c was struck.
+- The leaf lands on houseSlam; no other landing is named. The table-parts kit rests the leaf's foot on him from his place on each frame.
+- The leaf's last blow brings him forward to the mouth between two frames before the kick's frame and one frame before it. One new name, houseOut, is the first frame he is at the mouth. The kick is T40's, from the mouth; every leg after the kick is unchanged.
+- Numbers: houseIn, houseOut, houseOutFrames in take-plan.json.
