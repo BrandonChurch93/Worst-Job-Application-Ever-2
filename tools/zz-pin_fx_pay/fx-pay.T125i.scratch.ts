@@ -1,4 +1,4 @@
-// scratch, unread: ruling T125 i (the floors of his column break on his crown, behind the parts kit's switch floorsOnCrown), a trial that would replace src/scenes/pinball/kit/fx-pay.ts (md5 18d58c8ef8c55153ffe6949b6d1d0b2b at head ab2e6f88 of wip/pin_fx_pay). Imported by nothing, read by no one. With the switch off or missing its draw lists are that file's. Quoted phrases are taken out of its comments by machine, the code is the trial's own (the trial as drawn: md5 620407a976d21e231c092d967165ec26).
+// scratch, unread: ruling T125 i (the floors of his column break on his crown, behind the parts kit's switch floorsOnCrown), a trial that would replace src/scenes/pinball/kit/fx-pay.ts (md5 18d58c8ef8c55153ffe6949b6d1d0b2b at head ab2e6f88 of wip/pin_fx_pay). Imported by nothing, read by no one. With the switch off or missing its draw lists are that file's. Quoted phrases are taken out of its comments by machine, the code is the trial's own (the trial as drawn: md5 75c5c4bf01a11fb1df41e599ec69808c; with ruling T125 r 1: under the switch a floor's coins fall at once).
 // THE BREAKING AND THE PAY-OUT of the pinball scene (pin_fx_pay's file): glass that breaks, the flash of a blow, gold light flooding from a door, coins.
 // The four names are taken from the effects kit (kit/fx.ts) with THE SAME NAMES AND THE SAME ARGUMENTS, so a sequence's cell changes one import line:
 //   import * as pay from '../kit/fx-pay'
@@ -29,7 +29,7 @@ import { KIT_SWITCH } from './table-parts'
 const breakHqColumn = (SWITCHES as Record<string, unknown>)['breakHqColumn'] !== false
 // EACH FLOOR OF HIS COLUMN BREAKS ON HIS CROWN (ruling T125 i, k 3): the parts builder's switch, on the parts kit's KIT_SWITCH and read as that kit
 // reads it. Off or not there: every list of this file is as it was. On: floor k of glass (1 the lowest, 4 the top) goes on the take's
-// `window.(k+1)`, the frame his crown is through its foot rail, and its glass leaves at his rim and falls down past him; its coins leave as they did, when he is one floor above it (ruling T85 b 3);
+// `window.(k+1)`, the frame his crown is through its foot rail, and its glass leaves at his rim and falls down past him; its coins leave as they did, when he is one floor above it (ruling T85 b 3), and fall at once (ruling T125 r 1);
 // the floors' own flashes at his sides are not laid (the comet's cell draws the blow's flare at his rim).
 const floorsOnCrown = (): boolean => (KIT_SWITCH as { floorsOnCrown?: boolean }).floorsOnCrown === true
 
@@ -111,8 +111,9 @@ const capOf = (most: number): number => (most <= 24 ? 24 : most <= 64 ? 64 : mos
  *  leaves (his column: the coins leave beside it and, with `fan`, are thrown away from it); `keep`: his middle's place down the table, in balls,
  *  on a frame of his run down it: with it no coin lies over a picture in the floor or a flipper's top that he has not passed yet; `ring`: the
  *  coins are thrown OUT OF A WALL, to every side in the wall's own plane (the page's x and the height), at so many balls a frame, from round the
- *  mouth's rim (`wide` by `high`), and only a little out from the wall: a burst that opens round what comes out of the wall's middle. */
-export function coins(out: DrawList, a: { id: number; at: Place; age: number; count?: number; up?: number; way?: { x: number; y: number; z: number }; wide?: number; flow?: number; stop?: number; floor?: number; size?: number; ball?: Place; bays?: number; high?: number; stay?: boolean; spread?: number; fan?: number; life?: number; clear?: number; keep?: number; ring?: number }): void {
+ *  mouth's rim (`wide` by `high`), and only a little out from the wall: a burst that opens round what comes out of the wall's middle; `even`:
+ *  how alike the coins are thrown along their way (none: each at 0.55 to 1.45 of it, as ever; 1: all at the way's own speed). */
+export function coins(out: DrawList, a: { id: number; at: Place; age: number; count?: number; up?: number; way?: { x: number; y: number; z: number }; wide?: number; flow?: number; stop?: number; floor?: number; size?: number; ball?: Place; bays?: number; high?: number; stay?: boolean; spread?: number; fan?: number; life?: number; clear?: number; keep?: number; ring?: number; even?: number }): void {
   const count = Math.max(0, Math.round(a.count ?? 8))
   const life = Math.max(2, Math.min(COIN.life, a.life ?? COIN.life))
   const flow = Math.max(0, a.flow ?? 0)
@@ -124,7 +125,7 @@ export function coins(out: DrawList, a: { id: number; at: Place; age: number; co
   const flowing = Math.min(stay ? a.age + 1 : life, Number.isFinite(stop) ? stop : life)
   const cap = capOf(count + Math.ceil(flow * flowing) + 1)
   const way = a.way
-  out.push(mark(`coins.${a.id}`, a.at, [a.age, a.id, count, a.up ?? 1, way ? 1 : 0, way?.x ?? 0, way?.y ?? 0, way?.z ?? 0, a.wide ?? 0, flow, Number.isFinite(stop) ? stop : -1, drop, a.size ?? 1, cap, ...heroOf(a.at, a.ball), Math.max(0, Math.round(a.bays ?? 0)), stay ? 1 : 0, a.spread ?? (way ? 0.3 : 1), a.high ?? 0, a.fan ?? 0, life, Math.max(0, a.clear ?? 0), a.keep === undefined ? 0 : 1, a.keep ?? 0, Math.max(0, a.ring ?? 0)]))
+  out.push(mark(`coins.${a.id}`, a.at, [a.age, a.id, count, a.up ?? 1, way ? 1 : 0, way?.x ?? 0, way?.y ?? 0, way?.z ?? 0, a.wide ?? 0, flow, Number.isFinite(stop) ? stop : -1, drop, a.size ?? 1, cap, ...heroOf(a.at, a.ball), Math.max(0, Math.round(a.bays ?? 0)), stay ? 1 : 0, a.spread ?? (way ? 0.3 : 1), a.high ?? 0, a.fan ?? 0, life, Math.max(0, a.clear ?? 0), a.keep === undefined ? 0 : 1, a.keep ?? 0, Math.max(0, a.ring ?? 0), ...(a.even === undefined ? [] : [Math.min(1, Math.max(0, a.even))])]))
 }
 
 // THE JACKPOT (shot 5.5). HQ lights in six steps, on the take's names `window.1` to `window.6`, or, where the take has not got them, as the light kit
@@ -160,6 +161,11 @@ const JACKPOT = {
   // on the first floor of glass, rising evenly between, and `roundLobby` of it on the lobby (the lens is closest there). NO RING OF WHITE round
   // his glass any more (rulings T115 e, g; T117 B 4). THE LADDER RISES ON EVERY STEP, the lobby under the first floor (rulings T93 c, T117 B 2:
   // each window's picture brighter than the one before); the frame after, the floor is gold.
+  // ON HIS CROWN (ruling T125 r 1; the parts kit's switch floorsOnCrown) a floor's coins FALL AT ONCE: they leave as they did (ruling T85 b 3:
+  // on the next floor's name, from the floor under him, beside his column) and are thrown DOWN the front, `way.z` balls a frame (each floor
+  // `ladder.far` harder than the one under it), a little out of it (`way.y`) and to the sides away from his column (`fan`), with no throw upward
+  // and hardly scattered, each within `even` of the same speed (1: all alike), and are gone in `life` frames: none hangs by the pane it left.
+  down: { way: { x: 0, y: 0.05, z: -0.155 }, up: 0, spread: 0.04, fan: 0.05, life: 6, even: 0.83 },
   ladder: { more: 0.35, far: 0.05, flash: [0.5, 0.6, 0.9, 0.98, 1.2, 1.34], held: 2, step: 1.5, round: 0.75, roundLobby: 0.12, roundLow: 0.66, side: 0.45 },
   // The roof: its burst is the largest thing the pay-out does (ruling T108 a: the largest thing in the picture after HQ), to every side and high,
   // thrown `lead` frames ahead so that it is wide on its own frame, its coins `size` against the old table's coin, with a flash that stands
@@ -243,6 +249,11 @@ export function jackpotCoins(out: DrawList, a: { n: number; ball?: Place; column
     stepFlash(k, at)
     // The pour begins on the frame the floor pays (the kit's flow begins a burst's frames after a call's age 0).
     if (left(k) < 0) return
+    if (floorsOnCrown()) {
+      const D = JACKPOT.down
+      coins(out, { id, at, age: left(k) + COIN.burst, count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow * (1 + U.more * k), stop: F.pour, up: D.up, way: { x: D.way.x, y: D.way.y, z: D.way.z * far }, spread: D.spread, fan: D.fan, wide, bays, high, floor: ground, life: D.life, size: F.size, clear: JACKPOT.column, even: D.even, ball: a.ball, ...keep })
+      return
+    }
     coins(out, { id, at, age: left(k) + COIN.burst, count: Math.round(F.burst * (1 + U.more * k)), flow: F.flow * (1 + U.more * k), stop: F.pour, up: F.up * far, way: { x: F.way.x, y: F.way.y * far, z: F.way.z * far }, spread: F.spread * far, fan: F.fan * far, wide, bays, high, floor: ground, life: F.life, size: F.size, clear: JACKPOT.column, ball: a.ball, ...keep })
   }
   for (let k = 1; k <= JACKPOT.floors; k++) {
@@ -703,7 +714,8 @@ function poseCoins(o: THREE.Object3D, s: Shape): void {
     const z0 = ring > 0 ? Math.sin(turn) * high * 0.5 * (0.6 + 0.4 * r(1)) : (r(9) - 0.5) * high
     // How it is thrown, in balls a frame along the page's x and y, and up: on its way if it has one, and scattered to every side.
     const outward = (mix(COIN.out[0]!, COIN.out[1]!, r(3)) / FPS) * spread
-    const hard = aimed ? 0.55 + 0.9 * r(10) : 0
+    const even = v[28] ?? 0
+    const hard = aimed ? (even > 0 ? 1 + (0.9 * r(10) - 0.45) * (1 - even) : 0.55 + 0.9 * r(10)) : 0
     const flung = ring * (0.4 + 0.8 * r(11))
     const vx = ring > 0 ? wx * hard + Math.cos(turn) * flung : wx * hard + Math.cos(turn) * outward + (wide > 0 ? (x0 / (wide / 2)) * fan : 0)
     const vy = ring > 0 ? wy * hard + outward : wy * hard + Math.sin(turn) * outward
