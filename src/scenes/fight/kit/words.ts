@@ -1,9 +1,15 @@
 import { captionLow, type CaptionLine, type CaptionSource } from '../../../ui/said'
-import { at, CAPTIONS, GRID, type SeqId } from '../clock'
+import type { SeqId } from '../clock'
+import { clock } from '../clock/now'
+import type { SeqId as SeqId53 } from '../clock/plan53'
 import type { Caption } from '../contract'
 
+const { at, GRID } = clock
+// The rows of the cut that plays (the clock's switch): the 55-bar cut as committed.
+const CAPTIONS: readonly { seq: string; in: string; out: string; text: string }[] = clock.CAPTIONS
+
 // The words on screen of a sequence: the caption rows the cue sheet has for it, as the clock's table holds them. No place and no word is typed here.
-export const captionsOf = (seq: SeqId): readonly Caption[] => CAPTIONS.filter((c) => c.seq === seq).map((c) => ({ in: c.in, out: c.out, text: c.text }))
+export const captionsOf = (seq: SeqId | SeqId53): readonly Caption[] => CAPTIONS.filter((c) => c.seq === seq).map((c) => ({ in: c.in, out: c.out, text: c.text }))
 
 // A row as a line of the site's own caption panel (makeCaption of src/ui/said.ts): its seconds are the scene's, 0 on the scene's first frame.
 // A row whose bars the cut drops has no frame and gives a line of no length, which the panel never shows.
