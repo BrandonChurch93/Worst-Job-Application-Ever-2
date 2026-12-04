@@ -203,6 +203,15 @@ const HANG: Partial<StandPose> = { feet: [[-20, 10], [4, 2]], pitch: [0.7, 0.3] 
 
 // How far past the chin and how high over the uppercut's place he tops out; how far back from the kick's place he coils; how far he slides after it.
 const OVER = [31, 190] as const, RUN_UP = 220, SLIDES = 48
+const LUNGES = [16, 40, 62] as const // how far back of each fist's place he draws before it, pixels: more each time
+// His jump back off the third fist: how far back and down the page of the fist's place he comes to rest, how far back and up of it the line
+// bends, the frames he is in the air, how far he slides on his shoes after, and each frame's share of the one before.
+const LEAPS_OFF = { back: 170, side: 20, out: [110, 10], flies: 9, slides: 34, falls: 0.83 } as const
+// Keeping his place after the kick, from 30.3: frames after it, his feet's place along the page, hip, lean, and his two hands.
+const STANDS = [
+  [12, 6, 2, 21, -0.34, 8, 34, 26, 40], [16, -8, -3, 25, 0.04, 16, 46, 30, 52], [20, -10, 0, 27, -0.2, 20, 56, 36, 62], [24, -2, 1, 22, -0.3, 12, 44, 28, 50],
+  [28, -10, -4, 25, 0.1, 6, 44, 24, 56], [32, -14, -4, 26, 0.22, 12, 54, 30, 64], [36, -4, -2, 21, -0.12, 18, 40, 34, 48], [40, -12, -3, 25, 0.14, 8, 50, 26, 60], [44, -7, -5, 25, 0.12, 6, 44, 24, 54]
+] as const
 
 const contacts: Contact[] = []
 const hit = (name: string, kind: Contact['kind'], p: V3): void => { contacts.push({ at: name, frame: at(name), kind, x: p[0], y: p[1], z: p[2] }) }
@@ -243,12 +252,13 @@ function bars29and30(k: Laid): readonly [number, number] {
     k.put(['29.1', f - fo('29.1')], move, mix(mix(u[0], top[0], a), first[0] - 14, b), mix(mix(u[1], top[1], a), first[1], b), mix(mix(u[2], top[2], a), first[2], b), 1, 'line', move === 'windR' ? HANG : {}, -(f - rises) / (ends - rises))
   }
   k.unwind(1)
-  // 29.3+, 29.4, 29.4+: right, left, right on the leaned helm beside the eye, in the air; the body reels forward between them and he keeps his place.
+  // 29.3+, 29.4, 29.4+: right, left, right on the leaned helm beside the eye, in the air; the body reels forward between them. Each time he
+  // draws further back and comes in further and faster than the time before. The third is not held: he is gone from it on the next frame.
   let last = first
-  for (const [name, wind, blow] of [['29.3+', 'windR', 'airR'], ['29.4', 'windL', 'airL'], ['29.4+', 'windR', 'airR']] as const) {
+  for (const [i, [name, wind, blow]] of ([['29.3+', 'windR', 'airR'], ['29.4', 'windL', 'airL'], ['29.4+', 'windR', 'airR']] as const).entries()) {
     const face = on(name, BODY.face), f = k.feetFor(blow, 1, 'fist', face)
-    k.put([name, -6], wind, f[0] - 14, f[1], f[2], 1, name === '29.3+' ? 'line' : 'smooth', HANG)
-    k.strike(name, blow, f[0], f[1], f[2], 1, 2)
+    k.put([name, -6], wind, f[0] - LUNGES[i]!, f[1], f[2], 1, name === '29.3+' ? 'line' : 'smooth', HANG)
+    k.strike(name, blow, f[0], f[1], f[2], 1, i < 2 ? 2 : 0)
     hit(name, 'punch', face)
     blows.push({ at: name, limb: 'fist', point: BODY.face })
     last = f
@@ -256,8 +266,23 @@ function bars29and30(k: Laid): readonly [number, number] {
   // Out of the third fist he drops to the floor, on it on 30.1, and runs back from the machine; he turns on the floor in a skid, sinks, coils on
   // 30.2 and springs: one even flight, low to high, the right leg drawn back five frames before the shoe is in the eye.
   const eye = on('30.2+', BODY.eye), kk = k.feetFor('kick', 1, 'shoe', eye)
-  const down: readonly [number, number] = [last[0] - 60, last[1] + 14], coil: readonly [number, number] = [kk[0] - RUN_UP, kk[1]]
-  k.put('30.1', 'crouch', down[0], down[1], 0, 1, 'in')
+  const down: readonly [number, number] = [last[0] - LEAPS_OFF.back, last[1] + LEAPS_OFF.side], coil: readonly [number, number] = [kk[0] - RUN_UP, kk[1]]
+  // He jumps back off the helm from the third fist: his arm shoves him off it on the frame after contact, backward and a little up, then down
+  // to the floor, where he slides back on his shoes; the first frame is the longest and every one after it shorter. His middle is put on a
+  // bent line to the floor and a straight one along it, a key a frame.
+  const middleOf = (move: Move, x: number, y: number, lift: number): V3 => points(lay(still, (q) => q.put('30.1', move, x, y, lift, 1, 'line'), at)[0]!.p).middle
+  const m0 = middleOf('airR', last[0], last[1], last[2]), m2 = middleOf('skid', down[0] + LEAPS_OFF.slides, down[1], 0), m3 = middleOf('skid', down[0], down[1], 0)
+  const m1: V3 = [m0[0] - LEAPS_OFF.out[0], m0[1], m0[2] + LEAPS_OFF.out[1]], frames = fo('30.1') - fo('29.4+'), air = LEAPS_OFF.flies
+  const parts = Array.from({ length: frames }, (_, j) => LEAPS_OFF.falls ** j), flown = sum(parts.slice(0, air)), slid = sum(parts.slice(air))
+  let gone = 0
+  parts.forEach((part, j) => {
+    gone += part
+    const t = unit(gone / flown), a = (1 - t) ** 2, b = 2 * t * (1 - t), c = t * t, u = unit((gone - flown) / slid)
+    if (j > 0 && j % 2 === 1 && j < frames - 1) return // a key on the first frame, then every second one, so one picture turns into the next
+    const move: Move = j < 1 ? 'airR' : j < air - 1 ? 'tuck' : 'skid', lean = j < 1 ? -0.35 : j < air - 1 ? [0.1, 0.3, 0.1][j / 2 - 1]! : -0.42
+    const to: V3 = j < air ? [a * m0[0] + b * m1[0] + c * m2[0], a * m0[1] + b * m1[1] + c * m2[1], a * m0[2] + b * m1[2] + c * m2[2]] : [m2[0] + (m3[0] - m2[0]) * u, m2[1] + (m3[1] - m2[1]) * u, m3[2]]
+    mid(k, ['29.4+', j + 1], move, to, 1, { lean }, 0)
+  })
   ;[5, 10, 15].forEach((j, i) => k.put(['30.1', j], i % 2 ? 'runB' : 'runA', down[0] + (coil[0] - down[0]) * (j / 19), down[1] + (coil[1] - down[1]) * (j / 19), 0, -1, 'line'))
   k.put(['30.1', 19], 'skid', coil[0] - 6, coil[1], 0, 1, 'line')
   k.put(['30.2', -6], 'crouch', coil[0], coil[1], 0, 1, 'smooth')
@@ -274,11 +299,11 @@ function bars29and30(k: Laid): readonly [number, number] {
   // as the hatch opens on 30.4 he starts back from it. His run begins from this place (the next bars).
   const lands: readonly [number, number] = [kk[0] - 50, kk[1]], stops: readonly [number, number] = [lands[0] - SLIDES, lands[1]]
   k.put('30.3', 'skid', lands[0], lands[1], 0, 1, 'in')
-  k.put(['30.3', 11], 'skid', stops[0], stops[1], 0, 1, 'out')
-  k.put(['30.3', 15], 'guard', stops[0], stops[1], 0, 1, 'smooth')
-  k.put(['30.3', 22], 'guard', stops[0] + 5, stops[1], 0, 1, 'smooth', { hip: [3, 21], lean: -0.26, hands: [[22, 52, 8], [38, 58, 10]] })
-  k.put('30.4', 'guard', stops[0], stops[1], 0, 1, 'smooth')
-  k.put(['30.4', 3], 'guard', stops[0] - 7, stops[1], 0, 1, 'out', { hip: [-5, 25], lean: 0.12, hands: [[6, 44, 8], [24, 54, 10]] })
+  k.put(['30.3', 5], 'skid', stops[0], stops[1], 0, 1, 'out')
+  // He is on guard again eight frames after he landed and keeps that place to the frame the first rocket has left its mouth: he shifts his
+  // feet, steps, lifts and lowers his fists, looks up at the open hatch; a new picture every fourth frame, never still.
+  k.put(['30.3', 8], 'guard', stops[0], stops[1], 0, 1, 'smooth')
+  for (const [j, x, hx, hy, lean, ax, ay, bx, by] of STANDS) k.put(['30.3', j], 'guard', stops[0] + x, stops[1], 0, 1, 'smooth', { hip: [hx, hy], lean, hands: [[ax, ay, 8], [bx, by, 10]] })
   return stops
 }
 
@@ -358,8 +383,8 @@ function bars31and32(k: Laid, stood: readonly [number, number]): readonly [numbe
   const run = (i: number): Move => (i % 2 ? 'runB' : 'runA')
   // HE GIVES GROUND as the rockets leave, a step at a time, his eye following them up; the first one down makes him duck.
   const from: readonly [number, number] = [stood[0] - 7, stood[1]]
-  const gives = [[8, -6, 2, 0.16, 8, 42, 26, 52], [14, -12, 4, 0.3, 2, 40, 22, 58], [20, -18, 6, 0.36, -4, 38, 20, 66], [26, -23, 8, 0.24, 4, 42, 24, 54]] as const
-  for (const [j, x, y, lean, ax, ay, bx, by] of gives) k.put(['30.4', j], 'guard', from[0] + x, from[1] + y, 0, 1, 'smooth', { hip: [-4, 25], lean, hands: [[ax, ay, 8], [bx, by, 10]] })
+  const gives = [[3, -6, 2, 0.16, 8, 42, 26, 52], [6, -12, 4, 0.3, 2, 40, 22, 58], [9, -18, 6, 0.36, -4, 38, 20, 66], [12, -23, 8, 0.24, 4, 42, 24, 54]] as const
+  for (const [j, x, y, lean, ax, ay, bx, by] of gives) k.put(['30.4+', j], 'guard', from[0] + x, from[1] + y, 0, 1, 'smooth', { hip: [-4, 25], lean, hands: [[ax, ay, 8], [bx, by, 10]] })
   const breaks: readonly [number, number] = [from[0] - 25, from[1] + 10]
   k.put(w(knock.lands - 12), 'crouch', breaks[0], breaks[1], 0, 1, 'smooth')
   // HE BREAKS down the page; the third comes down at his feet.
