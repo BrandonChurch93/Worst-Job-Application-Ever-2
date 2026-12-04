@@ -56,16 +56,85 @@ function s3(k: Laid): void {
   // BORDER IN 17.1 (acting hands him over so, STATED 1:53 AM MT): the plain arrow, no limbs, flat, his middle at page (330,522), 3 pixels over the
   // floor, two hand's breadths short of his waking place, his point toward the machine.
   const x0 = WAKE.x + 2 * HAND, y0 = WAKE.y + 5, lie = { lean: EAST }, far = { lean: AWAY }
-  const A = lyingAt(x0, y0, EAST), B = lyingAt(WAKE.x + HAND, WAKE.y + 2.5, EAST), C = lyingAt(WAKE.x, WAKE.y, EAST), D = lyingAt(WAKE.x, WAKE.y, AWAY)
+  const A = lyingAt(x0, y0, EAST), D = lyingAt(WAKE.x, WAKE.y, AWAY)
+  // He lies with his middle on a place of the page, his point turned by `lean`, `lift` pixels over where he floats.
+  const lies = (when: When, mx: number, my: number, lean: number, lift = 0, e: 'hold' | 'line' | 'in' | 'out' | 'smooth' = 'smooth'): void => k.put(when, 'lying', ...lyingAt(mx, my, lean), LOW + lift, 1, e, { lean })
+  const W = WAKE, T = Math.PI
   k.put('17.1', 'lying', ...A, LOW, 1, 'hold', lie)
   k.put(['17.1', 6], 'lying', ...A, LOW + 20, 1, 'out', lie) // the shock lifts him a hand off the floor
-  k.put('17.1+', 'lying', ...A, LOW, 1, 'in', lie)
+  lies('17.1+', x0, y0, EAST + 0.1, 0, 'in')
+  lies(['17.1+', 4], x0, y0, EAST - 0.05, 5, 'out') // he lands and jumps once more, lower
+  lies(['17.1+', 9], x0, y0, EAST, 0, 'in')
+  // HE MOVES ON EVERY HIT (the director's polish order 2 line C and order 4 line T). On beat 3 of bar 17 and beat 1 of bar 18 he tries to get his
+  // point off the floor and cannot: it comes up, shakes and drops, higher the second time.
+  k.hold('17.3')
+  lies(['17.3', 5], x0, y0, EAST + 0.16, 5, 'out')
+  lies(['17.3', 9], x0, y0, EAST + 0.1, 3, 'line')
+  lies(['17.3', 13], x0, y0, EAST + 0.18, 6, 'line')
+  lies('17.3+', x0, y0, EAST, 0, 'in')
+  k.hold('18.1')
+  lies(['18.1', 6], x0, y0, EAST + 0.26, 9, 'out')
+  lies(['18.1', 10], x0, y0, EAST + 0.19, 6, 'line')
+  lies(['18.1', 14], x0, y0, EAST + 0.28, 10, 'line')
+  lies(['18.1', 22], x0, y0, EAST, 0, 'in')
   k.hold('18.3')
-  k.put('18.3+', 'lying', ...B, LOW, 1, 'out', lie) // he drags himself a hand's breadth (STAND-IN: he slides)
+  // 18.3 and 18.4, its two steps: each shakes him off the floor, then he drags himself a hand's breadth toward the left edge: his point swings
+  // out toward the edge first, his tail comes after it.
+  lies(['18.3', 3], x0, y0, EAST - 0.08, 9, 'out')
+  lies(['18.3', 7], x0 - 6, y0 - 0.5, EAST + 0.3, 2, 'in')
+  lies('18.3+', W.x + HAND + 4, W.y + 2.5, EAST - 0.14, 3, 'smooth')
+  lies(['18.3+', 6], W.x + HAND, W.y + 2.5, EAST, 0, 'out')
   k.hold('18.4')
-  k.put('18.4+', 'lying', ...C, LOW, 1, 'out', lie)
+  lies(['18.4', 3], W.x + HAND, W.y + 2.5, EAST - 0.08, 10, 'out')
+  lies(['18.4', 7], W.x + HAND - 6, W.y + 2, EAST + 0.34, 2, 'in')
+  lies('18.4+', W.x + 4, W.y, EAST - 0.16, 3, 'smooth')
+  lies(['18.4+', 6], W.x, W.y, EAST, 0, 'out')
+  k.hold('19.1')
+  // 19.1 the last foot plants over him: the hardest shock, he is thrown a hand up and comes down askew. 19.1+ the helm comes down: he shrinks flat.
+  lies(['19.1', 4], W.x, W.y, EAST + 0.2, 16, 'out')
+  lies(['19.1', 10], W.x, W.y, EAST + 0.12, 0, 'in')
+  k.hold('19.1+')
+  lies(['19.1+', 5], W.x, W.y, EAST + 0.04, 0, 'out')
   k.hold('19.2')
-  k.put('20.1', 'lying', ...D, LOW, 1, 'smooth', far) // his point turns away, toward the edge and the dark
+  // 19.2 to 20.1 his point turns away, toward the edge and the dark: three heaves, one on each beat, each with a rest after it; he ends turned away.
+  lies('19.2+', W.x, W.y, -0.16 * T, 4, 'smooth')
+  lies(['19.2+', 5], W.x, W.y, -0.14 * T, 0, 'in')
+  k.hold('19.3')
+  lies('19.3+', W.x, W.y, 0.18 * T, 4, 'smooth')
+  lies(['19.3+', 5], W.x, W.y, 0.2 * T, 0, 'in')
+  k.hold('19.4')
+  lies('19.4+', W.x, W.y, 0.52 * T, 4, 'smooth')
+  lies(['19.4+', 5], W.x, W.y, 0.54 * T, 0, 'in')
+  k.hold(['20.1', -6])
+  k.put('20.1', 'lying', ...D, LOW, 1, 'smooth', far)
+  // 20.1, 20.2, 20.3 the spear leg rises a notch at a time: on each notch he flinches (his point jerks toward the dark and comes back, less each time).
+  // 20.4 the leg stops at the top: he goes still. He does not leave his place: the arms punch out here on 22.3.
+  for (const [beat, by, next] of [['20.1', 0.12, '20.2'], ['20.2', 0.09, '20.3'], ['20.3', 0.06, '20.4']] as const) {
+    lies([beat, 4], W.x, W.y, AWAY + by, 3, 'out')
+    lies([beat, 10], W.x, W.y, AWAY, 0, 'in')
+    k.hold(next)
+  }
+  k.hold('21.1')
+  // 21.1 the spear leg comes down on him: he is knocked a hand off the floor in the dust and drops back, askew, and lies.
+  lies(['21.1', 4], W.x, W.y, AWAY - 0.22, 14, 'out')
+  lies(['21.1', 11], W.x, W.y, AWAY - 0.1, 0, 'in')
+  lies('21.1+', W.x, W.y, AWAY, 0, 'smooth')
+  k.hold('21.3')
+  // 21.3 gold shows under him: his point lifts a finger and shakes. 21.4 its shoulder shudders: he lifts again, higher. 22.1 he holds it up, shaking.
+  lies(['21.3', 5], W.x, W.y, AWAY + 0.05, 4, 'out')
+  lies(['21.3', 9], W.x, W.y, AWAY - 0.03, 2, 'line')
+  lies(['21.3', 13], W.x, W.y, AWAY + 0.04, 4, 'line')
+  lies('21.3+', W.x, W.y, AWAY, 1, 'smooth')
+  k.hold('21.4')
+  lies(['21.4', 5], W.x, W.y, AWAY + 0.07, 6, 'out')
+  lies(['21.4', 9], W.x, W.y, AWAY - 0.04, 4, 'line')
+  lies(['21.4', 13], W.x, W.y, AWAY + 0.05, 6, 'line')
+  lies('21.4+', W.x, W.y, AWAY, 2, 'smooth')
+  k.hold('22.1')
+  lies(['22.1', 5], W.x, W.y, AWAY + 0.06, 7, 'out')
+  lies(['22.1', 9], W.x, W.y, AWAY - 0.04, 5, 'line')
+  lies(['22.1', 13], W.x, W.y, AWAY + 0.04, 7, 'line')
+  lies('22.1+', W.x, W.y, AWAY, 0, 'smooth')
   k.hold(['22.3', -4])
   // 22.3 the first arm punches out and grips the point; 22.4 the second; 22.4+ the two shove it up a hand's breadth.
   k.strike('22.3', 'gripOne', ...D, LOW, 1, 2, far)
@@ -168,7 +237,9 @@ function s4(k: Laid): void {
   k.put('30.2+', 'onBack', lain.x, lain.y, 0, 1, 'in')
   hit('30.2+', 'land', [lain.x, lain.y, 0])
   k.hold(['30.3', -6])
-  k.put('30.3', 'ball', lain.x - 34, lain.y, 26, 1, 'in', {}, 0.5)
+  // The roll is a turn in his own plane with his limbs flung out, so that his white and his four limbs show to the high lens of this shot: tucked
+  // into a ball he was a dark lump there (MEASURED on a still of 30.3, 2:27 AM MT).
+  k.put('30.3', 'onBack', lain.x - 34, lain.y, 18, 1, 'in', { hands: [[-46, 26, 4], [-22, 40, 4]], feet: [[24, 20], [38, 4]] }, 0.5)
   k.put('30.3+', 'onBack', lain.x - 64, lain.y, 0, 1, 'out', {}, 1)
   k.unwind(-1)
   // 30.4 the third stamp pins him; the pin is held for the whole of beat 4. He does not move under it.
@@ -203,18 +274,32 @@ function s5(k: Laid): void {
   k.put('33.1', 'hand', REAR - 8, 0, 0, 1, 'smooth', { hands: [[-22, 37, 4], [34, 52, 10]], grip: [0, 0] })
   k.hold('33.3')
   k.put('33.4', 'hang', REAR - 4, 0, 0, 1, 'smooth')
-  k.put(['34.1', -8], 'hang', 44, 0, 0, -1, 'smooth')
-  // 34.1 he kneels on the glass; his open hand starts down toward the word, slowly; 34.4 it stops a hair above the glass. BORDER 35.1: he kneels so.
-  k.put('34.1', 'layHand', 30, 0, 0, -1, 'smooth', { hands: [[-20, 20, 5], [36, 30, 10]] })
-  k.put('34.4', 'layHand', 30, 0, 0, -1, 'line', { hands: [[-20, 20, 5], [40, 3, 10]] })
-  k.hold('35.1')
+  // BAR 34 IS SEEN FROM STRAIGHT ABOVE (the lens FW-02, 34.1 to 35.1). Upright he was a black line across the word to that eye (the director's polish
+  // order 2 line D). So for this bar he is laid in the plane of the deck, as a figure lies on a page: he kneels at the tail end of the glass, BESIDE the
+  // word and facing it, whole and white to the eye above, and no limb of his lies over the word. He kneels down where he stands in the last frames of
+  // 33.4 (seen from the side by FW-01), and is laid on the cut. Places are pixels from the glass's middle (the word's middle), page-right and page-down.
+  const FLAT = { rise: 0 } as const, UPH: StandPose['hands'] = [[-20, 20, 5], [30, 46, 10]], DOWN: StandPose['hands'] = [[-20, 20, 5], [40, 12, 10]]
+  // His open hand starts up by his head and comes down slowly; on 34.4 it is at the cap's rim, a hair short of the word's last letter (RULED by the
+  // lead 3:05 AM MT: its word is read whole before his hand lands and after; no limb lies across the word).
+  const RIM: V3 = [26, 6, 0], knelt = k.feetFor('layHand', -1, 'fist', RIM, { ...FLAT, hands: DOWN })
+  k.put(['34.1', -8], 'hang', knelt[0] - 6, 0, 0, -1, 'smooth')
+  k.put(['34.1', -1], 'layHand', knelt[0], 0, 0, -1, 'smooth', { hands: UPH })
+  k.put('34.1', 'layHand', knelt[0], knelt[1], 0, -1, 'hold', { ...FLAT, hands: UPH })
+  k.put('34.4', 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: DOWN })
+  // To the bar's end the hand shakes over the rim and does not land.
+  k.put(['34.4', 7], 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: [[-20, 20, 5], [39, 13.5, 10]] })
+  k.put(['34.4', 14], 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: DOWN })
+  k.put(['34.4', 21], 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: [[-20, 20, 5], [39, 13.5, 10]] })
+  k.put(['35.1', -1], 'layHand', knelt[0], knelt[1], 0, -1, 'line', { ...FLAT, hands: DOWN })
+  // BORDER 35.1: he kneels so, upright again for the eye at his side (FR-01), his hand a hair over the glass.
+  k.put('35.1', 'layHand', knelt[0], 0, 0, -1, 'hold', { hands: DOWN })
 }
 
 function s6(k: Laid): void {
   // 35.1 the burst hits him and throws him up; 35.2 bore 1's bolt hits him; 35.3 he twists past bolt 2; 35.4 he bats bolt 3 away and dives.
   const b = on('35.1', GLASS)
   k.ride(null)
-  k.put(['35.1', 1], 'rag', b[0] + 30, b[1], b[2], 1, 'hold')
+  k.put(['35.1', 1], 'rag', b[0] + 84, b[1], b[2], 1, 'hold') // where he knelt, at the tail end of the glass
   hit('35.1', 'taken', b)
   k.put('35.1+', 'rag', b[0] - 130, b[1] + 10, b[2] + 200, 1, 'out', {}, 0.5)
   k.put(['35.2', -1], 'rag', b[0] - 200, b[1] + 14, b[2] + 230, 1, 'line', {}, 1)
