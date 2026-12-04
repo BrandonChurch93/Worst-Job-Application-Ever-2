@@ -114,9 +114,9 @@ describe('the second clock of the fight scene (53 bars) beside the first', () =>
     expect(said(p53.CAPTIONS.filter((c) => c.seq === 'n5' || c.seq === 'n6'))).toEqual(said(cut55.CAPTIONS.filter((c) => c.in === '45.1' || c.in === '46.1')))
     expect(said(p53.CAPTIONS.filter((c) => c.seq === 'n5' || c.seq === 'n6')).length).toBe(2)
     expect(p53.CAPTIONS.length).toBe(9)
-    // the rows of the beating: 24 in 12 bars, no bar over four, one row each in bars 12, 14, 18 and 19
+    // the rows of the beating: 25 in 12 bars (the three rockets a beat apart, each its own row), no bar over four, one row each in bars 12, 14, 18 and 19
     const beating = p53.CUES.filter((c) => c.seq === 'n2'), inBar = (bar: number): number => beating.filter((c) => c.at.startsWith(`${bar}.`)).length
-    expect(beating.length).toBe(24)
+    expect(beating.length).toBe(25)
     for (let bar = 9; bar <= 20; bar++) { expect(inBar(bar), `bar ${bar}`).toBeGreaterThan(0); expect(inBar(bar)).toBeLessThanOrEqual(4) }
     expect([12, 14, 18, 19].map(inBar)).toEqual([1, 1, 1, 1])
     // a border stands on every sequence line after the first
