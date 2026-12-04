@@ -19,8 +19,9 @@ const BODY = Object.values(import.meta.glob<Body>('./hero.ts', { eager: true }))
 export function drawHero(a: At, out: DrawList): void {
   const s = heroAt(a.n)
   if (!s) return
-  // The crater of his power-up lies under him from 23.3+ to the last frame (one call, acting's).
-  if (s.crater) BODY.heroCrater?.(since(a.n, '23.3+'), out)
+  // The light of his power-up (from 23.2) and the crater under him from 23.3+ to the last frame: one call, acting's, on every frame (asked by acting,
+  // 3:11 AM MT Dec 4; STATED by acting: it draws nothing before 23.2 and the crater only where the frames since 23.3+ are 0 or more).
+  BODY.heroCrater?.(since(a.n, '23.3+'), out)
   if (!BODY.heroShape) return
   // His size is the kit's to set: the pose goes over without it.
   const { scale: _size, ...own } = s.pose
