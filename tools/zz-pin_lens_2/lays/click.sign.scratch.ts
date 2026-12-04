@@ -27,7 +27,7 @@ import { has } from '../../clock'
 import { NAMES, type Take } from './take'
 import * as TAKE from './take'
 import { add, aim, len, mix, mix3, mul, share, smooth, sub, unit, type V3, type View } from './math'
-import { HOLD_PRESS, firehouse } from './views.h'
+import { HOLD_PRESS, firehouse } from './views'
 import * as SWITCHES from '../../switches'
 
 const Y2 = TIER_Y[2]!

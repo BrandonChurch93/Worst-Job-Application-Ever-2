@@ -121,3 +121,5 @@ probes/so.ts reckons and tunes the way; wh.ts names what crosses him; trials/sig
 are the tuned places. The fault before the click is not mended: probes/lk2.ts tries the far lay's places in memory and prints the
 floor's slide under his landing beside his own step; evening the lens's sinking brings the slide from 115 draft pixels a frame to
 100 at best. probes/sheet11.py lays the sheets with labels 16 pixels high; chain11.sh ran the draws one after another.
+The sign file's one import from the firehouse's views now names ./views, as the scene's tree has it; the older scratch lays here name
+a copy that stood only on the scratch tree. With the press hold off the file's views are the same either way (701 frames compared).
