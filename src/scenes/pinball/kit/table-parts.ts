@@ -1334,8 +1334,9 @@ const oldHardware = HARDWARE[RAMP.old]!
 // stands in for the old hardware: the old chrome ball is left out, and a ball of this part's own is laid on the same place, in the zone's own
 // metal (lit and darkened with the zone like every rail), a dark steel of finish `finish` and `tone` of the steel's colour. `of`: how many at
 // most. The old shape of the ball stays on the list, so his glass, the floor's shade and the lamps still know it is there. Off (steelDark):
-// the old chrome ball.
-export const STEEL = { part: 'pinball-steel', finish: FIN.steel, tone: 0.22, of: 3 }
+// the old chrome ball. The finish is the hardware's zinc (a dull metal): as a mirror (the steel finish) the ball showed the room as a ring of
+// spokes and a peak at its foot (the sheet critic, 6:23 AM); dulled, it is a dark round body with small soft highlights.
+export const STEEL = { part: 'pinball-steel', finish: FIN.zinc, tone: 0.26, of: 3 }
 const steelMade = (o: THREE.Object3D, s: Shape): void => {
   if (s.kind !== 'anchor' || !KIT_SWITCH.steelDark) return
   for (let i = 1; i <= STEEL.of; i++) {
