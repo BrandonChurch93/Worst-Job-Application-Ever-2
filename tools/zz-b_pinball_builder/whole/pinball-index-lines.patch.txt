@@ -1,0 +1,46 @@
+# scratch, unread, imported by nothing. Lines for wiring's src/scenes/pinball/index.ts (md5 9e9560a6d832f569958ddd5faafc583e on the base 6ce7219d) and switches.ts (md5 74ca8643203ff35385555fa5353e2f95); the switch heroWhole stands off here. Below this line: my machine's copy, md5 66910962e0fddbe2926fe397fe3dee2d.
+diff --git a/src/scenes/pinball/index.ts b/src/scenes/pinball/index.ts
+index 703053b5d..05efa80db 100644
+--- a/src/scenes/pinball/index.ts
++++ b/src/scenes/pinball/index.ts
+@@ -5,6 +5,8 @@ import type { DrawList } from '../../stage/types'
+ import type { Scene, SceneCue } from '../types'
+ import { FPS, FRAMES, at as frameAt } from './clock'
+ import { LAYERS, PICTURE_LAYERS, SPANS, atOf, type Cell, type Layer, type Span } from './contract'
++import { onceSeen, wholeOf } from './kit/whole'
++import { heroWhole } from './switches'
+ 
+ // The pinball scene: a page of its own, gathered from its grid (contract.ts). Wiring's file: a cell or a kit file that is laid in its place is found here
+ // by its place, so no builder edits this file or any shared one to add theirs. A cell that is not there draws nothing.
+@@ -30,12 +32,14 @@ for (const [path, kit] of Object.entries(KIT)) {
+ // The arrow as the view wants one where the scene shows none.
+ const NONE = restPose(960, 540, { onPage: false })
+ const frameOf = (n: number): ReturnType<Scene['frameAt']> => {
+-  const at = atOf(n)
++  const at = atOf(heroWhole ? wholeOf(n) : n)
+   const span = SPANS.find((s) => s.id === at.seq)!
+-  const list: DrawList = []
+-  for (const layer of PICTURE_LAYERS) cell(span, layer)?.draw?.(at, list)
+-  const arrow = cell(span, 'hero')?.cursor?.(at) ?? null
+-  const pose = cell(span, 'lens')?.lens?.(at) ?? homePose(0)
++  const drawn: DrawList = []
++  for (const layer of PICTURE_LAYERS) cell(span, layer)?.draw?.(at, drawn)
++  const hero = cell(span, 'hero')?.cursor?.(at) ?? null
++  const lensAt = (m: number) => cell(span, 'lens')?.lens?.(atOf(m)) ?? homePose(0)
++  const pose = lensAt(n)
++  const { list, arrow } = at.n === n ? { list: drawn, arrow: hero } : onceSeen(drawn, hero, lensAt(at.n), pose)
+   return { frame: { list, cursor: arrow ?? NONE, cursors: arrow ? [arrow] : [], turn: 0, scroll: 0, page: `scene-${ID}`, view: pose, time: n / FPS }, pose }
+ }
+ 
+diff --git a/src/scenes/pinball/switches.ts b/src/scenes/pinball/switches.ts
+index af11a8ebd..6ceefcf23 100644
+--- a/src/scenes/pinball/switches.ts
++++ b/src/scenes/pinball/switches.ts
+@@ -38,3 +38,7 @@ export const holdPress = true
+ export const houseGrit = true
+ // The table's lamps run from HQ down to the Corporate drain's mouth ahead of him, from windowsRoof (ruling T121 K d; kit/table-lights.ts, the light kit's). Off: no lamp of the run is laid.
+ export const lampsRunDown = true
++// He, his glass and the steel ball whole on every frame (rulings T123 j, k; kit/whole.ts, the pinball builder's): the four picture layers are asked the
++// frame's whole number, the lens alone keeps the open shutter, and the three are drawn where the frame's first instant saw them. Off: every layer is
++// asked the moment inside the frame, as before.
++export const heroWhole = false
