@@ -54,19 +54,14 @@ describe('the pinball take, from the firehouse to the first click', () => {
     expect(take.length).toBeGreaterThanOrEqual(frameOf('s04'))
   })
 
-  it('slows the film from the frame of the top wall blow, in the planned frames, to the planned rate, and runs true from the click', () => {
-    const begin = frameOf('slowBegin')
-    expect(begin).toBe(frameOf('wallTop'))
-    expect(rateAt(begin)).toBe(1)
-    expect(frameOf('slowFull') - begin).toBe(plan.slowFrames.v)
-    for (let n = begin; n < frameOf('slowFull'); n++) expect(rateAt(n + 1)).toBeLessThan(rateAt(n))
-    for (let n = frameOf('slowFull'); n < frameOf('click1'); n++) expect(rateAt(n)).toBeCloseTo(plan.slowRate.v, 9)
-    expect(frameOf('slowEnd')).toBe(frameOf('click1') - 1)
-    expect(rateAt(frameOf('click1'))).toBe(1)
-    expect(frameOf('slowFull')).toBeLessThan(frameOf('try3Land'))
+  it('runs at the true pace everywhere: one span of the clock, no slowed film, no name of it', () => {
+    expect(take.clock.length).toBe(1)
+    for (let n = 0; n <= take.length; n += 1) expect(rateAt(n)).toBe(1)
+    for (const gone of ['slowBegin', 'slowFull', 'slowEnd']) expect(take.names.some((x) => x.name === gone)).toBe(false)
+    expect(frameOf('click1') - frameOf('wallTop')).toBeLessThan(20)
   })
 
-  it('never slows him in the slowed film: his own speed stays near full from the kick to the landing', () => {
+  it('never slows him on the way to the flipper: his own speed stays near full from the kick to the landing', () => {
     for (let n = frameOf('houseKick'); n < frameOf('try3Land'); n++) expect(ballAt(n).speed).toBeGreaterThan(take.full * 0.95)
   })
 
@@ -76,7 +71,7 @@ describe('the pinball take, from the firehouse to the first click', () => {
     for (let n = 0; n < land; n++) expect(trackAt('flipper.' + flipper.index, n)).toBe(FLIP.rest)
     for (let n = land; n < click; n++) expect(Math.abs(gap(n))).toBeLessThan(0.002)
     expect(trackAt('flipper.' + flipper.index, click - 1)).toBeCloseTo(FLIP.rest + plan.landSag.v, 6)
-    expect(click - land).toBeGreaterThanOrEqual(35)
+    expect(click - land).toBeGreaterThanOrEqual(3)
   })
 
   it('gives the fall of his speed on the flipper a named cause, and rolls him on at about half speed', () => {
