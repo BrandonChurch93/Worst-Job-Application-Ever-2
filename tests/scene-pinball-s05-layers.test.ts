@@ -44,7 +44,7 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
     if (!lawful) expect(take.ballAt(first).fire).toBe('roar')
     expect(s.hero).toMatchObject({ seen: true, today: false, act: 'pointFirst', want: 0 })
     expect(s.machine.lamps).toEqual({ street: 1, office: 0, corporate: 0 })
-    expect(s.machine).toMatchObject({ plate: 1, doorLamp: { lit: 1, gold: 0 }, firedSign: true, coilLip: { broken: false, shards: 0 }, revolving: { turned: 0, torn: false, flung: 0 }, hqDoors: { open: 0 }, windows: 0, strobe: 0, paying: false })
+    expect(s.machine).toMatchObject({ plate: 1, doorLamp: { lit: 1, gold: 0 }, firedSign: true, coilLip: { broken: false, shards: 0 }, revolving: { turned: take.trackAt('door', first), torn: false, flung: 0 }, hqDoors: { open: 0 }, windows: 0, strobe: 0, paying: false })
     expect(s.fx.map((c) => c.name).sort()).toEqual([FX.comet, FX.dark].sort())
   })
 
