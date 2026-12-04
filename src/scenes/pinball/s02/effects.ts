@@ -42,7 +42,7 @@ const HIT = {
   // the cup, and the Office's lens looks up the table from above: where he lies beside or beyond the cup the lid lies over the place they touch,
   // so the flash stands at the lid's rim on his side (the second height); where he lies on the cup's near side it stands at his own middle (the
   // first), on the place itself. Between the two it goes evenly, by how far down the table from the cup's middle he lies (`near`, a share).
-  cup: { id: 930, size: 0.5, flash: 4, level: 1, light: 0.3, high: [0.5, 1.4] as const, near: 0.5, out: 0.2, storm: { size: [0.35, 0.8] as const, level: [0.7, 1] as const }, on: true as boolean },
+  cup: { id: 930, size: 0.5, flash: 4, level: 1, light: 0.3, high: [0.5, 1.4] as const, near: 0.5, out: 0.2, storm: { size: [0.55, 0.9] as const, level: [0.85, 1] as const }, on: true as boolean },
   // HIS KNOCKS ON THE TOP WALL AND THE TARGET (the take's ricochets): the same small flash on the thing, beside him. `on`: off, nothing is drawn.
   wall: { id: 970, size: 0.5, flash: 4, level: 1, light: 0.3, on: true as boolean },
   // A touch falls inside the frame before the one that carries its name: his place at the touch is sought on so many steps of that frame.
