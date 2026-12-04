@@ -9,7 +9,7 @@ import { BRACE, FALLS, ROAR, SHOWN, SLAMS, STAB, STATE, WAVE, linesAt, recoilAt,
 import { FILM_BREAKS, STRAFE, SWEEP, strafeReachAt, sweepAngleAt, sweepReach } from '../film/breaks'
 import { fightPlaceAt } from '../fight/choreo'
 import { CUE, SCENE, cueEnd, filmFrameNow } from '../film/cues'
-import { CAP, capHeld, capLit, capSet } from '../film/cap'
+import { CAP, capHeld, capLit, capSet, wordReads, wordShown } from '../film/cap'
 import { sceneShot } from '../film/shots'
 import { dayBack } from '../film/day'
 import type { BossView } from '../view'
@@ -227,6 +227,8 @@ export function makeDread(m: Model, figure: THREE.Group, object: THREE.Group): {
     word.scale.setScalar(1 / K)
     word.rotation.z = Math.PI
     word.position.z = BTN.tall + 1.5
+    const face = word.material as THREE.MeshBasicMaterial, at = word.matrixWorld
+    word.onBeforeRender = (_renderer, _scene, camera) => { face.opacity = wordShown(filmFrameNow(), wordReads(at, camera)) }
     m.button.add(word)
     return word
   }

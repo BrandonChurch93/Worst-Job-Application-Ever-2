@@ -9,6 +9,15 @@ export function capHeld(frame: number, light: number, own: number): { own: numbe
   const back = ease((frame - CUE.ARRIVAL - CAP_HOLD.from) / (CAP_HOLD.to - CAP_HOLD.from))
   return { own: own + (CAP_HOLD.day + CAP_HOLD.rise * Math.pow(light, CAP_HOLD.bend) - own) * (1 - back), mirror: back }
 }
+export const CAP_WORD = { up: 20, soft: 0.2 } as const
+const wordFoot = new THREE.Vector3(), wordHead = new THREE.Vector3()
+export function wordReads(world: THREE.Matrix4, camera: THREE.Camera): number {
+  wordFoot.setFromMatrixPosition(world).project(camera)
+  wordHead.set(0, CAP_WORD.up, 0).applyMatrix4(world).project(camera)
+  const e = camera.projectionMatrix.elements, dx = ((wordHead.x - wordFoot.x) * e[5]!) / e[0]!, dy = wordHead.y - wordFoot.y
+  return dy / (Math.hypot(dx, dy) || 1)
+}
+export const wordShown = (frame: number | null, reads: number): number => (frame === null || frame < CUE.FALL ? 1 : Math.min(1, Math.max(0, (reads + CAP_WORD.soft) / (2 * CAP_WORD.soft))))
 export const capNow = { on: { value: 0 }, fx: { value: 0 }, wall: { value: 0 }, deep: { value: 0 }, at: new THREE.Vector3(), long: new THREE.Vector3(1, 0, 0), wide: new THREE.Vector3(0, 1, 0), half: new THREE.Vector3(1, 1, 1) }
 
 const up = new THREE.Vector3()
