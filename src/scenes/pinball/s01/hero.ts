@@ -16,11 +16,14 @@ import { E, f } from './table'
 // NAMED NUMBERS (frames at the take's rate; lengths in balls unless said).
 export const HERO = {
   // ACT 1 (the director's ruling of 2:09 AM MT Dec 4): his tip is on the plate as it lights; `leave` frames after lampPlate it leaves the plate and
-  // sweeps in ONE turn past the right Street flipper (`pass` frames to be over it) and up the table; it is set toward the top `set` frames after
-  // lampPlate (target n 72) and holds there. The gold lights where he already looks.
-  leave: 4,
-  pass: 30,
-  climb: 12,
+  // sweeps in ONE turn past the right Street flipper (`pass` frames to be over it) and up the table (the gold draws it from `climb` frames after
+  // lampPlate); it is set toward the top `set` frames after lampPlate and holds there. The gold lights where he already looks.
+  // SOMETHING CHANGES ON EVERY FRAME OF THE HEAD (the director, 3:33 AM): he leaves the plate at once and the two legs of the turn lie over each
+  // other, so his tip turns on every frame from the catch to the hold (MEASURED: over 1.2 degrees a frame on every frame from cupCatch to 38 frames
+  // after lampPlate but lampPlate's own frame and the next, where the plate lights under his tip; it was under 1 degree on 13 frames in a row).
+  leave: 0,
+  pass: 12,
+  climb: 6,
   set: 42,
   // The launch: he comes round point first over this many frames.
   fired: 6,
