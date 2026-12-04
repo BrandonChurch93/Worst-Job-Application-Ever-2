@@ -2,10 +2,12 @@ import * as THREE from 'three'
 import { BRACE, ROAR, SLAMS, STAB, SWIPE, bossStandAt, headingAt, pinnedAt } from '../../../boss/film/act'
 import { SLAM } from '../../../boss/film/breaks'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
+import { setFightClock } from '../../../boss/fight/score'
 import { BIG } from '../../../boss/tune'
 import type { ViewBig, ViewGun } from '../../../boss/view'
 import type { Emitter, PartMaker, RealContext } from '../../../real/types'
 import type { DrawList, Shape } from '../../../stage/types'
+import { FIGHT_ON, fightOwn } from '../../../film-clock'
 import { GRID, at, beatAt, ramp, trackSecondsAt } from '../clock'
 import { spanAt, type At, type Draw, type Spot, type Where } from '../contract'
 import { BORROWED, machineDraw, viewOf, type Machine } from './machine-stand'
@@ -92,6 +94,10 @@ export interface Stance {
   big?: ViewBig | null
   states?: Partial<MachineStates>
   hidden?: boolean
+  gone?: number
+  after?: number
+  lift?: number
+  blast?: { x: number; y: number }
 }
 
 const TIME = 60
@@ -225,9 +231,18 @@ const carriageOf = (m: Machine): THREE.Object3D | null => {
   return carriages.get(m) ?? null
 }
 
+// With Thursday's long fight on, the old body adds that fight's own answers (a place, a turn, feet) to every old frame past the old round two. A borrowed
+// frame is posed with that fight's clock held before the fight, so the old move plays plain on the stand of the table, and the clock is put back.
+const BEFORE_FIGHT = (): number => 0
 export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): void {
   m.group.visible = s.hidden !== true
   if (s.hidden === true) return
+  if (!FIGHT_ON) return posed(n, m, s, light)
+  setFightClock(BEFORE_FIGHT)
+  try { posed(n, m, s, light) } finally { setFightClock(fightOwn) }
+}
+
+function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): void {
   const old = s.old ?? OLD.calm
   const stood = pinnedAt(old) ? bossStandAt(old) : null
   const faced = stood ? stood.heading : headingAt(old)
@@ -249,6 +264,7 @@ export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => vo
   view.boss.vy = s.vy ?? 0
   if (s.guns) view.boss.guns = [s.guns[0], s.guns[1]]
   if (s.big) view.boss.big = s.big
+  if (s.gone !== undefined && s.gone > 0) { view.boss.gone = s.gone; view.boss.goneFor = s.after ?? 0; if (s.blast) view.scorch = { x0: s.blast.x, y0: s.blast.y, x1: place.x, y1: place.y } }
   const lamp = pin && light ? (e: Emitter): void => { const c = Math.cos(turn), k = Math.sin(turn), dx = e.x - pin.x, dy = e.y - pin.y; light({ ...e, x: s.x + c * dx - k * dy, y: s.y + k * dx + c * dy }) } : light
   const was = filmFrameNow()
   const things = m.look.object.children
@@ -263,6 +279,7 @@ export function act(n: number, m: Machine, s: Stance, light?: (e: Emitter) => vo
     m.states.set({ ...CALM, ...s.states })
     if (n >= at('33.1')) m.states.turret.shut()
     else if (n >= shornAt()) { const c = carriageOf(m); if (c) c.visible = false }
+    if (s.lift) m.group.position.z += s.lift
   } finally {
     setFilmFrame(was)
   }

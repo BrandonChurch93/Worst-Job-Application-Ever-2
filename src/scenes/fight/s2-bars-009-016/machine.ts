@@ -65,7 +65,6 @@ const fire: Fire = (n) => {
     const set = i % 3, j = (i - 2) / 3
     if (set < 2) {
       const lands = at(VOLLEYS[set]!)
-      if (n < lands && k > 0) out.push({ kind: 'ring', at: home, r: MARK.r * (2 - k), colour: RED, k })
       rocket(n, pod, home, lands, MARK.high, out)
       continue
     }
@@ -75,7 +74,6 @@ const fire: Fire = (n) => {
     const slid = ease(ramp(n, '11.4+', '12.1')), up = ease(ramp(n, '12.2+', '12.3'))
     const on: Spot = { x: mix(mix(home.x, under.x, slid), seat.x, up), y: mix(mix(home.y, under.y, slid), seat.y, up), z: mix(0, seat.z, up) }
     const lands = at(OWN[j]!)
-    if (n < lands && k > 0) out.push({ kind: 'ring', at: on, r: MARK.r * (2 - k) * (1 - 0.35 * up), colour: RED, k })
     rocket(n, { x: pod.x, y: pod.y, z: pod.z }, seat, lands, MARK.own, out)
   }
   return out
