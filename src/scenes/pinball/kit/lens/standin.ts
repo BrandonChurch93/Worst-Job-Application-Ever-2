@@ -94,7 +94,7 @@ const place = (n: number): { p: [number, number, number]; st: string } => {
   let y = a.p[1] + (b.p[1] - a.p[1]) * k
   let z = a.p[2] + (b.p[2] - a.p[2]) * k
   if (a.a === 's02' && a.b === undefined) {
-    const beat = 20 * k + 14 * k * k
+    const beat = 1 + 20 * k + 14 * k * k
     const j = Math.floor(beat)
     const f = beat - j
     const mid = (p: [number, number], q: [number, number]): [number, number] => [(p[0] + q[0]) / 2 + ((p[0] + q[0]) / 2 - MID) * 0.6, (p[1] + q[1]) / 2 + ((p[1] + q[1]) / 2 - Y1 - 3.83) * 0.6]
