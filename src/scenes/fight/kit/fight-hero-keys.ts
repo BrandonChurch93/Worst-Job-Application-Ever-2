@@ -220,7 +220,9 @@ function s4(k: Laid): void {
   const knee = on('29.1', BODY.knee), from = { x: WAKE.x + 22, y: WAKE.y + 2 }, fore29 = on('29.1', BODY.forefoot)
   // IN FRONT OF THE FORELEG (the director, 4:02 AM MT: from every near-side eye he flew behind it for about 14 frames): his whole path of bar 29
   // lies `SOUTH` floor pixels toward the lower edge of the page from the near forefoot, until he is up over the leg.
-  const SOUTH = 80, to = { x: knee[0] - 150, y: fore29[1] + SOUTH }
+  // (The knee is the boss's MEASURED joint, page (671,686), 160 up: both shots leave his hands while they are still short of it, so each flies
+  // forward and across to it, not back.)
+  const SOUTH = 80, to = { x: knee[0] - 196, y: fore29[1] + SOUTH }
   const way = (t: number, side: number): [number, number] => [from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t + side * 34]
   k.put('28.3', 'fly', ...way(0.06, 0), 26, 1, 'in')
   k.put('28.3+', 'fly', ...way(0.3, 1), 34, 1, 'smooth', { lean: -1.05 })
