@@ -1,0 +1,129 @@
+diff --git a/src/arena/beyond.ts b/src/arena/beyond.ts
+index 03bf2785..11179ace 100644
+--- a/src/arena/beyond.ts
++++ b/src/arena/beyond.ts
+@@ -631,6 +631,7 @@ export function stormOf(view: BossView): { amount: number } {
+ 
+ export function makeBeyond(seed: number): Beyond {
+   const object = new THREE.Group()
++  object.name = 'L:beyond'
+   object.name = 'beyond'
+   const tex = noisePicture(seed)
+ 
+@@ -753,6 +754,7 @@ export function makeBeyond(seed: number): Beyond {
+   bolt.renderOrder = bolt.userData.order = 32
+   cone.renderOrder = cone.userData.order = 31
+   bolt.visible = cone.visible = false
++  cone.name = 'L:cone'
+   const flareMat = flareStuff()
+   const flareGeo = new THREE.BufferGeometry()
+   flareGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3))
+diff --git a/src/arena/index.ts b/src/arena/index.ts
+index bdcfeaed..21adf048 100644
+--- a/src/arena/index.ts
++++ b/src/arena/index.ts
+@@ -90,6 +90,8 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
+   yield
+   const finish = makeFinish(seed, kit, ground.wounds)
+   const filmWounds = makeFilmWounds(seed, kit, root)
++  wreck.object.name = 'L:wreck'; finish.object.name = 'L:finish'
++  ground.object.name = 'L:ground'
+   root.add(ground.object, pillars.object, panes.object, guns.object, bar.bar.root, wreck.object, finish.object)
+   let beyond: Beyond | null = null
+   let dimmed = false
+@@ -169,6 +171,7 @@ export function* arenaSteps(o: ArenaOptions = {}): Steps<Arena> {
+       if (!bodies) {
+         bodies = makeBodies(ground.slabs)
+         ground.slabs.top.parent!.add(bodies.object)
++        bodies.object.name = 'L:bodies'
+       }
+       bodies.pose(frame, Math.min(1, Math.max(0, o.upright?.() ?? 0)))
+       if (!lava) root.add((lava = makeLava(seed)).object)
+diff --git a/src/arena/lava/index.ts b/src/arena/lava/index.ts
+index 1e02540e..a18262a9 100644
+--- a/src/arena/lava/index.ts
++++ b/src/arena/lava/index.ts
+@@ -1292,6 +1292,7 @@ export interface Lava {
+ 
+ export function makeLava(seed: number): Lava {
+   const root = new THREE.Group()
++  root.name = 'L:lava'
+   root.name = 'arena-lava'
+   const standing = new THREE.Group()
+   standing.name = 'arena-lava-standing'
+diff --git a/src/arena/roomlight.ts b/src/arena/roomlight.ts
+index 6e8d9110..42b8ab6f 100644
+--- a/src/arena/roomlight.ts
++++ b/src/arena/roomlight.ts
+@@ -4,6 +4,8 @@ import { BREAKS, CUE, SCENE, filmFrameNow } from '../boss/film/cues'
+ import { look, room } from '../post/look'
+ import { shadowTall } from '../post/studio'
+ 
++export const ROOM_CLEARS = 120
++
+ // Every number of the curve.
+ export const ROOM = {
+   // keys: [film frame, light], eased from one to the next. Day until DARK; the daylight drains to a quarter of the page's light 24 frames before ARRIVAL and is held there until 56 frames after it (frame 7700); from there the room comes up to the first round's dusk as the boss forms; the first round under a heavy sky; dusk a second after STAGE2 and through the blast; the dusk is held through the WALK, where the shaft is the light.
+@@ -18,9 +20,7 @@ export const ROOM = {
+     [CUE.STAGE2, 0.78],
+     [CUE.STAGE2 + 60, 1],
+     [BREAKS[BREAKS.length - 1]!, 1],
+-    [CUE.WALK, 0.96],
+-    [CUE.WALK + 240, 0.9],
+-    [SCENE.last, 0.9]
++    [CUE.WALK, 0.96]
+   ],
+   // shaft: the hole of clear sky and its one shaft of light on the Submit button: the frame it starts to open and the frames it takes.
+   shaft: { from: CUE.WALK, frames: 240 },
+@@ -47,7 +47,9 @@ const along = (keys: readonly (readonly [number, number])[], frame: number): num
+   return keys[keys.length - 1]![1]
+ }
+ export function roomLight(frame: number): number {
+-  return along(ROOM.keys, frame)
++  if (!(frame > CUE.GONE)) return along(ROOM.keys, frame)
++  const left = 1 - ease((frame - CUE.GONE) / ROOM_CLEARS)
++  return along(ROOM.keys, CUE.GONE) * left * left
+ }
+ 
+ // The cool rim's share at a film frame, 0 to 1.
+diff --git a/src/arena/wounds/index.ts b/src/arena/wounds/index.ts
+index 21353aaf..07900e49 100644
+--- a/src/arena/wounds/index.ts
++++ b/src/arena/wounds/index.ts
+@@ -172,6 +172,7 @@ export function makeFilmWounds(seed: number, kit?: Kit, into?: THREE.Object3D):
+   // The boss helper's stand-in craters, trench and foot cracks are film-only drawings; they give way to these from the start, so that the boss's pose never draws them in a frame before this pose has run.
+   setBossWounds(false)
+   const root = new THREE.Group()
++  root.name = 'L:wounds'
+   root.name = 'arena-wounds'
+   root.matrixAutoUpdate = false
+   root.visible = false
+diff --git a/src/boss/finish/quake.ts b/src/boss/finish/quake.ts
+index 3ace68e6..bfb790dd 100644
+--- a/src/boss/finish/quake.ts
++++ b/src/boss/finish/quake.ts
+@@ -593,6 +593,7 @@ export interface Quake {
+ 
+ export function makeQuake(): Quake {
+   const object = new THREE.Group()
++  object.name = 'L:quake'
+   object.name = 'finish-quake'
+   let n: { rocks: number; grit: number; arcs: number } = MOST
+   const segs = cracks().sort((a, b) => a.d0 - b.d0)
+diff --git a/src/core/renderer.ts b/src/core/renderer.ts
+index 40027ad5..8de19f24 100644
+--- a/src/core/renderer.ts
++++ b/src/core/renderer.ts
+@@ -474,6 +474,12 @@ export class Engine {
+       c.updateMatrixWorld()
+     }
+     lightLaw.viewInverse.value.copy(shot.camera.matrixWorld)
++    {
++      const off = (globalThis as any).__off as string | undefined
++      shot.scene.traverse((o) => { const own = ({ 'arena-lava': 'lava', 'arena-wounds': 'wounds', 'finish-quake': 'quake', beyond: 'beyond' } as Record<string, string>)[o.name] ?? (o.name.startsWith('L:') ? o.name.slice(2) : ''); if (!own) return; const hide = (off ?? '').split('+').includes(own); if (hide && o.visible) { o.visible = false; o.userData.hid = true } else if (!hide && o.userData.hid) { o.visible = true; o.userData.hid = false } })
++      const g = globalThis as any
++      if (g.__dbg !== g.__dbgAt) { g.__dbgAt = g.__dbg; const names: string[] = []; shot.scene.traverse((o) => { if (o.name.startsWith('L:') || ['arena-lava', 'arena-wounds', 'finish-quake', 'beyond'].includes(o.name)) names.push(o.name + (o.visible ? '' : '(hidden)')) }); shot.scene.traverse((o) => { if (o.name === 'arena-wounds' || o.name === 'arena-lava') { let p: any = o.parent; const up: string[] = []; while (p) { up.push(p.name || p.type); p = p.parent } console.log('DBG KIDS of ' + o.name + ' (under ' + up.join(' < ') + '): ' + o.children.map((c: any, i: number) => i + ':' + (c.name || '-') + '/' + c.type + (c.visible ? '' : '/hidden') + '/' + (c.isInstancedMesh ? 'n' + c.count : 'kids' + c.children.length)).join(' | ')) } }); console.log('DBG ' + g.__dbg + ' room.light ' + room.light.toFixed(3) + ' env ' + room.env.toFixed(3) + ' beam ' + room.beam.toFixed(3) + ' ' + names.join(' ')) }
++    }
+     shot.scene.environmentIntensity = room.beam * room.env
+     if (keep && view === 'beauty') {
+       this.still.prepare(r, shot.scene, shot.rig.key, shot.list)
