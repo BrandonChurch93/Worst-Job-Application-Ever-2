@@ -101,9 +101,22 @@ export const afterStand = (take: Take, frame: number): number => {
   while (n < end && take.timeOf(n + 1) <= t + 1e-9) n++
   return n > frame ? n + 1 : frame
 }
+// NO CUT ON A BLOW'S FRAME (rulings T128 l, T127 bm): a cut that is named on a blow falls, behind its switch, on the first FILM PICTURE after
+// the blow's stand. The film shows every second frame of the scene, the even ones; so that is the first even frame after the stand's last
+// frame (after the blow's own frame where the take holds no stand on it). A blow that lies on the odd frame between is thereby still seen
+// in the view that holds the stand.
+export const afterBlow = (take: Take, frame: number): number => {
+  const next = Math.max(afterStand(take, frame), frame + 1)
+  return next % 2 === 0 ? next : next + 1
+}
+const on = (name: string): boolean => (SWITCHES as unknown as Record<string, unknown>)[name] === true
 // THE KICK'S CUT (ruling T127 bb of 1:44 PM), its own switch `kickCutAfterStand`: OFF unless the scene's switches say `kickCutAfterStand = true`
 // (the line in ../../switches.ts is the wiring helper's). Off: the firehouse's view ends and the low view begins on the kick's own frame, as
-// before. On: the firehouse's near view holds through the kick's stand and the cut falls on the first frame after it, when he is leaving.
-export const KICK_CUT_AFTER_STAND: boolean = (SWITCHES as unknown as Record<string, unknown>).kickCutAfterStand === true
+// before. On: the firehouse's near view holds through the kick's stand and the cut falls on the first film picture after it, when he is leaving.
+export const KICK_CUT_AFTER_STAND: boolean = on('kickCutAfterStand')
 // The frame on which the view from the kick begins (the firehouse's view ends on the frame before it).
-export const kickCut = (take: Take): number => (KICK_CUT_AFTER_STAND ? afterStand(take, take.frameOf(NAMES.kick)) : take.frameOf(NAMES.kick))
+export const kickCut = (take: Take): number => (KICK_CUT_AFTER_STAND ? afterBlow(take, take.frameOf(NAMES.kick)) : take.frameOf(NAMES.kick))
+// THE TRIPLE KICK'S CUT (ruling T127 bm), its own switch `tripleCutAfterBlow`, off the same way: on, the cups' view holds the triple kick's own
+// frame and the view of the second fall begins on the first film picture after it.
+export const TRIPLE_CUT_AFTER_BLOW: boolean = on('tripleCutAfterBlow')
+export const tripleCut = (take: Take): number => (TRIPLE_CUT_AFTER_BLOW ? afterBlow(take, take.frameOf(NAMES.triple)) : take.frameOf(NAMES.triple))
