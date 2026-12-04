@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/hero.ts (md5 8a9ce83c8d56bfc5d858426925739005). It is imported by nothing and lies outside src. Below this line the file is the fourth firehouse trial as drawn in scratch (md5 c08e47160b10cbcdfe363d9955818583) with one comment put in my own words, the code equal: his point handed the shove on every frame of the hold, and the place of his point for the star (T112 gg).
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/hero.ts (md5 8a9ce83c8d56bfc5d858426925739005). It is imported by nothing and lies outside src. Below this line the file is the fifth firehouse trial as drawn in scratch (md5 1848f338c6ec58906f7538b5a65c29b7) with one older comment put in my own words, the code equal: his point handed the shove on every frame of the hold, the place of his point for the star (T112 gg), and the push on the blows halved (T112 nn).
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the hero layer, by pin_s03: which act of the arrow is called on which frame. The acts are the pose builders' kit and
 // the pinball's own tumble; this file only says which, from when, and what it is handed. A plain function of n; no memory.
 import { table, FLIP } from '../../../table/layout'
@@ -132,7 +132,10 @@ const fights = (): object => ((parts as { KIT_SWITCH?: { leafLeansOut?: boolean 
 // landing to the kick each picture shows his glass and his arrow whole in one place, as the parts kit takes its leaf. A blow turns him at once; caught
 // at several turns inside one picture his arrow read as see-through, and his crown stood at other heights than the leaf inside the same picture.
 const whole = (n: number): number => (n >= leafLandAt() && n < at('kick') ? Math.floor(n + 1e-6) : n)
-export const joltAt = (n: number): V3 => (within(n, 'slam', 'squeeze') ? pinnedJolt(whole(n), takenAt(n), leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('squeeze'), into: into(), ...rock(n) }) : [0, 0, 0])
+// How far the hardest blow drives his glass, in balls: half the pose kit's own 0.12 (T112 nn: so that none of his glass leaves the picture when a blow drives him down).
+// The parts kit lays its leaf on the same figure (its LEAF.him).
+const JOLT_FAR = 0.06
+export const joltAt = (n: number): V3 => (within(n, 'slam', 'squeeze') ? pinnedJolt(whole(n), takenAt(n), leafFoot(n), thumps(), { from: leafLandAt(), struck: at('slam'), until: at('squeeze'), into: into(), far: JOLT_FAR * BALL, ...rock(n) }) : [0, 0, 0])
 /** His glass on frame n where it is drawn: the take's place, with the jolt under the leaf's blows. */
 export const glassAt = (n: number): Glass => { const g = takenAt(n); return { ...g, at: add(g.at, joltAt(n)) } }
 const UP_TABLE: V3 = [0, 1, 0]

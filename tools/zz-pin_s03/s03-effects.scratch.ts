@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the fourth firehouse trial as drawn in scratch (md5 16017877bfddc276b5c94622443c64ab on my machine) with eight comments shortened, the code equal: the halo out, the thump's flash small at his crown, the star on his point, the grit behind his glass (T112 gg, hh). It needs the hero trial beside it.
+// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the fifth firehouse trial as drawn in scratch (md5 38e349f48a81e752b523ae815f462648 on my machine) with eight older comments shortened, the code equal: the star at his point small and steady, each thump lit by small bursts over the leaf's lower edge on its frame and the next, the flare at the kit's full level (T112 mm). It needs the hero trial beside it, the parts kit handing the same push, and the lens file with the lift (T112 nn, oo).
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the effects layer, by pin_s03: which effect of the kit is called on which frame, and how far. The effects are the
 // effects helper's; this file says which, when and with what. A plain function of n; no memory. Everything of the world (steam, fire, embers, the
 // scorch) is handed the take's true seconds, so it slows with the film; the pointer's ring and the click's ring of light are his and run on n.
@@ -9,6 +9,7 @@ import * as fx from '../kit/fx'
 import { at, fall, leafLandAt, named, since, within, ballAt, rateAt, timeAt, trackAt } from '../kit/s03-names'
 import { houseGrit, ringBefore, ringSign } from '../switches'
 import { FLIPPER_ID, FLIPPER_INDEX, jabAt, joltAt, pointSeen, shovesAt, tipOnAt } from './hero'
+import * as parts from '../kit/table-parts'
 import { flipperDeg } from '../kit/table-parts'
 
 const GLOW = 0.6 // balls over the floor the click's glow sits at: on the flipper's top
@@ -30,8 +31,8 @@ const THUMP_GLOW = [0, 0, 0, 0] as const
 // The tail's ember is a light BEHIND AND ROUND HIM, nothing of it over his glass (ruling T112 o 4: the blow's wash does not go over his glass; the
 // kit's `around` with `wash`), wide enough that the house's front takes its light (the kit's reach goes with the size).
 // SPARKS WHERE LEAF AND CROWN GRIND WHILE HE SHOVES (ruling T112 n 3): a burst for each shove, born on its first frame, larger with each shove.
-const GRIND = [0.2, 0.26, 0.36] as const
-const GRIND_LIFE = 4
+const GRIND = [0.2, 0.2, 0.2] as const
+const GRIND_LIFE = 2
 const EMBER = 2.2 // the size of the tail's light round him
 // GRIT SHAKEN OUT OF THE DOORWAY'S HEAD BY EACH BLOW (ruling T112 q 2, brief 704), falling through the mouth for all the frames to the next blow:
 // the wall's face before the wall's middle and the head's height over the floor, in balls; how far a grain falls (short of his arrow: none across
@@ -43,8 +44,16 @@ const KIT_NEW = 'snuff' in fx
 // Set by measure in the low view under the leaf (the lens's view 07; 8:12 AM MT December 4, every frame drawn, the lift of the picture's mean on
 // the blow's own frame): the slam 5.1, the landing 9.5, thump 1 12.1, thump 2 15.2, houseOut 18.5, the kick 26.5. As it stood (lights 1, 1, 1, 1.3,
 // the flash 0.85 of a ball up and hidden in the low view) thump 1 showed no flash at all.
-// How bright a thump's flare itself is, of the kit's 1: under it, so that its heart is not burnt blank (T112 gg 1).
-const FLARE = 0.55
+// The bursts over the leaf's lower edge on a thump (T112 mm 2): each burst's place across the table in balls, its size (a share of the kit's burst)
+// and the frames it lives: all are there on the blow's own frame, the ones of two frames on the next too, so the second frame has less than the
+// first and the frame after that has none (a burst carries its own warm light on what stands by it: the jambs, the stone round the mouth).
+// `mid`: the doorway's middle, about which the leaf lies skewed; `back`, `up`: the leaf's foot behind his middle and over his glass's foot, balls;
+// `clear`: the sparks are born that far round the place, so they lie ragged along the edge; `more`: how much larger with each blow.
+const EDGE = { at: [[4.5, 0.16, 2], [4.74, 0.1, 1], [5.0, 0.12, 2], [5.33, 0.1, 1], [5.6, 0.14, 2]] as const, mid: 5.05, back: 0.18, up: 0.97, clear: 0.14, more: [0, 0.8, 1, 1.25] as const }
+// How the leaf lies skewed on a frame, radians (the parts kit's own reckoning; a kit without the word: level).
+const leafSkew = (n: number): number => (parts as { houseDoor?: (n: number) => { skew: number } }).houseDoor?.(n).skew ?? 0
+// How bright a thump's flare itself is, of the kit's 1: all of it (T112 mm 2 lets the flare's pale middle stand on a blow).
+const FLARE = 1
 const BLOWS = [{ size: 0.5, light: 0.1, rim: 0.15 }, { size: 0.6, light: 0.3, rim: 0.2 }, { size: 0.7, light: 0.3, rim: 0.28 }, { size: 0.8, light: 0.3, rim: 0.36 }] as const
 // HOW LONG EACH BLOW'S LIGHT LIVES: to the next blow's own frame and no shorter (ruling T112 j 2: the leaf's colour changes only with a cause seen).
 // The film joins lights when there are too many, so a light of mine that is born or dies between two blows turns the leaf on his crown from
@@ -198,6 +207,13 @@ export const draw: Draw = (c, out) => {
     if (start >= 0) for (let b = 0; start + 2 * b < from + life; b++) {
       const born = start + 2 * b
       if (n >= born && n < born + GRIND_LIFE) fx.sparks(out, { id: 10 + 4 * i + b, at: grind, age: n - born, size: GRIND[Math.min(i, GRIND.length - 1)]!, frames: GRIND_LIFE, clear: 0 })
+    }
+    // THE THUMP'S LIGHT (T112 mm 2): small bursts spread over the leaf's lower edge where it sits on him, uneven in size and spacing,
+    // larger from thump to thump, each warming the jambs; they live on the thump's frame and the one after, fewer on the second.
+    // None starts over his arrow: all start on the leaf's edge, behind the top of his glass.
+    if (i > 0) {
+      const skew = Math.tan(leafSkew(n))
+      EDGE.at.forEach(([x, size, life], k) => { if (age < life) fx.sparks(out, { id: 40 + 8 * i + k, at: { x, y: glass.y - EDGE.back, z: glass.z + EDGE.up - (x - EDGE.mid) * skew }, age, size: size * EDGE.more[i]!, frames: life, clear: EDGE.clear }) })
     }
     const whole = Math.floor(age + 1e-6)
     if (houseGrit) fx.dust(out, { id: 30 + i, from: { x0: ball.x - HEAD.half, x1: ball.x + HEAD.half, y: ball.y - 0.2, z: floorZ(2) + HEAD.up }, age, grit: true, level: HEAD.level[i]!, drop: HEAD.drop, frames: life })
