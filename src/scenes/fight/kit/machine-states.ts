@@ -47,7 +47,7 @@ export const bareAt = (n: number): number => {
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const LEAN = { on: false as boolean } as const
-export const DEATH = { on: true as boolean, strike: false as boolean, from: '35.1', at: '53.3', over: 6, late: { at: '53.3+', lamps: [0, 4], eye: [2, 6] } } as const
+export const DEATH = { on: true as boolean, strike: true as boolean, from: '35.1', at: '53.3', over: 6, late: { at: '53.3+', lamps: [0, 4], eye: [2, 6] } } as const
 const outOf = (burst: number, beat: string, a: number, b: number): number => Math.min(1, Math.max(0, (burst * GRID.fps - (at(beat) - at(DEATH.from)) - a) / (b - a)))
 export const darkOf = (burst: number): number => !DEATH.on ? 0 : DEATH.strike ? outOf(burst, DEATH.late.at, DEATH.late.lamps[0], DEATH.late.lamps[1]) : outOf(burst, DEATH.at, 0, DEATH.over)
 export const eyeDarkOf = (burst: number): number => DEATH.on && DEATH.strike ? outOf(burst, DEATH.late.at, DEATH.late.eye[0], DEATH.late.eye[1]) : 0
