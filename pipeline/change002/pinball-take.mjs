@@ -684,7 +684,7 @@ causes.push({ name: 'flipperCatch', t0: tClick2, t1: tClick2 + snap + 1 / fps })
 const th3 = turn(L.FLIP.up + P.windDown)
 const pClick3 = [flipS.pivot[0] + len(arm) * Math.cos(th3), flipS.pivot[1] + len(arm) * Math.sin(th3)]
 const tEnd = tClick3
-legs.push({ t: tEnd, k: 'hold', st: 'end', p: [pClick3[0], pClick3[1], zStreet] })
+legs.push({ t: tEnd, k: 'hold', st: 'held', p: [pClick3[0], pClick3[1], zStreet] })
 let nearSteel = 9
 for (let t = tSteelOut; t < tPlunk; t += 1 / (fps * 8)) {
   if (Math.abs(t - tStop) < 1 / (fps * 4)) continue

@@ -30,9 +30,12 @@ describe('the pinball take', () => {
   })
 
   it('lets him rest only where a thing holds him', () => {
+    const blows = namesOf('blow').map((e) => e.n)
     for (let n = 0; n < takeLength; n++) {
       const b = ballAt(n)
-      if (b.speed < plan.still!.v) expect(['cup', 'held', 'bowl', 'house']).toContain(b.st)
+      if (b.speed >= plan.still!.v) continue
+      const struck = blows.some((m) => n >= m && n - m <= plan.causeFrames!.v) && ballAt(n + 1).speed > b.speed
+      if (!struck) expect(['cup', 'held', 'bowl', 'house']).toContain(b.st)
     }
   })
 

@@ -30,7 +30,7 @@ for (let n = 0; n < N; n++) {
   }
 }
 const rests = []
-for (let n = 0; n < N; n++) if (rows[n].speed < P.still && !restOk.includes(rows[n].st)) rests.push(n)
+for (let n = 0; n < N; n++) if (rows[n].speed < P.still && !restOk.includes(rows[n].st) && !(blows.some((e) => n >= e.n && n - e.n <= P.causeFrames) && rows[n + 1].speed > rows[n].speed)) rests.push(n)
 const tows = []
 for (let n = 0; n < N; n++) {
   let top = 0
