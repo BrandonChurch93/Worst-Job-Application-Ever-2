@@ -1,6 +1,6 @@
 // Sequence 5, THE COMET: what the table does at each frame. A plain function of n; it keeps nothing.
 // Every behaviour named here is the pinball builder's to draw; this file says which, when and how far, read off the take by name.
-import { ALL_BREAK, EV, between, pulse, ramp, smooth, type Breaks, type Take } from './shape'
+import { ALL_BREAK, EV, between, pulse, ramp, smooth, type Breaks, type Take } from './s05-shape'
 
 // Named numbers, in frames of the scene's clock.
 export const M = {

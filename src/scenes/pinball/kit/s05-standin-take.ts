@@ -2,7 +2,7 @@
 // The frames typed here are the choreography's targets (v2, md5 11d22ceb) with lens notes 1; they live in this file ALONE and go with it when the take arrives.
 // The ball: the wire at an even pace, one arc through the air, a straight line up the carpet and through HQ, a tube to the outlet, two laps of the bowl. Not searched, not the law's check: a line to build against.
 import { HIGHWAY_TOP, MID, OUTLET, TIER_Y, floorZ, railAt, railLength, railOf } from '../../../table/layout'
-import { EV, clamp01, smooth, type BallAt, type Fire, type P3, type St, type Take } from './shape'
+import { EV, clamp01, smooth, type BallAt, type Fire, type P3, type St, type Take } from './s05-shape'
 
 const TARGET: Record<string, number> = {
   [EV.click3]: 1380, [EV.in]: 1395, [EV.smash]: 1455, [EV.cutSide]: 1465, [EV.office]: 1485, [EV.cutPlane]: 1500, [EV.top]: 1515, [EV.corporate]: 1530, [EV.cutLow]: 1545,

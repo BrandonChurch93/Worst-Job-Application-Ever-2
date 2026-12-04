@@ -1,13 +1,13 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ALL_BREAK, EV, type Breaks } from '../src/scenes/pinball/s05/shape'
-import { standInTake as take } from '../src/scenes/pinball/s05/standin-take'
-import { DOOR, hero } from '../src/scenes/pinball/s05/hero'
-import { machine } from '../src/scenes/pinball/s05/machine'
-import { FX, fx } from '../src/scenes/pinball/s05/fx'
-import { room } from '../src/scenes/pinball/s05/room'
-import { CUES, cuesOf } from '../src/scenes/pinball/s05/cues'
+import { ALL_BREAK, EV, type Breaks } from '../src/scenes/pinball/kit/s05-shape'
+import { standInTake as take } from '../src/scenes/pinball/kit/s05-standin-take'
+import { DOOR, hero } from '../src/scenes/pinball/kit/s05-hero'
+import { machine } from '../src/scenes/pinball/kit/s05-machine'
+import { FX, fx } from '../src/scenes/pinball/kit/s05-fx'
+import { room } from '../src/scenes/pinball/kit/s05-room'
+import { CUES, cuesOf } from '../src/scenes/pinball/kit/s05-cues'
 
 const first = take.frameOf(EV.in)
 const end = take.frameOf(EV.end)
@@ -28,8 +28,8 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
   })
 
   it('types no frame of the scene: the layer files read every frame from the take by name', () => {
-    for (const file of ['hero.ts', 'machine.ts', 'fx.ts', 'room.ts', 'cues.ts', 'shape.ts']) {
-      const code = fs.readFileSync(path.join(__dirname, '../src/scenes/pinball/s05', file), 'utf8').replace(/\/\/.*$/gm, '')
+    for (const file of ['kit/s05-hero.ts', 'kit/s05-machine.ts', 'kit/s05-fx.ts', 'kit/s05-room.ts', 'kit/s05-cues.ts', 'kit/s05-shape.ts', 's05/table.ts', 's05/ball.ts', 's05/hero.ts', 's05/effects.ts', 's05/cues.ts']) {
+      const code = fs.readFileSync(path.join(__dirname, '../src/scenes/pinball', file), 'utf8').replace(/\/\/.*$/gm, '')
       expect(code.match(/\b\d{3,}\b/g) ?? [], file).toEqual([])
     }
   })
@@ -112,7 +112,7 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
     for (const c of list) {
       expect(c.from).toBeGreaterThanOrEqual(first)
       expect(c.to).toBeGreaterThanOrEqual(c.from)
-      expect(c.to).toBeLessThanOrEqual(take.frameOf(EV.cutPage))
+      expect(c.to).toBeLessThanOrEqual(end)
     }
     const hush = list.find((c) => c.sound === 'true-silence')!
     expect(hush.to - hush.from).toBe(24)

@@ -1,6 +1,6 @@
 // Sequence 5, THE COMET: the room round the table at each frame. A plain function of n; it keeps nothing.
 // The room stays hidden in the dark for the whole flight: the boards light bank by bank under him, the room does not. In the pay-out every lamp of the table is lit and the room is still black round it. From the cut to the white page on, today's own frames are played (ruling R3).
-import { EV, type Take } from './shape'
+import { EV, type Take } from './s05-shape'
 
 export interface RoomAt {
   // How much of the room the dark hides, 0 to 1.

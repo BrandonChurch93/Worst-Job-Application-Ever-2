@@ -1,7 +1,7 @@
 // Sequence 5, THE COMET: what the arrow does at each frame. A plain function of n; it keeps nothing.
 // He is sealed in the glass ball and only turns: no act here changes his size or his shape. He makes no sound.
 import { floorZ, holdOf } from '../../../table/layout'
-import { EV, between, smooth, type P3, type Take } from './shape'
+import { EV, between, smooth, type P3, type Take } from './s05-shape'
 
 // The acts of the pose kit this sequence calls, by the numbers of the pose brief: 6, point first along his heading; 1, his tip turned to a place the caller gives.
 export type Act = 'pointFirst' | 'want'

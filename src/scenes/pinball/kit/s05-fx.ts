@@ -1,7 +1,7 @@
 // Sequence 5, THE COMET: which effects of the kit are called at each frame, how strongly, and how old each is. A plain function of n; it keeps nothing.
 // The effects are the effects helper's to draw; these are the calls. The names in FX are this sequence's own until the kit's stand; then only that table changes.
-import { ALL_BREAK, EV, FULL, between, clamp01, pulse, ramp, type Breaks, type P3, type Take } from './shape'
-import { DOOR } from './hero'
+import { ALL_BREAK, EV, FULL, between, clamp01, pulse, ramp, type Breaks, type P3, type Take } from './s05-shape'
+import { DOOR } from './s05-hero'
 
 export const FX = {
   comet: 'comet',             // his fire in its largest state, with the crown on the rim and the white point
@@ -49,7 +49,8 @@ export function fx(n: number, take: Take, breaks: Breaks = ALL_BREAK): FxCall[] 
     if (level > 0) out.push(where ? { name, level, age: n - since, at: where } : { name, level, age: n - since })
   }
   if (n >= f(EV.cutPage)) return out
-  const inAir = n >= f(EV.smash) && n < f(EV.cutLow)
+  // The flight is through the air, or, if the director takes the plan's fallback, up a glass lift tube: the take says which by what carries him, and the events keep their names.
+  const inAir = b.st === 'air'
   const inside = n >= f(EV.doorsIn) && n < f(EV.cutRide)
   const riding = n >= f(EV.cutRide)
   // His fire: the largest of the scene from the border to HQ's doors, following his speed, never under eight tenths; stripped off him in the tube.
