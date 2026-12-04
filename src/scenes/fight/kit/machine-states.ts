@@ -42,7 +42,8 @@ export const bareAt = (n: number): number => {
 }
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
-export const WHITE = { ring: true as boolean, colour: [3.4, 3, 2.4], reach: 26, lamp: { colour: [1, 0.62, 0.3] as [number, number, number], lit: [1, 0.44, 0.14] as [number, number, number], power: 2.4, reach: 300, high: 46 }, deck: 0.5 } as const
+export const LEAN = { on: false as boolean } as const
+export const WHITE = { ring: false as boolean, lamp: false as boolean, colour: [3.4, 3, 2.4], reach: 26, glow: { colour: [1, 0.62, 0.3] as [number, number, number], lit: [1, 0.44, 0.14] as [number, number, number], power: 2.4, reach: 300, high: 46 }, deck: 0.5 } as const
 
 type Basic = THREE.MeshBasicMaterial
 const isBasic = (m: unknown): m is Basic => !!m && (m as Basic).isMeshBasicMaterial === true
@@ -240,8 +241,8 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     white.visible = WHITE.ring && shown && s.white > 0
     white.position.set(button.position.x, button.position.y, button.position.z + 1)
     whiteMat.color.setRGB(WHITE.colour[0] * s.white, WHITE.colour[1] * s.white, WHITE.colour[2] * s.white)
-    if (!WHITE.ring && light && shown && s.white > 0) {
-      const L = WHITE.lamp, c = L.colour, o = L.lit
+    if (WHITE.lamp && light && shown && s.white > 0) {
+      const L = WHITE.glow, c = L.colour, o = L.lit
       object.worldToLocal(button.getWorldPosition(capAt))
       light({ x: capAt.x + 960, y: 540 - capAt.y, z: capAt.z + (BTN.tall + L.high) * K, colour: [c[0] + (o[0] - c[0]) * bare, c[1] + (o[1] - c[1]) * bare, c[2] + (o[2] - c[2]) * bare], power: L.power * s.white, reach: L.reach })
     }
