@@ -1,0 +1,59 @@
+diff --git a/src/pages/step1/resume/script.ts b/src/pages/step1/resume/script.ts
+index 5114537d..2efb2294 100644
+--- a/src/pages/step1/resume/script.ts
++++ b/src/pages/step1/resume/script.ts
+@@ -59,6 +59,10 @@ export const TRUDGE = { x: 96, y: 84, first: [0.42, 0.62] as [number, number], s
+ export const END = { sag: 0.03 }
+ // The film's hold on the message, every time in seconds before the page turns: the arrow looks up at the message from where it dragged itself, goes up under it and sags, then trudges to Continue and presses it. `under` is where it stands under the message, as shares of the drop zone.
+ export const AFTER = { look: 3.35, up: [3.05, 2.45] as [number, number], under: { x: 0.52, y: 0.83 }, sag: 2.28, go: [1.7, 0.52] as [number, number], on: { x: -6, y: 2 }, press: 0.3 }
++// A TRIAL inside CINE, the press on Continue: the arrow looks up and goes under the message `early` seconds sooner and sets out `sooner` seconds sooner, since worn out it walks no faster, and is at the button `there` seconds before the page turns, its tip `on` from the button's middle so that its body stands on the middle, and it hops `air` seconds before the press and comes down on the button as the button goes down.
++export const AFTER_PRESS = { early: 0.6, sooner: 0.4, there: 0.85, on: { x: -10, y: -18 }, air: 0.22 }
++// A TRIAL inside CINE, the view under the message: from the machine the lens goes to `box` of the page, which holds the message, the tray and the arrow, in place of home, and stands there; between `near` seconds before the page turns, as the arrow goes up under the message, it nears to `under`, which holds the message and the arrow under it; and it goes home between `home` seconds before the page turns, as the arrow walks to Continue.
++export const AFTER_VIEW = { box: { x: 10, y: 297, w: 1376, h: 774 }, under: { x: 50, y: 297, w: 960, h: 540 }, near: [3.65, 2.95] as [number, number], home: [2.1, 0.8] as [number, number] }
+ // The film before the bite, every time a second of the unit: it looks at the new field where it stands, winds up and walks to Browse files in more than a second (change note 012, item 14), a look at the ordinary field, the press; a start at the folder, a walk to the file, the pick; proud, it struts back to stand by its sheet in the drop zone and dusts itself off; the wind makes it start and it runs after the sheet. `drop` is the second the wind lets the sheet go over the slot.
+ export const RESUME = {
+   look: 18.02, leave: 18.3, walk: [18.5, 19.6] as [number, number], on: { x: 12, y: 6 }, press: 19.85,
+@@ -177,10 +181,14 @@ export function planResume(w: Writer): { drop: number; bite: number; lost: numbe
+   pull(whole + TRUDGE.second[0], whole + TRUDGE.second[1], PILE.x + TRUDGE.x, PILE.y + off, { ease: 'out' })
+   // The hold on the message: every move that has its room before the page turns is made, so a shorter unit only loses the last of them.
+   const turn = lost + lostFor + SHRED.empty + SHRED.emptySeconds + SHRED.hold + HOLD
+-  if (turn - AFTER.look > w.free() && turn - AFTER.look < TURN) w.cue(turn - AFTER.look, { react: 'doubleTake' })
+-  if (pull(turn - AFTER.up[0], turn - AFTER.up[1], ZONE.x + ZONE.w * AFTER.under.x, ZONE.y + ZONE.h * AFTER.under.y, { ease: 'out', arc: 8 })) w.cue(turn - AFTER.sag, { react: 'cower' })
++  const early = CINE.on ? AFTER_PRESS.early : 0
++  if (turn - AFTER.look - early > w.free() && turn - AFTER.look - early < TURN) w.cue(turn - AFTER.look - early, { react: 'doubleTake' })
++  if (pull(turn - AFTER.up[0] - early, turn - AFTER.up[1] - early, ZONE.x + ZONE.w * AFTER.under.x, ZONE.y + ZONE.h * AFTER.under.y, { ease: 'out', arc: 8 })) w.cue(turn - AFTER.sag - early, { react: 'cower' })
+   const wide = buttonWidth('copy:step1.continue')
+-  if (pull(turn - AFTER.go[0], turn - AFTER.go[1], RIGHT - wide / 2 + AFTER.on.x, CONTINUE_Y + 5 + config.scale.sizes.button / 2 + AFTER.on.y, { ease: 'smooth', arc: -18 }) && turn - AFTER.press + 0.09 < TURN) {
++  const there = CINE.on ? AFTER_PRESS.there : AFTER.go[1]
++  const on = CINE.on ? AFTER_PRESS.on : AFTER.on
++  if (pull(turn - AFTER.go[0] - (CINE.on ? AFTER_PRESS.sooner : 0), turn - there, RIGHT - wide / 2 + on.x, CONTINUE_Y + 5 + config.scale.sizes.button / 2 + on.y, { ease: 'smooth', arc: -18 }) && turn - AFTER.press + 0.09 < TURN) {
++    if (CINE.on) w.cue(turn - AFTER.press - AFTER_PRESS.air, { hop: 1200 * AFTER_PRESS.air })
+     w.cue(turn - AFTER.press - 0.03, { react: 'tap' })
+     w.hold(turn - AFTER.press, turn - AFTER.press + 0.09)
+   }
+@@ -200,9 +208,9 @@ const glide = (t: number): number => {
+   return u * u * u * (u * (u * 6 - 15) + 10)
+ }
+ 
+-export const CINE = { on: false }
++export const CINE = { on: true }
+ // A TRIAL of a longer drag, inside CINE only and off until the Builder's word: the cutters have the arrow `frames` frames longer, three blows for two, and every frame after it is that much later. While it lasts the lens nears the mouth by `near` of its distance in one eased move and its aim goes `sink` px south and `east` px east.
+-export const DRAG_LONG = { on: false, frames: 72, near: 0.16, sink: 50, east: 36, first: 24, low: 5, last: { in: 10, air: 16, held: 12, late: 10, took: [[0, 0], [2, 0.2], [4, 0.23], [5.1, 0.46], [7, 0.48], [8.1, 0.56], [9.95, 0.565], [10, 1]] as [number, number][], up: [2, 0.5] as [number, number], jerk: [0.16, 2, 0.9] as [number, number, number] }, count: { on: false, tilt: [48, 52] as [number, number], far: 0.1, low: 42, near: 0.04, sink: 92 } }
++export const DRAG_LONG = { on: true, frames: 72, near: 0.16, sink: 50, east: 36, first: 24, low: 5, last: { in: 10, air: 16, held: 12, late: 10, took: [[0, 0], [2, 0.2], [4, 0.23], [5.1, 0.46], [7, 0.48], [8.1, 0.56], [9.95, 0.565], [10, 1]] as [number, number][], up: [2, 0.5] as [number, number], jerk: [0.16, 2, 0.9] as [number, number, number] }, count: { on: true, tilt: [48, 52] as [number, number], far: 0.1, low: 42, near: 0.04, sink: 92 } }
+ // The last pull, in three stages one can see: the share of what is left of him the cutters have by the frames since it began. A third and held by his arms, two thirds, the last of him, gone.
+ export const lastTook = (frames: number): number => {
+   const keys = DRAG_LONG.last.took
+@@ -262,7 +270,12 @@ function cineCamera(at: number): CameraPose {
+   const span = second(c.into) - from
+   const time = at <= from ? at : at >= from + span + more ? at - more : from + ((at - from) * span) / (span + more)
+   const tray = c.tray + (DRAG_LONG.on ? DRAG_LONG.last.late : 0)
+-  if (time <= second(c.wind) || time >= second(tray)) return ownCamera(time)
++  if (time <= second(c.wind)) return ownCamera(time)
++  if (time >= second(tray)) {
++    const v = AFTER_VIEW
++    const held = mixPose(frame(tugFrame()), frame(v.box), glide((time - CAMERA.out[0]) / (CAMERA.out[1] - CAMERA.out[0])))
++    return mixPose(mixPose(held, frame(v.under), glide((at - TURN + v.near[0]) / (v.near[0] - v.near[1]))), homePose(0), glide((at - TURN + v.home[0]) / (v.home[0] - v.home[1])))
++  }
+   const own = rawOf(VIEWS.pre!)
+   const first = rawOf(VIEWS.first!)
+   if (time <= second(c.bite)) {
