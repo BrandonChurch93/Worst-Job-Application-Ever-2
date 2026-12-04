@@ -53,14 +53,36 @@ const thrown = (n: number): NonNullable<Stance['cap']> | null => {
 // THE STEP of 48.4: it gives one step back from him and is home again by 49.2, before the next hit.
 const STEP = { on: '48.4', far: 60, out: 8, home: ['49.1', '49.2'] } as const
 
+// THE FALL OF 53.3, a switch that is OFF: with its legs torn off the body falls `deep` pixels to the floor as a dropped thing, strikes on 53.3+,
+// hops once and lies by 53.4, the cap riding it; from the burst of 54.1 what is left comes back up to where the old death drops it, by 54.3, and the
+// thrown cap's own way is not moved by it.
+const FALL = { on: false, from: '53.3', strikes: '53.3+', lies: '53.4', hop: 9, deep: 60, back: ['54.1', '54.3'] } as const
+const fallen = (n: number): number => {
+  if (!FALL.on || n <= at(FALL.from) || n >= at(FALL.back[1])) return 0
+  if (n < at(FALL.strikes)) { const u = ramp(n, FALL.from, FALL.strikes); return FALL.deep * u * u }
+  const u = ramp(n, FALL.strikes, FALL.lies)
+  return (FALL.deep - (u < 1 ? FALL.hop * 4 * u * (1 - u) : 0)) * (1 - ease(ramp(n, FALL.back[0], FALL.back[1])))
+}
+// THE KICK OF 51.3, a switch that is OFF: on the hit of his blast the body is thrown `far` pixels back along the blast's line, away from where he
+// stands, and is home again `frames` frames after.
+const KICK = { on: false, at: '51.3', far: 30, frames: 4 } as const
+const kicked = (n: number): number => {
+  const k = n - at(KICK.at)
+  if (!KICK.on || k < 0 || k >= KICK.frames) return 0
+  const u = 1 - k / KICK.frames
+  return KICK.far * u * u
+}
+
 const stance = (asked: number): Stance => {
   const n = opened(asked)
-  const q = backed(leaned(n, BLOWS, him, WAKE), STEP.far * stepped(n, STEP.on, STEP.out, STEP.home)), cap = thrown(n)
+  const stood = backed(leaned(n, BLOWS, him, WAKE), STEP.far * stepped(n, STEP.on, STEP.out, STEP.home)), kick = kicked(n), drop = fallen(n), up = thrown(n)
+  const q = kick > 0 ? { ...backed({ ...stood, him: WAKE }, kick), him: stood.him, walked: stood.walked } : stood
+  const cap = up && drop > 0 ? { ...up, z: up.z + drop } : up
   const p = cap ? { ...q, heading: mix(q.heading, LEFT, ease(ramp(n, '54.1', '54.3'))), cap } : q
   const old = first(HIT.recoil(n, '46.1'), HIT.recoil(n, '49.3'), HIT.recoil(n, '52.1'), HIT.recoil(n, '52.4'), HIT.recoil(n, '53.1'), HIT.recoil(n, '53.2'))
   const seams = n >= at('51.4') ? LAMPS.seams : 1
   return {
-    ...p, old, stage: 1, gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
+    ...p, old, stage: 1, ...(drop > 0 ? { drop } : {}), gone: goneAt(n), after: Math.max(0, since(n, '54.3')) / GRID.fps, blast: WAKE,
     states: { glass: 0, core: 1, white: cap ? 0 : 1, eye: 2, burst: since(n, '35.1') / GRID.fps, bores: [BORES.full, BORES.full, BORES.full], lamps: [seams, seams, seams, seams, seams] }
   }
 }

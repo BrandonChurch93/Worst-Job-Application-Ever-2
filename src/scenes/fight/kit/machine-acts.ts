@@ -110,6 +110,8 @@ export interface Stance {
   blast?: { x: number; y: number }
   torn?: { by: Spot; spin: number; size?: number; gone?: boolean }
   glare?: number
+  glareAs?: number
+  drop?: number
   claw?: { foot: string; size: readonly [number, number, number] }
 }
 
@@ -444,7 +446,20 @@ const inRoom = (m: Machine, o: THREE.Object3D): THREE.Matrix4 => {
 // The cannon in his hands and thrown: the carriage is carried off its seat by so many pixels of the room, turned flat about its own middle and, thrown far, drawn smaller about it.
 // Its yoke and hoses stay on the hull where they sat: the torn seat. Gone: the seat alone is left.
 // The eye's own glare swells on a blow; `glare` holds it to so many pixels across where the foot is to be the loud thing.
+// `glareAs` draws the glare as large as another frame of the old film would, so a move changed behind a switch leaves the glare as it was.
+// `drop` lowers the body and its legs by so many pixels of the room, straight down; its shadow stays on the floor.
 const UPRIGHT = new THREE.Vector3(0, 0, 1)
+const SHADE = 'boss-look1-shade'
+const sunk = new WeakMap<Machine, { o: THREE.Object3D; z: number }>()
+const dropped = (m: Machine, by: number): void => {
+  const body = m.look.object.children[0]
+  if (!body) return
+  body.position.z -= by
+  const shade = body.getObjectByName(SHADE)
+  if (!shade) return
+  sunk.set(m, { o: shade, z: shade.position.z })
+  shade.position.z += by / (body.scale.z || 1)
+}
 const glares = new WeakMap<Machine, THREE.Object3D | null>()
 const glareOf = (m: Machine): THREE.Object3D | null => {
   if (!glares.has(m)) {
@@ -516,8 +531,12 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
   for (const o of things) if (o.userData.fightHid === true) { o.visible = true; o.userData.fightHid = false }
   for (const k of poolsOf(m)) { k.o.position.copy(k.p); k.o.quaternion.copy(k.q); k.o.scale.copy(k.s) }
   seated(m)
+  const low = sunk.get(m)
+  if (low) { low.o.position.z = low.z; sunk.delete(m) }
   const lent = old !== OLD.calm
+  let held: number | undefined
   try {
+    if (s.glareAs !== undefined) { setFilmFrame(s.glareAs); m.look.pose(view, 1 / GRID.fps); held = glareOf(m)?.scale.x }
     const legs = lent && s.calm !== undefined && s.calm > 0 ? legsOf(m) : null
     if (legs) {
       const gp = m.group.position.clone(), gr = m.group.rotation.z
@@ -537,6 +556,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     if (metals) for (const k of metals) { k.c.copy(k.m.color); if (k.e) { k.e.copy(k.m.emissive); k.v = [k.m.metalness, k.m.roughness, k.m.envMapIntensity, k.m.clearcoat, k.m.specularIntensity] } }
     setFilmFrame(old)
     m.look.pose(view, 1 / GRID.fps, lamp)
+    if (held !== undefined) glareOf(m)?.scale.setScalar(held)
     if (shown) for (const k of shown) if (!k.on) k.o.visible = false
     unrailed(m)
     if (metals) {
@@ -567,6 +587,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     if (s.cap) carry(m, s.cap, { x: place.x - 960, y: 540 - place.y }, s.gone ?? 0, s.after ?? 0)
     else level(m)
     shedPlate(m, s.shed ?? shedAt(n))
+    if (s.drop) dropped(m, s.drop)
   } finally {
     setFilmFrame(was)
   }
@@ -748,6 +769,30 @@ export const stamp = (n: number, on: number, at: { x: number; y: number }, out: 
   const b = k / STAMP.frames, to = { x: at.x, y: at.y, z: STAMP.over }
   out.push({ kind: 'puff', at: to, r: STAMP.r * (0.6 + 0.4 * ease(b)), colour: STAMP.colour, k: 0.9 * (1 - b), add: true })
   out.push({ kind: 'puff', at: { ...to, z: to.z + 1 }, r: STAMP.r * STAMP.heart, colour: HOT, k: (1 - b) * (1 - b), add: true })
+}
+// A stamp's dust, in place of the burst: a low orange flash squeezed out round the foot and gone in a few frames, chips of the floor thrown outward
+// that come to lie, grey dust that drifts and thins, and a dark mark on the floor; the chips and the mark stay until `until`. No light of its own.
+export const STOMP = { flash: 5, lobes: 5, out: 22, r: 20, low: 8, colour: [1, 0.42, 0.06], chips: 7, flies: 12, far: [34, 78], high: 30, long: 7, wide: 3.5, stone: [0.3, 0.29, 0.28], dust: 18, puffs: 4, drift: 46, grey: [0.5, 0.48, 0.45], mark: 30, soot: [0.03, 0.025, 0.02], dark: 0.6 } as const
+export const stomp = (n: number, on: number, at: { x: number; y: number }, until: number, out: Flame[]): void => {
+  const k = n - on
+  if (k < 0 || n >= until) return
+  out.push({ kind: 'puff', at: { x: at.x, y: at.y, z: 2 }, r: STOMP.mark, colour: STOMP.soot, k: STOMP.dark * ease(k / 2), flat: true })
+  const c = clamp(k / STOMP.flies), gone = 1 - (1 - c) * (1 - c)
+  for (let i = 0; i < STOMP.chips; i++) {
+    const a = (i / STOMP.chips) * 2 * Math.PI + on * 1.7, share = (i * 0.618) % 1, far = mix(STOMP.far[0], STOMP.far[1], share) * gone
+    const z = 2 + STOMP.high * (0.5 + share) * 4 * c * (1 - c), dx = Math.cos(a), dy = Math.sin(a)
+    out.push({ kind: 'bar', from: { x: at.x + dx * far, y: at.y + dy * far, z }, to: { x: at.x + dx * (far + STOMP.long), y: at.y + dy * (far + STOMP.long), z: z + STOMP.long * (1 - c) }, wide: STOMP.wide, colour: STOMP.stone, k: 1 })
+  }
+  const d = k / STOMP.dust
+  if (d < 1) for (let i = 0; i < STOMP.puffs; i++) {
+    const a = ((i + 0.5) / STOMP.puffs) * 2 * Math.PI + on, far = STOMP.out + STOMP.drift * ease(d)
+    out.push({ kind: 'puff', at: { x: at.x + Math.cos(a) * far, y: at.y + Math.sin(a) * far, z: STOMP.low + 14 * d }, r: STOMP.r * (0.8 + 1.1 * ease(d)), colour: STOMP.grey, k: 0.42 * ease(d * 6) * (1 - d) })
+  }
+  const b = k / STOMP.flash
+  if (b < 1) for (let i = 0; i < STOMP.lobes; i++) {
+    const a = (i / STOMP.lobes) * 2 * Math.PI + on, far = STOMP.out * (0.5 + 0.5 * ease(b))
+    out.push({ kind: 'puff', at: { x: at.x + Math.cos(a) * far, y: at.y + Math.sin(a) * far, z: STOMP.low }, r: STOMP.r * (0.7 + 0.3 * ease(b)), colour: STOMP.colour, k: 0.85 * (1 - b) })
+  }
 }
 // The thrown plate catches the light as it flies: a small hot glint rides it from the leg to where it lies, with a short tail.
 export const GLINT = { r: 16, tail: 0.14, wide: 4 } as const
