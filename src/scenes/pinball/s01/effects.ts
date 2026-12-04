@@ -112,15 +112,17 @@ export const FX = {
   touchSize: 0.6,
   touchLevel: 1.8,
   strikeLevel: 2,
-  touchOff: 0.6,
-  throwOff: 0.8,
-  // The strike's flash stands this many balls from the door's post along the wing at his back: past the wing's end, outside the round the
-  // wings sweep. The throw's stands at the touch itself, `throwOff` balls from his middle.
-  touchReach: 1,
+  touchOff: 0.5,
+  throwOff: 0.55,
+  // The strike's flash stands this many balls from the door's post along the wing at his back: a hair past the wing's end, which lies on the
+  // edge of his glass there (out on the floor past it, it was a spark beside him with nothing under it). The throw's stands at the touch
+  // itself, `throwOff` balls from his middle: on the edge of his glass, on the wing that throws him. The wing's burst is gone by the second
+  // frame after the strike: left longer it stood on bare floor while he rode on.
+  touchReach: 0.8,
   // The struck wing's sparks with blowsSeen: a small burst at the flash's place, born this many frames old, this size, gone in this many frames.
   wingLeadSeen: 2,
   wingBurst: 0.5,
-  wingFrames: 6,
+  wingFrames: 4,
   // The strike's flash throws this share of a blow's light on what stands by (at the whole of it the red carpet beside him lit up and that was
   // read as the flash: the critic, 3:09 PM). His rim on the strike's own frame, and on the throw's (none: his glass as it is at rest).
   strikeLight: 0.3,
