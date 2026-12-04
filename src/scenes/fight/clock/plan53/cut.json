@@ -1,5 +1,5 @@
 {
-  "note": "The second clock of the fight: the cut of 53 whole bars. It stands beside the clock of the 55-bar cut and changes nothing of it. map names the measured map of the cut, kept byte for byte as the sound helper gave it. track says which bar of the track as it came each bar of this cut is (null: the added silent bar). today says which bars of the track the 55-bar cut plays and under which number, so that the generator can say where a bar of this cut lies in the 55-bar cut. pending names what is not typed yet. The sequence names are the five parts of the new plan; their ids begin with n so that none is mistaken for a sequence of the 55-bar cut.",
+  "note": "The second clock of the fight: the cut of 53 whole bars. It stands beside the clock of the 55-bar cut and changes nothing of it. map names the measured map of the cut, kept byte for byte as the sound helper gave it. track says which bar of the track as it came each bar of this cut is (null: the added silent bar). today says which bars of the track the 55-bar cut plays and under which number, so that the generator can say where a bar of this cut lies in the 55-bar cut. pending names what is not typed yet (nothing now). The sequence names are the five parts of the new plan; their ids begin with n so that none is mistaken for a sequence of the 55-bar cut.",
   "fps": 60,
   "map": "MAP-53-bars_KEEPS-76.json",
   "origin": "5.1",
@@ -12,9 +12,7 @@
       "frames": 4
     }
   ],
-  "pending": [
-    "borders"
-  ],
+  "pending": [],
   "track": [
     {
       "bars": [
