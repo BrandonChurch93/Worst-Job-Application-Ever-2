@@ -1023,12 +1023,29 @@ const evenThrow = (take: Take, n: number): View => {
   const fov = size < EVEN.least ? (2 * Math.atan((Math.tan((raw.fov * Math.PI) / 360) * size) / EVEN.least) * 180) / Math.PI : raw.fov
   return { ...raw, at: seenAt, fov }
 }
+// THE STANDING PICTURE'S GLASS AND ITS SINK INTO THE DRAIN (read only with boutStands): `glass`: the standing picture's glass, in degrees: wide
+// enough that the tower's second row of glass and the boardroom's five drop plates lie whole in it. `sink`: how far the lens goes straight down,
+// in balls, so that he is whole as he falls into the drain; `soft`: the frames over which its speed rises evenly from nothing; after them the
+// speed is even. `after`: the take's name for the blow it follows (the gold strike): the lens is unmoved on that frame, moves from the frame
+// after it and is at its depth on the last frame the picture holds him on, where it stands. A take without that name after the bout's first
+// frame gets no sink.
+export const BOUT_STANDS = { glass: 20.8, sink: 0.951, soft: 4, after: 'goldStrike' }
+export const boutSink = (take: Take, n: number): number => {
+  const gold = asked(take, BOUT_STANDS.after), last = boutLast(take)
+  if (!Number.isFinite(gold) || !(gold >= boutFrom(take)) || !(last > gold) || n <= gold) return 0
+  const all = last - gold, u = Math.min(all, n - gold), soft = Math.min(BOUT_STANDS.soft, all)
+  const speed = BOUT_STANDS.sink / (all - soft / 2)
+  return u < soft ? (speed * u * u) / (2 * soft) : speed * (u - soft / 2)
+}
 export const winRide = (take: Take, n: number): View => {
   // (boutStands: from the bout's first frame the picture is the standing one, the same on every frame; the ride before it is not touched)
   const from = LAYS.boutStands ? boutFrom(take) : NaN
   if (Number.isFinite(from) && n >= from) {
     const to = boutTo(take)
-    return { ...boutPicture(take, from, boutLast(take)), sharp: ball(take, Math.min(to, n)), open: 0 }
+    // (the look is the standing picture's when he is held whole to the drain's name; its direction is kept, the glass is `glass`, and from the
+    //  frame after the gold strike the lens goes straight down by boutSink, its look parallel)
+    const still = boutPicture(take, from, to), down = boutSink(take, n)
+    return { eye: [still.eye[0], still.eye[1], still.eye[2] - down], at: [still.at[0], still.at[1], still.at[2] - down], fov: BOUT_STANDS.glass, sharp: ball(take, Math.min(to, n)), open: 0 }
   }
   return LAYS.throwEven ? evenThrow(take, n) : winRideRaw(take, n)
 }
