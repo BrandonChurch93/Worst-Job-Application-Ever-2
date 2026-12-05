@@ -128,3 +128,6 @@ Added at midday:
 | p32.sh | /tmp | | lays mend16 and draws the two at-rest proof frames with every scene off, then three frames of the scene with the head's switches; restores the tree |
 | sheet-flood3.py | /tmp | | lays the tiles of the flood's stepping form (off beside new on the six catches and the win, the six steps on one frame, him before the door glass enlarged) into a labelled sheet (the sheet itself stays off the repo) |
 | q1.sh | /tmp | | probe: the stepping flood (mend16) with no step, one step and two steps on the same two film frames, as it stands and with the hall pane's six shares made equal (one number), to count how far the first two steps move the door glass; restores the tree |
+| table-lights.mend17.scratch.ts | /tmp/kit-m33.ts | 689b51df97be05c9c9ee72d802d53524 | mend15 with one new switch, globeDarkOnJarCorner: the globe lamp beside him on jarCorner shows a dark core over its white core until jarPane (see its top line); without mend16's stepping flood; every switch off |
+| zz-globe2.test.scratch.ts | tests/ | | probe: his distance from the two globe posts at HQ's doors on the frames round the jar's blows of the door's take |
+| q2.sh, p33.sh | /tmp | | draws for mend17: three film frames round jarCorner with the switch off and on (on for the draw only); the two at-rest proof frames with every scene off; restore the tree |
