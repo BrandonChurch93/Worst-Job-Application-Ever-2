@@ -72,8 +72,10 @@ export function clockOf(g: GroupSpec53, rate: number): [string, number][] {
 export interface Wreck53 {
   part: typeof PART53
   parts: Record<string, PartMaker>
-  // The wreck of the scene's frame `n` as one shape (what a thin cell pushes).
-  shape(n: number): Shape
+  // The wreck of the scene's frame `n` as one shape (what a thin cell pushes). `scene`: the frame the picture is of where `n` is a frame that can stand still
+  // while the picture's goes on; left out, it is `n`. It is the shape's last number, and tells the body a frame's first pose (a whole number) from the
+  // moments the open shutter draws (WreckPose.frame).
+  shape(n: number, scene?: number): Shape
   // For the room, the reader and the test.
   stateOn(n: number): WreckState
   frameOf(at: string): number
@@ -211,17 +213,17 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
       if (!v || v.length < 3) { o.visible = false; return }
       o.visible = true
       const run = runs ? v[1]! : -1
-      // (The dust's numbers are the last of the shape: one for the body and one for each group, twice.)
-      const many = groups.length + 1, tail = runs ? v.length - 2 * many : v.length
-      const dust = runs ? { aged: v.slice(tail, tail + many), spent: v.slice(tail + many) } : null
-      body.pose(unpackState(v.slice(runs ? 2 : 1, tail), CRACKS53.length), { slabs: wreckRoom()?.slabs ?? (v[0] ? null : AT_REST), faded: wreckRoom()?.faded ?? null, run: run < 0 ? null : run, dust, ...(switches.shade === 'room' ? { lit: wreckRoom()?.lit ?? 1 } : {}) })
+      // (The last number of the shape is the frame it is of; before it the dust's numbers: one for the body and one for each group, twice.)
+      const end = v.length - 1, many = groups.length + 1, tail = runs ? end - 2 * many : end
+      const dust = runs ? { aged: v.slice(tail, tail + many), spent: v.slice(tail + many, end) } : null
+      body.pose(unpackState(v.slice(runs ? 2 : 1, tail), CRACKS53.length), { slabs: wreckRoom()?.slabs ?? (v[0] ? null : AT_REST), faded: wreckRoom()?.faded ?? null, run: run < 0 ? null : run, dust, frame: v[end]!, ...(switches.shade === 'room' ? { lit: wreckRoom()?.lit ?? 1 } : {}) })
     },
     drop(o): void { (o.userData.wreck as WreckBody | undefined)?.dispose() }
   }
   return {
     part: PART53,
     parts: { [PART53]: maker },
-    shape: (n) => ({ id: PART53, part: PART53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [n >= settled ? 1 : 0, ...(runs ? [runOn(n)] : []), ...packState(stateOn(n), CRACKS53.length), ...(runs ? [...dustOn(n).aged, ...dustOn(n).spent] : [])] }),
+    shape: (n, scene = n) => ({ id: PART53, part: PART53, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [n >= settled ? 1 : 0, ...(runs ? [runOn(n)] : []), ...packState(stateOn(n), CRACKS53.length), ...(runs ? [...dustOn(n).aged, ...dustOn(n).spent] : []), scene] }),
     stateOn, frameOf, plan, groups, cracks
   }
 }

@@ -734,7 +734,7 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
   // beyond its own frame and the old frame up to which its dust is drawn no more.
   const DUST_OLD_LINES = ['float k = 1.0 - exp( -3.2 * age );', 'pow( max( 0.0, 1.0 - age / 1.6 ), 1.6 );']
   const MANY = GROUPS53.length + 1
-  const dustOf = (w: ReturnType<typeof wreck53>, n: number): { aged: number[]; spent: number[] } => { const v = w.shape(n).v!; return { aged: v.slice(v.length - 2 * MANY, v.length - MANY), spent: v.slice(v.length - MANY) } }
+  const dustOf = (w: ReturnType<typeof wreck53>, n: number): { aged: number[]; spent: number[] } => { const v = w.shape(n).v!, end = v.length - 1; return { aged: v.slice(end - 2 * MANY, end - MANY), spent: v.slice(end - MANY, end) } }
   const who = (name: string): number => { const k = GROUPS53.findIndex((g) => g.name === name); expect(k).toBeGreaterThanOrEqual(0); return k + 1 }
   const dustIn = (o: THREE.Object3D): { aged: number; spent: number } => { const m = stuffs(o).filter((x) => x.uniforms.uLag); expect(m.length).toBeGreaterThan(0); expect(new Set(m.map((x) => `${x.uniforms.uAged!.value} ${x.uniforms.uSpent!.value}`)).size).toBe(1); return { aged: m[0]!.uniforms.uAged!.value as number, spent: m[0]!.uniforms.uSpent!.value as number } }
 
@@ -787,11 +787,11 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
   it('asked for, carries one running frame in its shape: the old film\'s rate through the fight, the old film\'s frame of the border on the border', () => {
     const w = wreck53(CLOCK, {}, { smoke: 'runs' }), plain = wreck53(CLOCK)
     const border = first(w.frameOf(BORDER53)), rate = 60 / CLOCK.fps, end = FLOOR53[FLOOR53.length - 1]![1]
-    // The shape carries the running frame as its second number and the dust's numbers as its last, and is otherwise the plain one's.
+    // The shape carries the running frame as its second number and the dust's numbers before its last, and is otherwise the plain one's.
     for (const n of [0, 911, 3333, border - 1, border, border + 90]) {
       const v = w.shape(n).v!, p = plain.shape(n).v!
       expect(v.length).toBe(p.length + 1 + 2 * MANY)
-      expect([v[0], ...v.slice(2, v.length - 2 * MANY)]).toEqual([...p])
+      expect([v[0], ...v.slice(2, v.length - 1 - 2 * MANY), v[v.length - 1]]).toEqual([...p])
       if (n >= border) expect(v[1]).toBe(-1)
       else expect(v[1]).toBeCloseTo(end - (w.frameOf(BORDER53) - n) * rate, 9)
     }
@@ -1042,5 +1042,126 @@ describe('the wreck on the count of 53 bars: the smoke on a running frame, behin
       expect(new Set(births.filter((b) => b >= last)).size).toBe(1)
       expect(Math.min(...births.filter((b) => b >= last))).toBeGreaterThanOrEqual(1e9)
     } finally { wreckRoomIs(null); setFilmFrame(null); if (a) part.drop?.(a) }
+  })
+})
+
+describe('the wreck on the count of 53 bars: a frame drawn in a run and the same frame on a page made new', () => {
+  // A frame as the stage poses it: once on its whole number, with no picture, then once for each moment the open shutter draws (two here, an eighth and three
+  // eighths of a frame on).
+  const MOMENTS = [0.125, 0.375]
+  const isDrawn = (o: THREE.Object3D): boolean => { const k = o as unknown as { isMesh?: boolean; isLine?: boolean; isPoints?: boolean }; return !!(k.isMesh || k.isLine || k.isPoints) }
+  const shownOf = (root: THREE.Object3D): { path: string; o: THREE.Mesh }[] => {
+    const out: { path: string; o: THREE.Mesh }[] = []
+    const walk = (g: THREE.Object3D, path: string): void => { if (!g.visible) return; if (isDrawn(g)) out.push({ path, o: g as THREE.Mesh }); g.children.forEach((c, k) => walk(c, `${path}/${k}`)) }
+    walk(root, '')
+    return out
+  }
+  // What a draw does to the balls: round every shown thing that has none yet, one is reckoned from where its pieces are now, and kept.
+  const draw = (root: THREE.Object3D): void => {
+    for (const { o } of shownOf(root)) {
+      const m = o as unknown as THREE.InstancedMesh
+      if (m.isInstancedMesh) { if (m.boundingSphere === null) m.computeBoundingSphere() } else if (o.geometry.boundingSphere === null) o.geometry.computeBoundingSphere()
+    }
+  }
+  const ballOf = (o: THREE.Mesh): THREE.Sphere => ((o as unknown as THREE.InstancedMesh).isInstancedMesh ? (o as unknown as THREE.InstancedMesh).boundingSphere : o.geometry.boundingSphere)!
+  const balls = (root: THREE.Object3D): string[] => shownOf(root).map(({ path, o }) => { const b = ballOf(o); return `${path} ${b.center.toArray().map((v) => v.toFixed(4))} ${b.radius.toFixed(4)}` })
+  // Every number a draw is handed for the shown things, as one sum: places, pieces, shapes, the numbers of the stuff.
+  const handed = (root: THREE.Object3D): string => {
+    const h = createHash('sha256')
+    const bytes = (a: ArrayLike<number>): void => { const t = a as unknown as Float32Array; if (ArrayBuffer.isView(t)) h.update(Buffer.from(t.buffer, t.byteOffset, t.byteLength)); else h.update(JSON.stringify(Array.from(a))) }
+    const plain = (v: unknown): unknown => (typeof v === 'number' || typeof v === 'boolean' || v === null ? v : Array.isArray(v) ? v.map(plain) : v && typeof (v as { toArray?: unknown }).toArray === 'function' ? (v as THREE.Vector3).toArray() : '')
+    root.updateMatrixWorld(true)
+    for (const { path, o } of shownOf(root)) {
+      h.update(`${path} ${o.renderOrder} ${o.geometry.drawRange.start} ${o.geometry.drawRange.count} `)
+      bytes(o.matrixWorld.elements)
+      for (const [name, a] of Object.entries(o.geometry.attributes)) { h.update(name); bytes((a as THREE.BufferAttribute).array) }
+      const m = o as unknown as THREE.InstancedMesh
+      if (m.isInstancedMesh) { h.update(`pieces ${m.count} `); bytes((m.instanceMatrix.array as Float32Array).subarray(0, m.count * 16)); if (m.instanceColor) bytes(m.instanceColor.array) }
+      for (const x of Array.isArray(o.material) ? o.material : [o.material]) {
+        const s = x as THREE.MeshPhysicalMaterial & THREE.ShaderMaterial
+        h.update(JSON.stringify([s.type, s.opacity, s.transparent, s.visible, s.depthTest, s.depthWrite, s.side, s.blending, plain(s.color), plain(s.emissive), s.emissiveIntensity ?? '', s.envMapIntensity ?? '', s.roughness ?? '', s.metalness ?? '']))
+        if (s.uniforms) for (const [name, u] of Object.entries(s.uniforms)) h.update(`${name} ${JSON.stringify(plain((u as { value: unknown }).value))} `)
+      }
+    }
+    return h.digest('hex')
+  }
+  it('hands the same numbers and keeps the same balls on 3186 after 1828, moment by moment, as on 3186 alone', { timeout: 300000 }, () => {
+    // (Smoke on the running frame and the glass's moment handed in, a few frames before 21.1: on 1828 the left pane's glass is in the air.)
+    const w = wreck53(CLOCK, { glass: 1824 }, { smoke: 'runs' }), part = w.parts[PART53]!
+    const slabs = Array.from({ length: 9 }, () => new THREE.Matrix4())
+    wreckRoomIs(() => ({ kit: kit(), slabs }))
+    let a: THREE.Object3D | null = null, b: THREE.Object3D | null = null, c: THREE.Object3D | null = null
+    try {
+      // (`acted`: the frame the wreck is of on the setting pose and on each moment, where it is not the picture's own.)
+      const frame = (root: THREE.Object3D, n: number, acted: readonly number[] = [n, ...MOMENTS.map((m) => n + m)]): { handed: string; balls: string[] }[] => {
+        part.pose!(root, w.shape(acted[0]!, n), {} as never)
+        return MOMENTS.map((m, k) => { part.pose!(root, w.shape(acted[k + 1]!, n + m), {} as never); const sum = handed(root); draw(root); return { handed: sum, balls: balls(root) } })
+      }
+      const name = (line: string): string => line.slice(0, line.indexOf(' '))
+      // (How many things two moments both show, and how many of those keep another ball on the later one.)
+      const moved = (was: readonly string[], now: readonly string[]): { both: number; others: number } => {
+        const kept = new Map(was.map((line) => [name(line), line]))
+        let both = 0, others = 0
+        for (const line of now) { const old = kept.get(name(line)); if (old !== undefined) { both++; if (old !== line) others++ } }
+        return { both, others }
+      }
+      // (How many shown meshes of pieces keep a ball that is not the one their pieces would be given now. The kept ball is put back.)
+      const flown = (root: THREE.Object3D): number => {
+        let n = 0
+        for (const { o } of shownOf(root)) {
+          const m = o as unknown as THREE.InstancedMesh
+          if (!m.isInstancedMesh) continue
+          const was = m.boundingSphere!.clone()
+          m.boundingSphere = null
+          m.computeBoundingSphere()
+          if (m.boundingSphere!.center.distanceTo(was.center) > 1e-3) n++
+          m.boundingSphere = was
+        }
+        return n
+      }
+      a = part.make(w.shape(0), {} as never)
+      b = part.make(w.shape(0), {} as never)
+      c = part.make(w.shape(0), {} as never)
+      // A body just made keeps no ball round any mesh of pieces: a page made new starts from none.
+      let many = 0
+      for (const root of [a, b, c]) root.traverse((o) => { const m = o as THREE.InstancedMesh; if (m.isInstancedMesh) { many++; expect(m.boundingSphere).toBe(null) } })
+      expect(many).toBeGreaterThan(100)
+      // 1828 in the run. Its second moment keeps the first moment's balls, though the glass has flown on: reckoned again there, some would be others.
+      const early = frame(a, 1828)
+      expect(moved(early[0]!.balls, early[1]!.balls).both).toBeGreaterThan(100)
+      expect(moved(early[0]!.balls, early[1]!.balls).others).toBe(0)
+      expect(flown(a)).toBeGreaterThan(0)
+      // 3186 after it in the run, against 3186 alone.
+      const late = frame(a, 3186), alone = frame(b, 3186)
+      expect(late.length).toBe(MOMENTS.length)
+      late.forEach((x, k) => {
+        expect([k, x.handed]).toEqual([k, alone[k]!.handed])
+        expect(x.balls).toEqual(alone[k]!.balls)
+      })
+      // And the test can fail: the balls 1828 leaves are not all 3186's own, so a body that threw none away would keep some of them.
+      expect(moved(early[1]!.balls, late[0]!.balls).others).toBeGreaterThan(0)
+      // A FRAME WHERE THE WRECK'S OWN FRAME IS NOT THE PICTURE'S: the wreck's stands still and then catches up in parts of a frame, so its first pose is not on
+      // a whole number and a whole number is passed between two drawn moments. The picture's own frame, handed beside it, is what tells the frame apart: next in
+      // the run against alone, moment by moment; and the later moment keeps the earlier one's balls, in the run and alone.
+      const held = [4060.9, 4060.95, 4061.2]
+      const stopped = frame(a, 4080, held), fresh = frame(c, 4080, held)
+      stopped.forEach((x, k) => {
+        expect([k, x.handed]).toEqual([k, fresh[k]!.handed])
+        expect(x.balls).toEqual(fresh[k]!.balls)
+      })
+      for (const x of [stopped, fresh]) { expect(moved(x[0]!.balls, x[1]!.balls).both).toBeGreaterThan(100); expect(moved(x[0]!.balls, x[1]!.balls).others).toBe(0) }
+      // And that can fail too: the same with the wreck's frame passing 1828 between the two drawn moments, the glass in the air. The later moment keeps the
+      // earlier one's balls though some would be others if reckoned again there: a body that told frames apart by the wreck's frame would have reckoned them again.
+      const flying = frame(c, 4081, [1827.9, 1827.95, 1828.2])
+      expect(moved(flying[0]!.balls, flying[1]!.balls).both).toBeGreaterThan(100)
+      expect(moved(flying[0]!.balls, flying[1]!.balls).others).toBe(0)
+      expect(flown(c)).toBeGreaterThan(0)
+    } finally { wreckRoomIs(null); setFilmFrame(null); for (const root of [a, b, c]) if (root) part.drop?.(root) }
+  })
+  it('writes the frame it is of as the shape\'s last number, and the picture\'s own frame there where one is handed', () => {
+    const w = wreck53(CLOCK), on = wreck53(CLOCK, { glass: 1824 }, { smoke: 'runs' })
+    for (const n of [0, 517.125, 1828, 3186.375]) {
+      for (const x of [w, on]) { const v = x.shape(n).v!; expect(v[v.length - 1]).toBe(n); expect(x.shape(n, 77).v!.slice(0, -1)).toEqual(v.slice(0, -1)); expect(x.shape(n, 77).v![v.length - 1]).toBe(77) }
+    }
   })
 })

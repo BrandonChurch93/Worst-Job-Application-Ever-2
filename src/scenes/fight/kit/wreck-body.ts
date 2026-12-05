@@ -26,6 +26,10 @@ export interface WreckPose {
   // The smoke's running frame (WreckMake.smoke 'runs'): a frame of the old film that goes on at the old film's own rate while the floor's is slowed or a group's
   // rests. Left out, or null: the smoke of each body runs on that body's own frame, as the old film has it.
   run?: number | null
+  // The scene's frame this pose is of, as the cell hands it: a whole number on the pose that sets a frame, a fraction on each moment the open shutter draws.
+  // Handed in: on the first pose of each frame the body throws away the balls the drawing library keeps round its pieces (see the pose), so a frame drawn in a
+  // run is sorted as the same frame is on a page made new for it. Left out, or null: nothing is thrown away.
+  frame?: number | null
   // The dust under the same switch, for the body first and then each group in its order. aged: the old frames a body's dust has aged beyond that body's own frame
   // (a group resting on a frame: as long as it has rested; a group waiting for its place: longer than any dust lives). spent: the old frame before which a body's
   // dust was born that is drawn no more, -1 for none (what a group had before the floor took it over has blown away while it stood). Left out, null, or no running frame:
@@ -686,10 +690,28 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
         for (const u of l) { u.lag.value = run === null || f === null ? 0 : run - f; u.aged.value = f === null ? 0 : dust?.aged[n + 1] ?? 0; u.spent.value = f === null ? -1 : dust?.spent[n + 1] ?? -1 }
       })
     }
+    // THE BALLS THE DRAWING LIBRARY KEEPS. Round every mesh of many pieces it reckons one ball, on the first draw that shows the mesh, from where the pieces are
+    // then; it keeps that ball while the page lives, and sorts the see-through things by the depth of the ball's middle. So a page that has drawn an earlier frame
+    // sorts this one by where the pieces were then (a pane's glass in mid flight), and a page made new for this frame does not. On the first pose of each frame
+    // (a whole number is handed, or a frame other than the last one posed) every such ball is thrown away: the first draw of the frame that shows a mesh reckons
+    // its ball again, and the frame's later moments keep that one. That is what a page made new for the frame does.
+    const of = how.frame
+    if (of !== undefined && of !== null) {
+      const whole = Math.floor(of)
+      if (of === whole || whole !== posed) {
+        if (!pieces) { pieces = []; for (const top of [wounds.object, ...(groupBodies?.bodies.map((b) => b.object) ?? [])]) top.traverse((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh) pieces!.push(o as THREE.InstancedMesh) }) }
+        for (const m of pieces) m.boundingSphere = null
+      }
+      posed = whole
+    }
   }
   // (Made last of all, further down; the pose reads it, so it stands here, empty, before anything is posed.)
   let groupBodies: GroupBodies | null = null
   let lags: { mine: Runs[]; theirs: Runs[][] } | null = null
+  // (Every mesh of many pieces in this body and in its groups' bodies, listed on the first pose that asks; and the whole frame last posed, read only to tell a
+  // frame's first pose from its later ones.)
+  let pieces: THREE.InstancedMesh[] | null = null
+  let posed: number | null = null
 
   // (The list of the pieces kept out of the lens's sight is filled further down; the pose reads it, so it stands here, empty, before anything is posed.)
   const hidden: { mesh: THREE.InstancedMesh; at: number; from: number; until: number; reach: number; x: number; y: number; up: number }[] = []
