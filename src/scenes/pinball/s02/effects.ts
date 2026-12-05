@@ -88,8 +88,8 @@ const EDGE = { on: true as boolean, out: 0, high: 0.9 }
 const OVER = { on: false as boolean, off: 0.5, high: 1.2, level: 2 }
 // The smoulder: from the blow he first smokes at, a thread of smoke over him; he carries it into the firehouse. HIS BALL STAYS PALE (T131 ee 2):
 // both numbers are the least that keep the thread, so that no orange stands inside his rim (they were 0.25 and 0.8, an orange-red patch under
-// his arrow on every close picture of the storm).
-const COAL = { wisp: 0.02, glow: 0.02 }
+// his arrow on every close picture of the storm; at 0.02 a dark red stain still lay under his arrow where the floor is dark, on gapBatted's throw).
+const COAL = { wisp: 0.002, glow: 0.002 }
 // Where the paper blows: the middle of the Office board, down its tier; the share of its sheets that are drawn at all; and how the sheets nearer
 // the lens than he is thin away (gone at this share of his distance from the lens, whole at that), so that no sheet lies over him (T28);
 // and over how many frames from the triple kick the hung paper goes see-through (seen from the fall's view it reads as a cloud of blocks).
