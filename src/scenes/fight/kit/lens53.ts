@@ -50,8 +50,8 @@ const FAR: Glass = { on: 'arena', at: [1200, 560], lift: 87, az: -152, el: 19.7,
 const HELM: Glass = { on: 'arena', at: [500, 550], lift: 140, az: -120, el: 0, tall: 350, fov: 30, open: 0 }
 const ASCENT: Glass = { on: 'arena', at: [600, 550], lift: 220, az: -120, el: 0, tall: 280, fov: 30, open: 0 }
 const FISTS: Glass = { on: 'arena', at: [650, 570], lift: 120, az: -140, el: 34, tall: 440, fov: 42, open: 0 }
-const KICK: Glass = { on: 'arena', at: [490, 540], lift: 120, az: -125, el: -6, tall: 330, fov: 30, open: 0 }
-const WHOLE: Glass = { on: 'arena', at: [480, 520], lift: 80, az: -135, el: 6, tall: 380, fov: 40, open: 0 }
+const KICK: Glass = { on: 'arena', at: [370, 540], lift: 100, az: -80, el: 32, tall: 340, fov: 40, open: 0 }
+const WHOLE: Glass = { on: 'arena', at: [730, 600], lift: 140, az: -125, el: 32, tall: 600, fov: 65, open: 0 }
 const KNOCK: Glass = { on: 'arena', at: [340, 590], lift: 40, az: -80, el: 4, tall: 280, fov: 50, open: 0 }
 const THROWN: Glass = { on: 'arena', at: [460, 260], lift: 100, az: -100, el: 6, tall: 300, fov: 50, open: 0 }
 const SOLE: Glass = { on: 'arena', at: [300, 440], lift: 60, az: -80, el: 4, tall: 335, fov: 30, open: 0 }
@@ -80,8 +80,8 @@ export const ROWS53: readonly Row53[] = [
   { id: 'V1-helm', from: '28.4+', until: '29.1', a: HELM },
   { id: 'V1-up', from: '29.1', until: '29.3', a: { ...HELM, over: [0.09, 0.46], ease: [0, 1] }, b: ASCENT },
   { id: 'V1-fists', from: '29.3', until: '30.1e', a: FISTS },
-  { id: 'V1-kick', from: '30.1e', until: '30.2+', a: KICK },
-  { id: 'V1-back', from: '30.2+', until: '30.3', a: { ...KICK, over: [0.36, 0.9], ease: [0, 1] }, b: WHOLE },
+  { id: 'V1-kick', from: '30.1e', until: '30.2+', a: { ...KICK, over: [0.372, 0.857], ease: [0, 1] }, b: WHOLE },
+  { id: 'V1-back', from: '30.2+', until: '30.3', a: WHOLE },
   { id: 'V1-whole', from: '30.3', until: '31.1', a: WHOLE },
   { id: 'V2-knock', from: '31.1', until: '31.1+', a: KNOCK },
   { id: 'V2-run', from: '31.1+', until: '31.3', a: { ...KNOCK, over: [0.1, 0.84], ease: [0, 1] }, b: THROWN },
