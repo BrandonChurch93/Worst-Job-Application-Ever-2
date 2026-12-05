@@ -6,7 +6,7 @@ export interface Leg { t: number; k: string; st: string; id?: string; p?: number
 export interface Named { name: string; n: number; t: number; kind: string; id?: string }
 export interface Span { n: number; t: number; r0: number; r1: number; len: number }
 export interface Cause { name: string; n0: number; n1: number; t0: number; t1: number }
-export interface SteelLeg { t: number; p: number[]; v: number[]; acc: number[] }
+export interface SteelLeg { t: number; p: number[]; v: number[]; acc: number[]; k?: string; id?: string; s?: Piece[] }
 export interface Steel { id: string; t0: number; t1: number; legs: SteelLeg[] }
 export interface Take { frames: Record<string, number>; fps: number; length: number; slope: number; full: number; edge: number; clock: Span[]; legs: Leg[]; names: Named[]; tracks: Record<string, Piece[]>; causes: Cause[]; steel?: Steel[]; fire: { n: number; state: string }[] }
 export interface Ball { x: number; y: number; z: number; vx: number; vy: number; vz: number; speed: number; st: string; fire: string; rate: number }
@@ -155,11 +155,16 @@ export const trackAt = (name: string, n: number): number => {
 
 // The take's times are written to a millionth of a second: a thing is there on the frame its first time was rounded past.
 const WRITTEN = 1e-6
-export const steelAt = (id: string, n: number): { x: number; y: number; vx: number; vy: number } | null => {
+export const steelAt = (id: string, n: number): { x: number; y: number; vx: number; vy: number; z?: number } | null => {
   const b = (take.steel ?? []).find((x) => x.id === id)
   const t = timeAt(n)
   if (!b || t < b.t0 - WRITTEN || t > b.t1) return null
   const l = last(b.legs, (x) => x.t, t)
   const u = Math.max(0, t - l.t)
+  if (l.k === 'rail') {
+    const [s, ds] = curve(l.s!, t)
+    const at = railAt(railOf(l.id!), s)
+    return { x: at.x, y: at.y, vx: at.dx * ds, vy: at.dy * ds, z: at.z }
+  }
   return { x: l.p[0] + l.v[0] * u + 0.5 * l.acc[0] * u * u, y: l.p[1] + l.v[1] * u + 0.5 * l.acc[1] * u * u, vx: l.v[0] + l.acc[0] * u, vy: l.v[1] + l.acc[1] * u }
 }
