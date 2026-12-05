@@ -119,3 +119,5 @@ Added at midday:
 | door.sh, door2.sh, zz-door2.test.scratch.ts | /tmp, tests/ | | probes on the door's take: the names asked and not found, the list's hashes, and the levels of the gold light, the door, the windows, the hall's pool and the catch's flash by frame; restore the tree |
 | rng.sh | /tmp | | now also lays the door's take by the word door |
 | sheet-plate.py, sheet-flood.py | /tmp | | lay the tiles of the lowered dark blow on the plate and of the flood's steps, off beside on, into labelled sheets (the sheets themselves stay off the repo) |
+| dr19.sh, dr20.sh | /tmp | | as dr18.sh through the door's standing row of the late lens (its files laid from /tmp for the draw only, its words for the door turned on); dr20.sh also lays a table kit from /tmp; restore the tree |
+| sheet-strobe.py, sheet-strobe2.py, sheet-flood2.py | /tmp | | lay the tiles of the strobe trial (off, as built, at full flash) and of the held flood (off beside built) into labelled sheets (the sheets themselves stay off the repo) |
