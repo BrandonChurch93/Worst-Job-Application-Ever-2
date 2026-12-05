@@ -553,6 +553,26 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(low).toBeGreaterThanOrEqual(30)
   })
 
+  it('40.1 to 40.2+: no point of his outline and neither shoe is lower than the top of a lifted plate it is over, and the shoe nearer the page left, while lower than 4 px, keeps 3 px or more off every plate', () => {
+    const g = SPOT.gun3
+    const o = HOLES.find((q) => q.kind === 'gun' && Math.hypot(q.x - lx(g.x), q.y - ly(g.y)) < 1)!
+    const plates = wedgesOf(o, HOLES.indexOf(o))
+    const hides = (q: { x: number; y: number; z: number }, grown: number): boolean => plates.some((w) => {
+      const run = w.long * Math.cos(w.tip), end = w.thick * Math.sin(w.tip), dx = lx(q.x) - w.x, dy = ly(q.y) - w.y
+      const along = dx * Math.cos(w.out + w.turn) + dy * Math.sin(w.out + w.turn), across = dy * Math.cos(w.out + w.turn) - dx * Math.sin(w.out + w.turn)
+      return along >= -run - grown && along <= end + grown && Math.abs(across) <= w.wide / 2 + grown && q.z < plateTop(w, 1)
+    })
+    let low = 0, points = 0
+    for (let f = frame(T.kneels); f <= frame(T.flies); f++) {
+      for (const q of edge(on(f))) { points++; expect(hides(q, 0)).toBe(false) }
+      for (const i of [0, 1] as const) expect(hides(shoe(f, i), 0)).toBe(false)
+      const left = shoe(f, 0).x < shoe(f, 1).x ? shoe(f, 0) : shoe(f, 1)
+      if (left.z < 4) { low++; expect(hides(left, 3)).toBe(false) }
+    }
+    expect(points).toBeGreaterThanOrEqual(7 * 40)
+    expect(low).toBeGreaterThanOrEqual(40)
+  })
+
   it('the list of his blows in bars 35 through 41: each is one of his keys by beat and by place, they run in order, each on the first picture at or after its key; on that picture he is within 0.6 px of the place at its height, save one landing he walks on from, which is within 8 px of him one picture sooner; on a landing his soles are on the floor, and on a strike a hand, or the middle of both, is within 2 px of the point named', () => {
     expect(SECOND_BLOWS.length).toBe(12)
     let last = FIRST, moved = 0

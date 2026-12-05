@@ -48,7 +48,7 @@ const MEETS = HUSH[0]!
 const TOUCH: Spot = { x: MEETS.x, y: MEETS.y, h: MEETS.h ?? 0 }
 const TOPS = { thrown: 420, bolt: 450, hop: 120, trench: 45 } as const
 const MOUTH = HOLES.find((o) => o.kind === 'gun' && Math.hypot(o.x + PAGE.w / 2 - GUN3.x, PAGE.h / 2 - o.y - GUN3.y) < 1)!
-const OUTSIDE = 1.14, RESTS = 2, LIFTS = 22, GRIPS = [3.55, 4.9] as const
+const OUTSIDE = 1.14, RESTS = 2, LIFTS = 22, GRIPS = [3.55, 4.9] as const, INSIDE = 25, HEAVE = -11
 const rim = (angle: number): V3 => {
   const e = onEdge(MOUTH, angle, OUTSIDE)
   return [(e.x + PAGE.w / 2 - GUN3.x) / SIZE, RESTS, (PAGE.h / 2 - e.y - GUN3.y) / SIZE]
@@ -92,7 +92,8 @@ const RUN_B: StandPose = { ...RUN_A, hands: [[40, 44, 6], [-26, 30, 6]], feet: [
 const BOUNDS: StandPose = { ...RUN_A, feet: [[-40, 8], [38, 10]], pitch: [0.6, -0.4] }
 const BRAKES: StandPose = { ...READY, hip: [-2, 27], lean: 0.12, feet: [[-10, 0], [26, 0]], toes: [1, 1], knees: [1, 1] }
 const BLOWN: StandPose = { ...POSES.spent, hip: [0, 28], lean: 0.5, hands: [[-56, 40, 5], [-48, 26, 5]], feet: [[-30, 8], [-22, -2]], stretch: 1.04 }
-const CUPS: StandPose = mirrored(POSES.charge0)
+const CUP0: StandPose = mirrored(POSES.charge0)
+const CUPS: StandPose = { ...CUP0, feet: [[-INSIDE, 0], CUP0.feet[1]] }
 const HIPS: StandPose = mirrored({ ...laidOut(0), hands: [[-14, -10, 12], [-8, -18, 13]], gape: 0.8, bear: 2.6, taut: 0, strain: 0.4, grip: [0.3, 0.3] })
 const BLAST: StandPose = mirrored(laidOut(0))
 const SAGS: StandPose = { ...POSES.spent, hip: [2, 24], stretch: 0.95 }
@@ -115,7 +116,7 @@ const SHY: StandPose = mirrored(CROUCH)
 const KNEELS: StandPose = mirrored(POSES.knees)
 const CLAWS: StandPose = { ...KNEELS, hip: [-9, 14], lean: 0.5, hands: [rim(GRIPS[0]), rim(GRIPS[1])], grip: [1, 1], strain: 0.8 }
 const REACHES: StandPose = { ...mixPose(KNEELS, CLAWS, 0.45), hands: [[(KNEELS.hands[0][0] + CLAWS.hands[0][0]) / 2, 14, CLAWS.hands[0][2] / 2], [(KNEELS.hands[1][0] + CLAWS.hands[1][0]) / 2, 14, (KNEELS.hands[1][2] + CLAWS.hands[1][2]) / 2]] }
-const HEAVES: StandPose = { ...CLAWS, hip: [-14, 23], lean: 0.6, strain: 1 }
+const HEAVES: StandPose = { ...CLAWS, hip: [HEAVE, 23], lean: 0.6, strain: 1 }
 const LOSES: StandPose = { ...HEAVES, hip: [-7, 12], lean: 0.74, hands: [[CLAWS.hands[0][0] + 16, 10, CLAWS.hands[0][2]], CLAWS.hands[1]], grip: [0, 1] }
 const CLAWED: StandPose = { ...CLAWS, hip: [-10, 16], lean: 0.45 }
 const HUDDLES: StandPose = mirrored(mixPose(POSES.knees, CROUCH, 0.6))
