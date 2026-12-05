@@ -1686,14 +1686,19 @@ export const {
 // machine, the wreck and the lens are the 55-bar cut's cells, asked with the 55-bar cut's frame on the same place of the music (the clock's `today`).
 // On such a frame the room is the 55-bar cut's room too: its tables, its clock and its frame, so what it hands over is what the 55-bar cut hands over
 // there. `keeps`: what stays standing or fallen as the cut of 53 bars has it on those frames all the same, by its id in ROOM_IDS. `on`: false asks every
-// frame by the cut that plays. Nothing of this is read while the 55-bar cut plays.
-export const ROOM_CARRIED = { on: true as boolean, in: ['n1', 'n3', 'n5', 'n6'] as readonly string[], keeps: ['pane.1'] as readonly string[] }
+// frame by the cut that plays. `ends`: a sequence named here is carried only up to the frame before that cue of the cut of 53 bars; from the cue's frame
+// to the sequence's last the room is the cut of 53 bars' own, as the lens there is. Nothing of this is read while the 55-bar cut plays.
+export const ROOM_CARRIED = {
+  on: true as boolean, in: ['n1', 'n3', 'n5', 'n6'] as readonly string[], ends: { n3: '28.4a' } as Readonly<Record<string, string>>, keeps: ['pane.1'] as readonly string[]
+}
 const OLD = NEW ? reading(false, cut55) : NOW
 // The 55-bar cut's frame that frame `n` of the cut of 53 bars carries, or null where it carries none.
 export function roomCarried(n: number): number | null {
   if (!NEW || !ROOM_CARRIED.on) return null
   const s = plan53.sequenceAt(n), t = plan53.today(n)
-  return s && t && ROOM_CARRIED.in.includes(s.id) ? t.frame : null
+  if (!s || !t || !ROOM_CARRIED.in.includes(s.id)) return null
+  const end = ROOM_CARRIED.ends[s.id]
+  return end !== undefined && n >= plan53.at(end) ? null : t.frame
 }
 // Whether an anchor of frame `n` is a carried one: the frame that plays, `played`, carries exactly that frame.
 const roomIsCarried = (n: number, played: number): boolean => {

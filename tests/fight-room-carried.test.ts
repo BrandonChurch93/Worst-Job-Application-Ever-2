@@ -24,21 +24,21 @@ const carried = (): { n: number; o: number; seq: string }[] => {
   const out: { n: number; o: number; seq: string }[] = []
   for (const s of clock.SEQUENCES) {
     if (!now.ROOM_CARRIED.in.includes(s.id)) continue
-    for (let i = 0; i < s.frames; i++) for (const part of [0, 0.375]) out.push({ n: s.frame + i + part, o: clock.today(s.frame + i + part)!.frame, seq: s.id })
+    for (let i = 0; i < (s.id === 'n3' ? 2736 - s.frame : s.frames); i++) for (const part of [0, 0.375]) out.push({ n: s.frame + i + part, o: clock.today(s.frame + i + part)!.frame, seq: s.id })
   }
   return out
 }
 const aside = (ids: readonly string[] | undefined): string[] => [...(ids ?? [])].filter((id) => !now.ROOM_CARRIED.keeps.includes(id)).sort()
 
 describe('the frames carried over from the 55-bar cut', () => {
-  it('the carried sequences are bars 5 to 8, 21 to 28 and 42 to 53: 2743 frames, each with a frame of the 55-bar cut', () => {
+  it('the carried sequences are bars 5 to 8, 21 to 28 and 42 to 53: 2736 frames, each with a frame of the 55-bar cut', () => {
     const all = carried()
-    expect(all.length).toBe(2 * 2743)
+    expect(all.length).toBe(2 * 2736)
     expect(now.ROOM_CARRIED.in).toEqual(['n1', 'n3', 'n5', 'n6'])
     expect(all.every((f) => now.roomCarried(f.n) === f.o)).toBe(true)
-    expect([now.roomCarried(0), now.roomCarried(456), now.roomCarried(1829), now.roomCarried(2742), now.roomCarried(4229), now.roomCarried(5142), now.roomCarried(5143), now.roomCarried(5600)]).toEqual([0, 456, 1372, 2285, 4229, 5142, 5372, 5829])
+    expect([now.roomCarried(0), now.roomCarried(456), now.roomCarried(1829), now.roomCarried(2735), now.roomCarried(4229), now.roomCarried(5142), now.roomCarried(5143), now.roomCarried(5600)]).toEqual([0, 456, 1372, 2278, 4229, 5142, 5372, 5829])
     // The bars only the cut of 53 has, and the bars it acts anew, carry nothing.
-    expect([457, 1000, 1828, 2743, 3029, 4228].map((n) => now.roomCarried(n))).toEqual([null, null, null, null, null, null])
+    expect([457, 1000, 1828, 2736, 2742, 2743, 3029, 4228].map((n) => now.roomCarried(n))).toEqual([null, null, null, null, null, null, null, null])
   })
 
   it('on every carried frame the room is posed in the state of the 55-bar cut on the frame carried, the kept things aside', () => {
@@ -66,7 +66,7 @@ describe('the frames carried over from the 55-bar cut', () => {
 
   it('the stage hands its time in seconds: a frame made from that time is still told as carried, on the borders too', () => {
     const fps = clock.GRID.fps
-    for (const n of [0, 114, 456, 1829, 2000.125, 2742.375, 4229, 4686, 5143, 5600.375]) {
+    for (const n of [0, 114, 456, 1829, 2000.125, 2735.375, 4229, 4686, 5143, 5600.375]) {
       const played = Math.round((n / fps) * fps * 1e6) / 1e6, o = clock.today(n)!.frame
       expect(JSON.stringify(now.roomPosedAt(o, played).slabs)).toBe(JSON.stringify(old.roomStateAt(o).slabs))
       expect(now.roomPosedAt(o, played).time).toBe(old.roomStateAt(o).time)
@@ -77,7 +77,7 @@ describe('the frames carried over from the 55-bar cut', () => {
     expect(now.ROOM_CARRIED.keeps).toEqual(['pane.1'])
     const down = (n: number): readonly string[] => now.roomPosedAt(clock.today(n)!.frame, n).down ?? []
     // The 55-bar cut has the right glass down on all of the frames bars 21 to 28 carry; the room of the cut of 53 bars keeps it whole there.
-    for (const n of [1829, 2000, 2400, 2742]) {
+    for (const n of [1829, 2000, 2400, 2735]) {
       expect(old.roomStateAt(clock.today(n)!.frame).down).toContain('pane.1')
       expect(down(n)).not.toContain('pane.1')
     }
@@ -87,7 +87,7 @@ describe('the frames carried over from the 55-bar cut', () => {
     expect([down(4686).includes('pillar.4'), down(4687).includes('pillar.4'), down(5086).includes('pillar.4'), down(5600).includes('pillar.4')]).toEqual([false, true, true, true])
     expect([now.roomStateAt(4686).down!.includes('pillar.4'), now.roomStateAt(4687).down!.includes('pillar.4')]).toEqual([false, true])
     // Nothing else differs in what stands: on every carried frame the same things are down in both cuts, the glass aside.
-    for (const n of [0, 300, 1829, 2742, 4229, 4687, 5229, 5372, 5600]) expect(aside(down(n))).toEqual(aside(old.roomStateAt(clock.today(n)!.frame).down))
+    for (const n of [0, 300, 1829, 2735, 4229, 4687, 5229, 5372, 5600]) expect(aside(down(n))).toEqual(aside(old.roomStateAt(clock.today(n)!.frame).down))
   })
 
   it('the near-left corner gun stands dead on the carried frames after 31.3, as in the 55-bar cut, and no gun differs on any carried frame', () => {
@@ -100,6 +100,8 @@ describe('the frames carried over from the 55-bar cut', () => {
 
   it('off the carried frames the room is posed by the cut that plays, and with the switch off every frame is', () => {
     for (const n of [457, 1200, 1828, 2743, 3029, 3400, 4228]) expect(JSON.stringify(now.roomPosedAt(n, n))).toBe(JSON.stringify(now.roomStateAt(n)))
+    // The seven frames from the lens's cut in bar 28 to the bar line are not carried: the room there is the cut of 53 bars' own, the right glass whole.
+    for (const n of [2736, 2737, 2738, 2739, 2740, 2741, 2742]) expect([now.roomCarried(n), JSON.stringify(now.roomPosedAt(n, n)), now.roomStateAt(n).down!.includes('pane.1')]).toEqual([null, JSON.stringify(now.roomStateAt(n)), false])
     // An anchor whose frame is not the one the played frame carries is not a carried anchor.
     expect(JSON.stringify(now.roomPosedAt(2000, 0))).toBe(JSON.stringify(now.roomStateAt(2000)))
     const C = now.ROOM_CARRIED as { on: boolean }
@@ -132,7 +134,7 @@ describe('the frames carried over from the 55-bar cut', () => {
       return JSON.stringify({ ...(got as Record<string, unknown>), down: aside((got as { down?: string[] }).down) })
     }
     const fps = clock.GRID.fps
-    for (const n of [200, 1829, 2000.125, 2600.375, 2742, 4229, 4700, 5143, 5400.375, 5600]) {
+    for (const n of [200, 1829, 2000.125, 2600.375, 2735, 4229, 4700, 5143, 5400.375, 5600]) {
       const o = clock.today(n)!.frame, a: unknown[] = [], b: unknown[] = []
       old.roomShapes(oldContract.atOf(o), a as never)
       now.roomShapes({ n, scene: n, seq: 'n3' } as unknown as At, b as never)
