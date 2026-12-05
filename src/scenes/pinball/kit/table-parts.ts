@@ -298,7 +298,7 @@ const seats = (): NonNullable<typeof seatOf> => {
     return Math.abs(in1) < off ? add + (ahead ? off - in1 : -off - in1) : add
   }
   // One flight evened: the door's places on the frames between `was` and `a` (what is added to the take's track), and what is added on `a`.
-  const evened = (was: number, a: number, start: number, end: number): { row: number[]; add: number } | undefined => {
+  const evened = (was: number, a: number, start: number, end: number, keep?: number): { row: number[]; add: number } | undefined => {
     const g = EVEN.grid * DEG
     const first = lies(was, start)
     const count = a - was - 1
@@ -307,7 +307,7 @@ const seats = (): NonNullable<typeof seatOf> => {
     const free = (j: number, lie: number): boolean => hold[j]!.off <= 0 || Math.abs(quarter(lie - hold[j]!.ang)) >= hold[j]!.off
     const nearest = Math.round((start - end) / QUARTER)
     let best: { spread: number; row: number[]; add: number } | undefined
-    for (const k of EVEN.quarters) {
+    for (const k of keep === undefined ? EVEN.quarters : [keep - nearest]) {
       const add = end + (nearest + k) * QUARTER
       const total = lies(a, add) - first
       if (total <= g) continue
@@ -380,7 +380,10 @@ const seats = (): NonNullable<typeof seatOf> => {
       const end = seat(a)
       const nearest = Math.round((start - end) / QUARTER)
       let best: { least: number; row: number[]; add: number } | undefined
-      for (const k of [nearest, nearest + 1, nearest - 1, nearest + 2]) {
+      // seatOneWing: no quarter of the kit's own is added in a flight: the door goes on by what the take's track turns it, so a wing stays the
+      // same wing from catch to catch.
+      const keep = KIT_SWITCH.seatOneWing ? Math.round(carried / QUARTER) : undefined
+      for (const k of keep === undefined ? [nearest, nearest + 1, nearest - 1, nearest + 2] : [keep]) {
         const add = end + k * QUARTER
         const row: number[] = []
         for (let m = was + 1; m < a; m++) row.push(clearOf(m, start + ((add - start) * (m - was)) / (a - was), m - was > (a - was) / 2))
@@ -393,7 +396,7 @@ const seats = (): NonNullable<typeof seatOf> => {
         }
         if (!best || least > best.least + 1e-9) best = { least, row, add }
       }
-      const even = KIT_SWITCH.doorEven ? evened(was, a, start, end) : undefined
+      const even = KIT_SWITCH.doorEven ? evened(was, a, start, end, keep) : undefined
       if (even) flights.push([was, a])
       const flight = even ?? best!
       flight.row.forEach((v, j) => put(was + 1 + j, v))
@@ -656,6 +659,8 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  wingBent: from the take's blow on, one wing of the revolving door stands out of square and tipped in its clamps (off: square, as approved);
  *  wingHangs: from the take's blow on, that wing has let go below and hangs from its upper clamp, swung wider by each catch (off: held);
  *  capOff: on the take's blow the cap of the revolving door's post flies off and lies on the floor (off: the post whole, as approved);
+ *  seatOneWing: under the bat, on a take whose own track turns the door, the kit adds no quarter turn of its own while he is in the air
+ *  between a fling and a catch, so each wing stays the same wing through the whole bout (off: it adds the quarters that even the door's step);
  *  wingLag: the hanging wing is thrown back on its hinge by each fling of the door, falls behind the door and catches up (off: it keeps
  *  its place on the door);
  *  wingGone: on the take's blow the marked wing of the revolving door leaves its last clamp, flies off and lies; the door turns on with three
@@ -666,7 +671,7 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  paneBurst: the pane of the beach's case that he goes through bursts into shards that fly, fall and lie (off: the case whole);
  *  palmFelled: the palm in the beach's case tips over along his way and lies (off: the palm stands);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false, wingBent: false, wingHangs: false, capOff: false, platesDrop: false, goldDoors: false, paneBurst: false, palmFelled: false, wingGone: false, wingLag: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false, wingBent: false, wingHangs: false, capOff: false, platesDrop: false, goldDoors: false, paneBurst: false, palmFelled: false, wingGone: false, wingLag: false, seatOneWing: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
