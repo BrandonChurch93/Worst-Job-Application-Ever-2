@@ -257,8 +257,15 @@ export const RETURN_HIGH = { off: [-2, -1, 8] as V3, glass: [14, 50] as [number,
 // glass are unchanged, and he keeps his own travel in the picture, the raise being one soft move and not a following of him. Where the return's
 // own picture already has him lower than `high` on topStrike, nothing is changed.
 export const TOP_ROOM = { high: 0.27, lead: 10, stand: 2 }
-const returnOn = (take: Take): boolean =>
-  LAYS.returnGoes && LAYS.sweepFromKick && nearOn() && Number.isFinite(asked(take, 'kickBack.2')) && Number.isFinite(asked(take, 'flipperOn')) && asked(take, 'flipperOn') > asked(take, 'kickBack.2')
+// returnByTop (read only while returnGoes is on): a take whose Street has no second kick back before flipperOn (the steel ball meets him once and
+// goes) still throws him up to the top wall and down onto the flipper. With this word the return's lens is laid on such a take too, wherever it
+// has topStrike between the view's cut and flipperOn. On a take that has kickBack.2 before flipperOn nothing is changed.
+const returnOn = (take: Take): boolean => {
+  if (!(LAYS.returnGoes && LAYS.sweepFromKick && nearOn())) return false
+  const on = asked(take, 'flipperOn'), second = asked(take, 'kickBack.2'), top = asked(take, 'topStrike')
+  if (Number.isFinite(second) && Number.isFinite(on) && on > second) return true
+  return LAYS.returnByTop && Number.isFinite(on) && Number.isFinite(top) && top > at(take, 'dark') && top < on
+}
 const returnPlace = (take: Take, n: number): { eye: V3; look: V3; fov: number } => {
   const cut = at(take, 'dark'), on = Math.max(cut, asked(take, 'flipperOn')), m = Math.min(on, Math.max(cut, n))
   const first = ball(take, cut), he = evenedIn(take, m, RETURN.quick, cut, on)
@@ -528,7 +535,7 @@ export const MOUTH = {
 // ground (T131 cj; ONE word for four things laid before the words were: the dark hold nearer and lower with the flipper whole, the way down from the roof
 // to the mouth, the ramp's foot and the trestle's legs in the picture on the throw, the pipe brought to rest): off, every frame's lens is the base's, read
 // from ./late-base, and no other word is read; on, the lens is this file's. Every other word stands on it.
-export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false }
+export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false, boutStands: false, returnByTop: false, pipeOnDrain: false }
 // crownMeets (a second lay of towerPasses, read only while towerPasses is on; rulings T125 hh, ll, mm): the lens comes down to `level` degrees over him, `lead`
 // frames before the first window, and stays there to `out` of the way to the sixth, so the front's rail he is about to break stands over his glass's
 // top rim and not inside his disc; `low` is added to his place down the picture while it holds.
@@ -703,8 +710,8 @@ const savePlace = (b: { eye: V3; look: V3; fov: number }): { mid: V3; sx: number
 // are in the picture. The glass of each is the one that makes him `size` of the picture's height where he is farthest from the lens in it (at the
 // golden doors; in the room's model); nearer he is larger. The look is set so that what is held lies in the middle of the picture.
 export const PLACES = { size: 0.2, tall: 1.25, kick: 0.48, edge: 0.02, end: { back: 10.7, over: 4.2, low: 3.2, foot: 0.95 }, room: { side: 1.6, back: 5.2, over: 3.2 } }
-const stoodPicture = (eye: V3, held: V3[], far: V3, first: V3[] = [], foot = 0): View => {
-  const fov = fovFor(gapOf(eye, far), PLACES.size)
+const stoodPicture = (eye: V3, held: V3[], far: V3, first: V3[] = [], foot = 0, whole: V3[] = []): View => {
+  let fov = fovFor(gapOf(eye, far), PLACES.size)
   let mid: V3 = [0, 0, 0]
   for (const h of held) mid = add(mid, mul(h, 1 / held.length))
   let sx = 0.5, sy = 0.5
@@ -716,6 +723,16 @@ const stoodPicture = (eye: V3, held: V3[], far: V3, first: V3[] = [], foot = 0):
     // Where the held width is more than the picture's, `first` (where he surely rides) stays inside by `edge`, and the far side gives.
     const w = first.map((h) => seen({ eye, at: aim(eye, mid, sx, sy, fov), fov }, h).x)
     if (w.length) sx += Math.max(0, PLACES.edge - Math.min(...w)) - Math.max(0, Math.max(...w) - (1 - PLACES.edge))
+    // (`whole`: middles of his glass that must lie whole in the picture, `edge` clear of each side: the glass opens by the least that holds
+    //  them and the look goes over by the least that clears them; with none given nothing here is read)
+    if (whole.length) {
+      const q = whole.map((h) => seen({ eye, at: aim(eye, mid, sx, sy, fov), fov }, h))
+      const lo = Math.min(...q.map((h) => h.x - (h.ball * 9) / 32)), hi = Math.max(...q.map((h) => h.x + (h.ball * 9) / 32))
+      const wider = (hi - lo) / (1 - 2 * PLACES.edge)
+      if (wider > 1) fov = (Math.atan(wider * Math.tan((fov * Math.PI) / 360)) * 360) / Math.PI
+      sx += (Math.max(0, PLACES.edge - lo) - Math.max(0, hi - (1 - PLACES.edge))) / Math.max(1, wider)
+      sy += Math.max(0, PLACES.edge - Math.min(...q.map((h) => h.y - h.ball / 2))) - Math.max(0, Math.max(...q.map((h) => h.y + h.ball / 2)) - (1 - PLACES.edge))
+    }
   }
   return { eye, at: aim(eye, mid, sx, sy, fov), fov, sharp: far, open: 0 }
 }
@@ -734,6 +751,20 @@ export const endStands = (over: number = PLACES.end.over): View => {
   const held: V3[] = [...doorHeld(), DOORS_TOP, [DOORWAY[0] - DOORS.w / 2, DOORWAY[1], G0], [DOORWAY[0] + DOORS.w / 2, DOORWAY[1], G0], [gap.a[0], gap.a[1], G0], [gap.b[0], gap.b[1], G0]]
   for (const f of table.flippers) if (f.id.startsWith('corporate.')) held.push([f.pivot[0], f.pivot[1], G0])
   return stoodPicture(eye, held, [DOORWAY[0], DOORWAY[1] + PLACES.kick, G0 + 0.5], [], PLACES.end.foot)
+}
+// boutStands (a take that has doorCatch after hqStrike): THE DOOR'S WHOLE BOUT IS ONE STANDING PICTURE FROM THE END'S PLACE. The lens
+// stands at the end's place and does not move, turn or change its glass from the bout's first frame to the cut into the pipe. Its glass is the
+// end's own, opened by the least that holds him whole, `edge` clear of each side, on every frame from the bout's first to the drain (the things
+// he strikes at the sides: a plate of the boardroom, the beach's pane), and its look goes over by the least that clears him. A sum over the
+// take's frames of that stretch; no memory, and the same picture on every frame of it.
+export const boutPicture = (take: Take, from: number, to: number): View => {
+  const gate = table.holds.find((h) => h.id === 'corporate.gate')!, gap = table.openings.find((q) => q.id === 'corporate.exit')!
+  const eye: V3 = [MID, gate.c[1] + PLACES.end.back, G0 + PLACES.end.over]
+  const held: V3[] = [...doorHeld(), DOORS_TOP, [DOORWAY[0] - DOORS.w / 2, DOORWAY[1], G0], [DOORWAY[0] + DOORS.w / 2, DOORWAY[1], G0], [gap.a[0], gap.a[1], G0], [gap.b[0], gap.b[1], G0]]
+  for (const f of table.flippers) if (f.id.startsWith('corporate.')) held.push([f.pivot[0], f.pivot[1], G0])
+  const whole: V3[] = []
+  for (let m = from; m <= to; m++) whole.push(ball(take, m))
+  return stoodPicture(eye, held, [DOORWAY[0], DOORWAY[1] + PLACES.kick, G0 + 0.5], [], PLACES.end.foot, whole)
 }
 export const roomStands = (side: 1 | -1): View => {
   const gate = table.holds.find((h) => h.id === 'corporate.gate')!, gap = table.openings.find((q) => q.id === 'corporate.flipper.gap')!
@@ -983,7 +1014,29 @@ const evenThrow = (take: Take, n: number): View => {
   const fov = size < EVEN.least ? (2 * Math.atan((Math.tan((raw.fov * Math.PI) / 360) * size) / EVEN.least) * 180) / Math.PI : raw.fov
   return { ...raw, at: seenAt, fov }
 }
-export const winRide = (take: Take, n: number): View => (LAYS.throwEven ? evenThrow(take, n) : winRideRaw(take, n))
+export const winRide = (take: Take, n: number): View => {
+  // (boutStands: from the bout's first frame the picture is the standing one, the same on every frame; the ride before it is not touched)
+  const from = LAYS.boutStands ? boutFrom(take) : NaN
+  if (Number.isFinite(from) && n >= from) {
+    const to = boutTo(take)
+    return { ...boutPicture(take, from, to), sharp: ball(take, Math.min(to, n)), open: 0 }
+  }
+  return LAYS.throwEven ? evenThrow(take, n) : winRideRaw(take, n)
+}
+// The frames the standing picture holds him on. FROM: the take's mark for the carpet (shot5.4) where the take has it between the flight and
+// hqStrike, so the one cut of the bout falls before the blow and he flies into the picture from the lens's side; a take without the mark is cut
+// on the first frame after hqStrike's stand (no cut on a blow's frame nor on its stand). TO: the drain. A take without doorCatch after
+// hqStrike has no bout and gets no standing picture.
+const boutFrom = (take: Take): number => {
+  const a = at(take, 'flight'), end = at(take, 'tube') - 1, strike = Math.min(end, Math.max(a, at(take, 'hqStrike'))), caught = asked(take, 'doorCatch')
+  if (!(Number.isFinite(caught) && caught > strike && caught < end)) return NaN
+  const mark = asked(take, 'shot5.4')
+  if (Number.isFinite(mark) && mark > a && mark < strike) return mark
+  let m = strike + 1
+  while (m < caught && gapOf(ball(take, m), ball(take, m - 1)) < 1e-9) m++
+  return m
+}
+const boutTo = (take: Take): number => Math.min(at(take, 'tube') - 1, Math.max(boutFrom(take), row(take, 'drainIn|shot5.6|out')))
 
 // VIEW 20, in the outlet pipe (shot 5.6; rulings T24, T27, T62, T80 d): THURSDAY'S LENS, CARRIED. The lens is the old film's own lens of its first
 // played picture after the scene (its lean, its glass, its height over the page, square to the page: up the page is up the screen), moved level over the
@@ -1065,9 +1118,15 @@ export const PIPE_LATE = { by: 4 }
 // scene) at or after `by` frames past the take's pipeIn, so the pipe's first turn is seen in the pipe and the mouth does not stand empty before it.
 // A take without pipeIn counts from the pipe's own name. Never before that name, never on or after the scene's last frame.
 export const PIPE_SOON = { by: 2 }
+// pipeOnDrain (read only while pipeLate is on, and then before pipeSoon; a take that names drainIn before its pipe): the cut falls on the
+// first film picture (an even frame of the scene) after drainIn, so that the picture he left by the drain does not stand on without him. It never
+// falls before the take's own name for the pipe: before that name he is not on the pipe's page and the pipe's lens would have no one to hold, so
+// where the take lays that name later the cut waits for it. A take whose drainIn is missing, or lies at or after its pipe, counts as before.
 export const pipeCut = (take: Take): number => {
   const tube = at(take, 'tube'), out = at(take, 'out')
   if (!LAYS.pipeLate) return tube
+  const drain = row(take, 'drainIn|out')
+  if (LAYS.pipeOnDrain && drain < tube) return Math.max(tube, Math.min(2 * Math.floor(drain / 2) + 2, out - 1))
   if (LAYS.pipeSoon) return Math.max(tube, Math.min(2 * Math.ceil((Math.max(tube, row(take, 'pipeIn|shot5.6|out')) + PIPE_SOON.by) / 2), out - 1))
   const from = LAYS.pipeByTurn ? Math.max(tube, row(take, 'pipeTurn1|shot5.6|out')) : tube
   return Math.max(tube, Math.min(from + PIPE_LATE.by, out - 1))
