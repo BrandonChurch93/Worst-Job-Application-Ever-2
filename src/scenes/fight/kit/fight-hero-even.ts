@@ -120,13 +120,14 @@ interface MachineKit {
   evenBarrel?: (clock: Clock, frame: number) => Barrel | null
   evenPlate?: (clock: Clock, frame: number) => V3 | null
   evenDeck?: (clock: Clock, frame: number, x: number, y: number) => { high: number } | null
+  evenLid?: (clock: Clock, frame: number, x: number, y: number) => { high: number; word?: boolean } | null
   evenRockets?: (clock: Clock) => { lands: number; to: { x: number; y: number }; hole: boolean }[] | null
   EVEN_RIDES?: { along?: number }
 }
 const KIT_FILE = Object.values(import.meta.glob<MachineKit>('./machine-even.ts', { eager: true }))[0]
 // A name is looked for before it is read: a file in that place that lacks one is taken as not having it.
-const kitHas = <K extends 'evenHull' | 'evenSole' | 'evenBarrel' | 'evenPlate' | 'evenRockets' | 'evenDeck'>(name: K): MachineKit[K] | undefined => (KIT_FILE && Object.keys(KIT_FILE).includes(name) && typeof KIT_FILE[name] === 'function' ? KIT_FILE[name] : undefined)
-const MACHINE_KIT = { evenHull: kitHas('evenHull'), evenSole: kitHas('evenSole'), evenBarrel: kitHas('evenBarrel'), evenPlate: kitHas('evenPlate'), evenRockets: kitHas('evenRockets'), evenDeck: kitHas('evenDeck') }
+const kitHas = <K extends 'evenHull' | 'evenSole' | 'evenBarrel' | 'evenPlate' | 'evenRockets' | 'evenDeck' | 'evenLid'>(name: K): MachineKit[K] | undefined => (KIT_FILE && Object.keys(KIT_FILE).includes(name) && typeof KIT_FILE[name] === 'function' ? KIT_FILE[name] : undefined)
+const MACHINE_KIT = { evenHull: kitHas('evenHull'), evenSole: kitHas('evenSole'), evenBarrel: kitHas('evenBarrel'), evenPlate: kitHas('evenPlate'), evenRockets: kitHas('evenRockets'), evenDeck: kitHas('evenDeck'), evenLid: kitHas('evenLid') }
 // The place along the barrel that rides his chest, where that file names one.
 const KIT_ALONG: number | undefined = KIT_FILE && Object.keys(KIT_FILE).includes('EVEN_RIDES') && typeof KIT_FILE.EVEN_RIDES?.along === 'number' ? KIT_FILE.EVEN_RIDES.along : undefined
 const whole3 = (p: V3 | null | undefined): p is V3 => !!p && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2])
@@ -570,13 +571,20 @@ const RISES = 16, PACE = [35, 18] as const // the frames of his rise to the barr
 const CLEAR = [282, -108] as const, REELS = [292, -98] as const
 const ROUND: readonly P2[] = [[265, 96], [245, 216], [200, 286], [90, 286], [20, 220]]
 const SINKS = 4 // the frames he sinks on the bar line before he runs
-const DECK = [74, 0, 127.8] as const // where he comes down behind the crest, by the hull's measures: the top of the clear lid, 5.8 over the plate of the deck
+const DECK = [88, 0, 126] as const // where he comes down behind the crest, by the hull's measures: the top of the clear lid, 5.8 over the plate of the deck
 // Coming down on the deck: his shoes and hands kept behind the helm's rear wall, which stands 100 ahead of the hull's middle (its keeper's figure).
-const LANDS: Partial<StandPose> = { feet: [[-12, 0], [22, 0]], hands: [[-6, 24, 8], [16, 22, 10]] }
+// On the deck he has the strip between the letters on the plate and the helm's rear wall, 44 long: his shoes stand side by side in it, his knees
+// bow toward the letters and stop short of them, his hands stay over his knees, and he sinks only a little when he lands
+const NARROW: [[number, number], [number, number]] = [[-0.5, 0], [1.5, 0]]
+const DROPS: Partial<StandPose> = { feet: [[-1, 10], [5, 8]], hands: [[4, 24, 6], [10, 30, 6]], lean: -0.45 }
+const LANDS: Partial<StandPose> = { feet: NARROW, hands: [[3, 30, 8], [13, 28, 10]], hip: [-1, 24], lean: -0.2, stretch: 0.94 }
+const SINKS_IN: Partial<StandPose> = { ...LANDS, hip: [-2, 21], lean: -0.34, stretch: 0.9 }
+const GUARDS: Partial<StandPose> = { feet: NARROW, hands: [[4, 44, 8], [14, 50, 10]], hip: [-1, 27] }
 // The stand the next bars begin on, on the deck: he ends on it.
-const SPREADS: StandPose = { ...POSES.ready, lean: -0.05, hands: [[-52, 46, 5], [56, 48, 5]] }
 /** How high the deck stands over a page place on a frame, by the machine's own kit; null where that kit is not in the tree or has no deck there. */
 export const evenDeckOn = (frame: number, x: number, y: number): number | null => { let own: { high: number } | null = null; try { own = MACHINE_KIT.evenDeck?.({ at, today }, frame, x, y) ?? null } catch { own = null } return own && Number.isFinite(own.high) ? own.high : null }
+/** The top of the clear lid over a place of the page by the machine's own kit, and whether that place is over the letters on the plate; null where the kit has no lid there. */
+export const evenLidOn = (frame: number, x: number, y: number): { high: number; word: boolean } | null => { let own: { high: number; word?: boolean } | null = null; try { own = MACHINE_KIT.evenLid?.({ at, today }, frame, x, y) ?? null } catch { own = null } return own && Number.isFinite(own.high) ? { high: own.high, word: own.word === true } : null }
 // The plate's middle on a frame: the machine's own answer where its kit gives one.
 const plateOn = (frame: number): V3 => { let own: V3 | null = null; try { own = MACHINE_KIT.evenPlate?.({ at, today }, frame) ?? null } catch { own = null } return whole3(own) ? own : THIGH }
 // Where the middle of his feet must be for his CHEST to be on a place: the kit's limbs have no chest, so it is reckoned from his middle.
@@ -674,17 +682,17 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
   k.put('34.3+', 'both', 0, 0, 0, 1, 'line', BITES)
   k.held(2)
   // His arms come down after it and he looks after it, on guard by the frame it is through the glass. Then he hops back off the crest, drawn up
-  // small in the air, over the helm's rear wall, comes straight down on the deck behind it, sinks, and stands up into the spread stand the next bars begin on, on the bar line of 35.
+  // small in the air, over the helm's rear wall, comes straight down on the deck behind it, sinks a little, and stands up into a narrow guard, fists before his chest, on the bar line of 35.
   k.put(['34.3+', 9], 'hang', 0, 0, 0, 1, 'smooth', BITES)
   k.put(['34.4', 4], 'guard', 0, 0, 0, 1, 'smooth', BITES)
   const above = (when: When): V3 => { const n = fo(when), a = evenHull(n, EVEN_CREST[0], EVEN_CREST[1], EVEN_CREST[2]), b = evenHull(n, DECK[0], DECK[1], DECK[2]); return [a[0] - b[0], a[1] - b[1], a[2] - b[2]] }
   k.ride(DECK)
   const squat = above(['34.4', 6]), hop = above(['34.4', 11])
   k.put(['34.4', 6], 'crouch', squat[0], squat[1], squat[2], 1, 'smooth', BITES)
-  k.put(['34.4', 11], 'tuck', 0, 0, hop[2] + 24, 1, 'out')
+  k.put(['34.4', 11], 'tuck', 0, 0, hop[2] + 24, 1, 'out', DROPS)
   k.put(['34.4', 17], 'crouch', 0, 0, 0, 1, 'in', LANDS)
-  k.put(['34.4', 21], 'crouch', 0, 0, 0, 1, 'out', { ...LANDS, hip: [-2, 12], lean: -0.45, stretch: 0.9 })
-  k.put('35.1', SPREADS, 0, 0, 0, 1, 'smooth')
+  k.put(['34.4', 21], 'crouch', 0, 0, 0, 1, 'out', SINKS_IN)
+  k.put('35.1', 'guard', 0, 0, 0, 1, 'smooth', GUARDS)
 }
 
 // His rise behind his fist to the hold: even over its first frames, then slowing into his hands' grip, so that no frame of it is faster
