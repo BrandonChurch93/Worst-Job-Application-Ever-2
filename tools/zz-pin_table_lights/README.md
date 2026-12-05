@@ -141,3 +141,5 @@ Added at midday:
 | table-lights.mend21.scratch.ts | /tmp/kit-m36.ts | 6a0f9d391a36fe876060b3bdbc91f542 | mend20 with the side panes of goldFloodBySteps turned gold by a multiplying sheet and a quarter of the added light, so their bars and shine stay seen; the door's sheet as it was; every switch off |
 | p37.sh, q5.sh | /tmp | | draws for mend21: the two at-rest proof frames with every scene off; five film frames round the fifth and sixth catch with the three switches on for the draw only; restore the tree |
 | zz-bat3.test.scratch.ts | tests/ | | probe: what stands lit on and about the right Street bat on the frames round the second and third click |
+| table-lights.mend22.scratch.ts | /tmp/kit-m37.ts | f5ee6ec69cca8d9a0a45b601411fb338 | mend21 with a fourth switch, clicksStandApart: the second and the third click each lit from its own frame on the bat they share, the bat dark between them; click1 untouched; every switch off |
+| p38.sh | /tmp | | draw for mend22: the two at-rest proof frames with every scene off; restores the tree |
