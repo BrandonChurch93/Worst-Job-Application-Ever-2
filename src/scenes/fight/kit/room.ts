@@ -117,6 +117,10 @@ export interface Room {
   // faded or the room is not posed). For the wreck's layer:
   // its layer may leave a FALLEN pillar's stump out of a lens's way by this record. The room itself draws nothing new by it. Read, never written.
   faded: Readonly<Record<string, number>> | null
+  // The share of its colour and of its mirror the standing metal keeps as last posed: 1 seen from straight above, down to 0.4 for a lens along the
+  // floor (1 when the room is not posed). For the wreck's layer, so a fallen pillar's bodies can stand in the same shade as the whole ones beside
+  // them. Read, never written.
+  lit: number
   pose(state: RoomState, light?: RoomLight): void
   dispose(): void
 }
@@ -533,6 +537,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     const stood = s.rise ?? t
     root.visible = t >= 0
     room.faded = root.visible && s.fade && Object.keys(s.fade).length ? s.fade : null
+    room.lit = 1
     if (!root.visible) return
     const down = new Set(s.down ?? [])
     const faded = s.fade ?? null
@@ -547,6 +552,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       } else g.matrixAutoUpdate = true
     }
     const lit = 1 - 0.6 * clamp(s.shade ?? 0)
+    room.lit = lit
     kit.standing.color.copy(metal.colour).multiplyScalar(lit)
     kit.standing.envMapIntensity = metal.mirrored * lit
 
@@ -808,6 +814,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     wounds: ground.wounds,
     slabs: by,
     faded: null,
+    lit: 1,
     pose,
     dispose(): void {
       ground.dispose()
@@ -1072,12 +1079,17 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'skid ends', on: true, at: '30.3', x: 1048.5, y: 568, deep: 12, turn: 0.18, holds: '31.3', back: '32.1', blow: false },
   { name: 'left hind foot bites', on: true, at: '30.3', x: 1021, y: 767, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'right hind foot bites', on: true, at: '30.3', x: 1076, y: 369, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
-  // BAR 29, the three fists. The second drives the machine one footfall back, three frames after 29.4; the third staggers it in three lifted footfalls,
-  // three, six and twelve frames after 29.4+. Each time two feet come down together (the machine's own prints): dust at each.
-  ...footfalls('second fist', '29.4', 3, [[581, 719], [956, 378]]),
-  ...footfalls('stagger, first step', '29.4+', 3, [[527, 425], [901, 767]]),
-  ...footfalls('stagger, second step', '29.4+', 6, [[581, 759], [956, 418]]),
-  ...footfalls('stagger, third step', '29.4+', 12, [[581, 710], [956, 368]]),
+  // BARS 29 and 30, the machine's footfalls under the second and third fists and on to the kick (the machine's own prints and frames): each time
+  // the feet named come down together, dust at each. Frames are counted from 29.4, 29.4+, 30.1 and 30.1+.
+  ...footfalls('second fist', '29.4', 2, [[581, 719], [956, 378]]),
+  ...footfalls('second fist, second step', '29.4', 7, [[527, 427], [901, 768]]),
+  ...footfalls('stagger, first step', '29.4+', 2, [[581, 759], [956, 417]]),
+  ...footfalls('stagger, second step', '29.4+', 5, [[527, 467], [901, 808]]),
+  ...footfalls('stagger, third step', '29.4+', 11, [[527, 419], [901, 760]]),
+  ...footfalls('stagger, fourth step', '29.4+', 14, [[581, 710], [956, 369]]),
+  ...footfalls('it sets itself, first step', '30.1', 14, [[532, 711], [907, 369]]),
+  ...footfalls('it sets itself, second step', '30.1+', 0, [[533, 426]]),
+  ...footfalls('it sets itself, third step', '30.1+', 21, [[582, 711], [957, 369]]),
   // His jump back off the third fist: he touches the floor at (493,541) nine frames after 29.4+ and slides on (a ride below). Low dust, no rock.
   { name: 'he touches down', on: true, at: '29.4+', after: 9, x: 493, y: 541, deep: 0, turn: 0, holds: '30.1', back: '30.1+', blow: { dust: { reach: 90 }, rocks: false } },
   // BAR 30, his own falls. He leaves the floor from (292,567) on the frame after 30.2; kicked back, he comes down in a skid at (458,567) on 30.3

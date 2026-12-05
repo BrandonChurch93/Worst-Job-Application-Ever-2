@@ -273,8 +273,9 @@ describe('the room on the cut of 53 bars', () => {
     expect([at(2851, 493, 541), at(2852, 493, 541), at(2857, 459, 541)]).toEqual([false, true, true])
     expect(rings(2855).some((r) => r.y === 541 && r.x > 459 && r.x < 493)).toBe(true)
     expect([at(3342, 523, 690), at(3343, 523, 690)]).toEqual([false, true])
-    // The machine's footfalls under the second and third fists: two feet each time, dust on the footfall's own frame.
-    const steps: [number, number, number][] = [[2832, 581, 719], [2832, 956, 378], [2846, 527, 425], [2846, 901, 767], [2849, 581, 759], [2849, 956, 418], [2855, 581, 710], [2855, 956, 368]]
+    // The machine's footfalls under the second and third fists and on to the kick: dust on each footfall's own frame.
+    const steps: [number, number, number][] = [[2831, 581, 719], [2831, 956, 378], [2836, 527, 427], [2836, 901, 768], [2845, 581, 759], [2845, 956, 417], [2848, 527, 467], [2848, 901, 808],
+      [2854, 527, 419], [2854, 901, 760], [2857, 581, 710], [2857, 956, 369], [2871, 532, 711], [2871, 907, 369], [2872, 533, 426], [2893, 582, 711], [2893, 957, 369]]
     for (const [frame, x, y] of steps) expect([at(frame - 1, x, y), at(frame, x, y)], `footfall ${frame} at ${x},${y}`).toEqual([false, true])
     // None of these moves a slab: the floor under him is as the other rows leave it.
     const names = ['he touches down', 'he takes off', 'he lands in a skid', 'he leaves the floor']
