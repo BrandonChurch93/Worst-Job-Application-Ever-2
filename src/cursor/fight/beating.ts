@@ -118,7 +118,7 @@ export const BLOW1: readonly PlainKey[] = [
 
 const C = [BEATING_PLACE.burst, BEATING_PLACE.knocked, BEATING_PLACE.mark] as const
 const HOP = 40, ROCKS = 14, SLIDE = 12, SPUN = 360, SWAYS = 9, UPS = 20, LIFT = 170, FLOPS = 6, BOUNCES = 6, BOUNCE = 10
-const SHOVE = 6, PEERS = 40, DUCKS = 0.25, HALF = 0.5, RODE = 3, SHEDS = 0.7, SHORT = 0.54, SOON = 0.93
+const SHOVE = 6, PEERS = 40, DUCKS = 0.25, HALF = 0.5, RODE = 3, SHEDS = 0.7, SHORT = 0.54, SOON = 0.293
 const UP1 = WHEN.rises + 0.45
 const FLEES = [[0.12, 0, 1, 0, 1], [0.27, 0.16, -1, 6, 1], [0.37, 0.12, 1, 0, 1], [0.52, 0.4, -1, 6, 1], [0.62, 0.36, 1, 0, 0.6], [0.72, 0.5, -0.7, 0, 0.8], [0.87, 0.8, 1, 6, 1], [1, 1, 0, 0, 1]] as const
 const waddle: PlainKey[] = FLEES.map(([t, s, rock, lift, up]) => ({ b: mix(UP1, WHEN.stops, t), x: mix(LAID.x, C[0].x, s), y: mix(LAID.y, C[0].y, s), h: prop(up).h + lift, point: UPRIGHT + rock * ROCKS, up }))
@@ -145,7 +145,7 @@ const HEADS = (Math.atan2(C[1].y - C[2].y, C[2].x - C[1].x) * 180) / Math.PI
 const FALLEN = { ...SPENT, ...DROP, point: HEADS + 360 * Math.round((SPENT.point - HEADS) / 360) } as const
 const shed = (n: number): number => (1 - Math.pow(SHEDS, n)) / (1 - Math.pow(SHEDS, AIRS))
 const thrown: PlainKey[] = Array.from({ length: AIRS }, (_, k) => {
-  const n = k + 1, t = n / AIRS, s = Math.pow(t, SOON), d = Math.min(1, Math.max(0, (n - (AIRS - FLOPS)) / FLOPS))
+  const n = k + 1, t = n / AIRS, s = t + SOON * t * Math.pow(1 - t, 4), d = Math.min(1, Math.max(0, (n - (AIRS - FLOPS)) / FLOPS))
   return {
     b: THREE + n / FRAMES, x: mix(C[1].x, DROP.x, shed(n)), y: mix(C[1].y, DROP.y, shed(n)), h: mix(WAITS.h, F, t) + 4 * LIFT * s * (1 - s),
     point: mix(WAITS.point, FALLEN.point, t), up: mix(HALF, 1, Math.min(1, n / 3)) * (1 - d * d * (3 - 2 * d))
