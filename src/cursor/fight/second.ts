@@ -227,7 +227,7 @@ const KNEES = picture(WHEN.knee), SLIPS = picture(WHEN.knee + 0.5), STANDS = pic
 const K40 = picture(WHEN.kneels), D40 = picture(WHEN.kneels + 0.5), P40 = picture(WHEN.palms)
 const SLUMPS = 2.2, ALIGHTS = WHEN.hops + 0.45, GROUNDS = WHEN.falls + 0.2
 const slumps = (): Key[] => {
-  const b0 = PALMS + 4 * F, b1 = GROUNDS
+  const b0 = PALMS, b1 = GROUNDS
   return Array.from({ length: Math.floor((b1 - b0) * FRAMES) }, (_, k): Key => {
     const u = Math.pow(((k + 1) * F) / (b1 - b0), SLUMPS)
     return { b: b0 + (k + 1) * F, pose: mixPose(BLAST, SHY, u), ...mid(FIRES, DROPS, u), ease: 'lin' }
@@ -364,7 +364,6 @@ export const SECOND: readonly Key[] = [
   { b: WHEN.flies + (PALMS - WHEN.flies) / 2, pose: HIPS, ...mid(GUN3, FIRES, 0.5), h: FIRES.h, ease: 'lin' },
   { b: PALMS - 4 * F, pose: HIPS, ...mid(GUN3, FIRES, 1 - (4 * F) / (PALMS - WHEN.flies)), ease: 'lin' },
   { b: PALMS, pose: BLAST, ...FIRES, ease: 'lin' },
-  { b: PALMS + 4 * F, pose: BLAST, ...FIRES },
   ...slumps(),
   { b: GROUNDS, pose: SHY, ...DROPS, ease: 'lin' },
   { b: WHEN.spent - 0.1, pose: PACES, ...mid(DROPS, LIP, 0.55), turn: 0.2, ease: 'out' },

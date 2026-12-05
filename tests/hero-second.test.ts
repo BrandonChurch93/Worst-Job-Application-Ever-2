@@ -8,6 +8,7 @@ import { HERO, beat } from '../src/cursor/fight/plain'
 import { SECOND, SECOND_AT, SECOND_BLOWS, SECOND_PLACE, heroSecond, mirrored, secondFist, secondGlow } from '../src/cursor/fight/second'
 import { POSES, STAND, bodyAt, palmsAt, shoulderOf, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
 import { GRID } from '../src/scenes/fight/clock/table'
+import { acted } from '../src/scenes/fight/clock/plan53'
 
 const FRAMES = GRID.beatSeconds * GRID.fps
 const T = SECOND_AT
@@ -26,6 +27,10 @@ const edge = (p: StandPose): { x: number; y: number; z: number }[] => OUTLINE.ma
 })
 const stir = (f: number): number => { const a = edge(on(f)), b = edge(on(f - 1)); return Math.max(...a.map((q, i) => Math.hypot(q.x - b[i]!.x, q.y - b[i]!.y, q.z - b[i]!.z))) }
 const alike = (a: number, z: number): number => { let run = 1, most = 1; for (let f = a + 1; f <= z; f++) { run = stir(f) >= 4 ? 1 : run + 1; most = Math.max(most, run) } return most }
+const seen = (f: number): StandPose => on(acted(f))
+const drift = (f: number): number => Math.hypot(seen(f).x - seen(f - 1).x, seen(f).y - seen(f - 1).y, seen(f).ground - seen(f - 1).ground)
+const shift = (f: number): number => { const a = edge(seen(f)), b = edge(seen(f - 1)); return Math.max(...a.map((q, i) => Math.hypot(q.x - b[i]!.x, q.y - b[i]!.y, q.z - b[i]!.z))) }
+const same = (a: number, z: number): number => { let run = 1, most = 1; for (let f = a + 1; f <= z; f++) { run = shift(f) >= 4 ? 1 : run + 1; most = Math.max(most, run) } return most }
 const shoe = (f: number, i: 0 | 1): { x: number; y: number; z: number } => toPage(on(f), on(f).feet[i][0], on(f).feet[i][1], 0)
 const FIRST = frame(T.begins), LAST = frame(T.joins)
 const KIT = import.meta.glob<{ evenThrown?: (c: { at(name: string): number; today(n: number): { frame: number } | null }, n: number) => { near(x: number, y: number, z: number): { far: number } } | null }>('../src/scenes/fight/kit/machine-even.ts', { eager: true })
@@ -377,7 +382,7 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(tilt(on(frame(T.kneels) + 1))).toBeCloseTo(Math.PI / 2, 6)
   })
 
-  it('40.2+ to 40.4: one straight even flight, palms at his hip, and both palms on the mark on the blast frame, facing left, then four still frames', () => {
+  it('40.2+ to 40.4: one straight even flight, palms at his hip, and both palms on the mark on the blast frame, facing left, then four still frames in the film as it is played', () => {
     const a = frame(T.flies) + 2, z = frame(T.blast)
     for (let f = a; f <= z; f++) {
       expect(page(f)).toBeGreaterThan(12)
@@ -390,7 +395,7 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(from(palms, SPOT.side)).toBeLessThan(1.5)
     expect(Math.abs(palms.z - SPOT.side.h)).toBeLessThan(1.5)
     expect(palms.face.x).toBeLessThan(-0.99)
-    for (let n = 1; n <= 4; n++) expect(gone(z + n)).toBeLessThan(0.5)
+    for (let n = 1; n <= 4; n++) expect(drift(z + n)).toBeLessThan(0.5)
     expect(palmsAt(on(z - 6))!.x).toBeGreaterThan(on(z - 6).x - 30)
     expect(secondGlow(T.flies)).toBe(0)
     expect(secondGlow(T.blast)).toBe(1)
@@ -661,9 +666,10 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(SECOND_BLOWS.filter((o) => o.does !== 'lands').map((o) => o.by)).toEqual(['lid', 'helm', 'shot', 'side', 'swipe', 'pane'])
   })
 
-  it('40.4: after the blast his fall starts slowly, so eight pictures are alike from the blast frame and the ninth is not', () => {
+  it('40.4: after the blast his fall starts slowly, so in the film as it is played seven pictures are alike from the blast frame and the eighth is not', () => {
     const z = frame(T.blast)
-    expect(alike(z, z + 7)).toBe(8)
+    expect(same(z, z + 6)).toBe(7)
+    expect(shift(z + 7)).toBeGreaterThanOrEqual(4)
     expect(stir(z + 8)).toBeGreaterThanOrEqual(4)
     for (let f = z + 8; f <= frame(T.falls); f++) expect(gone(f)).toBeGreaterThan(gone(f - 1))
   })
