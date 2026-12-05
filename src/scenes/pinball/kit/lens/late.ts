@@ -655,7 +655,7 @@ export const TOWER = { lead: 6, fall: 8, room: 0.03, crown: 0.2, foot: 0.03 }
 // coming down from the tower on flipperThud and after it, and the landing smears. With this word the lens's move to the end's place is done
 // `still` frames before flipperThud, and the look's fall from the tower is done `down` frames before it (it begins `fall` frames sooner than
 // that, so the tower's top leaves the picture that much earlier): on the blow's frame and after it nothing of the lens moves.
-export const THUD = { still: 1, down: 2 }
+export const THUD = { still: 1, down: 5 }
 const towerLift = (take: Take, n: number, eye: V3, look: V3, sx: number, sy: number, fov: number, here: V3): number => {
   if (!LAYS.towerHeld) return sy
   const first = asked(take, 'windowFirst'), roof = asked(take, LATE_NAMES.roof)
