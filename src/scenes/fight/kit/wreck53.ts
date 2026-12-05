@@ -31,7 +31,8 @@ export type Moments53 = Partial<Record<Moment53, number | null>>
 // dust 'falls' (only with smoke 'runs'): the dust the old stands throw (where a pillar breaks, where its top lands, where a pane breaks, where its rest bursts)
 // rises on that thing's own break of this table and nowhere else; without it each such puff rises when the group its old frame falls to is made (wreck-body.ts,
 // WreckMake.standDust). With it none of the dust of a pane's jagged rest comes before the border, unless the next is asked for too.
-// glassDust 'bursts' (only with dust 'falls'): the dust of each pane's rest rises on CHANGE_OVER53, where the rest bursts under the white.
+// glassDust 'bursts' (only with dust 'falls'): the dust of each pane's rest rises on CHANGE_OVER53, where the rest bursts under the white. A pane whose row names a
+// second break of its own breaks the second time on that place instead; the dust of its rest is not moved with it and still rises on CHANGE_OVER53.
 // pin 'slam' (alone, it wants no other): the light that dies under the slam, the set `pin`, starts from PIN_AT_SLAM53 in place of the table's own start. Only
 // where its lines lie changes: the frames it is lit on and how bright it is are the table's, so the shape carries the same numbers.
 // grind 'spreads' (alone): the light of the first slam, the set `slam-one`, leaps on GRIND_HITS53 in place of the table's one hit. Only that set's two numbers
@@ -40,7 +41,7 @@ export type Moments53 = Partial<Record<Moment53, number | null>>
 // lines lie changes, as with pin 'slam'.
 // top 'knocked' (alone): a top named in TOP_KNOCKED53 is knocked off its stump on its hit and is seen falling from the first frame after it; it touches the
 // floor and lies still on the same frames as without the switch, and the dust of its landing is not moved.
-// chase 'walks' (alone): the rocket barrage of bar 31 opens five of its twelve old places in another order (CHASE53); the places, the other seven and where
+// chase 'walks' (alone): the rocket barrage of bar 31 opens five of its thirteen old places in another order (CHASE53); the places, the other eight and where
 // every one of them rests are the table's. Two more groups ride at the end of the list, so the shape is longer by their numbers.
 // shade 'room' (alone): the fallen tops of the pillars keep only the share of their colour and of their mirror's strength that the room in the scene leaves on
 // its standing metal as last posed (wreck.ts, WreckRoom.lit); with no room, or a room that hands none, all of it. No number of the shape is changed by it.

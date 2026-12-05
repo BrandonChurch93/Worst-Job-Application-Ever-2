@@ -5,7 +5,7 @@ import { makeKit, type Kit } from '../../../arena/props'
 import { config } from '../../../config'
 import type { PartMaker } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
-import { GRID, exact } from '../clock'
+import { GRID, at as frameAt, exact } from '../clock'
 import { makeWreckBody, type WreckBody } from './wreck-body'
 import type { GroupOf } from './wreck-groups'
 import { BURST_HITS, FLOOR_CLOCK, FLOOR_GROUPS, floorFrameAt, packState, unpackState, wreckStateAt, type FloorGroup, type WreckState } from './wreck-layer'
@@ -22,6 +22,26 @@ export const floorGroups = (on: boolean = GROUPS_ON): readonly FloorGroup[] | nu
 // What the body is made with: only the groups whose clock is not the floor's own (a group on the floor's clock is the floor: no body is made for it).
 export const groupsApart = (groups: readonly FloorGroup[] | null = floorGroups()): GroupOf[] => (groups ?? []).map((g, at) => ({ name: g.name, eras: g.eras, holes: g.holes, at, own: g.clock !== FLOOR_CLOCK })).filter((g) => g.own).map(({ own: _own, ...g }) => g)
 export const wreckStateOn = (n: number, groups: readonly FloorGroup[] | null = floorGroups()): WreckState => wreckStateAt(n / GRID.fps, secondsOf, groups)
+
+// A STRETCH OF THIS FILM PLAYED WITH THE STRAFE'S PITS SHUT AND THE RIGHT PANE WHOLE, BEHIND ITS OWN SWITCH, OFF AS SHIPPED. For a cut that plays the frames from
+// CARRIED.from up to CARRIED.until before its own strafe and before its own right pane breaks. With the switch on, on those frames and on no other, two things of the
+// state change: the wounds of the strafe's 23 pits are shown as on the old film's frame before the first of them is made, so none of them is there (one group with a clock
+// of its own, CARRIED_PITS: wreck-layer.ts, groupFrameAt), and the pane CARRIED.pane stands (null: the room draws it). The floor's frame, the pillars, the other pane, the
+// bursts, the heaps and the cracks are the numbers they were. Off, or on any other frame, the shape is the shape as it was, number for number, and the body is made as it was.
+// The switch is a wire, set once when the scene is put together, as the room's is below; it holds nothing of a frame. wreckShape(n, true) asks for it by name.
+export const CARRIED = { from: '17.1', until: '25.1', pane: 1 } as const
+// The old film's frame on which the first of the 23 pits is made, and the group: the pits by their holes of the old film's table and by their era.
+export const PITS_FROM = 7984
+export const CARRIED_PITS: FloorGroup = { name: 'strafe', eras: ['pits'], holes: Array.from({ length: 23 }, (_, i) => i), clock: [[CARRIED.until, PITS_FROM]] }
+let carried = false
+export const wreckCarriedIs = (on: boolean): void => { carried = on }
+export const wreckCarried = (): boolean => carried
+// The stretch in whole frames, as the clock rounds its two places: from the first up to, and not on, the second.
+export const carriedAt = (n: number, on: boolean = carried): boolean => on && n >= frameAt(CARRIED.from) && n < frameAt(CARRIED.until)
+export const wreckStateCarried = (n: number): WreckState => {
+  const state = wreckStateAt(n / GRID.fps, secondsOf, [CARRIED_PITS])
+  return { ...state, panes: state.panes.map((p, i) => (i === CARRIED.pane ? { first: null, again: null } : p)) }
+}
 
 // The floor's frame on each of the five bursts under the last beam: given to the body once, when it is made.
 export const burstsAt = (): number[] => BURST_HITS.map((at) => floorFrameAt(secondsOf(at), secondsOf))
@@ -155,8 +175,9 @@ export const WRECK_ON: Readonly<WreckOn> = { sight: false, low: false, cap: fals
 export const lastBeam = (on: Readonly<WreckOn> = WRECK_ON): { burstsAt: number[]; after: number[]; far: number[]; carry: typeof MACHINE_CARRY; stone: 'side'; cap: ReturnType<typeof capClear> | null; dust: { far: number[]; thin: ReturnType<typeof dustThin> | null }; dusk: ReturnType<typeof duskFrom>; sight: ReturnType<typeof killSight> | null; low: ReturnType<typeof killLow> | null } => ({ burstsAt: burstsAt(), after: burstsAfter(), far: farAfter(), carry: MACHINE_CARRY, stone: 'side', cap: on.cap ? capClear() : null, dust: { far: farAt(), thin: on.thin ? dustThin() : null }, dusk: duskFrom(), sight: on.sight ? killSight() : null, low: on.low ? killLow() : null })
 
 // The wreck of the acted frame `n` as one shape: an anchor over the whole page, with the state as its numbers. The last number: 1 from the place the wreck is settled.
-export function wreckShape(n: number): Shape {
-  return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [n >= exact(SETTLED) ? 1 : 0, ...packState(wreckStateOn(n))] }
+// `whole`: the switch of the carried stretch (CARRIED above). Left out: as the wire is set, off as shipped.
+export function wreckShape(n: number, whole: boolean = carried): Shape {
+  return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [n >= exact(SETTLED) ? 1 : 0, ...packState(carriedAt(n, whole) ? wreckStateCarried(n) : wreckStateOn(n))] }
 }
 
 // FIRST PASS: the floor lies at rest under the wreck until the wreck is settled (no slab heaves in the blocking); from then the old film's own slab table, as the first fixed frame has it.
@@ -177,13 +198,17 @@ export const wreckRoomIs = (read: (() => WreckRoom | null) | null): void => { ro
 // The room as it is read now (null: no room is in the scene). For the wreck of another count of bars (wreck53.ts), which rides the same room.
 export const wreckRoom = (): WreckRoom | null => room()
 
+// A shape of the carried stretch carries one group's frame; the shape as it was carries none. Its body is made with that one group apart and under a key of its own, so
+// that no body is posed with a state it was not made for: where the key changes, the body before it is dropped and the other is made.
+export const KEY_CARRIED = `${PART}+pits`
+const pitsApart = (s: Shape | undefined): boolean => !!s?.v && !GROUPS_ON && unpackState(s.v.slice(1)).floors?.length === 1
 const maker: PartMaker = {
-  key: (s) => (s.kind === 'anchor' ? PART : ''),
-  make(): THREE.Object3D {
+  key: (s) => (s.kind === 'anchor' ? (pitsApart(s) ? KEY_CARRIED : PART) : ''),
+  make(s?: Shape): THREE.Object3D {
     const root = new THREE.Group()
     root.name = PART
     // FIRST PASS: a kit of its own (the old arena's stuff, made new). The room's kit takes its place when the room's kit file is in the scene.
-    root.userData.wreck = makeWreckBody(config.seed, room()?.kit ?? makeKit(), root, { sweep: 'left-first', ...lastBeam(), groups: groupsApart() })
+    root.userData.wreck = makeWreckBody(config.seed, room()?.kit ?? makeKit(), root, { sweep: 'left-first', ...lastBeam(), groups: pitsApart(s) ? groupsApart([CARRIED_PITS]) : groupsApart() })
     return root
   },
   pose(o, s): void {
