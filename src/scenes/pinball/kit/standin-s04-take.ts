@@ -285,7 +285,8 @@ export const ballAt = (n: number): Ball => {
 export const steelAt = (i: number, n: number): { x: number; y: number; z: number; vx: number; vy: number; vz: number; speed: number } | null => {
   if (whole()) {
     // Way C: ONE steel ball, the take's `steel`, on the Street's floor (the first of the three this stand-in knew; the other two are not).
-    const s = i === 1 ? path.steelAt('steel', n) : null
+    // (The take's steel ball by its id: `steel`, or on a take that numbers its steel balls `steel.` and the number.)
+    const s = (i === 1 ? path.steelAt('steel', n) : null) ?? path.steelAt(`steel.${i}`, n)
     return s ? { x: s.x, y: s.y, z: F2, vx: s.vx, vy: s.vy, vz: 0, speed: Math.hypot(s.vx, s.vy) } : null
   }
   const at = (m: number): P | null => {
