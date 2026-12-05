@@ -375,7 +375,7 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     const way = Math.hypot(SPOT.mark.x - SPOT.knocked.x, SPOT.mark.y - SPOT.knocked.y)
     const flat = (n: number): number => Math.hypot(at(hit + n * STEP)[0] - at(hit + (n - 1) * STEP)[0], at(hit + n * STEP)[1] - at(hit + (n - 1) * STEP)[1])
     const first = gone(hit, hit + STEP), turn = keyAt(BEATING, hit + STEP).point - keyAt(BEATING, hit).point
-    expect(first).toBeGreaterThan(30)
+    expect(first).toBeGreaterThan(37)
     expect(flat(1)).toBeGreaterThan(20)
     expect(Math.abs(turn)).toBeGreaterThan(10)
     for (let n = 1; n <= N; n++) {
@@ -392,9 +392,9 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect([wearBeating(hit), wearBeating(hit + STEP)]).toEqual([1, 2])
   })
 
-  it('second knock: he goes up twenty five or more in the first picture and is over a hundred and fifty at the top, turning once over; he comes down level, short of the mark on the line to it, his tip toward the mark, and bounces once, low', () => {
+  it('second knock: he goes up over thirty in the first picture and is over a hundred and fifty at the top, turning once over; he comes down level, short of the mark on the line to it, his tip toward the mark, and bounces once, low', () => {
     const from = shot(T.three, 3), hit = shot(T.three)
-    expect(at(hit + STEP)[2] - at(hit)[2]).toBeGreaterThan(25)
+    expect(at(hit + STEP)[2] - at(hit)[2]).toBeGreaterThan(30)
     for (let n = 1; n <= 3; n++) expect(tip(hit + n * STEP).z).toBeGreaterThanOrEqual(0)
     let top = 0
     for (let n = 1; n <= 20; n++) {
