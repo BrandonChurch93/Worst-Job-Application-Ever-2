@@ -9,7 +9,7 @@
   "rampTurnMost": {"v": 55, "what": "degrees at most that the ramp's mouth may turn him onto the table's middle line at its foot; the wire turns him 29 after ruling T56"},
   "rampBlow": {"v": true, "what": "whether the turn at the ramp's mouth is a blow on its lip: rampOn a blow, the part of his pace across the ramp's line taken by the lip as a wall takes it (ruling T131 gu 1); off or left out, rampOn is a cue and he keeps all"},
   "rampStand": {"v": 3, "what": "frames he stands on that blow"},
-  "burstStreetAfter": {"v": 2, "what": "frames after click3 on which the Street's lamps burst, he on the road up the Street; the border of sequence 5 lies on the same frame (ruling T62 C1)"},
+  "burstStreetAfter": {"v": 1.6, "what": "frames after click3 on which the Street's lamps burst, he on the road up the Street; the border of sequence 5 lies on the same frame (ruling T62 C1); 1.6 true frames here, which are two frames of the film where the clock runs slower ahead of the ramp's blow, so that the border lies on an even frame"},
   "zyKnots": {"v": 4, "what": "knots in one film frame by which his height in a flight is written against his place down the page"},
   "landClear": {"v": 0.3, "what": "balls at least between his landing on Corporate and the head of Corporate's drain ramp below it"},
   "overLeast": {"v": 1.2, "what": "balls at least between his underside and the floor of the board under him while he passes over the Office's cups, the top wall and the tips of the dead Corporate flippers; less than this over a thing the search calls a strike"},
