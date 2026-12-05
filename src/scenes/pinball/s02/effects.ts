@@ -143,6 +143,12 @@ const OUT = { on: false as boolean, frames: 12, thread: 'pinball-fx.thread' }
 // the lens than he is thin away (gone at this share of his distance from the lens, whole at that), so that no sheet lies over him (T28);
 // and over how many frames from the triple kick the hung paper goes see-through (seen from the fall's view it reads as a cloud of blocks).
 const PAPER = { down: 5, share: 0.5, gone: 0.6, whole: 0.95, hangs: 6 }
+// THE KICK'S TAIL OFF HIM: a word of the scene, kickTailOffHim, read softly from the scene's switches. With it the paper and the one bolt
+// that joins the three cups on the triple kick are drawn through `frames` frames from the kick (its own frame and the one after: one picture
+// of the film) and no longer, so that the pictures after the kick's carry neither of them over him. The kick's own picture is untouched.
+// Absent or false, or a stand-in for the switch file that does not carry it: the paper hangs out and the bolt lives its life, as before.
+const tail = ((): boolean => { try { return (switches as Record<string, unknown>).kickTailOffHim === true } catch { return false } })()
+const TAIL = { on: tail, frames: 2 }
 // In the rattle the cups strike every other frame: a bolt is thrown only on a blow this many frames or more after the last bolt, so that the storm
 // is flashes with dark between and not one glare brighter than he is (the sheet critic on pass 2; the thunder's own rule in cues.ts).
 const BOLT = { least: 10 }
@@ -209,12 +215,12 @@ export const draw: Draw = (c, out) => {
     fx.bolt(out, call)
   })
   if (n >= storm) {
-    fx.paper(out, { at: { x: MID, y: TIER_Y[OFFICE]! + PAPER.down }, age: n - storm, storm: kick - storm, share: PAPER.share, left: Math.min(1, 1 - (n - kick) / PAPER.hangs) })
+    if (!(TAIL.on && n >= kick + TAIL.frames)) fx.paper(out, { at: { x: MID, y: TIER_Y[OFFICE]! + PAPER.down }, age: n - storm, storm: kick - storm, share: PAPER.share, left: Math.min(1, 1 - (n - kick) / PAPER.hangs) })
     fx.near(out, { gone: PAPER.gone, whole: PAPER.whole })
   }
 
   // 4. THE TRIPLE KICK: one bolt joining the three cups, a call for each pair.
-  cups.forEach((c, i) => fx.bolt(out, { n, id: 1000 + i, from: c.id, to: nextCup(c.id), age: n - kick }))
+  if (!(TAIL.on && n >= kick + TAIL.frames)) cups.forEach((c, i) => fx.bolt(out, { n, id: 1000 + i, from: c.id, to: nextCup(c.id), age: n - kick }))
 
   // 5. THE POINTER'S RING on the LEFT dead Office flipper (T32, point 3; T32 b; T33, point 5; rulings 4, L): it flickers on while he tries the gap,
   //    is LIT from the storm's end, through the knock and above him as he falls; it DIES, flickering out, as the lens swings with him at the
