@@ -89,6 +89,10 @@ const SEEN = { on: true as boolean, rim: 0.5 }
 // lift), so that it lies on the lid's edge between them and not over his glass; and it is lifted no higher than `high`. `on`: off, off the rim by LONE.out or HIT.cup.out, as before.
 const EDGE = { on: true as boolean, out: 0, high: 0.9 }
 const OVER = { on: true as boolean, off: 0.5, high: 1.2, level: 2 }
+// THE STREET'S NEW KNOCKS (T131 ie): on a lay that names them, his blow on the landing's post and his blows on the top wall inside my span get
+// the flash a wall's knock already has (HIT.wall), each at the thing that turned him. Each name is asked of the take first and counts only
+// before my border out, so a lay without them, or one that has retired them past its end, draws nothing. `on`: off, those blows ride bare.
+const WALLS = { on: false as boolean, id: 980, names: ['landPost', 'wallTop.1', 'wallTop'] }
 // The smoulder: from the blow he first smokes at, a thread of smoke over him; he carries it into the firehouse. HIS BALL STAYS PALE (T131 ee 2):
 // both numbers are the least that keep the thread, so that no orange stands inside his rim (they were 0.25 and 0.8, an orange-red patch under
 // his arrow on every close picture of the storm; at 0.02 a dark red stain still lay under his arrow where the floor is dark, on gapBatted's throw).
@@ -226,14 +230,17 @@ export const draw: Draw = ({ n }, out) => {
     if (n < h.n + HIT.cup.flash) fx.blow(out, { id: HIT.cup.id + i, at: place, age: n - h.n, size: hard ? HARD.size : look.size, frames: HIT.cup.flash, level: hard ? HARD.level : look.level, light: hard ? HARD.light : HIT.cup.light })
     if (hard && n < h.n + HARD.burst) fx.sparks(out, { id: HIT.cup.id + i, at: place, age: n - h.n, quick: HIT.quick, size: HARD.spark, frames: HARD.burst })
   })
-  if (HIT.wall.on) listOf('ricochet').forEach((e, i) => {
-    if (n < e.n || n >= e.n + HIT.wall.flash) return
-    const v0 = ballAt(e.n - 1), v1 = ballAt(e.n + 1)
+  // A knock's flash: on the thing that turned him, found from the turn it gave him between the frame before and the frame after.
+  const knocked = (id: number, m: number): void => {
+    if (n < m || n >= m + HIT.wall.flash) return
+    const v0 = ballAt(m - 1), v1 = ballAt(m + 1)
     const tx = v1.vx - v0.vx, ty = v1.vy - v0.vy, t = Math.hypot(tx, ty)
     if (t < 1e-6) return
-    const b = touch(e.n, (q) => (q.x * tx + q.y * ty) / t)
-    fx.blow(out, { id: HIT.wall.id + i, at: { x: b.x - (tx / t) * HIT.off, y: b.y - (ty / t) * HIT.off, z: b.z + HIT.high }, age: n - e.n, size: HIT.wall.size, frames: HIT.wall.flash, level: HIT.wall.level, light: HIT.wall.light })
-  })
+    const b = touch(m, (q) => (q.x * tx + q.y * ty) / t)
+    fx.blow(out, { id, at: { x: b.x - (tx / t) * HIT.off, y: b.y - (ty / t) * HIT.off, z: b.z + HIT.high }, age: n - m, size: HIT.wall.size, frames: HIT.wall.flash, level: HIT.wall.level, light: HIT.wall.light })
+  }
+  if (HIT.wall.on) listOf('ricochet').forEach((e, i) => knocked(HIT.wall.id + i, e.n))
+  if (WALLS.on) WALLS.names.forEach((name, i) => { if (has(name) && at(name) < frame('slam')) knocked(WALLS.id + i, at(name)) })
   flash(HIT.knock.id, frame('knock'), HIT.knock.size, HIT.knock.flash)
   burst(HIT.knock.id, frame('knock'), HIT.knock, true)
   flash(HIT.kick.id, frame('tripleKick'), HIT.kick.size, HIT.kick.flash)
