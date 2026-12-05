@@ -86,17 +86,19 @@ const TIPS: readonly { at: string; after?: number; to: readonly [number, number]
   { at: '29.4', to: [0, 0.28], down: 10 },
   { at: '29.4+', to: [-0.24, 0.2], down: 12 },
   { at: LEVELS.at, after: LEVELS.after, to: [LEVELS.dips, 0], down: LEVELS.over },
+  { at: '30.3', after: 1, to: [0.06, 0], down: 20 },
   { at: '30.3', to: [0, 0.08], down: 3 },
   { at: '30.3', after: 4, to: [0, -0.07], down: 3 },
   { at: '30.3', after: 8, to: [0, 0.04], down: 4 },
-  { at: '30.4', to: [-0.03, 0], down: 8 },
+  { at: '30.4', to: [-0.03, 0], down: 4 },
+  { at: '30.4', after: 7, to: [0.045, 0], down: 6 },
   { at: '33.2+', to: [-0.04, 0.04], down: 14 },
   { at: '33.4', to: [0.02, 0.05], down: 9 },
   { at: '34.2+', after: 3, to: [0.043, 0], down: 6 },
   { at: '34.3', to: [0.06, -0.04], down: 12 }
 ]
 // The sinks: the knees give on the third fist and it comes up again as it comes level; it sinks through the long skid and stands up after it.
-const SINKS = { gives: '29.4+', by: 14, over: 3, level: ['30.1', '30.1+'], low: 20, rises: 12 } as const
+const SINKS = { gives: '29.4+', by: 14, over: 3, level: ['30.1', '30.1+'], low: 20, held: 12, rises: 12 } as const
 // ITS WAY TO ITS OWN LEFT, move by move (pixels; each starts so many frames after its beat and takes so many frames). With `sharp` it is driven:
 // fastest on its first frame. Without, it goes smoothly. The feet stand on a grid by the body's place, each pair of them lifting as the body
 // crosses a band of it: so a move across a band is a footfall of two feet, lifted and set down a foothold on.
@@ -114,7 +116,8 @@ const ASIDE: readonly { at: string; after: number; by: number; frames: number; s
 // ITS WAY FORWARD AND BACK ALONG ITS OWN LINE as it comes level (pixels back along its line, the same way keyed): falling level it lunges
 // half a stride forward, two feet thrown out ahead to catch it; then it steps back onto the stand it fell from and squares itself.
 const ALONG: readonly { at: string; after: number; by: number; frames: number }[] = [
-  { at: FALLS_LEVEL.at, after: FALLS_LEVEL.from + 1, by: -20, frames: 7 }, { at: FALLS_LEVEL.at, after: 28, by: 20, frames: 10 }
+  { at: FALLS_LEVEL.at, after: FALLS_LEVEL.from + 1, by: -20, frames: 7 }, { at: FALLS_LEVEL.at, after: 28, by: 20, frames: 10 },
+  { at: '30.3', after: 1, by: FOOTHOLD, frames: 11 }, { at: '30.3', after: 14, by: -FOOTHOLD, frames: 12 }
 ]
 // The eye: `hot` is its level in these bars. The kick makes it flare, then it gutters, and it is lit again: `gutters` is
 // [frames after the kick, level], straight between.
@@ -306,7 +309,7 @@ export function evenBody(c: Beats, asked: number): EvenBody {
   for (const s of SKIDS) {
     const frames = s.frames ?? c.at(s.to!) - c.at(s.at), k = n - c.at(s.at)
     if (k >= frames) { if (s.late) late += s.far; else far += s.far } else if (k > 0) slide += s.far * slid(k, frames, s.sharp)
-    if (s.to) sunk = SINKS.low * unit(k / frames) * (1 - ease((k - frames) / SINKS.rises))
+    if (s.to) sunk = SINKS.low * unit(k / frames) * (1 - ease((k - frames - SINKS.held) / SINKS.rises))
   }
   // the lean: held through the first skid, then from beat to beat
   let lean = 1, from = c.at(SKIDS[0]!.at) + SKIDS[0]!.frames!
@@ -451,20 +454,31 @@ export function evenHull(c: Beats, n: number, fore: number, left: number, up: nu
 // test holds it): it runs from `from` to `to` ahead of the middle and `half` to either side of the middle line, and lies `high` over the
 // floor at the middle, lower by `slope` for every pixel ahead. Behind it is the lid, ahead of it the helm's wall, beside it the rails.
 const DECK = { from: -70, to: 85, half: 22, high: 131.6, slope: 0.1305 } as const
+// OVER THE PLATE lies a clear lid, rigid with the hull: its top is `lid` pixels above the plate's at rest. ON THE PLATE, under the lid, are
+// the letters: `word` is their box in the hull's measures, from so far ahead of the middle to so far, and so far to its left (read off the
+// posed figure; the test holds both).
+const CAP = { lid: 5.8, word: { from: -31, to: 50, left: [-10.1, 9.8] } } as const
 // What of the deck lies over a page place on a frame: how high it is over the floor there, and which point of the deck it is (ahead of the
-// middle, to its left, and its height at rest: `evenHull` follows that point on any other frame). Null where the deck is not over that place.
-export function evenDeck(c: Beats, n: number, x: number, y: number): { high: number; fore: number; left: number; rest: number } | null {
+// middle, to its left, and its height at rest: `evenHull` follows that point on any other frame); how high the top of the clear lid is over
+// the same place; and whether the place is over the letters' box. Null where the deck is not over that place.
+export function evenDeck(c: Beats, n: number, x: number, y: number): { high: number; fore: number; left: number; rest: number; lid: number; word: boolean } | null {
   const b = evenBody(c, n), ch = Math.cos(b.heading), sh = Math.sin(b.heading)
-  let fore = (x - b.x) * ch + (y - b.y) * sh, left = (x - b.x) * sh - (y - b.y) * ch, high = 0
-  for (let i = 0; i < 24; i++) {
-    const p = evenHull(c, n, fore, left, DECK.high - DECK.slope * fore), ex = x - p[0], ey = y - p[1]
-    high = p[2]
-    if (Math.hypot(ex, ey) < 0.0005) break
-    fore += ex * ch + ey * sh
-    left += ex * sh - ey * ch
+  // the point of a sheet lying `lift` over the plate at rest that is over the place on this frame
+  const laid = (lift: number): V3 => {
+    let fore = (x - b.x) * ch + (y - b.y) * sh, left = (x - b.x) * sh - (y - b.y) * ch, high = 0
+    for (let i = 0; i < 24; i++) {
+      const p = evenHull(c, n, fore, left, DECK.high + lift - DECK.slope * fore), ex = x - p[0], ey = y - p[1]
+      high = p[2]
+      if (Math.hypot(ex, ey) < 0.0005) break
+      fore += ex * ch + ey * sh
+      left += ex * sh - ey * ch
+    }
+    return [fore, left, high]
   }
+  const [fore, left, high] = laid(0)
   if (fore < DECK.from || fore > DECK.to || Math.abs(left) > DECK.half) return null
-  return { high: whole(high), fore: whole(fore), left: whole(left), rest: whole(DECK.high - DECK.slope * fore) }
+  const W = CAP.word
+  return { high: whole(high), fore: whole(fore), left: whole(left), rest: whole(DECK.high - DECK.slope * fore), lid: whole(laid(CAP.lid)[2]), word: fore >= W.from && fore <= W.to && left >= W.left[0] && left <= W.left[1] }
 }
 
 // Where the plate sits on the leg it stands on, and, once it is off, where it sat: it rides the skid with the planted leg.
@@ -512,7 +526,9 @@ const FALLS: readonly (readonly [at: string, after: number, foot: number, back: 
   ['29.4', 2, 0, -119, 184], ['29.4', 2, 3, 256, -157], ['29.4', 7, 1, -173, -108], ['29.4', 7, 2, 201, 233],
   ['29.4+', 2, 0, -119, 224], ['29.4+', 2, 3, 256, -118], ['29.4+', 5, 1, -173, -68], ['29.4+', 5, 2, 201, 273],
   ['29.4+', 11, 1, -173, -116], ['29.4+', 11, 2, 201, 225], ['29.4+', 14, 0, -119, 175], ['29.4+', 14, 3, 256, -166],
-  [FALLS_LEVEL.at, 13, 0, -168, 176], [FALLS_LEVEL.at, 13, 3, 207, -166], [FALLS_LEVEL.at, 14, 1, -167, -109], [FALLS_LEVEL.at, 35, 0, -118, 176], [FALLS_LEVEL.at, 35, 3, 257, -166]
+  [FALLS_LEVEL.at, 13, 0, -168, 176], [FALLS_LEVEL.at, 13, 3, 207, -166], [FALLS_LEVEL.at, 14, 1, -167, -109], [FALLS_LEVEL.at, 35, 0, -118, 176], [FALLS_LEVEL.at, 35, 3, 257, -166],
+  ['30.3', 6, 1, -5, -109], ['30.3', 6, 2, 369, 232], ['30.3', 10, 0, 42, 176], ['30.3', 10, 3, 417, -166],
+  ['30.3', 20, 0, -6, 176], ['30.3', 20, 3, 368, -166], ['30.3', 24, 1, -55, -109], ['30.3', 24, 2, 320, 232]
 ]
 // THE FOOTFALLS OF ITS WALK: how far along its way the body is when a lifted foot is down again, which foot, and where, from the place the
 // walk starts on (page pixels). Read off the posed figure; the test holds them to it. A footfall is on the first frame the body is that far.
