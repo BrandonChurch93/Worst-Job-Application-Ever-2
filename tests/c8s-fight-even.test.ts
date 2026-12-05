@@ -574,14 +574,28 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(Math.hypot(spot(knelt)[0] - low[0], spot(knelt)[1] - low[1])).toBeLessThan(20)
     expect(p3(heroEvenPoints(knelt)!.head)[2]).toBeLessThan(95)
     for (let n = knelt; n <= at('33.4') - 6; n++) { const f = heroEvenAt(n)!.pose; expect([f.x, f.y], `frame ${n}`).toEqual([heroEvenAt(knelt)!.pose.x, heroEvenAt(knelt)!.pose.y]) }
-    // 33.3: from the seventh frame after the beat both palms are out across, down the page of his middle, toward the plate: 80 pixels or more
-    // as they turn, drawn back to no nearer than 55, and out 80 or more again as the ball leaves them
+    // 33.3: from the seventh frame after the beat both palms are out across, down the page of his middle, toward the plate: at the kit's full
+    // reach for an open hand as they turn, drawn back to his chest, 37 pixels or nearer, a travel of 22 or more, and out at the kit's full reach
+    // again as the ball leaves them
     const plate: P3 = [551.9, 812, 162.2]
     const across = (n: number): number => heroEvenLimb(n, 'hands')![1] - spot(n)[1]
-    for (let n = at('33.3') + 7; n <= at('33.4'); n++) expect(across(n), `frame ${n}`).toBeGreaterThan(55)
-    expect(across(at('33.3') + 7)).toBeGreaterThan(80)
-    expect(across(at('33.4') - 9)).toBeLessThan(across(at('33.3') + 7) - 15)
-    expect(across(at('33.4') - 6)).toBeGreaterThan(80)
+    const turn = at('33.3') + 7, drawn = at('33.4') - 9, gone = at('33.4') - 6
+    for (const n of [turn, gone]) for (const r of reachOf(heroEvenAt(n)!.pose)) { expect(r, `frame ${n}`).toBeGreaterThan(EVEN_OPEN_MOST - 0.05); expect(r, `frame ${n}`).toBeLessThanOrEqual(EVEN_OPEN_MOST + 1e-9) }
+    expect(across(drawn)).toBeLessThanOrEqual(37)
+    expect(across(turn) - across(drawn)).toBeGreaterThanOrEqual(22)
+    expect(across(gone) - across(drawn)).toBeGreaterThanOrEqual(22)
+    expect(across(drawn)).toBeLessThan(across(turn) - 15)
+    // they are never nearer than at the draw-back's end, and from the turn to the frame the ball leaves each frame of the draw-back is nearer than the one before
+    for (let n = turn; n <= at('33.4'); n++) expect(across(n), `frame ${n}`).toBeGreaterThan(33)
+    for (let n = turn + 1; n <= drawn; n++) expect(across(n), `frame ${n}`).toBeLessThan(across(n - 1))
+    // his palms hold nothing but the light: from the beat of 33.3 to the fourth frame after 33.4 neither open hand is further from its shoulder
+    // than the kit's reach, and from the fifth frame after that beat no hose is drawn shorter than the kit's shortest
+    const shortest = Math.min(...Object.values(POSES).filter((p) => p.arms >= 1).flatMap((p) => drawnArms(p).map((a) => a.hose)))
+    for (let n = at('33.3'); n <= at('33.4') + 4; n++) {
+      const pose = heroEvenAt(n)!.pose
+      reachOf(pose).forEach((r, i) => { if (pose.grip[i]! < 0.5) expect(r, `frame ${n}`).toBeLessThanOrEqual(EVEN_OPEN_MOST + 1e-9) })
+      if (n >= at('33.3') + 5) for (const a of drawnArms(pose)) expect(a.hose, `frame ${n}`).toBeGreaterThanOrEqual(shortest - 1e-6)
+    }
     expect(heroEvenLimb(at('33.3') + 7, 'hands')![0]).toBeGreaterThan(spot(at('33.3') + 7)[0])
     // the light between them grows from the beat to the frame the ball leaves and is gone three frames after
     const leaves = at('33.4') - 6

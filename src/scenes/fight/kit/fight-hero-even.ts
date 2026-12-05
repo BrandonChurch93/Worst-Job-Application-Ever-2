@@ -743,8 +743,27 @@ const REACH = 93 // how high his hands go from his back with his arms straight, 
 const SHOVE = 42 // how far across the floor his hands follow the sole from where they held it, pixels
 const THIGH: V3 = [551.9, 812, 162.2] // STAND-IN: the middle of the thigh plate of the planted left foreleg before the blast: its keeper's figure, RECKONED by it
 const SHOT = 6 // the frames the ball flies from his palms to the plate
+// HIS PALMS of 33.3 and 33.4 hold light and no thing, so his arms are the kit's free arms there: how far out of his plane, down the page of
+// his middle, the middle between them is when he has drawn them back to his chest (page pixels); the share of their way out that they keep
+// when the ball's kick has set him back; and how much of the hose's slack is pulled out, on those frames and on the tightest of the draw-back.
+const LIGHT = { chest: 35, gives: 0.855, pull: 0.5, tight: 0.58 } as const
 // On his knees, both open palms turned across, out of his plane, down the page.
-const ACROSS: Partial<StandPose> = { hip: [-3, 14], lean: -0.12, hands: [[6, 33, 58], [20, 27, 60]], grip: [0, 0], strain: 0.8, taut: 1 }
+const ACROSS: Partial<StandPose> = { hip: [-3, 14], lean: -0.12, hands: [[6, 33, 58], [20, 27, 60]], grip: [0, 0], strain: 0.8, taut: LIGHT.pull }
+// How far out of his plane the middle between a shape's two hands is, page pixels.
+const palmsOut = (hands: StandPose['hands']): number => ((hands[0][2] + hands[1][2]) / 2) * SCALE
+// A kneeling shape with its two open hands drawn in along their arms: each no further from its shoulder than the kit's reach for an open hand;
+// with `out`, both further in by one share, until the middle between them is that far out of his plane.
+const palmsIn = (o: Partial<StandPose>, out?: number): Partial<StandPose> => {
+  const p: StandPose = { ...MOVES.kneel, ...o }
+  const arms = ([0, 1] as const).map((i) => { const from = shoulderOf(p, i), h = p.hands[i]; return { from, h, most: Math.min(1, (EVEN_OPEN_MOST - 0.01) / Math.hypot(h[0] - from[0], h[1] - from[1], h[2] - from[2])) } })
+  const drawn = (share: number): StandPose['hands'] => { const [a, b] = arms.map(({ from, h, most }): V3 => [from[0] + (h[0] - from[0]) * most * share, from[1] + (h[1] - from[1]) * most * share, from[2] + (h[2] - from[2]) * most * share]); return [a!, b!] }
+  let share = 1
+  if (out !== undefined && palmsOut(drawn(1)) > out) {
+    let near = 0
+    for (let pass = 0; pass < 50; pass++) { const m = (near + share) / 2; if (palmsOut(drawn(m)) > out) share = m; else near = m }
+  }
+  return { ...o, hands: drawn(share) }
+}
 // On the crest: his shoes closer than the catch has them, both on the crest's length (it carries a shoe from 100 to 175 ahead of the hull's middle).
 const BITES: Partial<StandPose> = { feet: [[-24, 0], [14, 0]] }
 const GRIP = 36 // how far before his feet he holds the middle of the loose piece, pixels
@@ -822,14 +841,18 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
   // 33.3 HIS WIND-UP: from the beat he turns both open palms across, down the page, at the thigh plate of the planted left foreleg, and draws
   // them back to his chest, further on every frame, the light growing between them.
   const plate = plateOn(at('33.4'))
-  k.put(['33.3', 7], 'kneel', kn[0], kn[1], 0, 1, 'smooth', ACROSS)
+  // On the turn his palms are out at his arms' full reach; from there they come back by even steps, a key every third frame, to his chest.
+  // The turn is quickest on its first frame and slows into the reach: his way there is short, and he has knelt still since he came up.
+  const turns = palmsIn(ACROSS), widest = palmsOut(turns.hands!), back = (j: number): number => widest + ((LIGHT.chest - widest) * (j - 7)) / (fo(['33.4', -SHOT - 3]) - fo(['33.3', 7]))
+  k.put(['33.3', 7], 'kneel', kn[0], kn[1], 0, 1, 'out', turns)
   // He rocks over his knees as he draws them back: forward and up again twice, so that his point is never still while the light grows.
-  k.put(['33.3', 10], 'kneel', kn[0], kn[1], 0, 1, 'line', { ...ACROSS, hands: [[5, 32.5, 53.5], [19, 26.5, 55.5]], lean: -0.36 })
-  k.put(['33.3', 13], 'kneel', kn[0], kn[1], 0, 1, 'line', { ...ACROSS, hands: [[4, 32, 49], [18, 26, 51]], lean: -0.02 })
-  k.put(['33.3', 16], 'kneel', kn[0], kn[1], 0, 1, 'line', { ...ACROSS, hands: [[3, 31.5, 44.5], [17, 25.5, 46.5]], lean: -0.34 })
-  k.put(['33.4', -SHOT - 3], 'kneel', kn[0], kn[1], 0, 1, 'line', { ...ACROSS, hip: [-3, 13], hands: [[2, 31, 40], [16, 25, 42]], lean: 0.02 })
-  // The ball leaves his palms: his arms go straight behind it. 33.4 it is on the plate.
-  k.put(['33.4', -SHOT], 'kneel', kn[0], kn[1], 0, 1, 'line', { ...ACROSS, hands: [[8, 34, 65], [22, 28, 67]], lean: -0.2, strain: 1 })
+  k.put(['33.3', 10], 'kneel', kn[0], kn[1], 0, 1, 'line', palmsIn({ ...ACROSS, hands: [[5, 32.5, 53.5], [19, 26.5, 55.5]], lean: -0.36 }, back(10)))
+  k.put(['33.3', 13], 'kneel', kn[0], kn[1], 0, 1, 'line', palmsIn({ ...ACROSS, hands: [[4, 32, 49], [18, 26, 51]], lean: -0.02 }, back(13)))
+  k.put(['33.3', 16], 'kneel', kn[0], kn[1], 0, 1, 'line', palmsIn({ ...ACROSS, hands: [[3, 31.5, 44.5], [17, 25.5, 46.5]], lean: -0.34 }, back(16)))
+  k.put(['33.4', -SHOT - 3], 'kneel', kn[0], kn[1], 0, 1, 'line', palmsIn({ ...ACROSS, hip: [-3, 13], hands: [[2, 31, 40], [16, 25, 42]], lean: 0.02, taut: LIGHT.tight }, LIGHT.chest))
+  // The ball leaves his palms: his arms go out behind it as far as they reach. 33.4 it is on the plate.
+  const leaves = palmsIn({ ...ACROSS, hands: [[8, 34, 65], [22, 28, 67]], lean: -0.2, strain: 1 })
+  k.put(['33.4', -SHOT], 'kneel', kn[0], kn[1], 0, 1, 'line', leaves)
   shots.push({ leaves: at('33.4') - SHOT, lands: at('33.4'), to: plate })
   hit('33.4', 'blast', plate)
   // Its kick sets him back up the page, his arms giving. The raised foot comes down where he knelt: he is up and out from under it and stands
@@ -838,7 +861,7 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
   const from: readonly [number, number] = [kn[0], kn[1] - 6], planted = at('33.4+')
   const floor = (q: readonly [number, number]): P2 => { const v = evenHull(planted, q[0], q[1], 0); return [v[0], v[1]] }
   const clear = floor(CLEAR), shoved = floor(SHOVED), reels = floor(REELS), way = ROUND.map(floor), coils = way[0]!
-  k.put(['33.4', 3], 'kneel', from[0], from[1], 0, 1, 'out', { ...ACROSS, hands: [[6, 34, 54], [20, 28, 56]], lean: -0.04 })
+  k.put(['33.4', 3], 'kneel', from[0], from[1], 0, 1, 'out', palmsIn({ ...ACROSS, hands: [[6, 34, 54], [20, 28, 56]], lean: -0.04 }, palmsOut(leaves.hands!) * LIGHT.gives))
   k.put(['33.4', 6], 'crouch', from[0] + (clear[0] - from[0]) * 0.2, from[1] + (clear[1] - from[1]) * 0.2, 0, 1, 'line', { lean: 0.1, hands: [[-8, 40, 6], [16, 44, 8]] })
   k.put(['33.4+', -BRACES - 3], 'runA', from[0] + (clear[0] - from[0]) * 0.6, from[1] + (clear[1] - from[1]) * 0.6, 0, 1, 'line')
   k.put(['33.4+', -BRACES], 'guard', clear[0], clear[1], 0, 1, 'out')
