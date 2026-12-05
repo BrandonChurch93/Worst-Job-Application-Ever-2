@@ -165,20 +165,26 @@ const BOUT_ID = 60
 // laid only where the place of contact lies at his side as the lens sees it (`side`: the most of the contact's arrow that may lie along the
 // line from the lens to him); before him or beyond him they would fly across his glass and are left out.
 // `level`: the flash's brightness, under the bout's own blows; `light`, `reach`: the share of its light thrown on what stands round it and how
-// far in balls, so a contact his glass hides is still seen on the thing struck. No sparks are laid in this table as it stands (`sparks` nought
-// on every row): on the pictures drawn a burst at his side crossed his glass.
+// far in balls. `off`: the flare's middle in balls from his middle, a little beyond his rim, so the light stands between him and the thing
+// struck and outside his own halo. `sparkOff`: a row's sparks are born that far from his middle, on the thing struck, small, so none flies
+// back over his glass (a burst born at his rim crossed his glass on the pictures drawn).
+// A CONTACT HIS GLASS HIDES IS A LAMP ON THE THING STRUCK AND NO FLASH: where the contact lies beyond him from the lens (`beyond`: the least of
+// the contact's arrow that lies along the line from the lens through him), no flare is drawn; the kit's lamp alone stands on the thing struck,
+// `onThing` balls from his middle, at `lamp` of its light and `lampReach` balls far.
+// `bears`: the thing struck is dark enough to bear a lamp; on the gold leaves a lamp is not seen on the gold and its light came into his glass,
+// so a hidden contact there is given nothing.
 // `part`: the table's own name of the thing struck, where it has one that stands still: the light then sits on his rim toward the nearest
 // point of that part, on the plate and on the wire themselves; an empty name: the place is read off his way as above.
-const LAPS = { word: 'lapBlowsSeen', turn: 0.2, side: 0.5, level: 1.4, light: 0.5, reach: 2, blows: [
-  { name: 'plateFall', size: 0.4, sparks: 0, thrown: false, part: 'corporate.boardroom.drop' },
-  { name: 'plateWire', size: 0.3, sparks: 0, thrown: false, part: 'corporate.top.guide.left' },
-  { name: 'jarKick', size: 0.4, sparks: 0, thrown: false, part: '' },
-  { name: 'jarCorner', size: 0.35, sparks: 0, thrown: false, part: '' },
-  { name: 'jarPane', size: 0.35, sparks: 0, thrown: false, part: '' },
-  { name: 'jarPalm', size: 0.3, sparks: 0, thrown: false, part: '' },
-  { name: 'jarGuide', size: 0.3, sparks: 0, thrown: false, part: '' },
-  { name: 'goldStrike', size: 0.4, sparks: 0, thrown: false, part: '' },
-  { name: 'doorBat', size: 0.4, sparks: 0, thrown: true, part: '' }
+const LAPS = { word: 'lapBlowsSeen', turn: 0.2, side: 0.5, level: 2, light: 0.5, reach: 2, beyond: 0.4, lamp: 3, lampReach: 1, onThing: 0.9, off: 0.75, sparkOff: 1, blows: [
+  { name: 'plateFall', size: 0.45, sparks: 0.3, thrown: false, bears: true, part: 'corporate.boardroom.drop' },
+  { name: 'plateWire', size: 0.4, sparks: 0, thrown: false, bears: true, part: 'corporate.top.guide.left' },
+  { name: 'jarKick', size: 0.45, sparks: 0.3, thrown: false, bears: true, part: '' },
+  { name: 'jarCorner', size: 0.45, sparks: 0.3, thrown: false, bears: true, part: '' },
+  { name: 'jarPane', size: 0.4, sparks: 0, thrown: false, bears: true, part: '' },
+  { name: 'jarPalm', size: 0.4, sparks: 0.3, thrown: false, bears: true, part: '' },
+  { name: 'jarGuide', size: 0.4, sparks: 0, thrown: false, bears: true, part: '' },
+  { name: 'goldStrike', size: 0.45, sparks: 0, thrown: false, bears: false, part: '' },
+  { name: 'doorBat', size: 0.45, sparks: 0, thrown: true, bears: false, part: '' }
 ] } as const
 // The point of a named part of the table nearest to a place on the floor: the table's drop plates whose name begins with `part` and its walls
 // and wires of that name. Nothing so named: nothing.
@@ -550,11 +556,12 @@ export const draw: Draw = (a, out) => {
     const turn = { x: came.x / cl - goes.x / gl, y: came.y / cl - goes.y / gl }, tl = Math.hypot(turn.x, turn.y)
     const on = nearestOn(B.part, p), ol = on ? Math.hypot(on.x - p.x, on.y - p.y) : 0
     const to = on && ol > 0 ? { x: (on.x - p.x) / ol, y: (on.y - p.y) / ol } : B.thrown ? { x: -goes.x / gl, y: -goes.y / gl } : tl >= LAPS.turn ? { x: turn.x / tl, y: turn.y / tl } : { x: came.x / cl, y: came.y / cl }
-    const touch = { x: p.x + to.x * CONTACT.off, y: p.y + to.y * CONTACT.off, z: p.z }
+    const touch = { x: p.x + to.x * LAPS.off, y: p.y + to.y * LAPS.off, z: p.z }, born = { x: p.x + to.x * LAPS.sparkOff, y: p.y + to.y * LAPS.sparkOff, z: p.z }
     const el = eye ? Math.hypot(eye.x - p.x, eye.y - p.y) || 1 : 1
-    const along = eye ? Math.abs((to.x * (eye.x - p.x) + to.y * (eye.y - p.y)) / el) : 1
-    kit.blow(out, { id, at: touch, age: heldAge(n, f), size: Math.min(B.size, CONTACT.most), level: LAPS.level, light: LAPS.light, reach: LAPS.reach, clear: [b] })
-    if (B.sparks > 0 && along <= LAPS.side) kit.sparks(out, { id: id + 1, at: touch, age: n - f, quick: SLING.quick, size: B.sparks, clear: SLING.clear, frames: SLING.gone + stand })
+    const toLens = eye ? (to.x * (eye.x - p.x) + to.y * (eye.y - p.y)) / el : 1, along = Math.abs(toLens)
+    if (-toLens >= LAPS.beyond) { if (B.bears) kit.blow(out, { id, at: { x: p.x + to.x * LAPS.onThing, y: p.y + to.y * LAPS.onThing, z: p.z }, age: heldAge(n, f), size: Math.min(B.size, CONTACT.most), level: LAPS.level, light: LAPS.lamp, reach: LAPS.lampReach, flare: false }) }
+    else kit.blow(out, { id, at: touch, age: heldAge(n, f), size: Math.min(B.size, CONTACT.most), level: LAPS.level, light: LAPS.light, reach: LAPS.reach, clear: [b] })
+    if (B.sparks > 0 && along <= LAPS.side) kit.sparks(out, { id: id + 1, at: born, age: n - f, quick: SLING.quick, size: B.sparks, clear: SLING.clear, frames: SLING.gone + stand })
   }
   // The two knocks of the end (see KNOCKS): the striker is before him on the way he came.
   for (const [k, row] of KNOCKS.entries()) {
