@@ -171,6 +171,16 @@ export function buildInfo(root) {
   return { engineHash: engineHash(root), pageHashes: pageHashes(root), sharedHash: sharedHash(root), assets: assetIndex(root), approved: approvedFiles(root), versions: versions(root), modules: moduleLists(root) }
 }
 
+// The fire setting of this run, as the page reads it when it is built: VITE_FX_FULL saying 1 is the full setting, anything else or nothing the rough.
+export const fireSetting = () => (process.env.VITE_FX_FULL === '1' ? 'full' : 'rough')
+// The setting the build in dist/ was made at, read from the build's note: full or rough. No note, a note written before the setting was noted, or any
+// other word there: unknown.
+export const builtSetting = (root) => {
+  const note = path.join(root, 'out', 'work', 'build-info.json')
+  const fire = fs.existsSync(note) ? JSON.parse(fs.readFileSync(note, 'utf8')).fire : undefined
+  return fire === 'full' || fire === 'rough' ? fire : 'unknown'
+}
+
 // The build's own plugin: gives the page its hashes and indexes as a module, with no file copied.
 export function buildInfoPlugin(root) {
   const id = 'virtual:build-info'
@@ -191,17 +201,17 @@ export function buildInfoPlugin(root) {
       const note = path.join(root, 'out', 'work', 'build-info.json')
       if (building) {
         fs.mkdirSync(path.dirname(note), { recursive: true })
-        fs.writeFileSync(note, JSON.stringify({ engineHash: info.engineHash, pageHashes: info.pageHashes }, null, 2) + '\n')
+        fs.writeFileSync(note, JSON.stringify({ engineHash: info.engineHash, pageHashes: info.pageHashes, fire: fireSetting() }, null, 2) + '\n')
       }
       return `export default ${JSON.stringify(info)}`
     }
   }
 }
 
-// True when dist/ was built from the source as it is now.
+// True when dist/ was built from the source as it is now, at the fire setting this run asks.
 export function buildIsCurrent(root) {
   const note = path.join(root, 'out', 'work', 'build-info.json')
   if (!fs.existsSync(note) || !fs.existsSync(path.join(root, 'dist', 'index.html'))) return false
   const built = JSON.parse(fs.readFileSync(note, 'utf8'))
-  return built.engineHash === engineHash(root) && JSON.stringify(built.pageHashes) === JSON.stringify(pageHashes(root))
+  return built.engineHash === engineHash(root) && JSON.stringify(built.pageHashes) === JSON.stringify(pageHashes(root)) && built.fire === fireSetting()
 }

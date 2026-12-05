@@ -7,7 +7,7 @@ import sharp from 'sharp'
 import { at, config, readJson, writeJson } from './paths.mjs'
 import { launch, machine } from './browser.mjs'
 import { serve } from './serve.mjs'
-import { buildInfo, buildIsCurrent, unitFolders } from './hashes.mjs'
+import { buildInfo, buildIsCurrent, builtSetting, fireSetting, unitFolders } from './hashes.mjs'
 
 // The ground between the panels of a sheet, as the approved sheet `clear-ball` has it (MEASURED there: gutters 21 px wide, colour 2, 2, 2).
 const PANEL_GROUND = '#020202'
@@ -28,6 +28,7 @@ export function ensureBuild() {
 // `allowExtensions` limits what the page can get from WebGL to a list of names, and notes what it asked for.
 export async function openSession({ format = 'hd', assets = 'full', target = null, mode = 'capture', query = '', allowExtensions = null } = {}) {
   ensureBuild()
+  console.error(`capture: the build in dist/ is at the ${builtSetting(at()).toUpperCase()} fire setting (this run asks ${fireSetting()}; VITE_FX_FULL is ${process.env.VITE_FX_FULL === undefined ? 'not given' : `"${process.env.VITE_FX_FULL}"`})`)
   const server = await serve(at('dist'), { mounts: { '/assets-full/': at('assets-full') } })
   const { browser, version } = await launch()
   const f = formatOf(format)

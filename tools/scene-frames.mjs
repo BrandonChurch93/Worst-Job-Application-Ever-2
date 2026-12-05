@@ -21,6 +21,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { args, at, readJson } from './lib/paths.mjs'
 import { openSession, readCanvas } from './lib/capture.mjs'
+import { builtSetting } from './lib/hashes.mjs'
 
 const a = args()
 const stop = (m) => { console.error(`scene-frames: ${m}`); process.exit(1) }
@@ -57,7 +58,10 @@ if (kept) {
 }
 
 const open = () => openSession({ format: String(a.format ?? 'preview'), assets: 'full' })
+const tier = String(a.tier ?? 'draft')
 let session = await open()
+const moments = readJson(at('config', 'showcase.json')).tiers?.[tier]?.samplesPerFrame
+console.log(`scene-frames: THIS DRAW IS ${builtSetting(at()).toUpperCase()} (the fire setting of the build in dist/), tier ${tier}, ${moments ?? 'an unknown count of'} moments a frame`)
 let frames = []
 let trackAt = null
 try {
@@ -92,7 +96,7 @@ try {
       await session.page.evaluate(async ([n, t]) => {
         window.showcase.setDiagnostic('beauty')
         await window.showcase.renderFilmFrame(n, t)
-      }, [f, String(a.tier ?? 'draft')])
+      }, [f, tier])
       fs.writeFileSync(path.join(out, `f${String(f).padStart(6, '0')}.png`), await readCanvas(session.page))
       console.log(`scene-frames: drew ${f}${f >= scene.first && f < scene.first + scene.frames ? ` (the scene's ${f - scene.first})` : ''}`)
     }
