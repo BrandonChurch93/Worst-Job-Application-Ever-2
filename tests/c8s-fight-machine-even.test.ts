@@ -13,7 +13,7 @@ import { makeBoss } from '../src/boss/look1/index'
 import * as cut55 from '../src/scenes/fight/clock'
 import { atOf } from '../src/scenes/fight/contract'
 import { act, pointOf } from '../src/scenes/fight/kit/machine-acts'
-import { EVEN, EVEN_POINTS, EVEN_RIDES, EVEN_STRIKES, EVEN_STRUCK, FOOTHOLD, evenBarrel, evenBody, evenBucks, evenDeck, evenFire, evenFootfalls, evenGutters, evenHull, evenPlate, evenRockets, evenSkids, evenSole, evenStamps, evenStance, evenStrikes, evenTorn, machineEven, type Beats, type V3 } from '../src/scenes/fight/kit/machine-even'
+import { EVEN, EVEN_POINTS, EVEN_RIDES, EVEN_STRIKES, EVEN_STRUCK, FOOTHOLD, evenBarrel, evenBody, evenBucks, evenDeck, evenFire, evenFootfalls, evenGutters, evenHull, evenLid, evenPlate, evenRockets, evenSkids, evenSole, evenStamps, evenStance, evenStrikes, evenTorn, machineEven, type Beats, type V3 } from '../src/scenes/fight/kit/machine-even'
 import type { Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineStates } from '../src/scenes/fight/kit/machine-states'
 import * as before from '../src/scenes/fight/s3-bars-017-024/machine'
@@ -854,6 +854,29 @@ describe('the machine of bars 33 and 34, pinned, blasted and clubbing: its moves
         expect(said.lid - said.high, `frame ${n} at ${fore},${left}`).toBeGreaterThan(5.7)
         expect(said.lid - said.high, `frame ${n} at ${fore},${left}`).toBeLessThan(n < clock.at('30.1') ? 6.6 : 5.9)
       }
+    }
+    // over the lid's own reach, which is wider and longer than the plate's flat: the figure's lid is under every place the file answers for,
+    // its top where the file says, and there is no lid where the file answers nothing
+    for (const n of [clock.at('29.2') + 5, clock.at('30.4+'), clock.at('34.1') + 10, END - 1]) {
+      posed(n)
+      const mark = (fore: number, left: number): readonly [number, number, number] => evenHull(clock, n, fore, left, 131.6 + 5.8 - 0.1305 * fore)
+      for (let fore = -90; fore <= 110; fore += 3) for (let left = -39; left <= 39; left += 3) {
+        const at = mark(fore, left), said = evenLid(clock, n, at[0], at[1]), real = struck(lid!, at[0], at[1])
+        if (said) {
+          expect(real, `frame ${n} at ${fore},${left}`).not.toBeNull()
+          expect(Math.abs(real! - said.high), `frame ${n} at ${fore},${left}`).toBeLessThan(n < clock.at('30.1') ? 2.5 : 2)
+          expect(Math.hypot(said.fore - fore, said.left - left), `frame ${n} at ${fore},${left}`).toBeLessThan(0.05)
+          const deck = evenDeck(clock, n, at[0], at[1])
+          if (deck) expect(deck.lid).toBeCloseTo(said.high, 2)
+        }
+        // where the figure has a lid and the file answers nothing, the lid's edge is within five pixels, going outward
+        if (!said && real !== null) { const far = Math.hypot(fore - 10, left), out = mark(fore + (5 * (fore - 10)) / far, left + (5 * left) / far); expect(struck(lid!, out[0], out[1]), `frame ${n} at ${fore},${left} has a lid and no answer`).toBeNull() }
+      }
+      // as far ahead as a shoe may stand on it, past the plate's flat
+      const front = mark(97, 0)
+      expect(evenDeck(clock, n, front[0], front[1])).toBeNull()
+      expect(evenLid(clock, n, front[0], front[1])).not.toBeNull()
+      for (const [fore, left] of [[108, 0], [-88, 0], [0, 38], [0, -38], [98, 30], [-78, -30]] as const) { const off = mark(fore, left); expect(evenLid(clock, n, off[0], off[1]), `frame ${n} at ${fore},${left}`).toBeNull() }
     }
     // the letters: their box on the level figure, in the hull's measures, is the box the file answers by
     const n = clock.at('30.4+'), b = evenBody(clock, n)
