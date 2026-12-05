@@ -30,7 +30,7 @@ export interface Tell {
 export interface Rocket { leaves: string; lands: string; on: { x: number; y: number; z?: number }; heading: number; high: number; ends?: { x: number; y: number; frames: number } }
 export interface RoundOne {
   home: { x: number; y: number; heading: number }
-  press: { dips: string; glass: string; leans: number; steps: number; moves: number; swing: readonly number[]; lamps: number; over: number; rocks?: readonly [back: number, sinks: number, frames: number] }
+  press: { dips: string; glass: string; leans: number; steps: number; moves: number; swing: readonly number[]; lamps: number; over: number; rocks?: readonly [back: number, sinks: number, frames: number]; hunts?: { from: string; until: string; moves: number; leans: readonly (readonly [x: number, y: number, over: number])[] } }
   lid: { fore: readonly [number, number, number]; left: readonly [number, number, number]; high: readonly [number, number, number]; run: number; hub?: number }
   slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number; keeps?: number; leads?: number; waits?: { high: number; rear: number }; weighs?: readonly (readonly [beat: string, over: number, back: number, sinks: number])[]; bears?: { steps: number; moves: number; over: number; sinks: number; twists?: number; foot?: string }; gives?: readonly [back: number, left: number, sinks: number, late: number]; looks?: { over: number; turns: number; holds: number }; gathers?: { back: number; sinks: number; crouch: number; quickens: number; stops: number }; gapes?: { over: number; shuts: number } }
   tell: { lamps: number; eye: number }
@@ -45,7 +45,7 @@ export interface RoundOne {
 export const GAPE = { on: false }
 export const ROUND_ONE: RoundOne = {
   home: { x: 1150, y: 560, heading: 180 },
-  press: { dips: '9.2+', glass: '9.3', leans: 0.24, steps: 3, moves: 0.5, swing: [0.8, 1], lamps: 2.2, over: 4, rocks: [0.06, 6, 12] },
+  press: { dips: '9.2+', glass: '9.3', leans: 0.24, steps: 3, moves: 0.5, swing: [0.8, 1], lamps: 2.2, over: 4, rocks: [0.06, 6, 12], hunts: { from: '9.1', until: '9.2+', moves: 0.3, leans: [[1064, 695, 0.06], [990, 510, 0.1], [1064, 695, 0.1], [1175, 680, 0.1], [1250, 640, 0.07], [1262, 337, 0.06], [1262, 337, 0]] } },
   lid: { fore: [9.97, 0.25, 8.99], left: [-34.86, 69.31, -1.91], high: [132.28, 1.89, 68.71], run: 69, hub: 55.925 },
   slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6, keeps: 3, leads: 10, waits: { high: 90, rear: 0.7 }, bears: { steps: 6, moves: 0.45, over: 0.14, sinks: 20, twists: 0.3, foot: 'foot.1' }, gives: [0.17, 0, 0, 2], looks: { over: 0.11, turns: 5, holds: 6 }, gathers: { back: 0.14, sinks: 16, crouch: 0.3, quickens: 1.3, stops: 1.3 }, gapes: { over: 28, shuts: 3 } },
   tell: { lamps: 2.2, eye: 1.8 },
@@ -194,6 +194,19 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     if (S.gives && n > at(S.rises) && n < at(S.lands)) {
       const u = unit(risen) ** S.gives[3]
       back += (S.gives[0] - (G?.back ?? 0)) * u; left += S.gives[1] * u; sag += S.gives[2] * u; any = true
+    }
+    const H = Q.hunts
+    if (H && n > at(H.from) && n < at(H.until)) {
+      const a = at(H.from), each = (at(H.until) - a) / H.leans.length, i = Math.min(H.leans.length - 1, Math.floor((n - a) / each)), u = ease(unit((n - a - i * each) / (each * H.moves)))
+      const c = Math.cos(home.heading), k = Math.sin(home.heading)
+      const lean = (r: readonly [number, number, number] | undefined): readonly [number, number] => {
+        if (!r) return [0, 0]
+        const dx = r[0] - home.x, dy = r[1] - home.y, far = Math.hypot(dx, dy) || 1
+        return [(r[2] * (c * dx + k * dy)) / far, (r[2] * (k * dx - c * dy)) / far]
+      }
+      const was = lean(H.leans[i - 1]), now = lean(H.leans[i])
+      const f = mix(was[0], now[0], u), l = mix(was[1], now[1], u)
+      if (Math.hypot(f, l) > 1e-9) { fore += f; left += l; any = true }
     }
     const P = L.second
     if (P.gives && n > at(P.rises) && n < at(P.lands)) {

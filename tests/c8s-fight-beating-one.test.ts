@@ -531,9 +531,32 @@ describe('the beating, round one: what moves the hull where it stands', () => {
       console.log(`PRINT points of 65 on the cap's face hidden from the lens, head shut: ${rows.join('; ')}\nPRINT the same, head parting: ${open.join('; ')}`)
     } finally { GAPE.on = false }
   }, 120000)
-  it('the hull rocks from the frame after the swing of the lid and on no frame before: tail down first, then nose down, then level', () => {
-    const off = at(Q.glass) + Q.swing.length - 1, [back, , frames] = Q.rocks!
-    for (let n = at('9.1'); n < off; n++) expect(leant(n)).toBeNull()
+  it('while he leaps in and hangs over it the hull leans after him in steps, toward each place of its row in turn, whole within the moving share of a step, standing where it stood; it is never at rest longer than 8 frames from the first beat of the bar to the swing of the lid, and it is level again before the press; with the row left out no frame of it leans', () => {
+    const H = Q.hunts!, a = at(H.from), each = (at(H.until) - a) / H.leans.length, home = one.stand(a)
+    const tip = (n: number): readonly [number, number] => one.stance(n).states?.tip ?? [0, 0]
+    H.leans.forEach((row, i) => {
+      const n = a + Math.ceil(i * each + each * H.moves), [fore, left] = tip(n), c = Math.cos(home.heading), k = Math.sin(home.heading)
+      expect(Math.hypot(fore, left)).toBeCloseTo(row[2], 6)
+      if (row[2] > 0) {
+        const dx = row[0] - home.x, dy = row[1] - home.y, far = Math.hypot(dx, dy)
+        expect((fore * (c * dx + k * dy) + left * (k * dx - c * dy)) / far).toBeCloseTo(row[2], 6)
+        expect(tip(a + Math.floor((i + 1) * each))).toEqual(tip(n))
+      }
+    })
+    expect(H.leans[H.leans.length - 1]![2]).toBe(0)
+    const level = a + Math.ceil((H.leans.length - 1) * each + each * H.moves)
+    expect(level).toBeLessThan(at(Q.dips) - 2)
+    for (let n = a; n <= at(Q.glass); n++) { const s = one.stand(n); expect(Math.hypot(s.x - home.x, s.y - home.y)).toBe(0); expect(s.heading).toBe(home.heading) }
+    const rests = stillRuns(f, (n) => one.pose(n, f.m as never), a, at(Q.glass), 4)
+    const longest = rests.reduce((q, r) => Math.max(q, r[1] - r[0] + 1), 0)
+    console.log(`PRINT the hunt ${a} to ${at(H.until)}: level from ${level}; at rest by the bound of 4: ${rests.map((r) => `${r[0]} to ${r[1]}`).join('; ')}; the longest ${longest}`)
+    expect(longest).toBeLessThanOrEqual(8)
+    const plain = roundOne({ lay: { ...ROUND_ONE, press: { ...Q, hunts: undefined } } })
+    for (let n = a; n <= at(Q.dips); n++) expect(plain.stance(n).states?.tip).toBeUndefined()
+  })
+  it('the hull rocks from the frame after the swing of the lid and on no frame between the end of its hunt and that one: tail down first, then nose down, then level', () => {
+    const off = at(Q.glass) + Q.swing.length - 1, [back, , frames] = Q.rocks!, H = Q.hunts!
+    for (let n = at(H.from) + Math.ceil(((H.leans.length - 1 + H.moves) * (at(H.until) - at(H.from))) / H.leans.length); n < off; n++) expect(leant(n)).toBeNull()
     expect(leant(off)!.fore).toBeCloseTo(-back, 6)
     let nose = 0
     for (let k = 1; k < frames; k++) nose = Math.max(nose, leant(off + k)!.fore)
@@ -551,7 +574,7 @@ describe('the beating, round one: what moves the hull where it stands', () => {
   it('with no place of him handed in, the stretches on which no solid point of the machine moves 1 or more from the frame before for longer than 8 frames are the ones listed here and no others', () => {
     const rests = stillRuns(f, (n) => one.pose(n, f.m as never), at('9.1'), at('21.1') - 1, 1).filter((r) => r[1] - r[0] + 1 > 8)
     console.log('the machine at rest longer than 8 frames, first to last frame: ' + rests.map((r) => `${r[0]} to ${r[1]} (${r[1] - r[0] + 1})`).join('; '))
-    expect(rests).toEqual([[458, 500], [673, 685], [705, 713], [719, 742], [748, 771], [777, 785], [935, 1200], [1316, 1343], [1382, 1403], [1513, 1528], [1533, 1542], [1547, 1571], [1576, 1751]])
+    expect(rests).toEqual([[673, 685], [705, 713], [719, 742], [748, 771], [777, 785], [935, 1200], [1316, 1343], [1382, 1403], [1513, 1528], [1533, 1542], [1547, 1571], [1576, 1751]])
   }, 120000)
 })
 
