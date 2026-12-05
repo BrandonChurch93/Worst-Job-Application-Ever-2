@@ -1,0 +1,118 @@
+The kit's test: comment lines and six titles lose the numbers they carried; their sense stands; no line of code changes. Laid after the patch under stand12c. Lay with patch -p1 at the root.
+--- a/tests/scene-pinball-kit-poses-2.test.ts
++++ b/tests/scene-pinball-kit-poses-2.test.ts
+@@ -11,3 +11,3 @@
+ 
+-// THE TAKE IS ASKED FIRST (T127 qq): what a test says of a stretch it says only on a take that has the stretch.
++// THE TAKE IS ASKED FIRST: what a test says of a stretch it says only on a take that has the stretch.
+ // The hold under the firehouse's leaf: the leaf lands and then lifts between its blows, every stretch between two blows six frames or more (as the
+@@ -204,3 +204,3 @@
+   })
+-  it("acts 6 and 7 on the take's own road, where it has the one steel ball: his tip is on it as it comes and its blow throws him and holds four frames; stopped dead he watches it home, then rides point first; knocked on by a glancing blow (ruling T98) his point leads his fall and finds the flipper", () => {
++  it("acts 6 and 7 on the take's own road, where it has the one steel ball: his tip is on it as it comes and its blow throws him and holds four frames; stopped dead he watches it home, then rides point first; knocked on by a glancing blow his point leads his fall and finds the flipper", () => {
+     if (!ROAD) return
+@@ -227,3 +227,3 @@
+     if (!GLANCE) {
+-      // THE TAKE STOPS HIM DEAD (ruling T81 b): the throw dies, he is back on the line the steel ball came by before it is home, and watches it home.
++      // THE TAKE STOPS HIM DEAD: the throw dies, he is back on the line the steel ball came by before it is home, and watches it home.
+       expect(off(ROAD.hit + 3)).toBeLessThan(off(ROAD.hit + 1))
+@@ -233,3 +233,3 @@
+     } else {
+-      // THE GLANCING BLOW (ruling T98 a, c: the stand after the blow and the watch home are given up). The blow throws his point off the way he falls on the three
++      // THE GLANCING BLOW (the stand after the blow and the watch home are given up). The blow throws his point off the way he falls on the three
+       // frames after its own, dying; within the frames its throw rings on, his point is on his fall, and it LEADS HIS FALL on every frame from there until it
+@@ -238,3 +238,3 @@
+       const land = GLANCE.land
+-      // THE TAKE IS ASKED FIRST (T128 g): the fall is a stretch of its own only where the take leaves him one, longer than the blow's four frames, the
++      // THE TAKE IS ASKED FIRST: the fall is a stretch of its own only where the take leaves him one, longer than the blow's four frames, the
+       // ring of its throw and the frames his point takes to find the flipper. A take that throws him straight onto the flipper has no fall to speak of.
+@@ -256,3 +256,3 @@
+     }
+-    // The called shot (ruling T91 A point 4), where the take has it: on the legs up his point leads his flight; a bank knocks it off on its own frame and the three
++    // The called shot, where the take has it: on the legs up his point leads his flight; a bank knocks it off on its own frame and the three
+     // after; from the last bank it locks on the sign and is on it, as the lens sees it, until he rams it.
+@@ -323,3 +323,3 @@
+     expect(deg(rough(last).seat.tip, rough(last).glass.v)).toBeGreaterThan(90)
+-    // He never points at a thing the viewer cannot see (T38, point 1): he lets go from that frame, without a flick, and is on his own way again when the time is up.
++    // He never points at a thing the viewer cannot see: he lets go from that frame, without a flick, and is on his own way again when the time is up.
+     for (let n = last; n < last + BEACH.over; n++) expect(deg(rough(n).seat.tip, rough(n + 1).seat.tip)).toBeLessThan(30)
+@@ -381,4 +381,4 @@
+       if (b + 1 >= HOUSE.until) continue
+-      // THE LAW FOR EVERY BLOW (T48 point 6 made exact): his answer holds on the name's frame and the three after it, dying (where the next blow does not
+-      // fall inside those frames: the leaf lands on the plate's third). THE ONE LEAVE (ruling T97 b): under the leaf's thumps but the last (the take's
++      // THE LAW FOR EVERY BLOW: his answer holds on the name's frame and the three after it, dying (where the next blow does not
++      // fall inside those frames: the leaf lands on the plate's third). THE ONE LEAVE: under the leaf's thumps but the last (the take's
+       // houseThump.1 and houseThump.2) the throw is held on the blow's frame and the next, one of the film's pictures, and he is back up against the leaf after.
+@@ -391,3 +391,3 @@
+     }
+-    // He works his tip back onto the leaf before the next blow: it is on the leaf's foot but for the shake of his strain (ruling T75 a).
++    // He works his tip back onto the leaf before the next blow: it is on the leaf's foot but for the shake of his strain.
+     for (const b of HOUSE.thumps) expect(off(b - 1)).toBeLessThan(36)
+@@ -403,3 +403,3 @@
+       // A blow throws him far on its own frame (seven tenths of its throw); between blows no frame turns him as a blow does.
+-      // (A quick blow's throw lets him go in one frame, ruling T97 b: he is back up against the leaf on the second frame after it.)
++      // (A quick blow's throw lets him go in one frame: he is back up against the leaf on the second frame after it.)
+       if (n + 1 < HOUSE.until) expect(deg(a.seat.tip, rough3(n + 1).seat.tip)).toBeLessThan(blows.includes(n + 1) || QUICK_BLOWS.includes(n - 1) ? 125 : 75)
+@@ -423,3 +423,3 @@
+       const next = blows[i + 1] ?? HOUSE.until
+-      // The lift: from the frame a blow's throw lets him go (the fourth after the blow; the second after the leaf's quick thumps, ruling T97 b: the true
++      // The lift: from the frame a blow's throw lets him go (the fourth after the blow; the second after the leaf's quick thumps: the true
+       // firehouse's blows come 8 frames apart, so the film has three pictures of such a lift and he must be straining in all three) to the frame before the next.
+@@ -448,3 +448,3 @@
+   })
+-  it('the plate\'s blow and the leaf\'s landing apart (rulings T70, T75 b): struck on one frame, the leaf lands three after; each throws him on its frame and the three after; on the landing his glass gives a tenth of his ball, straight away from the leaf, and comes back', () => {
++  it('the plate\'s blow and the leaf\'s landing apart: struck on one frame, the leaf lands three after; each throws him on its frame and the three after; on the landing his glass gives a tenth of his ball, straight away from the leaf, and comes back', () => {
+     const g: Glass = { at: [-480, -3490, -240], v: [0, 0, 0] }
+@@ -491,3 +491,3 @@
+     let last = 0
+-    // THE ONE LEAVE (T64 a): only while the take holds him at rest: no blow on houseOut or after it jolts his glass, and nothing is added from houseOut on.
++    // THE ONE LEAVE: only while the take holds him at rest: no blow on houseOut or after it jolts his glass, and nothing is added from houseOut on.
+     for (let n = HOUSE.out; n < HOUSE.out + 12; n++) expect(len(off(n))).toBe(0)
+@@ -509,6 +509,6 @@
+     }
+-    // THE GIVE (T75 b): on the landing's frame the leaf drives his glass a tenth of his ball straight away from its foot.
++    // THE GIVE: on the landing's frame the leaf drives his glass a tenth of his ball straight away from its foot.
+     const away = sub(taken(HOUSE.land).at, leafFoot(taken(HOUSE.land)))
+     expect(dot(leafOnly(HOUSE.land), unit([away[0], away[1], 0]))).toBeCloseTo(BALL / 10, 6)
+-    // THE PLATE (T59 f): on the slam's own frame his glass is at the plate (nothing of the jolt along his way, little against it); on the next it has sprung back
++    // THE PLATE: on the slam's own frame his glass is at the plate (nothing of the jolt along his way, little against it); on the next it has sprung back
+     // off it, against the way he came, and it is never driven INTO the plate on any frame.
+@@ -636,6 +636,6 @@
+       expect(shoveRise(n, HOUSE.thumps, opts)).toBe(0)
+-      // The whole leave of his glass, the blows' jolt, the rock and the shove together: under a fifth of his ball (T64 a's measure).
++      // The whole leave of his glass, the blows' jolt, the rock and the shove together: under a fifth of his ball.
+       expect(len(pinnedJolt(...args(n), { ...opts, struck: HOUSE.from, push: 4, shove: 400 }))).toBeLessThan(BALL / 5)
+       // What is added to the jolt is the shove and nothing else; under a shove the jolt is home on the fourth frame after its blow and the rock is not added
+-      // (T112 j: between the blows nothing moves but his shove and the leaf).
++      // (Between the blows nothing moves but his shove and the leaf.)
+       const d = sub(pinnedJolt(...args(n), { ...opts, struck: HOUSE.from, shove: 16 }), pinnedJolt(...args(n), { ...opts, struck: HOUSE.from, ring: 4 }))
+@@ -654,3 +654,3 @@
+       expect(top).toBeCloseTo(Math.min(16, SHOVE_MOST) * (0.6 + (0.4 * i) / (beats.length - 2)), 6)
+-      // With the most handed in every top is a tenth of his ball and over (T112 j).
++      // With the most handed in every top is a tenth of his ball and over.
+       expect(up(next - 1, 400)[2]).toBeGreaterThanOrEqual(BALL / 10)
+@@ -754,3 +754,3 @@
+   })
+-  it('a BUILT throw (T116 a (1)): thrown over two film pictures, held dying, once past his line and then still; no frame is a cut of his pose', () => {
++  it('a BUILT throw: thrown over two film pictures, held dying, once past his line and then still; no frame is a cut of his pose', () => {
+     // The share of the throw by the frames since the blow: half and more on the blow's frame, growing to whole on `build`, never whole in one frame.
+@@ -774,3 +774,3 @@
+     for (let t = 0; t <= 14; t++) expect(Math.abs(k(t + 1) - k(t))).toBeLessThanOrEqual(k(0) + 1e-9)
+-    // THE SETTLE IS SPREAD (T123: spread over four frames or more, no snap in one frame): after the hold no frame takes a quarter of the throw, no picture of the
++    // THE SETTLE IS SPREAD (over four frames or more, no snap in one frame): after the hold no frame takes a quarter of the throw, no picture of the
+     // film (every second frame) half of it; he is four frames and more on the way back to his line and it is never one jump.
+@@ -801,3 +801,3 @@
+   })
+-  it('back once (T123 p): after a throw his point comes round to where he lands in ONE turn as the lens sees it, each step smaller than the last, never past, a turn only', () => {
++  it('back once: after a throw his point comes round to where he lands in ONE turn as the lens sees it, each step smaller than the last, never past, a turn only', () => {
+     const g = glassAt(60), way = aimed(g, eye, add(g.at, [-300, -1200, 0])), home = aimed(g, eye, add(g.at, [-900, -700, 0]))
+@@ -837,3 +837,3 @@
+   })
+-  it('he hunts in the fall (T116 a (2)): a few degrees to each side of his line, no two film pictures alike, nothing on its first and last frame, a turn only', () => {
++  it('he hunts in the fall: a few degrees to each side of his line, no two film pictures alike, nothing on its first and last frame, a turn only', () => {
+     const g = glassAt(60), s = aimed(g, eye, [0, -2000, 0])
+@@ -862,3 +862,3 @@
+   })
+-  it('the hammer (T127 cc), `cut`: a new blow cuts off the throw before it; each of four blows 5, 4 and 3 frames apart is seen on its own frame, the last as far as the first, no fight between', () => {
++  it('the hammer, `cut`: a new blow cuts off the throw before it; each of four blows 5, 4 and 3 frames apart is seen on its own frame, the last as far as the first, no fight between', () => {
+     const g: Glass = { at: [0, -3000, -240], v: [0, 0, 0] }, lens: V3 = [0, -4200, 900]

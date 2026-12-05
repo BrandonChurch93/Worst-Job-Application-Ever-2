@@ -1,0 +1,31 @@
+The stand for act 2: the look back holds to the slingshot's crack and, where its end is handed in, the kit's struckRide seats him from there. Needs the patches under struck12b and stand12. In place of the stand patch under swing12. Lay with patch -p1 at the root.
+--- a/src/scenes/pinball/kit/poses-2-stand.ts
++++ b/src/scenes/pinball/kit/poses-2-stand.ts
+@@ -9,5 +9,5 @@
+ import { ballAt } from './path'
+ import * as road from './path'
+-import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, swingBack, want, type Blow, type Comer, type Mark } from './poses-2'
++import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, struckRide, swingBack, want, type Blow, type Comer, type Mark } from './poses-2'
+ import { add, aimed, len, mixSeat, mul, seatPose, sub, unit, type Glass, type Seat, type V3 } from './seat'
+ 
+@@ -141,5 +141,11 @@
+ // Where the stand's lens looks from: down the table from him, to his right and above, looking back up at the flipper over him.
+ const BACK: V3 = [0.33, -0.67, 0.67]
+-export function rough2(n: number): StandFrame {
++// AFTER THE KNOCK, by name, as the take carries it. `fallen`: the frame of the first blow on him after the knock; to there he falls away from the
++// flipper his point is on. `blows`: the slingshot's crack and what strikes him after it before the Street's border. His look back holds through every
++// blow before the crack. With `ends` handed in it ends ON the crack: from that frame the kit's `struckRide` seats him, the look back handed in as
++// the seat he had before. Left out: his point stays back on the flipper, as it did. `bare`: the word's line without its throw.
++const named2 = (names: readonly string[], until: number): number[] => names.filter((x) => has(x) && at(x) > at('try2Pass') && at(x) < until).map((x) => at(x)).filter((n, i, all) => all.indexOf(n) === i).sort((a, b) => a - b)
++export const BACK2 = { fallen: named2(['streetLand', 'landPost', 'wallTop.1', 'slingCrack'], at('slingCrack') + 1)[0] ?? at('slingCrack'), blows: named2(['slingCrack', 'wallTop'], at('s03')), turn: 6 }
++export function rough2(n: number, ends = false, bare = false): StandFrame {
+   const glass = glassOf(ballAt(n))
+   // The lens goes over the edge and down with him, looking back up the table: the whole flipper stays in the frame above him and he below it (T35 b). It stands far
+@@ -155,5 +161,6 @@
+   // onto the flipper.
+   const rest = ride(n, { at: glass.at, v: glassOf(ballAt(at('tripleKick') - 1)).v }, eye)
+-  const seat = swingBack(n, glass, eye, FLIPPER2, middle, { from: at('tripleKick'), on: at('try2Pass'), rest })
++  const back = swingBack(n, glass, eye, FLIPPER2, middle, { from: at('tripleKick'), on: at('try2Pass'), rest })
++  const seat = ends && BACK2.blows.length > 0 ? struckRide(n, glass, eye, BACK2.blows, middle, { before: back, turn: BACK2.turn, bare }) : back
+   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `act 2, the swing back, frame ${n}` }
+ }
