@@ -70,7 +70,7 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(mirrored(POSES.fire).hands[0][0]).toBeLessThan(0)
   })
 
-  it('bar 35: he stays on the one spot of the lid where bar 34 left him and sinks by six stages, one to each half beat, peering in and shrinking back in each, his fists lower after each and a shoe lifted and set down again in three of them; then he leans in, draws back, holds an open hand out toward the word and snatches it away, and only in the last three pictures does the open hand come down, its fingertips on the lid short of the word; no shoe, knee, wrist or open fingertip of his passes the near line and no heel the far one, and no stretch of over seven pictures passes with his middle, hands and feet all under four page pixels a picture', () => {
+  it('bar 35: he stays on the one spot of the lid where bar 34 left him and sinks by six stages, one to each half beat, peering in and shrinking back in each, his fists lower after each and a shoe lifted and set down again in three of them; in the sixth his right hand opens and comes down in front of him, and from the picture before 35.4 to the burst its fingertips stay in one place under a pixel over the lid, short of the word, while behind the still hand he flinches back, bows in and shies back again; no shoe, knee, wrist or open fingertip of his passes the near line and no heel the far one, and no stretch of over seven pictures passes with his middle, hands and feet all under four page pixels a picture', () => {
     const start = he(T.begins), end = frame(T.burst), S = HERO.scale
     const near = SPOT.word.x - 55, back = SPOT.word.x - 99
     const lid = (x: number): number => SPOT.seat.h + SPOT.slope * (x - SPOT.seat.x)
@@ -130,10 +130,10 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
       }
     }
     expect(shifts).toBe(3)
-    expect(fists(frame(T.stops)) - fists(FIRST)).toBeLessThan(-50)
-    const stood = marks(on(frame(T.stops)))
+    expect(fists(frame(T.hovers)) - fists(FIRST)).toBeLessThan(-50)
+    const stood = marks(on(frame(T.hovers)))
     let lean = 0
-    for (let f = frame(T.stops); f <= end; f++) {
+    for (let f = frame(T.hovers); f <= end; f++) {
       const p = on(f), m = marks(p)
       expect(from(m[3]!, stood[3]!)).toBeLessThan(0.01)
       expect(from(m[4]!, stood[4]!)).toBeLessThan(0.01)
@@ -141,14 +141,21 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
       if (f <= end - 3) expect(hand(p, 1).z - lid(hand(p, 1).x)).toBeGreaterThan(15)
     }
     expect(lean).toBeGreaterThan(0.38)
-    expect(on(frame(T.stops) + 10).lean).toBeGreaterThan(-0.06)
-    const held = frame(T.stops + 0.5) + 4, offer = on(held), reach = tip(offer), gone8 = on(held + 5)
+    expect(on(frame(T.hovers) + 10).lean).toBeGreaterThan(-0.06)
+    const held = frame(T.hovers + 0.5) + 4, offer = on(held), reach = tip(offer), gone8 = on(held + 5)
     expect(offer.grip[1]).toBe(0)
     expect(reach.x).toBeGreaterThan(SPOT.word.x - SPOT.short)
-    expect(reach.z - lid(reach.x)).toBeGreaterThan(8)
+    const still = tip(on(frame(T.hovers) - 1))
+    for (let f = frame(T.hovers) - 1; f <= end; f++) {
+      const t = tip(on(f))
+      expect(Math.hypot(t.x - still.x, t.y - still.y, t.z - still.z)).toBeLessThan(0.5)
+      expect(t.z - lid(t.x)).toBeGreaterThan(0.5)
+      expect(t.z - lid(t.x)).toBeLessThan(1)
+    }
     expect(reach.z - lid(reach.x)).toBeLessThan(20)
-    expect(hand(gone8, 1).x).toBeLessThan(hand(offer, 1).x - 10)
-    expect(hand(gone8, 1).z).toBeGreaterThan(hand(offer, 1).z + 15)
+    const flinch = frame(T.hovers) + 5, shies = frame(T.hovers) + 21
+    expect(bodyAt(on(flinch + 1)).x).toBeLessThan(bodyAt(on(flinch - 1)).x - 10)
+    expect(bodyAt(on(shies + 1)).x).toBeLessThan(bodyAt(on(shies - 1)).x - 6)
     expect(gone8.lean).toBeGreaterThan(offer.lean + 0.2)
     const p = on(end), h = tip(p)
     expect(Math.abs(h.x - (SPOT.word.x - SPOT.short))).toBeLessThan(1)

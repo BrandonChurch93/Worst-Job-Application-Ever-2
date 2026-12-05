@@ -18,7 +18,7 @@ const ahead = (b: number): number => (Math.round(b * FRAMES) - 0.02) / FRAMES
 const SIZE = HERO.scale
 const NOSE = PLACES.hull[0] - PLACES.eye[0], CAP = PLACES.button[2]
 const HULL35 = { x: 700, y: 704 } as const, HULL37 = { x: 800, y: 691 } as const
-const EYE = 230, RIDES = 88, LID = 126, SLOPE = 0.1305, SHORT = 68, FINGERS = 22
+const EYE = 230, RIDES = 88, LID = 126, SLOPE = 0.1305, SHORT = 56.8, FINGERS = 22
 const WORD: Spot = { x: HULL35.x, y: HULL35.y, h: CAP }
 const SEAT: Spot = { x: HULL35.x - RIDES, y: HULL35.y, h: LID }
 const GUN0: Spot = { x: 89, y: 82, h: 0 }, GUN3: Spot = { x: 1824, y: 981, h: 0 }
@@ -55,7 +55,7 @@ const rim = (angle: number): V3 => {
 }
 
 const WHEN = {
-  begins: beat(35, 1), walks: beat(35, 1), reaches: beat(35, 3), stops: beat(35, 4), burst: beat(36, 1), gun: beat(36, 2.5), knee: beat(36, 3), up: beat(36, 4), leaps: beat(36, 4.5),
+  begins: beat(35, 1), hovers: beat(35, 4), burst: beat(36, 1), gun: beat(36, 2.5), knee: beat(36, 3), up: beat(36, 4), leaps: beat(36, 4.5),
   punch: beat(37, 3), follows: beat(37, 4), dives: beat(38, 1), lands: beat(38, 2), hops: beat(38, 3.5), rows: beat(38, 4), bolt: beat(39, 2.5), hole: beat(39, 4), kneels: beat(40, 1), palms: beat(40, 2),
   flies: beat(40, 2.5), blast: beat(40, 4), falls: beat(40, 4.5), spent: beat(41, 1), fists: beat(41, 3), swipe: beat(41, 4), breaks: beat(41, 4.5), joins: beat(42, 1)
 } as const
@@ -201,27 +201,28 @@ const shod = (k: number, lift: readonly [number, number] = [0, 0]): [V2, V2] => 
 const stage = (k: number): StandPose => ({ ...NARROW, hip: [NARROW.hip[0] + 0.3 * k, NARROW.hip[1] - SETTLES * k], lean: NARROW.lean - NODS * k, knees: k ? [BOWS35, BOWS35] : NARROW.knees, hands: [[NARROW.hands[0][0], NARROW.hands[0][1] - FALLS * k, 8], [NARROW.hands[1][0], NARROW.hands[1][1] - FALLS * k, 10]], feet: shod(k) })
 const peers = (p: StandPose): StandPose => ({ ...p, hip: [p.hip[0] + 1, p.hip[1] - DUCKS], lean: p.lean - PEERS, hands: [[p.hands[0][0] - 1, p.hands[0][1] - 6, 8], [p.hands[1][0] - 1, p.hands[1][1] - 6, 10]] })
 const shrinks = (p: StandPose): StandPose => ({ ...p, hip: [p.hip[0] - 1.5, p.hip[1] + 1], lean: p.lean + SHRINKS35, hands: [[p.hands[0][0] - 3, p.hands[0][1] + 5, 8], [p.hands[1][0] - 3, p.hands[1][1] + 5, 10]] })
+const HAIR = 0.9, NIGH = 0.3
+const over = (lift: number): V3 => [(RIDES - SHORT + NIGH) / SIZE, (SLOPE * (RIDES - SHORT + NIGH) + lift) / SIZE, 0]
+const opens = (p: StandPose, lift: number): StandPose => ({ ...p, hands: [p.hands[0], tipped(p, over(lift))], grip: [1, 0] })
 const sinks: Key[] = Array.from({ length: STAGES }, (_, k): Key[] => {
   const b = k ? picture(WHEN.begins + k / 2) : WHEN.begins, was = stage(k), now = stage(k + 1)
   const lift: [number, number] = [rear35(k + 1) > rear35(k) ? 3 : 0, front35(k + 1) > front35(k) ? 3 : 0]
+  const last = k === STAGES - 1
   return [
     { b, pose: was, ...SEAT, ease: 'lin' },
     { b: b + F, pose: { ...mixPose(was, peers(now), 1 / 3), feet: shod(k + 1, lift) }, ...SEAT, ease: 'lin' },
     { b: b + 3 * F, pose: peers(now), ...SEAT, ease: 'lin' },
     { b: b + 6 * F, pose: peers(now), ...SEAT, ease: 'lin' },
-    { b: b + 9 * F, pose: shrinks(now), ...SEAT, ease: 'lin' },
-    { b: b + 11 * F, pose: now, ...SEAT, ease: 'lin' }
+    { b: b + 9 * F, pose: last ? opens(shrinks(now), 24) : shrinks(now), ...SEAT, ease: 'lin' },
+    { b: b + 11 * F, pose: last ? opens(now, 10) : now, ...SEAT, ease: 'lin' },
+    ...(last ? [{ b: b + 12 * F, pose: opens(now, 10), ...SEAT, ease: 'lin' as const }] : [])
   ]
 }).flat()
 const LOWEST = stage(STAGES)
-const NEAR35: V3 = [(RIDES - SHORT) / SIZE, (SLOPE * (RIDES - SHORT)) / SIZE, 5]
-const LEANS35: StandPose = { ...LOWEST, hip: [LOWEST.hip[0] + 2, LOWEST.hip[1] - 1], lean: -0.4, hands: [[8, 16, 8], [15, 20, 10]] }
-const DRAWS35: StandPose = { ...LOWEST, hip: [LOWEST.hip[0] - 2, LOWEST.hip[1] + 1.5], lean: -0.04, hands: [[1, 36, 8], [10, 40, 10]] }
-const STOOPS: StandPose = { ...DRAWS35, hip: [DRAWS35.hip[0] + 1, DRAWS35.hip[1] - 2], lean: -0.2 }
-const OFFERS: StandPose = { ...STOOPS, hands: [STOOPS.hands[0], tipped(STOOPS, [NEAR35[0] + 4, NEAR35[1] + 9, NEAR35[2]])], grip: [1, 0] }
-const SNATCHES: StandPose = { ...DRAWS35, lean: 0.06, hands: [[0, 40, 8], [5, 47, 10]], grip: [1, 0.6] }
-const BENDS35: StandPose = { ...LOWEST, hip: [LOWEST.hip[0] + 1, LOWEST.hip[1]], lean: -0.2, hands: [[-2, 28, 8], LOWEST.hands[1]], grip: [0.6, 0] }
-const PRESSES: StandPose = { ...BENDS35, hands: [BENDS35.hands[0], tipped(BENDS35, NEAR35)] }
+const HOVERS = opens({ ...LOWEST, hip: [LOWEST.hip[0] + 0.5, LOWEST.hip[1] - 0.5], lean: -0.16 }, HAIR)
+const FLINCHES = opens({ ...LOWEST, hip: [LOWEST.hip[0] - 2, LOWEST.hip[1] + 1.5], lean: 0.06, hands: [[1, 36, 8], LOWEST.hands[1]] }, HAIR)
+const WAVERS = opens({ ...LOWEST, hip: [LOWEST.hip[0] - 0.5, LOWEST.hip[1] + 0.5], lean: -0.08, hands: [[-2, 28, 8], LOWEST.hands[1]] }, HAIR)
+const STOOPS = opens({ ...LOWEST, hip: [LOWEST.hip[0] - 3, LOWEST.hip[1] - 1.5], lean: -0.4 }, HAIR)
 const BURST = picture(WHEN.burst), HIT = picture(WHEN.punch), SHOT = picture(WHEN.bolt), PALMS = picture(WHEN.blast), CAUGHT = picture(WHEN.swipe)
 const KNEES = picture(WHEN.knee), SLIPS = picture(WHEN.knee + 0.5), STANDS = picture(WHEN.up), SHIED = picture(WHEN.lands + 0.5), THIRD = picture(WHEN.lands + 1), SPENT = picture(WHEN.spent), FISTS = picture(WHEN.fists)
 const K40 = picture(WHEN.kneels), D40 = picture(WHEN.kneels + 0.5), P40 = picture(WHEN.palms)
@@ -272,18 +273,16 @@ export const SECOND_BLOWS = BLOWS.map((o) => ({ ...o, frame: Math.ceil(o.b * FRA
 
 export const SECOND: readonly Key[] = [
   ...sinks,
-  { b: picture(WHEN.stops), pose: LOWEST, ...SEAT, ease: 'lin' },
-  { b: picture(WHEN.stops) + 3 * F, pose: LEANS35, ...SEAT, ease: 'lin' },
-  { b: picture(WHEN.stops) + 7 * F, pose: LEANS35, ...SEAT, ease: 'lin' },
-  { b: picture(WHEN.stops) + 10 * F, pose: DRAWS35, ...SEAT, ease: 'lin' },
-  { b: picture(WHEN.stops + 0.5), pose: DRAWS35, ...SEAT, ease: 'lin' },
-  { b: picture(WHEN.stops + 0.5) + 3 * F, pose: OFFERS, ...SEAT, ease: 'lin' },
-  { b: picture(WHEN.stops + 0.5) + 5 * F, pose: OFFERS, ...SEAT, ease: 'lin' },
-  { b: picture(WHEN.stops + 0.5) + 8 * F, pose: SNATCHES, ...SEAT, ease: 'lin' },
-  { b: BURST - 3 * F, pose: SNATCHES, ...SEAT, ease: 'lin' },
-  { b: BURST, pose: PRESSES, ...SEAT, ease: 'lin' },
-  { b: BURST, pose: PRESSES, ...SEAT, turn: FULL },
-  ...arc(BURST, WHEN.gun, SEAT, GUN0, TOPS.thrown, (t) => mixPose(mixPose(PRESSES, TOSSED, Math.min(1, t / ((3 * F) / (WHEN.gun - BURST)))), LIMP, Math.max(0, (t - 0.3) / 0.7)), [FULL, 0], [1, 0], early(BURST, WHEN.gun).slice(0, -1)),
+  { b: picture(WHEN.hovers) - F, pose: HOVERS, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.hovers) + 4 * F, pose: HOVERS, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.hovers) + 6 * F, pose: FLINCHES, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.hovers) + 11 * F, pose: FLINCHES, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.hovers) + 15 * F, pose: STOOPS, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.hovers) + 20 * F, pose: STOOPS, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.hovers) + 22 * F, pose: WAVERS, ...SEAT, ease: 'lin' },
+  { b: BURST, pose: WAVERS, ...SEAT, ease: 'lin' },
+  { b: BURST, pose: WAVERS, ...SEAT, turn: FULL },
+  ...arc(BURST, WHEN.gun, SEAT, GUN0, TOPS.thrown, (t) => mixPose(mixPose(WAVERS, TOSSED, Math.min(1, t / ((3 * F) / (WHEN.gun - BURST)))), LIMP, Math.max(0, (t - 0.3) / 0.7)), [FULL, 0], [1, 0], early(BURST, WHEN.gun).slice(0, -1)),
   { b: WHEN.gun, pose: LAID, ...GUN0, turn: -0.6, up: 0, ease: 'lin' },
   { b: KNEES - 10 * F, pose: LAID, ...GUN0, turn: -0.6, up: 0 },
   { b: KNEES - 7 * F, pose: PROPPED, ...GUN0, turn: -0.5, up: 0.2, ease: 'lin' },
