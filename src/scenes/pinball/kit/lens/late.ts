@@ -535,7 +535,7 @@ export const MOUTH = {
 // ground (T131 cj; ONE word for four things laid before the words were: the dark hold nearer and lower with the flipper whole, the way down from the roof
 // to the mouth, the ramp's foot and the trestle's legs in the picture on the throw, the pipe brought to rest): off, every frame's lens is the base's, read
 // from ./late-base, and no other word is read; on, the lens is this file's. Every other word stands on it.
-export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false, boutStands: false, returnByTop: false, pipeOnDrain: false, streetStands: false, jarStands: false, jarFromPane: false }
+export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false, boutStands: false, returnByTop: false, pipeOnDrain: false, streetStands: false, jarStands: false, jarFromPane: false, wingStands: false, roundLeg: false, throwKept: false }
 // crownMeets (a second lay of towerPasses, read only while towerPasses is on; rulings T125 hh, ll, mm): the lens comes down to `level` degrees over him, `lead`
 // frames before the first window, and stays there to `out` of the way to the sixth, so the front's rail he is about to break stands over his glass's
 // top rim and not inside his disc; `low` is added to his place down the picture while it holds.
@@ -1001,6 +1001,18 @@ const toward = (from: V3, to: V3, most: number): V3 => {
   const t = most / ang, rad = (ang * Math.PI) / 180, sin = Math.sin(rad)
   return unit(add(mul(from, Math.sin((1 - t) * rad) / sin), mul(to, Math.sin(t * rad) / sin)))
 }
+// throwKept (read only while throwEven is on): THE THROW'S TWO COUNTS ARE MADE ONCE FOR A TAKE. They depend on the take, on the words and on the
+// two frames they run between, never on the frame asked; so the first asking of a take makes them and every later one reads them, and each
+// frame's lens is the number it was, drawn alone or in a run. They are made again when a word changes or the take is another. What is kept is
+// the two rows of looks and nothing of any frame asked. With the word off they are made on every asking, as before.
+const keptRows = new WeakMap<Take, { words: string; from: number; stop: number; rows: { fore: V3[]; aft: V3[] } }>()
+const keptCounts = (take: Take, from: number, stop: number, counted: () => { fore: V3[]; aft: V3[] }): { fore: V3[]; aft: V3[] } => {
+  const words = JSON.stringify(LAYS), had = keptRows.get(take)
+  if (had && had.words === words && had.from === from && had.stop === stop) return had.rows
+  const rows = counted()
+  keptRows.set(take, { words, from, stop, rows })
+  return rows
+}
 const evenThrow = (take: Take, n: number): View => {
   const raw = winRideRaw(take, n)
   const a = at(take, 'flight'), strike = Math.max(a, at(take, 'hqStrike'))
@@ -1008,12 +1020,17 @@ const evenThrow = (take: Take, n: number): View => {
   const top = asked(take, LATE_NAMES.top), stop = Number.isFinite(top) ? Math.min(strike, Math.max(a, top)) : strike
   if (!(n > from && n < stop)) return raw
   const way = (v: View): V3 => unit(sub(v.at, v.eye))
-  const ways: V3[] = []
-  for (let m = from; m <= stop; m++) ways.push(way(winRideRaw(take, m)))
-  const fore: V3[] = [ways[0]!], aft: V3[] = []
-  for (let i = 1; i < ways.length; i++) fore.push(toward(fore[i - 1]!, ways[i]!, EVEN.most))
-  aft[ways.length - 1] = ways[ways.length - 1]!
-  for (let i = ways.length - 2; i >= 0; i--) aft[i] = toward(aft[i + 1]!, ways[i]!, EVEN.most)
+  const counted = (): { fore: V3[]; aft: V3[] } => {
+    const ways: V3[] = []
+    for (let m = from; m <= stop; m++) ways.push(way(winRideRaw(take, m)))
+    const fore: V3[] = [ways[0]!], aft: V3[] = []
+    for (let i = 1; i < ways.length; i++) fore.push(toward(fore[i - 1]!, ways[i]!, EVEN.most))
+    aft[ways.length - 1] = ways[ways.length - 1]!
+    for (let i = ways.length - 2; i >= 0; i--) aft[i] = toward(aft[i + 1]!, ways[i]!, EVEN.most)
+    return { fore, aft }
+  }
+  // (throwKept: the two counts are the same on every frame of a take, so they are made once for it and read after)
+  const { fore, aft } = LAYS.throwKept ? keptCounts(take, from, stop, counted) : counted()
   const mid = (i: number): V3 => unit(mix3(fore[i]!, aft[i]!, 0.5))
   const whole = Math.floor(n), i = whole - from
   let look = n > whole ? unit(mix3(mid(i), mid(i + 1), n - whole)) : mid(i)
@@ -1045,12 +1062,48 @@ export const winRide = (take: Take, n: number): View => {
     // (jarStands: on the jar's own frames the picture is the jar's standing one; before and after them the bout's picture is what it was)
     const jar = LAYS.jarStands || LAYS.jarFromPane ? jarFrames(take) : null
     if (jar && n >= jar.from && n < jar.to) return { ...jarPicture(), sharp: ball(take, n), open: 0 }
+    // (wingStands: on the frames of the wing's two blows the picture is that blow's standing one; on every other frame the bout's is what it was)
+    const wing = LAYS.wingStands ? wingStand(take, n) : null
+    if (wing) return { ...wing, sharp: ball(take, n), open: 0 }
     // (the look is the standing picture's when he is held whole to the drain's name; its direction is kept, the glass is `glass`, and from the
     //  frame after the gold strike the lens goes straight down by boutSink, its look parallel)
     const still = boutPicture(take, from, to), down = boutSink(take, n)
     return { eye: [still.eye[0], still.eye[1], still.eye[2] - down], at: [still.at[0], still.at[1], still.at[2] - down], fov: BOUT_STANDS.glass, sharp: ball(take, Math.min(to, n)), open: 0 }
   }
-  return LAYS.throwEven ? evenThrow(take, n) : winRideRaw(take, n)
+  const ride = LAYS.throwEven ? evenThrow(take, n) : winRideRaw(take, n)
+  // (roundLeg: before the ramp and on its foot the ride's lens is turned round him, clear of the trestle's legs; elsewhere it is the ride's own)
+  return LAYS.roundLeg ? roundLeg(take, n, ride) : ride
+}
+// roundLeg (a take that names rampOn and rampThrow, the second `least` frames or more after the first): THE LENS GOES ROUND THE TRESTLE'S LEG.
+// He runs through the legs of a trestle of the highway on his way to the ramp and stands behind another on the ramp's foot; the ride's lens,
+// behind him and to the table's right, has a leg on its line to him there. Here the ride's lens and the place it looks at are turned together
+// about the upright line through his middle, toward the table's left, by so many degrees: he is the same size and at the same place in the
+// picture on every frame, and what stands behind him turns. The highway is not touched. `on`: frames counted from rampOn and the degrees on
+// each; `thrown`: the same counted from rampThrow; between two rows the degrees go evenly, so a part frame lies between its whole frames;
+// before the first row and after the last there is no turn. On the two frames on which he is between the legs no turn of this size clears
+// him, and the turn passes through them. A take that lacks either name, or has them closer, gets nothing. With the word off nothing is read.
+export const ROUND_LEG = {
+  least: 6,
+  on: [[-6, 0], [-5, 0.5], [-4, 2.5], [-3, 6], [-2, 9.5], [-1, 8], [0, 5], [1, 2]] as [number, number][],
+  thrown: [[-5, 2], [-4, 4], [-3, 7], [-2, 10], [-1, 12.5], [0, 13.5], [1, 14], [2, 13], [3, 10], [4, 7], [5, 5.5], [6, 5], [7, 4.6], [18, 0]] as [number, number][]
+}
+export const roundLegBy = (take: Take, n: number): number => {
+  const on = asked(take, LATE_NAMES.on), thrown = asked(take, LATE_NAMES.ramp)
+  if (!(thrown - on >= ROUND_LEG.least)) return 0
+  const keys = [...ROUND_LEG.on.map(([d, v]) => [on + d, v] as [number, number]), ...ROUND_LEG.thrown.map(([d, v]) => [thrown + d, v] as [number, number])]
+  if (!(n > keys[0]![0] && n < keys[keys.length - 1]![0])) return 0
+  for (let i = 0; i + 1 < keys.length; i++) {
+    const [a, va] = keys[i]!, [b, vb] = keys[i + 1]!
+    if (n <= b) return b > a ? va + ((vb - va) * (n - a)) / (b - a) : vb
+  }
+  return 0
+}
+const roundLeg = (take: Take, n: number, v: View): View => {
+  const by = roundLegBy(take, n)
+  if (by === 0) return v
+  const he = ball(take, n), r = (by * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r)
+  const round = (q: V3): V3 => [he[0] + c * (q[0] - he[0]) - s * (q[1] - he[1]), he[1] + s * (q[0] - he[0]) + c * (q[1] - he[1]), q[2]]
+  return { ...v, eye: round(v.eye), at: round(v.at) }
 }
 // jarStands (read only while boutStands is on; a take that names jarCorner and after it jarGuide, both inside the bout): THE JAR'S LAP HAS A
 // STANDING PICTURE OF ITS OWN. Its lens stands just inside the Corporate tier's top wall, on the beach's side of the middle, and looks down the
@@ -1070,6 +1123,37 @@ const jarFrames = (take: Take): { from: number; to: number } | null => {
   const pane = LAYS.jarFromPane ? asked(take, 'jarPane') : NaN
   if (pane > corner && pane < guide) return { from: shownOn(pane), to }
   return LAYS.jarStands ? { from: shownOn(corner), to } : null
+}
+// wingStands (read only while boutStands is on; a take that names wingBent or wingHangs inside the bout): THE DOOR'S WING, BENT AND THEN HANGING,
+// IS SEEN FROM NEAR, each blow in a standing picture of its own. A lens of these does not move, turn or change its glass. Each row is one
+// picture: `blow`, the take's name it is laid for; it is cut in `lead` film pictures (even frames of the scene) before the picture that blow is
+// shown on, and holds through `leave` film pictures after it, or, where the take names `back` after the blow and inside the bout, up to the
+// picture before the one `back` is shown on, so that `back`'s blow and his leaving it share the bout's own picture. The next picture is the
+// bout's own again. The lens stands `side` balls to the table's right of the middle, `down` balls down the table from the tier's top wall and
+// `over` balls over its floor; `look` is the place it looks at, counted the same way. The jar's picture goes first on its own frames. A take
+// that lacks a row's name gets nothing of that row. With the word off nothing here is read.
+export const WING = [
+  { blow: 'wingBent', lead: 4, leave: 3, back: '', side: 0, down: 10.75, over: 1.5, look: [-1.3, 5.14, 0.47] as V3, fov: 31.2 },
+  { blow: 'wingHangs', lead: 5, leave: 3, back: 'saveBat.1', side: 2, down: 8.25, over: 5, look: [1.46, 6.42, 0.77] as V3, fov: 40.5 }
+] as const
+export const wingFrames = (take: Take): { from: number; to: number; row: number }[] => {
+  const first = boutFrom(take), last = boutTo(take), out: { from: number; to: number; row: number }[] = []
+  if (!Number.isFinite(first)) return out
+  WING.forEach((w, row) => {
+    const blow = asked(take, w.blow), back = w.back ? asked(take, w.back) : NaN
+    if (!(blow > first && blow < last)) return
+    const from = shownOn(blow) - 2 * w.lead, to = back > blow && back < last ? shownOn(back) : shownOn(blow) + 2 * w.leave + 2
+    if (from > first && to > from && to <= last) out.push({ from, to, row })
+  })
+  return out
+}
+const wingStand = (take: Take, n: number): View | null => {
+  for (const f of wingFrames(take)) {
+    if (!(n >= f.from && n < f.to)) continue
+    const w = WING[f.row]!
+    return { eye: [MID + w.side, Y0 + w.down, G0 + w.over], at: [MID + w.look[0], Y0 + w.look[1], G0 + w.look[2]], fov: w.fov }
+  }
+  return null
 }
 export const jarPicture = (): View => ({ eye: [MID + JAR.side, Y0 + JAR.in, G0 + JAR.over], at: [MID + JAR.look[0], Y0 + JAR.look[1], G0 + 0.5], fov: JAR.fov })
 // The frames the standing picture holds him on. FROM: the take's mark for the carpet (shot5.4) where the take has it between the flight and
