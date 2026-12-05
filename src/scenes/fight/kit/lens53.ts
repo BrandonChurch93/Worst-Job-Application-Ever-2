@@ -55,9 +55,10 @@ const WHOLE: Glass = { on: 'arena', at: [730, 600], lift: 140, az: -125, el: 36,
 const KNOCK: Glass = { on: 'arena', at: [340, 590], lift: 40, az: -80, el: 4, tall: 280, fov: 50, open: 0 }
 const THROWN: Glass = { on: 'arena', at: [460, 260], lift: 100, az: -100, el: 6, tall: 300, fov: 50, open: 0 }
 const SOLE: Glass = { on: 'arena', at: [300, 440], lift: 60, az: -80, el: 4, tall: 335, fov: 30, open: 0 }
-const KNEE: Glass = { on: 'arena', at: [485, 565], lift: 120, az: -135, el: 8, tall: 240, fov: 46, open: 0 }
-const DECK: Glass = { on: 'arena', at: [830, 704], lift: 200, az: -75, el: 10, tall: 330, fov: 36, open: 0 }
-const PANE: Glass = { on: 'arena', at: [1560, 550], lift: 100, az: -150, el: 38, tall: 560, fov: 40, open: 0 }
+const KNEE: Glass = { on: 'arena', at: [465, 585], lift: 50, az: -131.8, el: 40.8, tall: 194, fov: 60, open: 0 }
+const RUN: Glass = { on: 'arena', at: [470, 600], lift: 10, az: -138.4, el: 51.2, tall: 222, fov: 60, open: 0 }
+const DECK: Glass = { on: 'arena', at: [650, 703], lift: 340, az: -99, el: 46.7, tall: 304, fov: 36, open: 0 }
+const PANE: Glass = { on: 'arena', at: [1000, 600], lift: 100, az: -133.6, el: 45, tall: 765, fov: 50, open: 0 }
 
 export const ROWS53: readonly Row53[] = [
   { id: 'B1-click', from: '9.1', until: '9.3', a: FLING },
@@ -88,11 +89,12 @@ export const ROWS53: readonly Row53[] = [
   { id: 'V2-thrown', from: '31.3', until: '31.4+', a: THROWN },
   { id: 'V2-rocket', from: '31.4+', until: '32.1', a: { ...THROWN, over: [0.3, 0.33] }, b: SOLE },
   { id: 'V2-pillar', from: '32.1', until: '32.3', a: SOLE },
-  { id: 'V3-pin', from: '32.3', until: '33.2+', a: SOLE },
-  { id: 'V3-rise', from: '33.2+', until: '33.3', a: { ...SOLE, over: [0, 0.9], ease: [0, 1] }, b: KNEE },
+  { id: 'V3-pin', from: '32.3', until: '33.2a', a: SOLE },
+  { id: 'V3-rise', from: '33.2a', until: '33.3', a: KNEE },
   { id: 'V3-knee', from: '33.3', until: '34.1', a: KNEE },
-  { id: 'V4-deck', from: '34.1', until: '34.3+', a: DECK },
-  { id: 'V4-throw', from: '34.3+', until: '34.4', a: { ...DECK, over: [0.14, 0.72], ease: [0, 1] }, b: PANE },
+  { id: 'V4-run', from: '34.1', until: '34.2', a: { ...KNEE, over: [0.18, 0.9], ease: [0, 1] }, b: RUN },
+  { id: 'V4-deck', from: '34.2', until: '34.3+', a: DECK },
+  { id: 'V4-throw', from: '34.3+', until: '34.4', a: { ...DECK, over: [0.24, 0.66], ease: [0, 1] }, b: PANE },
   { id: 'V4-pane', from: '34.4', until: '35.1', a: PANE },
   { id: 'S1-lies', from: '42.1e', until: '43.1', a: LIES },
   { id: 'S2-bores', from: '43.1', until: '44.1', a: BORES },
