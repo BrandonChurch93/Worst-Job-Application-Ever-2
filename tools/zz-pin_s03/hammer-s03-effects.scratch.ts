@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD. It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the trial as drawn in scratch (md5 918803147153ba473ab65d397e409b68 on my machine) with eight older comments shortened, the code equal: sequence 3's effects. On a take that lays the firehouse's slam inside the sequence every call is as it stood. On a take that does not, the sequence is the Street: his fire and his scorch are called only from the frame the names file gives for them, the bat's ring and the click's streak and flash lie on the bat the take lands him on, and nothing of the hold or the kick falls inside the sequence. Two soft switches are new, each read by its word from the switch file and off where the word is missing: flameFromSteel (his fire counts from the steel ball's blow on him where the take names it) and streetBlowsLit (the effects kit's blow at each contact the take names on him on the Street and at the steel ball's, the largest; three of them are a small hard light laid on his rim as the lens sees him, on the side of the thing struck; off, those contacts are bare). The trial of one flash on the bat's crest is taken out. The older soft switches are as they stood. No switch file is beside it. It needs the hero, table, names and cues trials beside it.
+// SCRATCH, UNREAD. It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the trial as drawn in scratch (md5 c99f1d7118a18e1c9bbf8fb573603158 on my machine) with eight older comments shortened, the code equal: sequence 3's effects. On a take that lays the firehouse's slam inside the sequence every call is as it stood. On a take that does not, the sequence is the Street: his fire and his scorch are called only from the frame the names file gives for them, the bat's ring and the click's streak and flash lie on the bat the take lands him on, and nothing of the hold or the kick falls inside the sequence. Three soft switches are new, each read by its word from the switch file and off where the word is missing: flameFromSteel (his fire counts from the steel ball's blow on him where the take names it), streetBlowsLit (the effects kit's blow at each contact the take names on him on the Street and at the steel ball's, the largest; three of them are a small hard light laid on his rim as the lens sees him on the contact's own frame, on the side of the thing struck; off, those contacts are bare) and scorchSoft (the scorch trail is handed the effects kit's soft at 0.5, so its marks are smudges without hard sides; off, or beside a kit that does not know the word, the trail is as it stands). The trial of one flash on the bat's crest is taken out. The older soft switches are as they stood. No switch file is beside it. It needs the hero, table, names and cues trials beside it.
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the effects layer, by pin_s03: which effect of the kit is called on which frame, and how far. The effects are the
 // effects helper's; this file says which, when and with what. A plain function of n; no memory. Everything of the world (steam, fire, embers, the
 // scorch) is handed the take's true seconds, so it slows with the film; the pointer's ring and the click's ring of light are his and run on n.
@@ -179,6 +179,9 @@ const WALL = { on: (SWITCHES as unknown as Record<string, unknown>).wallBlowOffG
 // thinner and paler away from him, soft at its edge (the effects kit's `burn`; a kit without the word draws the trail as it was). ITS OWN
 // SWITCH, scorchBurn, read softly: a switch file without the word hands nothing.
 const BURN = { on: (SWITCHES as unknown as Record<string, unknown>).scorchBurn === true, long: 20 } // `long`: the trail's most length in frames, the kit's `burn` (T130 bd 3)
+// THE SCORCH TRAIL AS SMUDGES WITH NO HARD SIDES: the effects kit's `soft` for the trail, behind its own soft switch, scorchSoft. Off, the word
+// missing, or a kit that does not know `soft`: the trail as it stands.
+const SMUDGE = { on: (SWITCHES as unknown as Record<string, unknown>).scorchSoft === true, soft: 0.5 }
 // THE STREET'S BLOWS LIT AT THE CONTACT: each blow the take names on him in this sequence before the top wall, and the steel ball's blow, takes
 // the kit's own blow where the two touch. ITS OWN SWITCH, streetBlowsLit, read softly: a switch file without the word draws these contacts
 // bare. Nothing of it is typed to a frame: the frames are the take's names and the place of each touch is the take's own (his place where his
@@ -201,15 +204,17 @@ const touchOf = (f: number): { x: number; y: number; z: number; ux: number; uy: 
   for (let m = f - 1 + 0.125; m < f + 1e-9; m += 0.125) { const a = ballAt(m - 0.125), b = ballAt(m), dx = b.vx - a.vx, dy = b.vy - a.vy, d = Math.hypot(dx, dy); if (d > best.d) best = { d, x: a.x, y: a.y, z: a.z + 0.5, ux: d > 0 ? -dx / d : 0, uy: d > 0 ? -dy / d : 0 } }
   return best
 }
-// The place of a blow's light. At the touch: half a ball from his middle toward the thing struck. On his rim as the lens sees him: the same
-// way laid flat to the lens of the blow's own frame (its share along the lens's line taken off), `out` balls from his middle.
+// The place of a blow's light. At the touch: half a ball from his middle toward the thing struck. On his rim as the lens sees him: from his
+// middle on the name's own frame (the picture the light is full on; he has left the touch by then), the same way laid flat to the lens of
+// that frame (its share along the lens's line taken off), `out` balls out.
 const litAt = (c: Draw extends (c: infer C, ...r: never[]) => unknown ? C : never, f: number, rim: boolean): { x: number; y: number; z: number } => {
   const t = touchOf(f)
   if (!rim) return { x: t.x + 0.5 * t.ux, y: t.y + 0.5 * t.uy, z: t.z }
-  const eye = eyeAt({ ...c, n: f }), m = toWorld(t.x * BALL, t.y * BALL, t.z * BALL), e = [eye[0] - m[0], eye[1] - m[1], eye[2] - m[2]], far = Math.hypot(e[0]!, e[1]!, e[2]!) || 1
+  const b = ballAt(f), h = { x: b.x, y: b.y, z: b.z + 0.5 }
+  const eye = eyeAt({ ...c, n: f }), m = toWorld(h.x * BALL, h.y * BALL, h.z * BALL), e = [eye[0] - m[0], eye[1] - m[1], eye[2] - m[2]], far = Math.hypot(e[0]!, e[1]!, e[2]!) || 1
   const d = [t.ux, -t.uy, 0], along = (d[0]! * e[0]! + d[1]! * e[1]! + d[2]! * e[2]!) / far
   const flat = [d[0]! - (e[0]! / far) * along, d[1]! - (e[1]! / far) * along, d[2]! - (e[2]! / far) * along], l = Math.hypot(flat[0]!, flat[1]!, flat[2]!) || 1
-  return { x: t.x + (LIT.out * flat[0]!) / l, y: t.y - (LIT.out * flat[1]!) / l, z: t.z + (LIT.out * flat[2]!) / l }
+  return { x: h.x + (LIT.out * flat[0]!) / l, y: h.y - (LIT.out * flat[1]!) / l, z: h.z + (LIT.out * flat[2]!) / l }
 }
 // Where his far rim meets the wall: the take's place of him at his nearest to the wall within the frame before the name (the name is the whole
 // frame after the touch), half a ball beyond his middle.
@@ -312,7 +317,7 @@ export const draw: Draw = (c, out) => {
   const sinceKick = Math.floor(n + 1e-6) - at('kick')
   const lowFire = hammer() && (SEEN.on ? sinceKick >= 0 && sinceKick <= standOf('kick') : since(n, 'kick') >= 0 && since(n, 'kick') < standOf('kick'))
   if (f.fire.on) fx.burn(out, { n, clock, ball, was, lit: f.fire.seconds * FPS, soft: true, ...(lowFire ? { level: KICK.fire } : {}), ...(FIRE_PALE ? { pale: 1 } : {}) })
-  if (f.scorch.on) fx.scorch(out, { was: wasAt(f.scorch.to), frames: f.scorch.to - f.scorch.from, left: f.scorch.left, ...(BURN.on ? { burn: BURN.long } : {}) })
+  if (f.scorch.on) fx.scorch(out, { was: wasAt(f.scorch.to), frames: f.scorch.to - f.scorch.from, left: f.scorch.left, ...(BURN.on ? { burn: BURN.long } : {}), ...(SMUDGE.on ? { soft: SMUDGE.soft } : {}) })
   // The pointer's ring round the flipper: flickering from the kick, lit while his point is on the flipper, bursting outward at the click. The click's
   // ring of light over the glass.
   // ON THE CLICK: A STREAK ALONG THE FLIPPER'S FLANK, four frames, dying (ruling T112 e: the burst's
