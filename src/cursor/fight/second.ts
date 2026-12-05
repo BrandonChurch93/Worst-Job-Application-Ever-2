@@ -1,4 +1,5 @@
-import { PANES } from '../../arena/layout'
+import { PAGE, PANES } from '../../arena/layout'
+import { HOLES, onEdge } from '../../arena/wounds/plan'
 import { GRID } from '../../scenes/fight/clock/table'
 import { POSES, STAND, mixPose, shoulderOf, type StandPose, type V2, type V3 } from '../stand/rig'
 import { LAID, figAt, laidOut, type FigKey } from './figure'
@@ -46,6 +47,12 @@ const SWIPE: Spot = { x: 1115, y: 895, h: 160 }
 const MEETS = HUSH[0]!
 const TOUCH: Spot = { x: MEETS.x, y: MEETS.y, h: MEETS.h ?? 0 }
 const TOPS = { thrown: 420, bolt: 450, hop: 120, trench: 45 } as const
+const MOUTH = HOLES.find((o) => o.kind === 'gun' && Math.hypot(o.x + PAGE.w / 2 - GUN3.x, PAGE.h / 2 - o.y - GUN3.y) < 1)!
+const OUTSIDE = 1.14, RESTS = 2, GRIPS = [3.44, 4.05] as const
+const rim = (angle: number): V3 => {
+  const e = onEdge(MOUTH, angle, OUTSIDE)
+  return [(e.x + PAGE.w / 2 - GUN3.x) / SIZE, RESTS, (PAGE.h / 2 - e.y - GUN3.y) / SIZE]
+}
 
 const WHEN = {
   begins: beat(35, 1), walks: beat(35, 1), reaches: beat(35, 3), stops: beat(35, 4), burst: beat(36, 1), gun: beat(36, 2.5), knee: beat(36, 3), up: beat(36, 4), leaps: beat(36, 4.5),
@@ -105,6 +112,14 @@ const SHOVES: StandPose = { ...POSES.knees, hip: [6, 22], lean: -0.35, hands: [[
 const SLIPPED: StandPose = { ...SHOVES, hip: [10, 13], lean: -0.52, hands: [[-24, 22, 6], [46, 2, 6]] }
 const NURSES: StandPose = { ...SHOVES, hip: [5, 20], lean: -0.24, hands: [[-6, 14, 6], [17, 21, 6]] }
 const SHY: StandPose = mirrored(CROUCH)
+const KNEELS: StandPose = mirrored(POSES.knees)
+const CLAWS: StandPose = { ...KNEELS, hip: [-9, 14], lean: 0.5, hands: [rim(GRIPS[0]), rim(GRIPS[1])], grip: [1, 1], strain: 0.8 }
+const REACHES: StandPose = { ...mixPose(KNEELS, CLAWS, 0.45), hands: [[(KNEELS.hands[0][0] + CLAWS.hands[0][0]) / 2, 14, CLAWS.hands[0][2] / 2], [(KNEELS.hands[1][0] + CLAWS.hands[1][0]) / 2, 14, (KNEELS.hands[1][2] + CLAWS.hands[1][2]) / 2]] }
+const HEAVES: StandPose = { ...CLAWS, hip: [-14, 23], lean: 0.6, strain: 1 }
+const LOSES: StandPose = { ...HEAVES, hip: [-7, 12], lean: 0.74, hands: [[CLAWS.hands[0][0] + 16, 10, CLAWS.hands[0][2]], CLAWS.hands[1]], grip: [0, 1] }
+const CLAWED: StandPose = { ...CLAWS, hip: [-10, 16], lean: 0.45 }
+const GATHERS: StandPose = mirrored(mixPose(POSES.knees, CROUCH, 0.6))
+const BUCKLES: StandPose = { ...TURNED, hip: [-4, 20], lean: 0.26, hands: [[-30, 20, 5], [30, 22, 5]] }
 const PIVOTS: StandPose = { ...READY, hip: [-4, 26], lean: -0.05, feet: [[-22, 0], [18, 0]] }
 const TOES: StandPose = { ...READY, hip: [0, 36], lean: -0.08 }
 const DIPS: StandPose = { ...READY, hip: [0, 26], lean: -0.12 }
@@ -190,6 +205,7 @@ const BENDS35: StandPose = { ...LOWEST, hip: [LOWEST.hip[0] + 1, LOWEST.hip[1]],
 const PRESSES: StandPose = { ...BENDS35, hands: [BENDS35.hands[0], tipped(BENDS35, NEAR35)] }
 const BURST = picture(WHEN.burst), HIT = picture(WHEN.punch), SHOT = picture(WHEN.bolt), PALMS = picture(WHEN.blast), CAUGHT = picture(WHEN.swipe)
 const KNEES = picture(WHEN.knee), SLIPS = picture(WHEN.knee + 0.5), STANDS = picture(WHEN.up), SHIED = picture(WHEN.lands + 0.5), THIRD = picture(WHEN.lands + 1), SPENT = picture(WHEN.spent), FISTS = picture(WHEN.fists)
+const K40 = picture(WHEN.kneels), D40 = picture(WHEN.kneels + 0.5), P40 = picture(WHEN.palms)
 const SLUMPS = 2.2
 const slumps = (): Key[] => {
   const b0 = PALMS + 4 * F, b1 = WHEN.falls + 0.2
@@ -290,9 +306,22 @@ export const SECOND: readonly Key[] = [
   ...arc(SHOT, WHEN.hole, END, GUN3, TOPS.bolt, (t) => mixPose(mixPose(BRAKES, BLOWN, Math.min(1, t / ((2 * F) / (WHEN.hole - SHOT)))), LIMP, Math.max(0, (t - 0.6) / 0.4)), [0, 0.5], [1, 0], early(SHOT, WHEN.hole).slice(0, -1)),
   { b: WHEN.hole, pose: LAID, ...GUN3, turn: 0.5, up: 0, ease: 'lin' },
   { b: WHEN.hole + 0.15, pose: LAID, ...GUN3, turn: 0.5, up: 0 },
-  { b: WHEN.kneels, pose: mirrored(POSES.knees), ...GUN3, up: 1 },
-  { b: WHEN.kneels + 0.5, pose: mirrored(mixPose(POSES.knees, CROUCH, 0.6)), ...GUN3 },
+  { b: WHEN.kneels, pose: KNEELS, ...GUN3, up: 1 },
+  { b: K40 + 2 * F, pose: REACHES, ...GUN3, ease: 'lin' },
+  { b: K40 + 4 * F, pose: CLAWS, ...GUN3, ease: 'lin' },
+  { b: K40 + 8 * F, pose: CLAWS, ...GUN3 },
+  { b: K40 + 11 * F, pose: HEAVES, ...GUN3, ease: 'lin' },
+  { b: K40 + 13 * F, pose: HEAVES, ...GUN3 },
+  { b: D40, pose: LOSES, ...GUN3, ease: 'lin' },
+  { b: D40 + 5 * F, pose: LOSES, ...GUN3 },
+  { b: D40 + 8 * F, pose: CLAWED, ...GUN3, ease: 'lin' },
+  { b: P40 - 5 * F, pose: CLAWED, ...GUN3 },
+  { b: P40 - 3 * F, pose: GATHERS, ...GUN3, ease: 'lin' },
+  { b: P40 - F, pose: TURNED, ...GUN3, ease: 'lin' },
   { b: WHEN.palms, pose: TURNED, ...GUN3 },
+  { b: P40 + 5 * F, pose: TURNED, ...GUN3 },
+  { b: P40 + 7 * F, pose: BUCKLES, ...GUN3, ease: 'lin' },
+  { b: P40 + 13 * F, pose: CUPS, ...GUN3 },
   { b: WHEN.flies, pose: CUPS, ...GUN3 },
   { b: WHEN.flies + (PALMS - WHEN.flies) / 2, pose: HIPS, ...mid(GUN3, FIRES, 0.5), h: FIRES.h, ease: 'lin' },
   { b: PALMS - 4 * F, pose: HIPS, ...mid(GUN3, FIRES, 1 - (4 * F) / (PALMS - WHEN.flies)), ease: 'lin' },

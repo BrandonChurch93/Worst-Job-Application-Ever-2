@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PANES } from '../src/arena/layout'
+import { HOLES, inMouth, lx, ly } from '../src/arena/wounds/plan'
 import { OUTLINE, UNIT } from '../src/cursor/contract'
 import { heroHush } from '../src/cursor/fight/hush'
 import { HERO, beat } from '../src/cursor/fight/plain'
@@ -506,6 +507,30 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     }
     expect(from(on(t + 4), SPOT.faces)).toBeLessThan(0.5)
     expect(alike(frame(T.lands), frame(T.hops))).toBeLessThanOrEqual(8)
+  })
+
+  it('40.1 to 40.2+: kneeling in the hole he throws both hands onto its rim in four pictures, heaves his middle 10 px or more up, one hand comes off and his middle drops 15 px or more in two pictures by 40.1+ while the other hand keeps its hold, he gets both hands on the rim again, is on his feet in four pictures by 40.2, his knees give 12 px or more, and at most eight pictures are alike from his landing to the flight; on every one of those pictures he is on the one spot, and a hand lower than 4 px lies on the floor outside the mouth of the hole, never over it', () => {
+    const k = frame(T.kneels), d = frame(T.kneels + 0.5), p = frame(T.palms), z = frame(T.flies), g = SPOT.gun3
+    const o = HOLES.find((q) => q.kind === 'gun' && Math.hypot(q.x - lx(g.x), q.y - ly(g.y)) < 1)!
+    const over = (q: { x: number; y: number }, part = 1): boolean => inMouth(o, lx(g.x + (q.x - g.x) * part), ly(g.y + (q.y - g.y) * part))
+    const grips = (f: number, i: 0 | 1): boolean => { const h = hand(on(f), i); return h.z < 4 && !over(h) && over(h, 0.8) }
+    for (const f of [k + 4, k + 8, k + 13, d + 8]) for (const i of [0, 1] as const) expect(grips(f, i)).toBe(true)
+    expect(bodyAt(on(k + 11)).z - bodyAt(on(k + 8)).z).toBeGreaterThanOrEqual(10)
+    expect(hand(on(d), 0).z - hand(on(d - 2), 0).z).toBeGreaterThanOrEqual(8)
+    expect(over(hand(on(d), 0))).toBe(true)
+    expect(bodyAt(on(d - 2)).z - bodyAt(on(d)).z).toBeGreaterThanOrEqual(15)
+    for (let f = d - 2; f <= d + 5; f++) expect(grips(f, 1)).toBe(true)
+    expect(bodyAt(on(p)).z - bodyAt(on(p - 4)).z).toBeGreaterThanOrEqual(20)
+    expect(bodyAt(on(p + 5)).z - bodyAt(on(p + 7)).z).toBeGreaterThanOrEqual(12)
+    expect(alike(frame(T.hole), z + 1)).toBeLessThanOrEqual(8)
+    for (let f = frame(T.hole) + 2; f <= z; f++) {
+      expect(from(on(f), g)).toBeLessThan(0.01)
+      expect(on(f).ground).toBe(0)
+      for (const i of [0, 1] as const) {
+        const h = hand(on(f), i)
+        if (h.z < 4) expect(over(h)).toBe(false)
+      }
+    }
   })
 
   it('40.4: after the blast his fall starts slowly, so eight pictures are alike from the blast frame and the ninth is not', () => {
