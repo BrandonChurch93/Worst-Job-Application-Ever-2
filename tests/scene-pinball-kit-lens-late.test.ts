@@ -5,7 +5,7 @@ import { has } from '../src/scenes/pinball/clock'
 import { lateViewAt as baseViewAt } from '../src/scenes/pinball/kit/lens/late-base'
 import { NAMES, take } from '../src/scenes/pinball/kit/lens/take'
 import { seen } from '../src/scenes/pinball/kit/lens/math'
-import { LAYS, pipeCut, HQ, TOWER, DARK, DOORS_TOP, DOORWAY, LATE_NAMES, LATE_SHOTS, MOUTH, PIPE, SHOULDER, darkEye, darkFlipper, darkFrames, holdEye, lateViewAt, shoulder, streetFlipper, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
+import { LAYS, pipeCut, HQ, TOWER, TOP_ROOM, THUD, PLACES, endStands, roomStands, DARK, DOORS_TOP, DOORWAY, LATE_NAMES, LATE_SHOTS, MOUTH, PIPE, SHOULDER, darkEye, darkFlipper, darkFrames, holdEye, lateViewAt, shoulder, streetFlipper, lateLensAt, lateLensOf, lateShotAt, pipeHome, roofAt, tubeRide, winRide } from '../src/scenes/pinball/kit/lens/late'
 import { spanTake } from '../src/scenes/pinball/kit/s05-standin-take'
 import { steelAt } from '../src/scenes/pinball/kit/standin-s04-take'
 import { railOf, table } from '../src/table/layout'
@@ -350,7 +350,7 @@ describe('the lens of sequences 4 and 5', () => {
   })
   it('with every word of LAYS false the lens is the base\'s on every frame from shot4.4 to out, whatever the take; and no other word is read without the ground (T131 bo, T131 cj)', () => {
     const from = take.frameOf(NAMES.dark), to = take.frameOf(NAMES.out)
-    for (const on of [[], RIDES.slice(1)]) {
+    for (const on of [[], RIDES.slice(1), Object.keys(LAYS).filter((k) => k !== 'ground')]) {
       words(...on)
       for (let n = from - 1; n <= to; n++) expect(lateViewAt(take, n), `n ${n}`).toEqual(baseViewAt(take, n))
     }
@@ -472,5 +472,100 @@ describe('the lens of sequences 4 and 5', () => {
     }
     words(...RIDES, 'towerHeld', 'endHeld')
     if (has('flipperThud') && has('globeKnock')) for (let n = span[0] + 1; n <= span[1]; n++) expect(turnOf(lateViewAt(take, n - 1)!, lateViewAt(take, n)!), `n ${n}`).toBeLessThan(4)
+  })
+
+  it.skipIf(!later || !has('topStrike') || !has('flipperOn'))('ON A LATER LAY, with topRoom on as well (T128 l): no frame outside the raise is changed; on topStrike he stands lower in the picture than without the word, by as much as the word names or more; lens and glass are as without it; from kickBack to flipperOn he is a fifth of the height or more, whole in the picture, and the lens turns 4 degrees a frame at most (T82)', () => {
+    const top = take.frameOf('topStrike'), on = take.frameOf('flipperOn'), from = take.frameOf(NAMES.dark), back = take.frameOf('kickBack')
+    words(...RIDES)
+    const without: ReturnType<typeof lateViewAt>[] = []
+    for (let n = from; n <= on + 4; n++) without.push(lateViewAt(take, n))
+    words(...RIDES, 'topRoom')
+    for (let n = from; n <= on + 4; n++) {
+      const v = lateViewAt(take, n)!, w = without[n - from]!
+      if (n <= top - TOP_ROOM.lead || n >= on) { expect(v, `n ${n}`).toEqual(w); continue }
+      expect(v.eye, `n ${n}`).toEqual(w.eye)
+      expect(v.fov, `n ${n}`).toBe(w.fov)
+    }
+    const b = take.ballAt(top), he = seen(lateViewAt(take, top)!, [b.x, b.y, b.z + 0.5]), was = seen(without[top - from]!, [b.x, b.y, b.z + 0.5])
+    expect(he.y).toBeGreaterThanOrEqual(Math.min(TOP_ROOM.high, Math.max(was.y, TOP_ROOM.high)) - 0.02)
+    expect(he.y).toBeGreaterThanOrEqual(was.y)
+    for (let n = back; n <= on; n++) {
+      const v = lateViewAt(take, n)!, q = take.ballAt(n), h = seen(v, [q.x, q.y, q.z + 0.5])
+      expect(h.ball, `n ${n}`).toBeGreaterThanOrEqual(0.2)
+      expect(h.x - (h.ball / 2) * (9 / 16), `n ${n}`).toBeGreaterThanOrEqual(0)
+      expect(h.x + (h.ball / 2) * (9 / 16), `n ${n}`).toBeLessThanOrEqual(1)
+      expect(h.y - h.ball / 2, `n ${n}`).toBeGreaterThanOrEqual(0)
+      expect(h.y + h.ball / 2, `n ${n}`).toBeLessThanOrEqual(1)
+      if (n > back) expect(turnOf(lateViewAt(take, n - 1)!, v), `n ${n}`).toBeLessThanOrEqual(4)
+    }
+  })
+
+  it.skipIf(!later || !has('flipperThud') || !has('globeKnock') || !has('windowsRoof'))('ON A LAY WITH THE END AND THE WINDOWS, with endHeld, towerHeld and thudStill on (T131 fi): no frame is changed before the last throw or, where that is sooner, before the look begins to come down from the tower; from the frame before flipperThud to drainIn nothing of the lens moves; he is whole in the picture on every frame after the last throw; alone, without endHeld, the word changes nothing', () => {
+    let last = take.frameOf('doorHurl.1')
+    for (let k = 2; has(`doorHurl.${k}`); k++) last = take.frameOf(`doorHurl.${k}`)
+    const thud = take.frameOf('flipperThud'), drain = take.frameOf('drainIn'), tube = take.frameOf(NAMES.tube), from = take.frameOf(NAMES.dark)
+    words(...RIDES, 'towerHeld')
+    const alone: unknown[] = []
+    for (let n = from; n < tube; n++) alone.push(lateViewAt(take, n))
+    words(...RIDES, 'towerHeld', 'thudStill')
+    for (let n = from; n < tube; n++) expect(lateViewAt(take, n), `n ${n}`).toEqual(alone[n - from])
+    const same = Math.min(last, Math.min(take.frameOf('windowsRoof') + TOWER.fall, thud - THUD.down) - TOWER.fall)
+    words(...RIDES, 'endHeld', 'towerHeld')
+    const without: unknown[] = []
+    for (let n = from; n <= same; n++) without.push(lateViewAt(take, n))
+    words(...RIDES, 'endHeld', 'towerHeld', 'thudStill')
+    for (let n = from; n <= same; n++) expect(lateViewAt(take, n), `n ${n}`).toEqual(without[n - from])
+    const held = lateViewAt(take, thud)!
+    for (let n = last + 1; n < tube; n++) {
+      const v = lateViewAt(take, n)!, b = take.ballAt(n), he = seen(v, [b.x, b.y, b.z + 0.5])
+      if (n >= thud - THUD.still && n <= drain) {
+        expect(v.eye, `n ${n}`).toEqual(held.eye)
+        for (let i = 0; i < 3; i++) expect(Math.abs(v.at[i] - held.at[i]), `n ${n}`).toBeLessThan(1e-3)
+        expect(v.fov, `n ${n}`).toBe(held.fov)
+      }
+      expect(he.ball, `n ${n}`).toBeGreaterThanOrEqual(1 / 8)
+      expect(he.x - (he.ball / 2) * (9 / 16), `n ${n}`).toBeGreaterThanOrEqual(0)
+      expect(he.x + (he.ball / 2) * (9 / 16), `n ${n}`).toBeLessThanOrEqual(1)
+      expect(he.y - he.ball / 2, `n ${n}`).toBeGreaterThanOrEqual(0)
+      expect(he.y + he.ball / 2, `n ${n}`).toBeLessThanOrEqual(1)
+      // (the price of the word, known: the look comes down from the tower sooner and quicker; it stays under the bound of the lens that rides)
+      expect(turnOf(lateViewAt(take, n - 1)!, v), `n ${n}`).toBeLessThan(5)
+    }
+  })
+
+  it('THE DOOR\'S STANDING PICTURES (T131 fa), reckoned from the table alone: the end holds the golden doors to their top, the door, both flippers\' tips and the mouth, the pivots on the picture\'s side edges to a hundredth of its width; each room holds the door with his glass at its reach and its own flipper; lower, the end\'s place holds the same', () => {
+    const inside = (v: ReturnType<typeof endStands>, p: [number, number, number], what: string): void => {
+      const q = seen(v, p)
+      expect(q.x, what).toBeGreaterThanOrEqual(0)
+      expect(q.x, what).toBeLessThanOrEqual(1)
+      expect(q.y, what).toBeGreaterThanOrEqual(0)
+      expect(q.y, what).toBeLessThanOrEqual(1)
+    }
+    const door = table.holds.find((h) => h.id === 'corporate.revolving')!, gap = table.openings.find((q) => q.id === 'corporate.exit')!, tips = table.openings.find((q) => q.id === 'corporate.flipper.gap')!
+    // (the carpet: the golden doors' middle is half their height over it)
+    const floor = 2 * DOORWAY[2] - DOORS_TOP[2]
+    for (const v of [endStands(), endStands(PLACES.end.low)]) {
+      inside(v, DOORS_TOP, 'the golden doors\' top')
+      inside(v, [door.c[0], door.c[1], floor + PLACES.tall], 'the door\'s top')
+      // (he a fifth at the golden doors and the flippers whole from pivot to pivot do not both go into one picture from here: the pivots lie on the edges)
+      for (const f of table.flippers) if (f.id.startsWith('corporate.')) {
+        const q = seen(v, [f.pivot[0], f.pivot[1], floor])
+        expect(q.x, f.id).toBeGreaterThan(-0.01)
+        expect(q.x, f.id).toBeLessThan(1.01)
+        expect(q.y, f.id).toBeLessThan(1)
+      }
+      inside(v, [tips.a[0], tips.a[1], floor], 'the left flipper\'s tip')
+      inside(v, [tips.b[0], tips.b[1], floor], 'the right flipper\'s tip')
+      inside(v, [gap.a[0], gap.a[1], floor], 'the mouth')
+      inside(v, [gap.b[0], gap.b[1], floor], 'the mouth')
+      // he is `size` of the height at the golden doors, the farthest he comes from this lens
+      expect(seen(v, [DOORWAY[0], DOORWAY[1] + PLACES.kick, floor + 0.5]).ball).toBeCloseTo(PLACES.size, 3)
+    }
+    for (const side of [1, -1] as const) {
+      const v = roomStands(side), flip = table.flippers.find((f) => f.id === `corporate.flipper.${side > 0 ? 'right' : 'left'}`)!
+      for (const dx of [-1, 1]) inside(v, [door.c[0] + dx * (door.r + 0.5), door.c[1], floor], 'the door with his glass')
+      inside(v, [door.c[0], door.c[1], floor + PLACES.tall], 'the door\'s top')
+      inside(v, [flip.pivot[0], flip.pivot[1], floor], flip.id)
+    }
   })
 })

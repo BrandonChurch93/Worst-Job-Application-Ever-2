@@ -249,6 +249,14 @@ export const RETURN = { off: [-1.5, 0, 5] as V3, with: [0.3, 0.75] as [number, n
 // returnHigh (a second lay of returnGoes, read only while it is on): the lens stands higher and nearer over him, so the dead flipper is whole in the
 // picture on flipperOn and the steel ball draws nearer his own size beside him; a longer glass keeps his size. Off, the return is as it was.
 export const RETURN_HIGH = { off: [-2, -1, 8] as V3, glass: [14, 50] as [number, number] }
+// topRoom (T128 l; a third lay of returnGoes, read only while it is on; a take that has topStrike inside the return): ROOM OVER HIM ON THE TOP WALL.
+// Carried by a part of his way only, the return's lens lets him climb to the picture's upper edge as he goes up to the Street's top wall, and the
+// wall he strikes is over the edge. With this word the look is raised, by as much as sets him `high` of the picture's height under its upper edge
+// on topStrike: the raise comes on softly over `lead` frames before the blow, is whole on the blow and for `stand` frames after it, and is given
+// back evenly over all the rest of his way down to the flipper, so little a frame that his pace in the picture does not die on the way. Lens and
+// glass are unchanged, and he keeps his own travel in the picture, the raise being one soft move and not a following of him. Where the return's
+// own picture already has him lower than `high` on topStrike, nothing is changed.
+export const TOP_ROOM = { high: 0.27, lead: 10, stand: 2 }
 const returnOn = (take: Take): boolean =>
   LAYS.returnGoes && LAYS.sweepFromKick && nearOn() && Number.isFinite(asked(take, 'kickBack.2')) && Number.isFinite(asked(take, 'flipperOn')) && asked(take, 'flipperOn') > asked(take, 'kickBack.2')
 const returnPlace = (take: Take, n: number): { eye: V3; look: V3; fov: number } => {
@@ -263,7 +271,13 @@ const returnPlace = (take: Take, n: number): { eye: V3; look: V3; fov: number } 
 const catchRun = (take: Take, n: number): View => {
   if (returnOn(take) && n <= asked(take, 'flipperOn')) {
     const r = returnPlace(take, n)
-    return { eye: r.eye, at: aim(r.eye, r.look, RETURN.sx, RETURN.sy, r.fov), fov: r.fov, sharp: r.look, open: 0 }
+    let sy = RETURN.sy
+    const top = asked(take, 'topStrike')
+    if (LAYS.topRoom && Number.isFinite(top) && top > at(take, 'dark') && top < asked(take, 'flipperOn')) {
+      const t = returnPlace(take, top), w = smooth(share(n, top - TOP_ROOM.lead, top)) * (1 - share(n, top + TOP_ROOM.stand, asked(take, 'flipperOn')))
+      sy += w * Math.max(0, TOP_ROOM.high - seen({ eye: t.eye, at: aim(t.eye, t.look, RETURN.sx, RETURN.sy, t.fov), fov: t.fov }, ball(take, top)).y)
+    }
+    return { eye: r.eye, at: aim(r.eye, r.look, RETURN.sx, sy, r.fov), fov: r.fov, sharp: r.look, open: 0 }
   }
   if (!LAYS.sweepFromKick) return catchRunBy(take, n, 1)
   const { kick, end } = darkFrames(take)
@@ -514,7 +528,7 @@ export const MOUTH = {
 // ground (T131 cj; ONE word for four things laid before the words were: the dark hold nearer and lower with the flipper whole, the way down from the roof
 // to the mouth, the ramp's foot and the trestle's legs in the picture on the throw, the pipe brought to rest): off, every frame's lens is the base's, read
 // from ./late-base, and no other word is read; on, the lens is this file's. Every other word stands on it.
-export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false }
+export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false }
 // crownMeets (a second lay of towerPasses, read only while towerPasses is on; rulings T125 hh, ll, mm): the lens comes down to `level` degrees over him, `lead`
 // frames before the first window, and stays there to `out` of the way to the sixth, so the front's rail he is about to break stands over his glass's
 // top rim and not inside his disc; `low` is added to his place down the picture while it holds.
@@ -637,11 +651,18 @@ const endPlace = (take: Take, knock: number): { eye: V3; mid: V3; sx: number; sy
 // picture turns more than the 4 degrees of T82 from the one before). The rise stops short where his glass would come nearer than `foot` of the height to the lower edge: he is never given up
 // for the tower. Nothing of him is changed, and his size in the picture is the same, the lens and the glass being the same.
 export const TOWER = { lead: 6, fall: 8, room: 0.03, crown: 0.2, foot: 0.03 }
+// thudStill (T131 fi; read only while endHeld is on): THE LENS STANDS STILL ON THE THUD. With endHeld and towerHeld together the look is still
+// coming down from the tower on flipperThud and after it, and the landing smears. With this word the lens's move to the end's place is done
+// `still` frames before flipperThud, and the look's fall from the tower is done `down` frames before it (it begins `fall` frames sooner than
+// that, so the tower's top leaves the picture that much earlier): on the blow's frame and after it nothing of the lens moves.
+export const THUD = { still: 1, down: 2 }
 const towerLift = (take: Take, n: number, eye: V3, look: V3, sx: number, sy: number, fov: number, here: V3): number => {
   if (!LAYS.towerHeld) return sy
   const first = asked(take, 'windowFirst'), roof = asked(take, LATE_NAMES.roof)
   if (!Number.isFinite(first) || !Number.isFinite(roof) || roof <= first) return sy
-  const w = smooth(share(n, first - TOWER.lead, first)) * (1 - smooth(share(n, roof, roof + TOWER.fall)))
+  const thud = asked(take, 'flipperThud')
+  const done = LAYS.thudStill && LAYS.endHeld && Number.isFinite(thud) && thud > roof ? Math.min(roof + TOWER.fall, thud - THUD.down) : roof + TOWER.fall
+  const w = smooth(share(n, first - TOWER.lead, first)) * (1 - smooth(share(n, done - TOWER.fall, done)))
   if (w <= 0) return sy
   const top: V3 = [HQ.mid[0], HQ.mid[1], HQ.mid[2] + HQ.tall / 2 + TOWER.crown]
   let d = 0
@@ -674,6 +695,55 @@ const savePlace = (b: { eye: V3; look: V3; fov: number }): { mid: V3; sx: number
   }
   return { mid, sx, sy, fov }
 }
+// THE DOOR'S STANDING PICTURES (T131 fa; for the lay after; nothing of a take is read here): three places reckoned from the table alone, each
+// a lens that stands and a glass that does not change. THE END: on the table's middle line, `back` balls down the table from the drain's mouth
+// and `over` balls over the carpet, looking up the table: the golden doors to their top, the door, both flippers from pivot to tip and the mouth
+// are in the picture, the mouth `foot` of the height down it (`low`: the same place tried lower, T131 ge, so that more of the tower's floors stand in it). A ROOM (the left or the right): `side` balls to that side of the middle line, `back` balls down the table from the mouth,
+// `over` balls over the carpet: the door, that side's slingshot, flipper and the room's own model (the boardroom with its plates, or the beach)
+// are in the picture. The glass of each is the one that makes him `size` of the picture's height where he is farthest from the lens in it (at the
+// golden doors; in the room's model); nearer he is larger. The look is set so that what is held lies in the middle of the picture.
+export const PLACES = { size: 0.2, tall: 1.25, kick: 0.48, edge: 0.02, end: { back: 10.7, over: 4.2, low: 3.2, foot: 0.95 }, room: { side: 1.6, back: 5.2, over: 3.2 } }
+const stoodPicture = (eye: V3, held: V3[], far: V3, first: V3[] = [], foot = 0): View => {
+  const fov = fovFor(gapOf(eye, far), PLACES.size)
+  let mid: V3 = [0, 0, 0]
+  for (const h of held) mid = add(mid, mul(h, 1 / held.length))
+  let sx = 0.5, sy = 0.5
+  for (let round = 0; round < 6; round++) {
+    const q = held.map((h) => seen({ eye, at: aim(eye, mid, sx, sy, fov), fov }, h))
+    sx += 0.5 - (Math.min(...q.map((h) => h.x)) + Math.max(...q.map((h) => h.x))) / 2
+    // (with `foot` the lowest thing held lies that far down the picture, and all the room left is over the highest: the tower's floors)
+    sy += foot > 0 ? foot - Math.max(...q.map((h) => h.y)) : 0.5 - (Math.min(...q.map((h) => h.y)) + Math.max(...q.map((h) => h.y))) / 2
+    // Where the held width is more than the picture's, `first` (where he surely rides) stays inside by `edge`, and the far side gives.
+    const w = first.map((h) => seen({ eye, at: aim(eye, mid, sx, sy, fov), fov }, h).x)
+    if (w.length) sx += Math.max(0, PLACES.edge - Math.min(...w)) - Math.max(0, Math.max(...w) - (1 - PLACES.edge))
+  }
+  return { eye, at: aim(eye, mid, sx, sy, fov), fov, sharp: far, open: 0 }
+}
+const doorHeld = (): V3[] => {
+  const door = table.holds.find((h) => h.id === 'corporate.revolving')!
+  // His glass rides at the door's reach: half a ball more on each side.
+  return [[door.c[0] - door.r - 0.5, door.c[1], G0], [door.c[0] + door.r + 0.5, door.c[1], G0], [door.c[0], door.c[1], G0 + PLACES.tall]]
+}
+const boxHeld = (id: string): V3[] => {
+  const m = table.models.find((q) => q.id === id)!, [x, y, w, d] = m.box
+  return [[x, y, G0 + m.h], [x + w, y, G0 + m.h], [x, y + d, G0], [x + w, y + d, G0]]
+}
+export const endStands = (over: number = PLACES.end.over): View => {
+  const gate = table.holds.find((h) => h.id === 'corporate.gate')!, gap = table.openings.find((q) => q.id === 'corporate.exit')!
+  const eye: V3 = [MID, gate.c[1] + PLACES.end.back, G0 + over]
+  const held: V3[] = [...doorHeld(), DOORS_TOP, [DOORWAY[0] - DOORS.w / 2, DOORWAY[1], G0], [DOORWAY[0] + DOORS.w / 2, DOORWAY[1], G0], [gap.a[0], gap.a[1], G0], [gap.b[0], gap.b[1], G0]]
+  for (const f of table.flippers) if (f.id.startsWith('corporate.')) held.push([f.pivot[0], f.pivot[1], G0])
+  return stoodPicture(eye, held, [DOORWAY[0], DOORWAY[1] + PLACES.kick, G0 + 0.5], [], PLACES.end.foot)
+}
+export const roomStands = (side: 1 | -1): View => {
+  const gate = table.holds.find((h) => h.id === 'corporate.gate')!, gap = table.openings.find((q) => q.id === 'corporate.flipper.gap')!
+  const name = side > 0 ? 'right' : 'left', model = side > 0 ? 'corporate.beach' : 'corporate.boardroom'
+  const eye: V3 = [MID + side * PLACES.room.side, gate.c[1] + PLACES.room.back, G0 + PLACES.room.over]
+  const sling = table.slings.find((q) => q.id === `corporate.sling.${name}`)!, flip = table.flippers.find((f) => f.id === `corporate.flipper.${name}`)!
+  const tip = side > 0 ? gap.b : gap.a, m = table.models.find((q) => q.id === model)!
+  const held: V3[] = [...doorHeld(), ...boxHeld(model), [sling.a[0], sling.a[1], G0], [sling.b[0], sling.b[1], G0], [sling.c[0], sling.c[1], G0], [flip.pivot[0], flip.pivot[1], G0], [tip[0], tip[1], G0]]
+  return stoodPicture(eye, held, [m.box[0] + m.box[2] / 2, m.box[1] + m.box[3] / 2, G0 + 0.5], doorHeld())
+}
 const boutOn = (take: Take, caught: number, sling: number): boolean => {
   const second = asked(take, 'doorCatch.2')
   return LAYS.boutHeld && Number.isFinite(second) && second > caught && second < sling
@@ -695,6 +765,11 @@ const slingView = (take: Take, n: number, here: V3, strike: number, sling: numbe
     // THE BOUT (boutHeld; a take that has doorCatch.2 before the sling): the lens is the bout's, still to the sling; from the sling it gives way
     // before him down the table and its look goes over from the door to him.
     if (boutOn(take, caught, sling)) {
+      // (tryEnd, tryRoom: trials only, for single frames of a take that was not flown for them: the whole of the door's act is seen from the
+      //  end's standing place, or from the right room's, so that what stands before him there can be looked at before the lay after is flown)
+      if (LAYS.tryEnd) return { ...endStands(), sharp: here }
+      if (LAYS.tryEndLow) return { ...endStands(PLACES.end.low), sharp: here }
+      if (LAYS.tryRoom) return { ...roomStands(1), sharp: here }
       const b = boutPlace(ball(take, caught)[2]), g = share(n, sling, end), v = smooth(share(n, sling, sling + BOUT.take))
       // THE SAVE (saveWide): the glass opens wider one time about doorHurl.1 and is still to the last throw; from there the lens gives way before him
       const hurl = asked(take, 'doorHurl.1')
@@ -706,7 +781,7 @@ const slingView = (take: Take, n: number, here: V3, strike: number, sling: numbe
         // (endHeld: from the last throw the lens goes to the end's place and stands there; nothing of it follows him)
         const thud = asked(take, 'flipperThud'), knock = asked(take, 'globeKnock')
         if (LAYS.endHeld && n > last && Number.isFinite(thud) && Number.isFinite(knock) && thud > last && knock > thud && knock < end) {
-          const e = endPlace(take, knock), k = smooth(share(n, last, thud - END.lead))
+          const e = endPlace(take, knock), k = smooth(share(n, last, thud - (LAYS.thudStill ? THUD.still : END.lead)))
           const eye = mix3(mix3(b.eye, low.eye, u), e.eye, k), fov = mix(mix(b.fov, s.fov, u), e.fov, k)
           // (into the mouth the look dips by `sink` balls for each ball he has dropped under the carpet, so he is not cut by the lower edge as he goes in)
           const look = mix3(mix3(b.look, s.mid, u), e.mid, k), dip = END.sink * Math.max(0, G0 + 0.5 - here[2])
