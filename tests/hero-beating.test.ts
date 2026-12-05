@@ -56,6 +56,7 @@ const idles = (from: number, to: number, least = 4): number => {
   }
   return most
 }
+const nib = (b: number): { x: number; y: number; z: number } => edges(heroBeating(b).state.pose)[0]!
 const rests = (from: number, to: number, least = 4): number => {
   let run = 0, most = 0
   for (let b = from; b <= to + STEP / 2; b += STEP) {
@@ -118,18 +119,37 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     }
   })
 
-  it('first knock: he presses on the half beat and is lowest then, looks round, shrinks, and is at rest in the picture of the blow', () => {
-    const low = at(T.click)[2], hit = shot(T.flung)
-    for (let b = beat(9, 2); b <= hit; b += STEP) expect(at(b)[2]).toBeGreaterThanOrEqual(low - 1e-9)
-    expect(at(T.click - 0.12)[2] - low).toBeGreaterThan(15)
+  it('first knock: he presses with his tip on the half beat, the tip never lower from his coming over to the blow than two pictures after it touches, then looks round, shrinks, and is at rest in the picture of the blow', () => {
+    const press = shot(T.click), hit = shot(T.flung), low = nib(press + 2 * STEP).z
+    for (let b = beat(9, 2); b <= hit; b += STEP) expect(nib(b).z).toBeGreaterThanOrEqual(low - 1e-9)
+    expect(nib(press).z - low).toBeGreaterThan(0)
+    expect(nib(press).z - low).toBeLessThan(2)
+    expect(at(T.click - 0.12)[2] - at(T.click)[2]).toBeGreaterThan(15)
     expect(T.flung - T.click).toBe(0.5)
     expect(still(shot(beat(9, 2), 1), hit)).toBeLessThanOrEqual(12)
     expect(gone(hit - STEP, hit)).toBeLessThan(0.05)
     expect(keyAt(BEATING, hit).point - keyAt(BEATING, T.click).point).toBeGreaterThan(40)
-    expect(at(T.click)[2] - at(hit)[2]).toBeLessThan(0)
+    expect(nib(press).z - nib(hit).z).toBeLessThan(0)
   })
 
-  it('first knock: he comes over the button without slowing, draws back from it and up, no part of him lower on the way than when he waits, waits there a few pictures, and drops onto it in three; from his way in to the blow no stretch of over eight pictures passes with every corner of him under four page pixels a picture', () => {
+  it('first knock: his tip lands on the bare plate, inside its flat top and short of its end, and goes down with it; from the turn of his lean to the blow no point of him is within fourteen across the page of the word, no low point within twenty one, and after the touch none is lower than in the picture of the blow', () => {
+    const press = shot(T.click), hit = shot(T.flung), WORD = 1181, TOP = { end: 1217, north: 569.8, south: 583.7, h: 138.6, dips: 0.9 }
+    const all = (b: number): { x: number; y: number; z: number }[] => edges(heroBeating(b).state.pose)
+    const least = (b: number): number => Math.min(...all(b).map((c) => c.z))
+    expect(nib(press).x).toBeGreaterThan(WORD + 21)
+    expect(nib(press).x).toBeLessThan(TOP.end - 10)
+    expect(nib(press).y).toBeGreaterThan(TOP.north + 5)
+    expect(nib(press).y).toBeLessThan(TOP.south - 5)
+    for (let n = 0; n <= 2; n++) expect(Math.abs(nib(press + n * STEP).z - (TOP.h - (n + 1) * TOP.dips))).toBeLessThan(0.1)
+    for (let n = 0; n <= 2; n++) expect(least(press + n * STEP)).toBeGreaterThanOrEqual(nib(press + n * STEP).z - 1e-9)
+    for (let b = press - 9 * STEP; b <= hit; b += STEP) for (const c of all(b)) {
+      expect(c.x).toBeGreaterThan(WORD + 14)
+      if (c.z < TOP.h + 30) expect(c.x).toBeGreaterThan(WORD + 21)
+    }
+    for (let b = press; b <= hit; b += STEP) expect(least(b)).toBeGreaterThanOrEqual(least(hit) - 1e-9)
+  })
+
+  it('first knock: he comes over the button without slowing, draws back from it and up, his lean turned over, no part of him lower on the way than his tip when it touches, waits there a few pictures, and drops onto it in three, his tip drawn back off it after; from his way in to the blow no stretch of over eight pictures passes with every corner of him under four page pixels a picture', () => {
     const over = shot(beat(9, 2)), press = shot(T.click), hit = shot(T.flung)
     const off = (b: number): number => across(b, PLACES.button[0], PLACES.button[1])
     expect(gone(over - 2 * STEP, over - STEP)).toBeGreaterThan(8)
@@ -139,13 +159,14 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(off(top) - off(over)).toBeGreaterThan(10)
     expect(keyAt(BEATING, over).point - keyAt(BEATING, top).point).toBeGreaterThan(20)
     const least = (b: number): number => Math.min(...edges(heroBeating(b).state.pose).map((c) => c.z))
-    for (let b = over - 2 * STEP; b <= top; b += STEP) expect(least(b)).toBeGreaterThanOrEqual(least(top) - 0.5)
+    for (let b = over - 2 * STEP; b <= press; b += STEP) expect(least(b)).toBeGreaterThanOrEqual(least(press) - 0.5)
     for (let b = top; b < press; b += STEP) if (gone(b, b + STEP) < 0.05) waits++
     expect(waits).toBeGreaterThanOrEqual(3)
     expect(waits).toBeLessThanOrEqual(8)
     expect(at(press - 3 * STEP)[2] - at(press)[2]).toBeGreaterThan(40)
     expect(off(press)).toBeLessThan(off(top))
-    expect(off(press + 6 * STEP) - off(press)).toBeGreaterThan(3)
+    const reach = (b: number): number => Math.hypot(nib(b).x - PLACES.button[0], nib(b).y - PLACES.button[1])
+    expect(reach(press + 6 * STEP) - reach(press)).toBeGreaterThan(3)
     expect(rests(shot(beat(9, 1), 1), hit)).toBeLessThanOrEqual(8)
   })
 

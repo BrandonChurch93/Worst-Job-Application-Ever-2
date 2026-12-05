@@ -1,7 +1,7 @@
 import { GRID } from '../../scenes/fight/clock/table'
 import { POSES, STAND } from '../stand/rig'
 import { ENTRANCE } from './entrance'
-import { CURSOR, HERO, beat, plainHero, type Hero, type PlainKey } from './plain'
+import { CURSOR, HERO, beat, keyAt, plainHero, type Hero, type PlainKey } from './plain'
 import { PLACES } from './places'
 
 // His plain-arrow keys for the first twelve bars of the longer fight, counted in that plan's own bars. Keyed: 9.1 to 21.1. A hit is keyed on the whole picture nearest its beat. Every place under BEATING_PLACE and every moment under WHEN is one figure. Nothing draws from this file until a scene asks for it.
@@ -34,13 +34,10 @@ const BEAMED = picture(WHEN.taken, SLACK), SLAPS = picture(WHEN.slap, SLACK), GI
 
 const IN = ENTRANCE[ENTRANCE.length - 1]!
 const OVER = { x: P.button[0] + 70, y: P.button[1] + 30, h: P.button[2] + 62, point: -55, up: 1 } as const
-const PRESS = { ...OVER, x: OVER.x + 6, h: OVER.h - 20 } as const
-const EYES = { ...OVER, h: OVER.h - 8, point: OVER.point + 35 } as const
 const CRINGE = { ...OVER, h: OVER.h - 16, point: OVER.point + 50 } as const
 const COCKS = 6, AWAY = Math.hypot(OVER.x - P.button[0], OVER.y - P.button[1])
 const drawn = (by: number): { x: number; y: number } => ({ x: OVER.x + (by * (OVER.x - P.button[0])) / AWAY, y: OVER.y + (by * (OVER.y - P.button[1])) / AWAY })
 const REARED = { ...OVER, ...drawn(14), h: OVER.h + 40, point: OVER.point - 30 } as const
-const STARTS = { ...OVER, ...drawn(12), h: EYES.h, point: OVER.point - 15 } as const
 const NEARS = { ...OVER, h: OVER.h + 8, point: OVER.point + 20 } as const
 const HEAVES = { ...OVER, ...drawn(7), h: mix(NEARS.h, REARED.h, 0.75), point: NEARS.point - 15 } as const
 const UPRIGHT = CURSOR + 360
@@ -52,6 +49,14 @@ const AIR = Math.round((DOWN - FLUNG) * FRAMES), HOPS = 4, SLIPS = 18, WHIPS = 7
 const DRAGS = 0.98, SPINS = 255, SETTLES = 25, TOP = 30, BOWS = 28
 const OUTS = [20, 28, 24, 14, 2, 0, 0], LIFTS = [19, 34, 33, 27, 18, 8, 0]
 const ARROW = HERO.scale * Math.hypot(STAND.tip[0] - POSES.lying.hip[0], STAND.tip[1] - POSES.lying.hip[1]), TAIL = 14
+const PLATE = { x: P.button[0] + 53, y: P.button[1] + 18, h: P.button[2] + 4.7 } as const
+const LEANS = -125, HOVERS = 52, NUDGE = 8, DIPS = 0.9, FLIPS = 3
+const tipped = (x: number, h: number, point: number): { x: number; y: number; h: number; point: number; up: number } => ({ x: x - ARROW * Math.cos((point * Math.PI) / 180), y: PLATE.y, h: h - ARROW * Math.sin((point * Math.PI) / 180), point, up: 1 })
+const POISED = tipped(PLATE.x + NUDGE, PLATE.h + HOVERS, LEANS), PRESS = tipped(PLATE.x, PLATE.h, LEANS), SUNK = { ...PRESS, h: PRESS.h - 2 * DIPS } as const
+const STARTS = { ...PRESS, x: mix(PRESS.x, OVER.x, 1 / 3), y: mix(PRESS.y, OVER.y, 0.5), h: PRESS.h + 32, point: LEANS + 20 } as const
+const EYES = { ...OVER, x: OVER.x + 5, h: OVER.h + 30, point: -35 } as const
+const CLICK = picture(WHEN.click, -SLACK)
+const COCKED: PlainKey = keyAt([{ b: beat(9, 2) + COCKS / 2 / FRAMES, ...HEAVES }, { b: beat(9, 2) + COCKS / FRAMES, ...REARED }], picture(beat(9, 2) + (COCKS - 2) / FRAMES, SLACK))
 const hangs = (point: number, up: number): number => Math.sin((up * Math.PI) / 2) * Math.max(0, -ARROW * Math.sin((point * Math.PI) / 180), TAIL * Math.sin((point * Math.PI) / 180))
 const BITES = CRINGE.point + SPINS
 const BIT = { x: FELL.x, y: FELL.y, h: F + hangs(BITES, 1) } as const
@@ -88,10 +93,12 @@ export const BLOW1: readonly PlainKey[] = [
   { b: beat(9, 1.6), x: P.rim[0], y: P.rim[1], h: P.rim[2] + 60, point: 60, up: 1 },
   { b: beat(9, 2), ...NEARS },
   { b: beat(9, 2) + COCKS / 2 / FRAMES, ...HEAVES },
-  { b: beat(9, 2) + COCKS / FRAMES, ...REARED },
-  { b: WHEN.click - 0.12, ...REARED },
-  { b: WHEN.click, ...PRESS },
-  { b: WHEN.click + 0.1, ...PRESS },
+  COCKED,
+  { b: picture(COCKED.b + FLIPS / FRAMES, -SLACK), ...POISED, ease: 'smooth' },
+  { b: WHEN.click - 0.12, ...POISED },
+  { b: CLICK, ...PRESS, ease: 'in' },
+  { b: CLICK + 2 / FRAMES, ...SUNK },
+  { b: WHEN.click + 0.1, ...SUNK },
   { b: WHEN.click + 0.22, ...STARTS },
   { b: WHEN.click + 0.36, ...EYES, ease: 'smooth' },
   { b: FLUNG - STILL, ...CRINGE, ease: 'out' },
