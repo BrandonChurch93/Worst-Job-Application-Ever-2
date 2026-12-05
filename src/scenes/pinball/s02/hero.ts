@@ -9,6 +9,7 @@ import { planted } from '../kit/poses-1'
 import * as poses2 from '../kit/poses-2'
 import { glassOf, knocked, ride, strain, swingBack, trembling, type Blow } from '../kit/poses-2'
 import { mixSeat, seatPose, smooth, type Seat, type V3 } from '../kit/seat'
+import * as switches from '../switches'
 import * as lensCell from './lens'
 import { ballAt, cupBlows, cups, flipperDeg, flipperOf, frame } from './table'
 
@@ -28,13 +29,15 @@ const ACT = {
   back: { knock: 0.5, ring: 8 },
   across: { turn: 6, ring: 10 }
 }
-// STRUCK ON THE STREET, POINT FIRST. On a lay where he lands on the Street and is struck there before the slingshot's crack, his point would
-// lie on a flipper far behind him through those blows, and a later blow that turns him right about would turn his point in one frame. With this
-// the look back ends on the blow named `since`, where the take carries it after the knock and before my border out; from there the pose kit's
-// word for a row of blows seats him: point first along the way each blow gives him, his point coming round slow at both ends, and the blow that
-// last struck him, and it alone, throwing him. `blows`: the names it is handed. `on`: off, or a pose kit without that word: he looks back to
-// the crack, and the knock and the crack alone throw him.
-const AHEAD = { on: false as boolean, since: 'streetLand', blows: ['streetLand', 'landPost', 'wallTop.1', 'slingCrack', 'wallTop'] }
+// STRUCK ON THE STREET, POINT FIRST. A blow on the Street that turns him right about would turn his point in one frame. With this the look
+// back ends on the blow named `since`, where the take carries it after the knock and before my border out; from there the pose kit's word for
+// a row of blows seats him: point first along the way each blow gives him, his point coming round slow at both ends, and the blow that last
+// struck him, and it alone, throwing him. `blows`: the names it is handed. `on` is not set here: it is the scene's word struckFromCrack, read
+// softly from the scene's switches, so the film and the pose kit's test of it go on and off together. Absent or false there, or a pose kit
+// without that word: he looks back to the crack, and the knock and the crack alone throw him.
+// The scene's word, read softly: absent, false, or a stand-in for the switch file that does not carry it, all count as off.
+const struckWord = (): boolean => { try { return (switches as Record<string, unknown>).struckFromCrack === true } catch { return false } }
+const AHEAD = { on: struckWord(), since: 'slingCrack', blows: ['streetLand', 'landPost', 'wallTop.1', 'slingCrack', 'wallTop'] }
 // The pose kit's word for a row of blows, where the kit laid carries it.
 type Struck = (n: number, glass: ReturnType<typeof glassOf>, eye: V3, blows: readonly number[], path: (n: number) => V3, opts?: { before?: Seat }) => Seat
 const struck = (poses2 as { struckRide?: Struck }).struckRide

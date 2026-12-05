@@ -96,10 +96,10 @@ const OVER = { on: true as boolean, off: 0.5, high: 1.2, level: 2 }
 // lowered to `light` and it is no larger than `size`, so that it lies on the plate at his rim and he stays pale. `on`: off, OVER's place,
 // level and size, as before.
 const NEAR = { on: false as boolean, off: 0.8, high: 0.8, level: 1.4, light: 0.15, size: 0.5 }
-// THE STREET'S NEW KNOCKS (T131 ie): on a lay that names them, his blow on the landing's post and his blows on the top wall inside my span get
-// the flash a wall's knock already has (HIT.wall), each at the thing that turned him. Each name is asked of the take first and counts only
-// before my border out, so a lay without them, or one that has retired them past its end, draws nothing. `on`: off, those blows ride bare.
-const WALLS = { on: false as boolean, id: 980, names: ['landPost', 'wallTop.1', 'wallTop'] }
+// THE KNOCK ON THE LANDING'S POST: on a lay that names it, his blow on the landing's post inside my span gets the flash a wall's knock already
+// has (HIT.wall), at the thing that turned him. Each name is asked of the take first and counts only before my border out, so a lay without it
+// draws nothing. `on`: off, that blow rides bare. His blows on the Street's top wall are RIMS's, below.
+const WALLS = { on: false as boolean, id: 980, names: ['landPost'] }
 // The smoulder: from the blow he first smokes at, a thread of smoke over him; he carries it into the firehouse. HIS BALL STAYS PALE (T131 ee 2):
 // both numbers are the least that keep the thread, so that no orange stands inside his rim (they were 0.25 and 0.8, an orange-red patch under
 // his arrow on every close picture of the storm; at 0.02 a dark red stain still lay under his arrow where the floor is dark, on gapBatted's throw).
