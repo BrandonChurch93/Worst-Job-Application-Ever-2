@@ -199,7 +199,9 @@ export const E = {
   wallDust: false, dustUp: 1, dustHalf: 0.6, dustOut: 0.08, dustLevel: 1.5, dustFrames: 8, dustAcross: 0.8,
   // HIS FIRE STAYS SMALL BETWEEN THE TWO CLICKS OF A DOUBLE CLICK (switch `smallBetween`, off as committed: off, his fire is whole from the
   // second click on, as before). On, where the take lays the two clicks as a double click (see `doubleClick`), the second click knocks his fire
-  // to `knock` of its cap as every other blow does, and it stays there until the third click throws him: the fire grows once, at the throw.
+  // small and it stays small until the third click throws him: the fire grows once, at the throw. The kit's cap alone does not make a fast
+  // ball's fire smaller to the eye (its body of flame is as long as he is fast), so the kit's level of the whole fire is taken down with it:
+  // both at `knock`.
   smallBetween: false,
   // THE RING GOES DARK BETWEEN THE TWO CLICKS OF A DOUBLE CLICK (switch `ringGap`, off as committed: off, the ring of the second click dies over
   // `flipDies` frames, as before). On, in a double click the second click's ring dies inside the first half of the frames between the two
@@ -353,8 +355,9 @@ export const draw: Draw = (at, out) => {
       // shape it had there and does not rise as a standing fire beside the ball.)
       const rest = E.offSteel ? steels.find((name) => n >= f(name) && n < f(name) + stand(f(name))) : undefined, held = rest ? n - f(rest) : 0
       const past = turned > -Infinity ? struck(turned) : was
+      const between = E.smallBetween && doubled && n >= f(N.click2)
       const knocked = hit > -Infinity && hit !== f(N.click2) ? E.knock + (1 - E.knock) * over(Math.max(0, n - hit - stand(hit)), E.knockFrames) : 1
-      fx.burn(out, { n, ball, was: held ? (back: number) => past(back + held) : past, lit, most: cap * knocked * room * (E.smallBetween && doubled && n >= f(N.click2) ? E.knock : 1), ...(E.standSmall && n >= f(N.stop) && n < f(N.click2) ? { stand: E.standShare } : {}), ...soft, ...glass })
+      fx.burn(out, { n, ball, was: held ? (back: number) => past(back + held) : past, lit, most: cap * knocked * room * (between ? E.knock : 1), ...(between ? { level: E.knock } : {}), ...(E.standSmall && n >= f(N.stop) && n < f(N.click2) ? { stand: E.standShare } : {}), ...soft, ...glass })
       if (n >= f(N.stop)) spray()
       for (const x of more) if (steely(x)) spray(x.name)
     }
