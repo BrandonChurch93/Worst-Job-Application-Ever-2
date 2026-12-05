@@ -12,7 +12,7 @@ import { captions as s3 } from '../src/scenes/fight/s3-bars-017-024/words'
 const screen = JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-screen.json'), 'utf8')) as ScreenFile
 
 // The words Thursday's film may show: every phrase, every line shown without a voice, every marked phrase, and a line of several phrases as one whole.
-function approved(file: ScreenFile): Set<string> {
+function mayShow(file: ScreenFile): Set<string> {
   const out = new Set<string>()
   for (const l of Object.values(file.lines)) {
     for (const w of l.unvoiced ?? []) out.add(w)
@@ -38,9 +38,9 @@ describe('the fight scene: the words on screen', () => {
   it('only a row whose every bar the cut drops is left without a frame', () => {
     for (const c of CAPTIONS) expect(none(c), c.in).toBe(allGone(c))
   })
-  // The lead's order 696 of 5:19 AM MT, December 4 (order 692 withdrawn): the first caption follows his approved voice text of line B1 mark for mark.
-  it('the first caption ends on the mark of his approved voice text; every other row stands word for word in the approved words of Thursday\'s film', () => {
-    const known = approved(screen)
+  // The first caption keeps the mark its voice text ends on, where the film's screen file holds the same words with a full stop.
+  it('the first caption ends on the mark of its voice text; every other row stands word for word among the words Thursday\'s film may show', () => {
+    const known = mayShow(screen)
     const first = 'Two-factor authentication engages!'
     const stands = (text: string): boolean => (text === first ? known.has(`${first.slice(0, -1)}.`) : known.has(text))
     expect(CAPTIONS.length).toBe(9)

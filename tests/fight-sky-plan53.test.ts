@@ -71,11 +71,29 @@ describe('the fight sky and words under the clock\'s switch', () => {
     expect({ ...last, seconds: 0 }).toEqual({ ...was, seconds: 0 })
   })
 
-  it('on the cut of 53 bars gives the rows of that cut\'s table, each on that cut\'s frames', async () => {
+  it('on the cut of 53 bars gives the rows of that cut\'s table, and a row in bars carried from the 55-bar cut stands on the frames it has there, moved by the run\'s whole shift', async () => {
+    const a = await load('cut55')
+    const old = a.words.panelRows()
     const b = await load('plan53')
-    const { CAPTIONS, SEQUENCES, at } = b.now.plan53
+    const { CAPTIONS, SEQUENCES, at, fromToday } = b.now.plan53
     const rows = b.words.panelRows()
-    expect(rows.map((r) => [r.first, r.until, r.line.words])).toEqual(CAPTIONS.map((c) => [at(c.in), at(c.out), c.text]))
+    expect(rows.map((r) => r.line.words)).toEqual(CAPTIONS.map((c) => c.text))
+    for (const [i, r] of rows.entries()) {
+      const c = CAPTIONS[i]!
+      expect([r.first, r.until], c.in).toEqual([b.words.lineFrame(c.in), b.words.lineFrame(c.out)])
+      expect([r.line.start, r.line.end], c.in).toEqual([r.first / b.now.plan53.GRID.fps, r.until / b.now.plan53.GRID.fps])
+      expect(Math.abs(r.first - at(c.in)), c.in).toBeLessThanOrEqual(1)
+      expect(Math.abs(r.until - at(c.out)), c.out).toBeLessThanOrEqual(1)
+      expect(r.until, c.in).toBeGreaterThan(r.first)
+    }
+    const kept = old.filter((r) => fromToday(r.first))
+    expect(kept.map((r) => r.line.words)).toEqual(rows.map((r) => r.line.words))
+    expect(rows.map((r) => r.first)).toEqual(kept.map((r) => fromToday(r.first)!.frame))
+    expect(rows.map((r) => r.until)).toEqual(kept.map((r) => fromToday(r.until - 1)!.frame + 1))
+    for (let i = 1; i < rows.length; i++) expect(rows[i]!.first, rows[i]!.line.words).toBeGreaterThanOrEqual(rows[i - 1]!.until)
+    expect(rows.filter((r) => r.line.words.startsWith('But then')).map((r) => [r.first, r.until])).toEqual([[2314, 2514], [2514, 2714]])
+    for (const name of ['9.1', '10.3+', '12.4a', '54.1']) expect(b.words.lineFrame(name), name).toBe(at(name))
+    for (const name of ['1.1', '5.1', '13.1', '25.2', '33.1', '41.1', '50.1', '53.4a']) expect(a.words.lineFrame(name), name).toBe(a.now.cut55.at(name))
     expect(SEQUENCES.flatMap((s) => b.words.captionsOf(s.id)).map((c) => c.text)).toEqual(CAPTIONS.map((c) => c.text))
     expect(b.words.captionsOf('s3')).toEqual([])
   })

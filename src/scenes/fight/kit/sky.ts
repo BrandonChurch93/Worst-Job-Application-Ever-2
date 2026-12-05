@@ -26,8 +26,7 @@ const on = (place: string): string => {
   return there
 }
 
-// The sky of the fight. Every number of this file is the sky helper's own pick, and so is its use of the old film's room light for the dusk of each part:
-// no dusk here is an approved look.
+// The sky of the fight. Every number of this file is the sky helper's own pick, and so is its use of the old film's room light for the dusk of each part.
 export const SKY = {
   // The places between which the sky darkens into the storm.
   comes: [on('6.1'), on('6.3')],
@@ -41,7 +40,7 @@ export const SKY = {
   ] as readonly (readonly [string, number])[],
   settles: [on('54.2'), roomLight(CUE.WALK)] as readonly [string, number],
   // The whites: a place, how strong, the seconds in which it dies away, and the place of the page it strikes over (page pixels). The three of the waking
-  // strike over where he wakes (the director's late ruling of December 4: about 275, 517); the white when the core lights and the last white
+  // strike over where he wakes (about 275, 517); the white when the core lights and the last white
   // stand over the machine's place, which is the sky's own reckoning.
   // `cell`: which of the cloud's cells the white lights from inside, as a place in the old sky's own pattern.
   // A white marked `bolt` is a stroke of lightning beside him, drawn by the old sky as the old film draws the strokes of his power-up (see oldFrameAt):
@@ -73,7 +72,7 @@ export const SKY = {
   warm: 0.35,
   night: [on('43.1'), on('44.1')],
   // The ring in the cloud over his power-up: the places it opens between and closes between. It is shut on the first frame of the bar after
-  // his power-up, 25.1 as written here (the director's order 7 of December 4).
+  // his power-up, 25.1 as written here.
   ring: { opens: [on('24.1'), on('24.2')], closes: [on('24.3'), on('25.1')] },
   wake: [275, 517],
   machine: [1200, 540]
@@ -109,7 +108,7 @@ export function skyAt(n: number): SkyState {
   return { storm, dark: storm * dark, flash, ring, seconds: n / GRID.fps, stroke, x: over[0], y: over[1], heavy, hard }
 }
 
-// THE OLD FILM'S FRAME FOR THE BOLT (the director's ruling of 2:23 AM, December 4, on the contract's rule 4). The old sky draws a stroke of lightning only
+// THE OLD FILM'S FRAME FOR THE BOLT. The old sky draws a stroke of lightning only
 // at a frame of the old film. For the frames a bolt of a marked white stands, and for no other, the sky's own posing is given the old film's frame of the
 // stroke of his power-up that strike borrows, counted on from the strike's first frame; -1 on every other frame, where the old film's frame is not touched.
 export function oldFrameAt(n: number): number {
