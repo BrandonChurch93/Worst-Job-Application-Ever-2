@@ -591,6 +591,73 @@ describe('the wreck on the count of 53 bars: the body', () => {
       }
     } finally { wreckRoomIs(null); setFilmFrame(null); if (a) off.parts[PART53]!.drop?.(a); if (b) on.parts[PART53]!.drop?.(b) }
   })
+  it('lays the room\'s shade on the fallen tops only where its switch is on: colour and mirror by the room\'s share, counted from what they are made with, whole again from the walk', { timeout: 120000 }, () => {
+    const plain = wreck53(CLOCK), off = wreck53(CLOCK, {}, { shade: 'old' }), on = wreck53(CLOCK, {}, { shade: 'room' })
+    // No number of any shape is changed by it.
+    for (let n = 0; n <= first(plain.frameOf(BORDER53)) + 60; n += 53) { expect(off.shape(n)).toEqual(plain.shape(n)); expect(on.shape(n)).toEqual(plain.shape(n)) }
+    // A room with metals of its own, so that each can be told from the others.
+    const standing = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.5, 0.6, 0.7) }), lying = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.4, 0.3, 0.2) })
+    standing.envMapIntensity = 0.9; lying.envMapIntensity = 0.8
+    const metal = [standing.color.toArray(), standing.envMapIntensity] as const
+    const room: { kit: never; slabs: THREE.Matrix4[]; lit?: number } = { kit: { standing, fallen: lying, broken: new THREE.MeshPhysicalMaterial() } as never, slabs: Array.from({ length: 9 }, () => new THREE.Matrix4()) }
+    wreckRoomIs(() => room)
+    let a: THREE.Object3D | null = null, b: THREE.Object3D | null = null
+    try {
+      a = off.parts[PART53]!.make(off.shape(0), {} as never)
+      b = on.parts[PART53]!.make(on.shape(0), {} as never)
+      const stuffOf = (o: THREE.Object3D): THREE.MeshPhysicalMaterial => (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial
+      const of = (root: THREE.Object3D, c: { slab: number; x: number; y: number }): { stump: THREE.MeshPhysicalMaterial; tops: THREE.MeshPhysicalMaterial[] } => {
+        const list = (root.userData.wreck as WreckBody).object.getObjectByName(`wounds-slab-${c.slab}`)!.children
+        const at = list.findIndex((o) => o.children.length === 2 && o.position.x === c.x && o.position.y === c.y)
+        expect(at).toBeGreaterThanOrEqual(0)
+        const top = list[at + 1]!
+        expect(top.children.length).toBe(3)
+        return { stump: stuffOf(list[at]!.children[0]!), tops: [stuffOf(top.children[0]!), stuffOf(top.children[2]!)] }
+      }
+      const cuts = pillarCuts()
+      const made = cuts.map((c) => of(b!, c).tops.map((m) => ({ color: m.color.toArray(), mirror: m.envMapIntensity })))
+      // What the tops are made with: the room's fallen metal's colour, in stuff of their own (the room's own stuff is not theirs to change).
+      for (const m of made.flat()) expect(m.color).toEqual(lying.color.toArray())
+      const read = (w: ReturnType<typeof wreck53>, root: THREE.Object3D, c: (typeof cuts)[number], n: number): { color: number[]; mirror: number }[] => { w.parts[PART53]!.pose!(root, w.shape(n), {} as never); return of(root, c).tops.map((m) => ({ color: m.color.toArray(), mirror: m.envMapIntensity })) }
+      cuts.forEach((c, i) => {
+        const n = first(on.frameOf(LEDGER53.find((x) => x.thing === 'pillar' && x.index === c.index)!.at)) + 30
+        const share = (lit: number | undefined): void => {
+          if (lit === undefined) delete room.lit; else room.lit = lit
+          // Without the switch: as made, whatever the room hands.
+          expect(read(off, a!, c, n)).toEqual(made[i])
+          const now = read(on, b!, c, n), k = lit ?? 1
+          now.forEach((m, j) => { m.color.forEach((v, ch) => expect(v).toBe(made[i]![j]!.color[ch]! * k)); expect(m.mirror).toBe(made[i]![j]!.mirror * k) })
+        }
+        // No share handed: as made. Then a deep shade, a lighter one (not the two on top of each other), none, and none handed again.
+        share(undefined); share(0.4); share(0.7); share(1); share(undefined)
+        expect(read(on, b!, c, n)).toEqual(made[i])
+        // A share that is none: refused, and only where the switch is on.
+        room.lit = 1.5
+        expect(() => read(on, b!, c, n)).toThrow(/share from 0 to 1/)
+        expect(read(off, a!, c, n)).toEqual(made[i])
+        // From the walk on the tops are as made, under any shade.
+        room.lit = 0.4
+        for (const k of [0, 1, 60]) expect(read(on, b!, c, first(on.frameOf(BORDER53)) + k)).toEqual(made[i])
+        delete room.lit
+      })
+      // A stump's sides wear the standing metal as the room has it on that pose, colour and mirror, with or without the switch: a room that dims its metal dims them by the same share.
+      for (const [w, root] of [[off, a], [on, b]] as const) {
+        const c = cuts[0]!, n = first(on.frameOf(LEDGER53.find((x) => x.thing === 'pillar' && x.index === c.index)!.at)) + 30
+        w.parts[PART53]!.pose!(root, w.shape(n), {} as never)
+        const stump = of(root, c).stump, full = { color: stump.color.toArray(), mirror: stump.envMapIntensity }
+        standing.color.multiplyScalar(0.4); standing.envMapIntensity *= 0.4
+        w.parts[PART53]!.pose!(root, w.shape(n), {} as never)
+        stump.color.toArray().forEach((v, ch) => expect(v).toBeCloseTo(full.color[ch]! * 0.4, 12))
+        expect(stump.envMapIntensity).toBeCloseTo(full.mirror * 0.4, 12)
+        expect(full.mirror).toBeGreaterThan(0)
+        standing.color.fromArray(metal[0]); standing.envMapIntensity = metal[1]
+      }
+      // The room's own metals are as the room left them.
+      expect(lying.color.toArray()).toEqual([0.4, 0.3, 0.2].map((v) => new THREE.Color(v, v, v).r))
+      expect(lying.envMapIntensity).toBe(0.8)
+      expect(standing.color.toArray()).toEqual(metal[0])
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (a) off.parts[PART53]!.drop?.(a); if (b) on.parts[PART53]!.drop?.(b) }
+  })
   it('opens five old places of the barrage in another order only where its switch is on: from the right wall toward him, no place moved, none left out, the picture of the walk as it was', { timeout: 120000 }, () => {
     const plain = wreck53(CLOCK), off = wreck53(CLOCK, {}, { chase: 'old' }), on = wreck53(CLOCK, {}, { chase: 'walks' })
     expect(off.groups).toEqual(plain.groups)

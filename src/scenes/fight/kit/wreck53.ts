@@ -1,4 +1,4 @@
-// THE WRECK ON THE COUNT OF 53 BARS (plan53): the wreck helper's one function for the new bars. A thin cell of a new sequence does nothing but call it.
+// THE WRECK ON THE COUNT OF 53 BARS (plan53): the wreck's one function for the new bars. A thin cell of a new sequence does nothing but call it.
 // It is handed that count's clock and imports nothing from the clock's folder. It is a part of its own (PART53): nothing of the film of the 55 bars reads this file,
 // and with no cell that calls it nothing of it is made or drawn. The table is wreck-plan53.ts; the state, the body and the groups are the ones the 55 bars use,
 // called, not changed. The four kinds of change under the last beam (the lens's sight, the rubble kept low, the cap's way, the thinned dust) are not in it.
@@ -42,7 +42,9 @@ export type Moments53 = Partial<Record<Moment53, number | null>>
 // floor and lies still on the same frames as without the switch, and the dust of its landing is not moved.
 // chase 'walks' (alone): the rocket barrage of bar 31 opens five of its twelve old places in another order (CHASE53); the places, the other seven and where
 // every one of them rests are the table's. Two more groups ride at the end of the list, so the shape is longer by their numbers.
-export interface Switches53 { smoke?: 'old' | 'runs'; dust?: 'old' | 'falls'; glassDust?: 'old' | 'bursts'; pin?: 'old' | 'slam'; grind?: 'old' | 'spreads'; third?: 'old' | 'burst'; top?: 'old' | 'knocked'; chase?: 'old' | 'walks' }
+// shade 'room' (alone): the fallen tops of the pillars keep only the share of their colour and of their mirror's strength that the room in the scene leaves on
+// its standing metal as last posed (wreck.ts, WreckRoom.lit); with no room, or a room that hands none, all of it. No number of the shape is changed by it.
+export interface Switches53 { smoke?: 'old' | 'runs'; dust?: 'old' | 'falls'; glassDust?: 'old' | 'bursts'; pin?: 'old' | 'slam'; grind?: 'old' | 'spreads'; third?: 'old' | 'burst'; top?: 'old' | 'knocked'; chase?: 'old' | 'walks'; shade?: 'old' | 'room' }
 // Old frames longer than any puff of dust lives (it lives 96): the age handed to the dust of a group that waits for its place.
 export const DUST_GONE53 = 1e6
 // The least step past a resting frame that the drawing's numbers keep apart from it: dust born on that frame is spent, dust born after it is not.
@@ -212,7 +214,7 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
       // (The dust's numbers are the last of the shape: one for the body and one for each group, twice.)
       const many = groups.length + 1, tail = runs ? v.length - 2 * many : v.length
       const dust = runs ? { aged: v.slice(tail, tail + many), spent: v.slice(tail + many) } : null
-      body.pose(unpackState(v.slice(runs ? 2 : 1, tail), CRACKS53.length), { slabs: wreckRoom()?.slabs ?? (v[0] ? null : AT_REST), faded: wreckRoom()?.faded ?? null, run: run < 0 ? null : run, dust })
+      body.pose(unpackState(v.slice(runs ? 2 : 1, tail), CRACKS53.length), { slabs: wreckRoom()?.slabs ?? (v[0] ? null : AT_REST), faded: wreckRoom()?.faded ?? null, run: run < 0 ? null : run, dust, ...(switches.shade === 'room' ? { lit: wreckRoom()?.lit ?? 1 } : {}) })
     },
     drop(o): void { (o.userData.wreck as WreckBody | undefined)?.dispose() }
   }

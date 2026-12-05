@@ -1,4 +1,4 @@
-// The wreck's kit of the fight scene (the wreck helper's file): the one shape the wreck layer puts on the draw list, and the maker that makes it real.
+// The wreck's kit of the fight scene: the one shape the wreck layer puts on the draw list, and the maker that makes it real.
 // The eight wreck cells are thin: each pushes wreckShape(at.n). What breaks and when is in wreck-ledger.ts, the state of a frame in wreck-layer.ts, the body in wreck-body.ts.
 import * as THREE from 'three'
 import { makeKit, type Kit } from '../../../arena/props'
@@ -163,13 +163,15 @@ export function wreckShape(n: number): Shape {
 // The room's own nine matrices take this place when the room's kit is in the scene.
 const AT_REST: readonly THREE.Matrix4[] = Array.from({ length: 9 }, () => new THREE.Matrix4())
 
-// THE ROOM, when it is in the scene. Whoever joins the layers hands the wreck a way to read the room as last made (the arena helper's roomMade() fits as it is): from then the wreck
+// THE ROOM, when it is in the scene. Whoever joins the layers hands the wreck a way to read the room as last made (the room's own roomMade() fits as it is): from then the wreck
 // wears the room's stuff if the room is made before it, and on EVERY frame rides the room's nine slab places as last posed, so that room and wreck move as one, to the last frame.
 // Not called: the first pass above. It is a wire, set once when the scene is put together, and holds nothing of a frame.
 // `faded` (a fallen stump counts as rubble and may give way to a lens; a pillar that stands is never left out): how far the lens has faded
 // each pillar out of its way, by the pillar's id, as the room is last posed (the room's own list, RoomState.fade). A stump and its fallen top are not drawn while their
 // pillar is faded past the old film's own mark (STUMP_FADE). Left out, or a room that does not hand it: every stump is drawn, as before.
-export interface WreckRoom { kit: Kit; slabs: readonly THREE.Matrix4[]; faded?: Readonly<Record<string, number>> | null }
+// `lit`: how much of its light the room leaves on its standing metal as last posed, 1 for all of it down to a share of it under a shade. The wreck reads it only
+// where it is told to wear the room's shade (wreck53, switch `shade`). Left out, or a room that does not hand it: 1.
+export interface WreckRoom { kit: Kit; slabs: readonly THREE.Matrix4[]; faded?: Readonly<Record<string, number>> | null; lit?: number }
 let room: () => WreckRoom | null = () => null
 export const wreckRoomIs = (read: (() => WreckRoom | null) | null): void => { room = read ?? (() => null) }
 // The room as it is read now (null: no room is in the scene). For the wreck of another count of bars (wreck53.ts), which rides the same room.

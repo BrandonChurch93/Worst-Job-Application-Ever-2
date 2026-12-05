@@ -2,7 +2,7 @@
 // The floor's wounds are the old film's wounds object, posed at the old frame the state names (set just before its pose, set back after it). The pillars' stumps and fallen tops and
 // the panes' glass are the same old bodies, each posed by its own age since its beat of the ledger; where the state says 'old' they are left as the old pose has them, so that at the
 // border the picture is the old code's own at the first fixed frame.
-// Posed AFTER the room each frame (the arena helper's room.ts): it hangs under the room's group, wears the room's kit and may ride the room's nine slab matrices.
+// Posed AFTER the room each frame (room.ts): it hangs under the room's group, wears the room's kit and may ride the room's nine slab matrices.
 import * as THREE from 'three'
 import { makeFilmWounds } from '../../../arena/wounds'
 import { STUMP_FADE, makeStands, type Stands } from '../../../arena/wounds/stands'
@@ -31,6 +31,11 @@ export interface WreckPose {
   // dust was born that is drawn no more, -1 for none (what a group had before the floor took it over has blown away while it stood). Left out, null, or no running frame:
   // the dust of each body is the old film's on that body's own frame.
   dust?: { aged: readonly number[]; spent: readonly number[] } | null
+  // The room's shade on the fallen tops of the pillars: the share (0 to 1) of their own colour and of their mirror's strength they keep on this pose, counted
+  // from what they are made with and never from the pose before. Left out, null or 1: they are as they are made; so they are from the walk's first frame on,
+  // whatever is handed in. (A stump's sides need none of it: the old
+  // stands give them the standing metal's colour and mirror on every pose, so they wear whatever the room has laid on that metal.)
+  lit?: number | null
 }
 export interface WreckBody {
   object: THREE.Group
@@ -346,6 +351,9 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
   if (make.sweep === 'left-first') turnSweepRound(wounds.object)
   if (rafts.some((r) => !r)) throw new Error('wreck body: the old wounds have no group for a slab')
   const inner = found(pillarCuts(), rafts.map((r) => r.children))
+  // The stuff of the fallen tops (the old stands make one for all of them) with the colour and the mirror's strength it is made with.
+  const topStuff = [...new Set(inner.bodies.flatMap((b) => [b.half.children[0], b.half.children[2]]).map((o) => (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial))]
+    .map((stuff) => ({ stuff, color: stuff.color.clone(), mirror: stuff.envMapIntensity }))
   const poseOld = (frame: number, upright: number, faded: Readonly<Record<string, number>> | null): void => {
     // Whoever sets the old film's frame sets it just before its own pose, and leaves it as it was.
     const before = filmFrameNow()
@@ -602,6 +610,10 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     })
     // The floor: the old pose at the old frame.
     poseOld(state.floor, upright, faded)
+    // The room's shade on the fallen tops, from what they are made with. From the walk on they are as they are made, whatever is handed in.
+    const lit = state.floor >= CUE.WALK ? 1 : how.lit ?? 1
+    if (!(lit >= 0 && lit <= 1)) throw new Error('wreck body: the shade on the fallen tops wants a share from 0 to 1')
+    for (const t of topStuff) { t.stuff.color.copy(t.color).multiplyScalar(lit); t.stuff.envMapIntensity = t.mirror * lit }
     if (pieceDim) pieceDim.value = dusk === null ? now.dim.value : Math.min(dusk, now.dim.value)
     fliers.forEach((f, n) => {
       const k = frames[n]!
