@@ -174,6 +174,11 @@ const WALK = {
 // foot; the sole's middle then reads 36 over the floor).
 // `over`: the old frames the legs take from where the walk left them to the borrowed move's own. `lamps`: the groups of the legs' lamps.
 const SLAM = { up: WALK.to, still: 8, falls: 7, soon: [0.66, 0.3], waits: '32.3', lands: '32.4+', over: 6, lamps: [0, 1], lit: 1.3, eye: 2.5, drops: 3 } as const
+// WHILE THE FOOT RISES THE HULL TAKES ITS WEIGHT OFF THAT LEG: `shifts` is [frames after `up`, radians nose down, radians top to its left,
+// pixels sunk], eased from one to the next: it rocks back and over, slowly, onto the three legs it stands on, comes a little way back and
+// sinks on them, and stays so; over the `back` frames before the contact, as the sole comes down, it goes back over that leg and is plumb,
+// its legs straight, on the frame before the sole meets him.
+const SHIFT = { shifts: [[9, 0, 0, 0], [26, -0.08, 0.1, 0], [33, -0.055, 0.07, 7]], back: 6 } as const
 // THE PIN, 32.4+ to 33.2+: the foot BEARS DOWN on him in steps, on the beats `presses`: each time the sole comes `down` pixels lower over `in`
 // frames and is shoved back up by `shoved` over the `out` frames after; so it ends lower than it began. THE HULL THROWS ITS WEIGHT ON THE FOOT
 // each time, and once as the foot comes down on him: `nods` is [frames after, radians nose down], straight between: the nose goes down
@@ -373,6 +378,15 @@ export function evenBody(c: Beats, asked: number): EvenBody {
       : n <= heaved ? pressed(n) : keyed(n, [[heaved, pressed(heaved)], [heaved + 1, hit - 1], [heaved + 2, top], [stamps - 2, top], [stamps - 1, hit - 1], [stamps, hit]])
   const calm = old === null ? (lean > 0 ? unit(1 - lean / LEVELS.legs) : 0) : unit(1 - (old - OLD.rear(0)) / SLAM.over)
   const waits = ease((n - c.at(SLAM.waits)) / (c.at(SLAM.lands) - c.at(SLAM.waits))) * (1 - unit((n - c.at(SLAM.lands)) / SLAM.drops))
+  // its weight off the rising leg
+  const shifted = (i: 1 | 2 | 3): number => {
+    const k = n - up, rows = SHIFT.shifts
+    let v: number = rows[0][i]
+    for (let j = 1; j < rows.length; j++) { const a = rows[j - 1]!, z = rows[j]!; if (k <= a[0]) break; v = a[i] + (z[i] - a[i]) * ease((k - a[0]) / (z[0] - a[0])) }
+    return v * (1 - ease((n - (lands - 1 - SHIFT.back)) / SHIFT.back))
+  }
+  fore += shifted(1)
+  left += shifted(2)
   // the pin: the hull sinks under its first two steps, and all of it is gone two frames after he throws the foot off; its nose lurches with each
   const bears = (ease((n - c.at(PIN.bears[0])) / PIN.over) + ease((n - c.at(PIN.bears[1])) / PIN.over)) * (1 - unit((n - heaved) / 2))
   for (const f of [lands + 1, ...PIN.presses.map((beat) => c.at(beat))]) fore += keyed(n - f, PIN.nods) * (1 - unit((n - heaved) / 2))
@@ -395,7 +409,7 @@ export function evenBody(c: Beats, asked: number): EvenBody {
   const looms = ease((n - c.at(CANNON.rises[0])) / (strikes - c.at(CANNON.rises[0]))) * (1 - unit((n - stops) / SLAM.drops))
   const sag = crouched + SINKS.by * ease((n - c.at(SINKS.gives)) / SINKS.over) * (1 - ease((n - c.at(SINKS.level[0])) / (c.at(SINKS.level[1]) - c.at(SINKS.level[0])))) + sunk + BAY.braced * braced
     + LEVELS.gives * bounced(n - c.at(LEVELS.at) - LEVELS.after, LEVELS.every, LEVELS.dies) + BAY.jolt * knock(n - c.at(BAY.opens[0]), BAY.over) + shudders
-    + PIN.by * bears + PLATE.gives * knock(n - blast, PLATE.over) + STAMP.sinks * bounced(n - stamps, STAMP.every, STAMP.dies) + CANNON.crouches * winds + CANNON.jolt * knock(n - stops, CANNON.over)
+    + shifted(3) + PIN.by * bears + PLATE.gives * knock(n - blast, PLATE.over) + STAMP.sinks * bounced(n - stamps, STAMP.every, STAMP.dies) + CANNON.crouches * winds + CANNON.jolt * knock(n - stops, CANNON.over)
   const eye = EYE.hot + (EYE.low - EYE.hot) * dipped(n - c.at(EYE.stutters), 2, 3) + keyed(n - c.at(EYE.flares), EYE.gutters) - EYE.hot + (BAY.eye - EYE.hot) * calls + (SLAM.eye - EYE.hot) * (n > lands ? 0 : waits)
     + PIN.eye * bears + (PIN.dim - EYE.hot) * dipped(n - heaved, PIN.held, PIN.back) + (CANNON.eye - EYE.hot) * looms + (CANNON.dim - EYE.hot) * dipped(n - tears, CANNON.held, CANNON.back)
   const lamps = [1, 1, 1, 1, 1]

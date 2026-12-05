@@ -455,23 +455,19 @@ describe('the machine of bars 29 to 34: it is never at rest for long', () => {
     if (process.env.ZZ_OUT) console.log(`AT REST BY FOUR PIXELS, frames ${first} to ${last}: longest run ${longest} frames, ${ends - longest + 1} to ${ends}`)
   }, 240000)
 
-  // The slow rise of its foot before its blow is its wind-up: there the foot's own lines hold (it goes up on every frame), and here some
-  // corner of the body goes two pixels or more on every frame of it; the count of frames under four runs on through it and binds again
-  // from the frame the foot is at its full height.
-  it('has some corner of its body going four pixels a frame or more on the page in every nine frames running, from the frame its first rocket comes down, through its walk, the hold between its two stamped legs, the fall of its foot and the three steps on him, to the frame the foot is thrown off, and is not still on any frame of the slow rise of its foot between', () => {
+  // The slow rise of its foot is in the count like every other frame: the hull takes its weight off that leg while it goes up.
+  it('has some corner of its body going four pixels a frame or more on the page in every nine frames running, from the frame its first rocket comes down, through its walk, the hold between its two stamped legs, the rise and the fall of its foot and the three steps on him, to the frame the foot is thrown off, and goes three pixels or more on every frame of that rise', () => {
     const first = clock.at('31.1'), last = clock.at('33.2+'), up = clock.at('32.3'), full = clock.at('32.4+') - 8
     let was = seen(first), run = 0, longest = 0, ends = first
     for (let n = first + 1; n <= last; n++) {
       const now = seen(n), most = stirs(was, now)
       run = most >= 4 ? 0 : run + 1
-      if (n > up && n < full) expect(most, `frame ${n} of the rise`).toBeGreaterThanOrEqual(2)
-      else {
-        if (run > longest) { longest = run; ends = n }
-        expect(run, `frame ${n}`).toBeLessThanOrEqual(8)
-      }
+      if (n > up && n < full) expect(most, `frame ${n} of the rise`).toBeGreaterThanOrEqual(3)
+      if (run > longest) { longest = run; ends = n }
+      expect(run, `frame ${n}`).toBeLessThanOrEqual(8)
       was = now
     }
-    if (process.env.ZZ_OUT) console.log(`AT REST BY FOUR PIXELS, frames ${first} to ${last}, the rise of the foot left out: longest run ${longest} frames, ${ends - longest + 1} to ${ends}`)
+    if (process.env.ZZ_OUT) console.log(`AT REST BY FOUR PIXELS, frames ${first} to ${last}: longest run ${longest} frames, ${ends - longest + 1} to ${ends}`)
   }, 480000)
 })
 
@@ -703,6 +699,57 @@ describe('the machine of bars 30 to 32, striking back: its moves by numbers', ()
     rows.push(`32.4+ (frame ${c}), its slam: the foot rises slowly, comes down over him, meets him in the air, and is down on the frame after`)
     for (let k = -3; k <= 3; k++) { const p = foot(c + k); rows.push(`  ${k < 0 ? k : `+${k}`}  (${p[0].toFixed(1)}, ${p[1].toFixed(1)}) ${p[2].toFixed(1)} up   ${far(p, foot(c + k - 1)).toFixed(1)} a frame`) }
     if (process.env.ZZ_OUT) appendFileSync(process.env.ZZ_OUT, rows.join('\n') + '\n')
+  }, 240000)
+
+  it('takes its weight off the leg it raises: while the foot goes up the hull rocks back and over onto the three legs it stands on, once and slowly, comes a little way back and sinks on them, stays so, and goes back over that leg as the sole comes down, plumb and its legs straight on the frame before the contact', () => {
+    const c = clock.at('32.4+'), tip = (n: number): readonly [number, number] => evenBody(clock, n).tip, sag = (n: number): number => evenBody(clock, n).sag
+    const top = (n: number): V3 => evenHull(clock, n, 0, 0, 300), sole = (n: number): V3 => evenSole(clock, n)!
+    // plumb and unsunk nine frames after the foot has left the floor
+    expect(Math.hypot(...tip(UP + 9))).toBeCloseTo(0, 6)
+    expect(sag(UP + 9)).toBeCloseTo(0, 6)
+    // the lean: nose up and top to its left on every frame, slowly, seventeen frames long
+    for (let n = UP + 10; n <= UP + 26; n++) {
+      expect(tip(n)[0], `frame ${n}`).toBeLessThan(tip(n - 1)[0])
+      expect(tip(n)[1], `frame ${n}`).toBeGreaterThan(tip(n - 1)[1])
+      expect(Math.hypot(tip(n)[0] - tip(n - 1)[0], tip(n)[1] - tip(n - 1)[1]), `frame ${n}`).toBeLessThan(0.012)
+      expect(sag(n), `frame ${n}`).toBeCloseTo(0, 6)
+    }
+    expect(tip(UP + 26)[0]).toBeCloseTo(-0.08, 6)
+    expect(tip(UP + 26)[1]).toBeCloseTo(0.1, 6)
+    // its top has gone away from the raised foot: further from the sole across the floor than it was, by a foothold's quarter or more
+    const flat = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1])
+    const went = flat(top(UP + 26), sole(UP + 26)) - flat(top(UP + 9), sole(UP + 9))
+    expect(went).toBeGreaterThan(10)
+    // the settle: a little way back and down on every frame, seven frames; then it stays so
+    for (let n = UP + 27; n <= UP + 33; n++) {
+      expect(tip(n)[0], `frame ${n}`).toBeGreaterThan(tip(n - 1)[0])
+      expect(tip(n)[1], `frame ${n}`).toBeLessThan(tip(n - 1)[1])
+      expect(sag(n), `frame ${n}`).toBeGreaterThan(sag(n - 1))
+    }
+    expect(c - 7).toBeGreaterThanOrEqual(UP + 33)
+    for (let n = UP + 33; n <= c - 7; n++) {
+      expect(tip(n)[0], `frame ${n}`).toBeCloseTo(-0.055, 6)
+      expect(tip(n)[1], `frame ${n}`).toBeCloseTo(0.07, 6)
+      expect(sag(n), `frame ${n}`).toBeCloseTo(7, 6)
+    }
+    // the way back over the leg as the sole comes down: on every frame, and plumb and unsunk on the frame before the contact and on it
+    for (let n = c - 6; n <= c - 1; n++) {
+      expect(Math.hypot(...tip(n)), `frame ${n}`).toBeLessThan(Math.hypot(...tip(n - 1)))
+      expect(sag(n), `frame ${n}`).toBeLessThan(sag(n - 1))
+    }
+    for (const n of [c - 1, c]) { expect(Math.hypot(...tip(n)), `frame ${n}`).toBeCloseTo(0, 6); expect(sag(n), `frame ${n}`).toBeCloseTo(0, 6) }
+    // one lean and one way back: its roll turns round once, and never the hull sinks under the floor's own level
+    let turns = 0
+    for (let n = UP + 11, was = 1; n <= c - 1; n++) { const d = Math.sign(tip(n)[1] - tip(n - 1)[1]); if (d !== 0 && d !== was) { turns++; was = d } }
+    expect(turns).toBe(1)
+    for (let n = UP; n <= c; n++) expect(sag(n), `frame ${n}`).toBeGreaterThanOrEqual(0)
+    // the figure's own hull is there, and its raised foot goes its own way through it
+    for (const n of [UP + 18, UP + 26, UP + 33, c - 3]) {
+      const p = posed(n)
+      POINTS.forEach((q, i) => expect(far(evenHull(clock, n, q[0]!, q[1]!, q[2]!), p.points[i]!), `frame ${n} point ${i}`).toBeLessThan(2))
+      expect(far(sole(n), p.feet[1]!), `frame ${n}`).toBeLessThan(1.5)
+    }
+    if (process.env.ZZ_OUT) console.log(`THE SHIFT: top (0, 0, 300) on ${UP + 9}: ${top(UP + 9).map((v) => v.toFixed(1))}, on ${UP + 26}: ${top(UP + 26).map((v) => v.toFixed(1))}, on ${UP + 33}: ${top(UP + 33).map((v) => v.toFixed(1))}, on ${c - 1}: ${top(c - 1).map((v) => v.toFixed(1))}; further from the sole across the floor by ${went.toFixed(1)}`)
   }, 240000)
 
   it('is drawn on the one body of the new count: its draw pushes the two shapes of that body with the frame, and the parts it gives are the same two', () => {
