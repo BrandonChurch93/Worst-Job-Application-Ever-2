@@ -573,6 +573,55 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(low).toBeGreaterThanOrEqual(40)
   })
 
+  it('39.4 to 40.1: on the touch picture he is flat by the near gun, then he pushes his chest more than half way up in half a beat and kneels; on every picture no hand and no point along his outline, taken every 2 px, is lower than the top of a lifted plate it is over, a hand lower than 4 px keeps 3 px or more off every plate, nothing of him is under the floor, neither leg is longer than the rig makes it, and at most eight pictures are alike', () => {
+    const g = SPOT.gun3
+    const o = HOLES.find((q) => q.kind === 'gun' && Math.hypot(q.x - lx(g.x), q.y - ly(g.y)) < 1)!
+    const plates = wedgesOf(o, HOLES.indexOf(o))
+    const hides = (q: { x: number; y: number; z: number }, grown: number): boolean => plates.some((w) => {
+      const run = w.long * Math.cos(w.tip), end = w.thick * Math.sin(w.tip), dx = lx(q.x) - w.x, dy = ly(q.y) - w.y
+      const along = dx * Math.cos(w.out + w.turn) + dy * Math.sin(w.out + w.turn), across = dy * Math.cos(w.out + w.turn) - dx * Math.sin(w.out + w.turn)
+      return along >= -run - grown && along <= end + grown && Math.abs(across) <= w.wide / 2 + grown && q.z < plateTop(w, 1) - 0.01
+    })
+    const rim = (p: StandPose): { x: number; y: number; z: number }[] => {
+      const a = edge(p), all: { x: number; y: number; z: number }[] = []
+      a.forEach((q, i) => {
+        const b = a[(i + 1) % a.length]!, n = Math.max(1, Math.ceil(Math.hypot(b.x - q.x, b.y - q.y, b.z - q.z) / 2))
+        for (let k = 0; k < n; k++) all.push({ x: q.x + ((b.x - q.x) * k) / n, y: q.y + ((b.y - q.y) * k) / n, z: q.z + ((b.z - q.z) * k) / n })
+      })
+      return all
+    }
+    const leg = (p: StandPose, i: 0 | 1): number => {
+      const u = STAND.hips[i]!, dx = (u[0] - STAND.pivot[0]) * UNIT, dy = (STAND.pivot[1] - u[1]) * UNIT * p.stretch, c = Math.cos(p.lean), s = Math.sin(p.lean)
+      return Math.hypot(p.feet[i][0] - (p.hip[0] + dx * c - dy * s), p.feet[i][1] + STAND.ankle - (p.hip[1] + dx * s + dy * c))
+    }
+    const touch = frame(T.hole), top = frame(T.hole + 0.5), kneels = frame(T.kneels)
+    const lies = on(touch)
+    expect(from(lies, g)).toBeLessThan(0.01)
+    expect(tilt(lies)).toBeLessThan(0.001)
+    expect(Math.max(...edge(lies).map((q) => q.z))).toBeLessThan(0.01)
+    expect(plates.some((w) => plateTop(w, 1) > 25)).toBe(true)
+    let points = 0, low = 0, over = 0
+    for (let f = touch; f <= kneels; f++) {
+      const p = on(f)
+      expect(from(p, g)).toBeLessThan(0.01)
+      for (const q of rim(p)) { points++; if (hides({ ...q, z: -1 }, 0)) over++; expect(hides(q, 0)).toBe(false) }
+      for (const i of [0, 1] as const) {
+        const h = hand(p, i)
+        expect(hides(h, 0)).toBe(false)
+        if (h.z < 4) { low++; expect(hides(h, 3)).toBe(false) }
+        expect(leg(p, i)).toBeLessThanOrEqual(STAND.leg)
+      }
+      expect(Math.min(...rim(p).map((q) => q.z), hand(p, 0).z, hand(p, 1).z, shoe(f, 0).z, shoe(f, 1).z)).toBeGreaterThan(-0.01)
+    }
+    expect(points).toBeGreaterThanOrEqual(29 * 150)
+    expect(over).toBeGreaterThanOrEqual(100)
+    for (let f = touch + 6; f <= top; f++) expect(tilt(on(f)) - tilt(on(f - 1))).toBeGreaterThan(0.05)
+    expect(tilt(on(top))).toBeGreaterThan(Math.PI / 4)
+    expect(tilt(on(top + 1)) - tilt(on(top))).toBeLessThan(0.02)
+    expect(Math.abs(tilt(on(kneels)) - Math.PI / 2)).toBeLessThan(0.01)
+    expect(alike(touch, kneels)).toBeLessThanOrEqual(8)
+  })
+
   it('the list of his blows in bars 35 through 41: each is one of his keys by beat and by place, they run in order, each on the first picture at or after its key; on that picture he is within 0.6 px of the place at its height, save one landing he walks on from, which is within 8 px of him one picture sooner; on a landing his soles are on the floor, and on a strike a hand, or the middle of both, is within 2 px of the point named', () => {
     expect(SECOND_BLOWS.length).toBe(12)
     let last = FIRST, moved = 0

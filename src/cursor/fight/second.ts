@@ -74,6 +74,9 @@ const READY = POSES.ready
 const PACES: StandPose = { ...READY, hip: [3, 29], feet: [[-20, 0], [22, 5]] }
 const FLUNG: StandPose = { ...READY, hip: [0, 28], lean: 0.25, hands: [[-62, 52, 6], [64, 54, 6]], grip: [0, 0], feet: [[-22, 4], [24, 2]], stretch: 1.05 }
 const TOSSED: StandPose = { ...FLUNG, hands: [FLUNG.hands[0], [24, 70, 6]] }
+const ASKEW = 0.35, HALFWAY = 0.6
+const FELLED: StandPose = { ...LAID, hip: [LAID.hip[0], 42], hands: [[-49, 33, 5], LAID.hands[1]], feet: [[LAID.feet[0][0], 2], [LAID.feet[1][0], 2]] }
+const PROPS: StandPose = { ...FELLED, hip: [LAID.hip[0], 40.5], hands: [[-22, 24, 10], [47, 23, 9]], feet: LAID.feet }
 const LIMP: StandPose = { ...POSES.spent, hands: [[-44, 40, 5], [50, 36, 5]], feet: [[-18, 6], [20, 2]] }
 const RISEN: StandPose = { ...READY, hip: [0, 33], hands: [[-40, 46, 5], [42, 48, 5]] }
 const COILS: StandPose = { ...READY, hip: [0, 21], lean: -0.25, hands: [[-30, 26, 6], [30, 26, 6]], grip: [1, 0.3], feet: [[-20, 0], [22, 0]], stretch: 0.95 }
@@ -323,8 +326,9 @@ export const SECOND: readonly Key[] = [
   ...run(),
   { b: SHOT, pose: BRAKES, ...END, ease: 'out' },
   ...arc(SHOT, WHEN.hole, END, GUN3, TOPS.bolt, (t) => mixPose(mixPose(BRAKES, BLOWN, Math.min(1, t / ((2 * F) / (WHEN.hole - SHOT)))), LIMP, Math.max(0, (t - 0.6) / 0.4)), [0, 0.5], [1, 0], early(SHOT, WHEN.hole).slice(0, -1)),
-  { b: WHEN.hole, pose: LAID, ...GUN3, turn: 0.5, up: 0, ease: 'lin' },
-  { b: WHEN.hole + 0.15, pose: LAID, ...GUN3, turn: 0.5, up: 0 },
+  { b: WHEN.hole, pose: FELLED, ...GUN3, turn: ASKEW, up: 0, ease: 'lin' },
+  { b: WHEN.hole + 0.15, pose: FELLED, ...GUN3, turn: ASKEW, up: 0 },
+  { b: picture(WHEN.hole + 0.5), pose: PROPS, ...GUN3, turn: ASKEW, up: HALFWAY, ease: 'lin' },
   { b: WHEN.kneels, pose: KNEELS, ...GUN3, up: 1 },
   { b: K40 + 2 * F, pose: REACHES, ...GUN3, ease: 'lin' },
   { b: K40 + 4 * F, pose: CLAWS, ...GUN3, ease: 'lin' },
