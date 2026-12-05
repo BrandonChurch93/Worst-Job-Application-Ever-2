@@ -1,0 +1,54 @@
+A new word of the arrow's kit, struckRide, added at the foot of src/scenes/pinball/kit/poses-2.ts: he rides point first through a row of blows. No file calls it. Lay with patch -p1 at the root.
+--- a/src/scenes/pinball/kit/poses-2.ts
++++ b/src/scenes/pinball/kit/poses-2.ts
+@@ -672,2 +672,50 @@
+   return knocked(seat, n, comers.map((c) => ({ n: c.hit, way: c.way, hard: c.hard, turn: c.turn ?? 1, ...(c.build !== undefined ? { build: c.build, past: c.past } : {}) })), { ring: opts.ring, swing: opts.swing ?? 2.2, hold: opts.hold })
+ }
++
++// A BLOW ON THE WAY for `struckRide`: its frame alone, or its frame with what the caller knows of it. `way`: where it throws him (any length; left out: the
++// way his path leaves the blow). `hard`: 0 to 1 (left out: 1). `turn`: which way round the throw spins his point (left out: the way he comes about).
++export type Strike = number | { n: number; way?: V3; hard?: number; turn?: 1 | -1 }
++
++// STRUCK ON THE RIDE: he rides point first through a row of blows, and no blow turns his point right about between one frame and the next.
++// `blows`: every blow of the stretch, in any order. `path`: the ball's middle at any frame, from the take. Before the first blow he is `before` (the
++// seat the caller's own act gives for THIS frame; left out: point first along his path).
++// From a blow on, the blow that last struck him is the only one in him:
++//   HIS LINE comes round from the way he came INTO the blow (for the first blow: from `before`) to the way he goes, slow at both ends, over `turn`
++//   frames (left out: 6), or over one frame less than the blows are apart where the next comes sooner: so he is point first on the frame before each
++//   blow, and the next takes him from there. While the ball has not yet moved off the blow his heading is the way the path leaves it.
++//   ITS THROW is laid on that line: thrown on the blow's own frame, held `hold` frames after it, dying (left out: 3), still `ring` frames after that
++//   (left out: 10). It spins his point the same way round as his line comes about, so the throw and the turn are one sweep and never fight.
++// `bare`: the line alone, without the throw. `ease`: the frames behind him his heading is read over (left out: 3). `show`: as in `ride`.
++// A plain function of the frame: it reads the path about the blow and about `n`, keeps nothing, and `n` may be a fraction.
++// Blows six frames apart or more: no step of his point from a frame to the next is over 45 degrees, a whole about-turn among them. Closer blows leave
++// less room: four frames apart, an about-turn has a step of some 50 degrees in it.
++export function struckRide(n: number, glass: Glass, eye: Eye, blows: readonly Strike[], path: (n: number) => V3, opts: { before?: Seat; turn?: number; hold?: number; ring?: number; ease?: number; show?: number; bare?: boolean } = {}): Seat {
++  const ease3 = Math.max(1, Math.round(opts.ease ?? 3)), show = opts.show ?? SHOW, to = sub(eye, glass.at)
++  const all = blows.map((b) => (typeof b === 'number' ? { n: b } : b)).sort((a, b) => a.n - b.n).filter((b, i, list) => i === 0 || b.n > list[i - 1]!.n)
++  const i = all.reduce((last, b, k) => (b.n <= n ? k : last), -1)
++  if (i < 0) return opts.before ?? ride(n, glass, eye, { path, ease: ease3, show })
++  const b = all[i]!, prev = all[i - 1]?.n ?? -Infinity, next = all[i + 1]?.n ?? Infinity
++  // The way the path leaves the blow: to the first frame after it on which the ball has moved, not past the next blow.
++  let leaves: V3 | undefined
++  for (let j = 1; j <= Math.min(8, next - b.n) && !leaves; j++) {
++    const gone = sub(path(b.n + j), path(b.n))
++    if (len(gone) > 0.5) leaves = gone
++  }
++  // The way he came into it: over the frames behind the blow, not past the blow before it.
++  let came: V3 | undefined
++  for (let j = Math.min(ease3, b.n - prev); j <= Math.min(8, b.n - prev) && !came; j++) {
++    const gone = sub(path(b.n), path(b.n - j))
++    if (len(gone) > 0.5) came = gone
++  }
++  const from = (i === 0 ? opts.before : undefined) ?? turned(came ?? leaves ?? glass.v, to, show)
++  const over = Math.max(1, Math.min(opts.turn ?? 6, next - b.n - 1))
++  const line = ride(n, glass, eye, { since: b.n, from, over, path, ease: ease3, soft: true, show, ...(leaves ? { or: leaves } : {}) })
++  if (opts.bare) return line
++  // Which way round his line comes about, as the seat's own face sees it: read off the half-way seat, so it is the turn's own way on every frame of it.
++  const half = mixSeat(from, turned(leaves ?? glass.v, to, show), 0.5)
++  const round = dot(half.tip, cross(from.face, from.tip)) >= 0 ? 1 : -1
++  const thrown = knocked(line, n, [{ n: b.n, way: b.way ?? leaves ?? glass.v, turn: b.turn ?? round, ...(b.hard === undefined ? {} : { hard: b.hard }) }], { hold: opts.hold ?? 3, ring: opts.ring ?? 10 })
++  // What is left of the throw is out of him by the frame before the next blow, by even steps over the three frames before that: so nothing of it
++  // is taken away on the blow's own frame, where the next throw lands.
++  return next - n >= 4 ? thrown : mixSeat(line, thrown, (next - n - 1) / 3)
++}
