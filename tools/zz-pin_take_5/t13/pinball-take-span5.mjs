@@ -93,8 +93,16 @@ export const span5 = (H, at, planFile = PLAN) => {
   const tBurst = at.t + Q.burstStreetAfter / fps
   name('burstStreet', tBurst, 'cue')
   const tFoot = at.t + r1.T
-  const vFoot = len(r1.v1)
-  name('rampOn', tFoot, 'cue', ramp.id)
+  // THE MOUTH'S LIP IS A BLOW (behind the plan's word rampBlow; ruling T131 gu 1): where the mouth turns him onto the ramp's line he strikes its lip
+  // as he would a wall: the part of his pace along the ramp's line is kept, the part across it the lip takes; rampOn is then a blow with the
+  // plan's stand on it, and the ramp carries him up with what is left, or the lay stops and says so. Off, rampOn is a cue and he keeps all.
+  const kept = Q.rampBlow ? Math.cos((turn * Math.PI) / 180) : 1
+  const vFoot = len(r1.v1) * kept
+  name('rampOn', tFoot, Q.rampBlow ? 'blow' : 'cue', ramp.id)
+  if (Q.rampBlow) {
+    if (Q.rampStand) H.stop(tFoot, Q.rampStand)
+    notes.push(['span 5, THE RAMP\'S MOUTH, a blow: he comes at of full', f3(len(r1.v1) / P.full), 'degrees off the ramp\'s line', f3(turn), 'keeps of his pace', f3(kept), 'goes up at of full', f3(vFoot / P.full), 'stands', Q.rampStand ?? 0])
+  }
 
   // 5.2 the ramp carries him up and, snapping up under him at its lip, throws him at full speed (ruling T60 E); with the snap off it only carries him
   const climb = rideRail(H, ramp, vFoot, tFoot, true)
@@ -272,6 +280,8 @@ export const span5 = (H, at, planFile = PLAN) => {
       // then the saves, the gold blow on HQ's golden doors and the way out on the door's wing onto the end of the dead left flipper, all from the
       // plan named in door5Plan. The bout, the save and the last turn below are not laid. The floors' names are laid here and in that file, one on
       // each catch in rising order and the roof's on the gold blow, so the pay-out behind him is not named here.
+      // The door's mark names are laid by this chain alone (ruling T131 iz 2): those of the plan's list lapMarks on the other files' catches here,
+      // the saves' own in that file, all on the door.
       if (Q.hqDoor5) {
         const D = read(Q.door5Plan)
         if (D.firstFloor) name(D.firstFloor, tC, 'cue', D.floorsOn)
@@ -286,9 +296,11 @@ export const span5 = (H, at, planFile = PLAN) => {
           if (!x) throw new Error('The lap ' + word + ' was not laid')
           back.bout.push(x.round)
           if ((D.lapFloors ?? [])[i]) name(D.lapFloors[i], x.t, 'cue', D.floorsOn)
+          if ((D.lapMarks ?? [])[i]) name(D.lapMarks[i], x.t, 'cue', 'corporate.revolving')
           cur = { t: x.t, th: x.th }
         }
         end5 = doorEnd(H, { ...at5, t: cur.t, th: cur.th, k: 2 + back.bout.length }, D)
+        end5.drainStand = D.drainStand ?? 0
       }
       // 5.4c THE BOUT (behind the plan's switch hqBout, on only in take-plan-span5-bout.json; ruling T129 c): after the catch the door does not let him
       // go; the rounds of pinball-take-bout.mjs run from the catch and the last turn begins on the last round's catch
@@ -314,6 +326,8 @@ export const span5 = (H, at, planFile = PLAN) => {
       tGate = end5.t
       vGate = end5.drain.v[1]
       name('drainIn', tGate, 'blow', 'corporate.gate')
+      // a stand on that blow where the plan has one (its word drainStand): with it the pipe's mouth falls on a picture of the film
+      if (end5.drainStand) H.stop(tGate, end5.drainStand)
       const first5 = end5.bats[0].flipper
       back.save = { bats: [], rows: end5.bats, tracks: end5.tracks, flipper: first5, track: end5.tracks[first5.index] }
       slung = { r, thIn, sense, own, tSling: end5.fling.t, vEnd: end5.drain.v, hit: 'nothing', beside: end5.drain.miss, turn: end5.turn, back, door5: { gold: end5.gold, take: end5.take, fling: end5.fling, thud: end5.thud, quarters: end5.quarters } }
