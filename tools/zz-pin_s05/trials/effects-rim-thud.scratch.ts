@@ -3,7 +3,7 @@
 // ../kit/s05-fx.ts gives for the frame. Each thing that breaks is its own call, so each is off alone by its switch (../kit/s05-shape.ts, Breaks).
 // A call the kit has not built yet draws nothing and need not change when it is built. What breaks and what pays (shards, the flash, the gold flood,
 // the coins) is the pay-out kit's (kit/fx-pay.ts, pin_fx_pay): each blow's own place and his way on its frame, fixed for the event's whole life.
-import { at, has, since } from '../clock'
+import { at, has } from '../clock'
 import type { Draw } from '../contract'
 import * as kit from '../kit/fx'
 import * as pay from '../kit/fx-pay'
@@ -20,8 +20,11 @@ import { floorZ, table } from '../../../table/layout'
 export const calls = (n: number): FxCall[] => fx(n, spanTake)
 // The kit's place of a ball: x and y of its middle, z the height it rests at.
 const placeOf = (b: BallAt): kit.Place => ({ x: b.x, y: b.y, z: b.z - 0.5 })
-// The event he caught fire on, in sequence 3: the kit counts the age of his fire from it.
-const LIT = 'houseKick'
+// The event he caught fire on, in sequence 3: the kit counts the age of his fire from it. A take names that frame in one of two ways; the
+// earliest of the names the take carries is the frame, so a name the take keeps for a later frame never puts his fire out or lights it anew.
+// A take with neither name: his fire is as old as the scene.
+const LIT = ['steelHit.1', 'houseKick'] as const
+const litAge = (n: number): number => { const lit = LIT.filter((name) => has(name)).map((name) => at(name)); return lit.length ? n - Math.min(...lit) : n }
 // HIS STATE IS ONE ACROSS THE BORDER (the director's ruling of 6:09 AM MT Dec 4): sequence 4 hands him over off the last flip (click3) with his
 // glass full of his fire's glow, its rim white-gold and the jet of the flip behind him; this span takes him up so and lets it fall only with a
 // cause the viewer sees: the ramp throws him and his fire is let go behind him. `jet`: the frames of the flip's jet, counted from click3;
@@ -352,7 +355,7 @@ export const draw: Draw = (a, out) => {
     const lw = Math.hypot(up.x - (b.vx / (flat || 1)) * back, up.y - (b.vy / (flat || 1)) * back, up.z)
     const w = { x: (up.x - (b.vx / (flat || 1)) * back) / lw, y: (up.y - (b.vy / (flat || 1)) * back) / lw, z: up.z / lw }
     const behind = (back: number): kit.Place => { const d = Math.min(reach, CARRY.lag * back) + CARRY.slip * back; return { x: ball.x + w.x * d, y: ball.y + w.y * d, z: ball.z + w.z * d } }
-    kit.comet(out, { n, ball, ...rimFire(), was: behind, lit: since(n, LIT), level: CARRY.level * share, long: CARRY.reach / CARRY.level, near: [0, 0] })
+    kit.comet(out, { n, ball, ...rimFire(), was: behind, lit: litAge(n), level: CARRY.level * share, long: CARRY.reach / CARRY.level, near: [0, 0] })
   }
   // THE RAMP STRIKES HIS FIRE: on each frame it has him, sparks leave its face behind and under him, each burst larger than the last, the older
   // ones left behind him on his trail.
@@ -361,7 +364,7 @@ export const draw: Draw = (a, out) => {
     kit.sparks(out, { id: BLOW_ID + S.id + (f - rampAt), at: placeOf(spanTake.ballAt(f - S.behind)), age: n - f, quick: S.quick, size: S.size[0] + (S.size[1] - S.size[0]) * k, frames: S.gone, clear: S.clear })
   }
   if (fire > 0) {
-    kit.comet(out, { n, ball, ...rimFire(), was: tower ? down : was, ...(tower ? { long: reach / fire, near: [0, 0] as const } : {}), lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), air: climb ? n - spanTake.frameOf(EV.blow) + 1 : b.st === 'air' ? n - spanTake.frameOf(!slung() && n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(slung() && n >= spanTake.frameOf(EV.blow) && n < lastThrow() ? { long: SLING.tail } : {}), ...(tossOn() && warmOn() && kitStreak && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { warm: 1 } : {}), ...(skirtOff() && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { skirt: 0 } : {}), ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: burnsOn ? Math.min(BURNS.long, clearOf) : PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
+    kit.comet(out, { n, ball, ...rimFire(), was: tower ? down : was, ...(tower ? { long: reach / fire, near: [0, 0] as const } : {}), lit: has(HANDED.lit) ? n - at(HANDED.lit) : litAge(n), air: climb ? n - spanTake.frameOf(EV.blow) + 1 : b.st === 'air' ? n - spanTake.frameOf(!slung() && n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(slung() && n >= spanTake.frameOf(EV.blow) && n < lastThrow() ? { long: SLING.tail } : {}), ...(tossOn() && warmOn() && kitStreak && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { warm: 1 } : {}), ...(skirtOff() && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { skirt: 0 } : {}), ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: burnsOn ? Math.min(BURNS.long, clearOf) : PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
     // The crown burns at his fire's own level (the kit writes his fire anew on this call: one level for both).
     if (!tower) kit.crown(out, { n, ball, ...rimFire(), was, k: Math.min(1, b.speed / FULL), level: fire })
   }
@@ -372,7 +375,7 @@ export const draw: Draw = (a, out) => {
     if (fire <= 0 && t >= 0 && t < PLATE.tongue.length && b.z + 0.5 < sightAt(bandTop) + PLATE.over) {
       const root = { x: ball.x, y: ball.y, z: Math.max(b.z + 0.5, sightAt(bandTop) + PLATE.over) - 0.5 }
       const up = (back: number): kit.Place => ({ x: root.x, y: root.y, z: root.z + Math.min(PLATE.reach, PLATE.lag * back) + PLATE.slip * back })
-      kit.comet(out, { n, ball: root, ...rimFire(), was: up, lit: has(HANDED.lit) ? n - at(HANDED.lit) : since(n, LIT), level: PLATE.tongue[t]!, long: PLATE.reach / PLATE.tongue[t]!, near: [0, 0] })
+      kit.comet(out, { n, ball: root, ...rimFire(), was: up, lit: has(HANDED.lit) ? n - at(HANDED.lit) : litAge(n), level: PLATE.tongue[t]!, long: PLATE.reach / PLATE.tongue[t]!, near: [0, 0] })
     }
   }
   // WAY 1: in the pipe, from the frame his rim comes out from under the cap, the orange of his fire stands in his glass and falls with his spending.
