@@ -184,7 +184,7 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(palms(a - 1)).toBeUndefined()
     expect(palms(a)!.slice(SPARK, SPARK + 6)).toEqual([1, 444, 561, 62, BLAST.r[0], BLAST.k[0]])
     for (let n = a; n < go - 1; n++) expect(palms(n + 1)![SPARK + 4]!).toBeGreaterThan(palms(n)![SPARK + 4]!)
-    expect(palms(go - 1)![SPARK + 4]!).toBeGreaterThan(BLAST.r[1] - 3)
+    expect(palms(go - 1)![SPARK + 4]!).toBeGreaterThan(BLAST.r[1] - 2)
     // The light between his hands is spent as the ball leaves: gone within a few frames of that, and before the landing.
     expect(palms(go)![SPARK + 4]!).toBeLessThan(palms(go - 1)![SPARK + 4]!)
     for (let n = go; n < go + BLAST.gone - 1; n++) expect(palms(n + 1)![SPARK + 4]!).toBeLessThan(palms(n)![SPARK + 4]!)
