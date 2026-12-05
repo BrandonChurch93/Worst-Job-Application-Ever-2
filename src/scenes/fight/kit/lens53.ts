@@ -87,7 +87,7 @@ export const ROWS53: readonly Row53[] = [
   { id: 'V2-knock', from: '31.1', until: '31.1+', a: KNOCK },
   { id: 'V2-run', from: '31.1+', until: '31.3', a: { ...KNOCK, over: [0.1, 0.84], ease: [0, 1] }, b: THROWN },
   { id: 'V2-thrown', from: '31.3', until: '31.4+', a: THROWN },
-  { id: 'V2-rocket', from: '31.4+', until: '32.1', a: { ...THROWN, over: [0.3, 0.33] }, b: SOLE },
+  { id: 'V2-rocket', from: '31.4+', until: '32.1', a: { ...THROWN, over: [0.34, 0.352] }, b: SOLE },
   { id: 'V2-pillar', from: '32.1', until: '32.3', a: SOLE },
   { id: 'V3-pin', from: '32.3', until: '33.2a', a: SOLE },
   { id: 'V3-rise', from: '33.2a', until: '33.3', a: KNEE },
