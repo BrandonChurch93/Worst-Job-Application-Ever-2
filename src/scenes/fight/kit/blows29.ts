@@ -59,14 +59,16 @@ export const EVEN_ID = { blast: 'fight-even-blast', palms: 'fight-even-palms', s
 //   32.1  he meets the pillar and it stops half of him: the flash at his height on the pillar; no place in the row. He comes to it
 //         backward, to the left along the page's width (the row's own way).
 //   32.4+ the sole on him: as the machine's owner measured it (STATED to me). The light lies ON THE FLOOR there (`floor` px over it),
-//         whatever height is handed in, so none of it stands above him; on the page it stands where the cell says the contact is on
-//         each of its two frames.
+//         whatever height is handed in, so none of it stands above him. The handed place is the middle of the sole; the sole's print
+//         on the floor reaches `rim` px each way from it along the page's width and its height (the box of the sole, STATED to me by
+//         the machine's owner), and with the camera handed in the light lies at the point of that print's edge nearest the lens, so
+//         it is not drawn over the foot. With no camera it lies under the middle.
 //   34.2+ the barrel across his chest; 34.3 the tear at the pivot: no place in the row.
 // THE THREE FISTS GROW: the white of each is `GROW` times as wide as the white of the fist before it, on both of its frames, so the
 // third reads as the hardest (PICKED; to be set on a strip in motion). `flash` in a row: its white's two sizes, in place of the small one.
 export const GROW = 4 / 3
 const grown = (times: number): readonly [number, number] => [SEEN_SMALL[0] * GROW ** times, SEEN_SMALL[1] * GROW ** times]
-interface Row { on: string; him: boolean; frames?: number; flash?: readonly [number, number]; floor?: number; way: readonly [number, number]; stand: Place | null }
+interface Row { on: string; him: boolean; frames?: number; flash?: readonly [number, number]; floor?: number; rim?: readonly [number, number]; way: readonly [number, number]; stand: Place | null }
 export const ROWS: readonly Row[] = [
   { on: '29.1', him: false, way: [0, -1], stand: { x: 734, y: 538, z: 179 } },
   { on: '29.3+', him: false, frames: 12, flash: grown(0), way: [1, 0], stand: null },
@@ -75,7 +77,7 @@ export const ROWS: readonly Row[] = [
   { on: '30.2+', him: false, way: [1, 0], stand: null },
   { on: '31.4+', him: true, frames: 8, way: [-0.82, -0.57], stand: { x: 483, y: 308, z: 115 } },
   { on: '32.1', him: true, way: [-1, 0], stand: null },
-  { on: '32.4+', him: true, floor: 2, way: [0, 1], stand: { x: 470, y: 527, z: 89 } },
+  { on: '32.4+', him: true, floor: 2, rim: [27, 25], way: [0, 1], stand: { x: 470, y: 527, z: 89 } },
   { on: '34.2+', him: true, way: [-1, 0], stand: null },
   { on: '34.3', him: false, way: [1, 0], stand: null }
 ]
@@ -106,6 +108,12 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k
 const clamp = (x: number, least: number, most: number): number => Math.min(most, Math.max(least, x))
 const none = { his: null, its: null, ball: null, dome: null, white: null, spark: null } as const
 
+// The point of a print's edge nearest the lens, on the page: the print reaches `rim` px each way from its middle, and the lens stands
+// over the page place under its eye.
+function nearest(mid: { x: number; y: number }, rim: readonly [number, number], eye: readonly number[]): { x: number; y: number } {
+  const within = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
+  return { x: within(eye[0]! + 960, mid.x - rim[0], mid.x + rim[0]), y: within(540 - eye[1]!, mid.y - rim[1], mid.y + rim[1]) }
+}
 /**
  * The shapes of the light of bars 29 to 34 for a frame of the scene: none, or as many as are alight (two contacts at most, the blast, the
  * light between his hands, the sparks under his shoes), each under its own name. `n`: the acted frame. `clock`: the clock's own `at` and
@@ -118,8 +126,9 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
   // THE CONTACTS: each where its owner says it is, else where the row measured it, else not at all.
   const strikes: Strike[] = []
   for (const row of ROWS) {
-    const given = who.at?.[row.on], at = given ?? row.stand
-    if (!at) continue
+    const given = who.at?.[row.on], mid = given ?? row.stand
+    if (!mid) continue
+    const at = row.rim && who.pose ? { ...mid, ...nearest(mid, row.rim, who.pose.eye) } : mid
     const from = given?.from ?? { x: at.x - row.way[0] * OFF, y: at.y - row.way[1] * OFF }
     strikes.push({ frame: f(row.on), x: at.x, y: at.y, z: row.floor ?? at.z, from, him: row.him, frames: row.frames, flash: row.flash ?? SEEN_SMALL })
   }
