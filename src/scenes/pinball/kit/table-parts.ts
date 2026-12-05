@@ -523,7 +523,14 @@ export const wingThin = (n: number): boolean => {
 // post's cap flies off: up at `rise` pixels a frame, `side` pixels a frame across and up the table, both dying at `slow` a second, falling at
 // `fall`, tumbling `tumble` radians a frame, and lies on the floor. Every mark holds to the scene's last frame and no longer: from the
 // hand-back the old door stands whole. At rest and before each blow nothing differs.
-export const WEAR = { bent: 'wingBent', hangs: 'wingHangs', cap: 'capOff', gone: 'wingGone', gold: 'goldStrike', square: 13 * DEG, tip: 7 * DEG, shares: [0.6, 1], droop: 9 * DEG, kick: 10 * DEG, more: 1.5, most: 34 * DEG, beat: 0.6, die: 14, rise: 15, side: [-3.2, 1.6] as [number, number], slow: 2.5, fall: 900, tumble: 0.42 }
+// THE HANGING WING LAGS ON A FLING (T131 hj 1, sized by T131 ia 2; switch wingLag, on a wing that hangs). Held by one clamp, it is thrown
+// back on its hinge by each fling of the door after it let go: over the `over` frames after the fling it falls behind the door, evenly, to
+// `behind` and no further (never more than the door has turned since the fling: it is never thrown backward), then catches up `home` a
+// frame. A fling that finds it still behind throws it from where it is. No fling, no lag; it never moves of itself, and the door's own
+// turn is not touched.
+// THE WING GONE (T131 fv, T131 hi 6; switch wingGone). On `gone` the marked wing leaves its last clamp: it flies off as a wing torn away
+// flies (RIPPED), from where it hung, falls and lies, and the door turns on with three wings and a gap where it stood.
+export const WEAR = { bent: 'wingBent', hangs: 'wingHangs', cap: 'capOff', gone: 'wingGone', gold: 'goldStrike', square: 13 * DEG, tip: 7 * DEG, shares: [0.6, 1], droop: 9 * DEG, kick: 10 * DEG, more: 1.5, most: 34 * DEG, beat: 0.6, die: 14, over: 4, behind: 45 * DEG, home: 9 * DEG, rise: 15, side: [-3.2, 1.6] as [number, number], slow: 2.5, fall: 900, tumble: 0.42 }
 /** The marked wing, 0 to 3, or -1 on a take that names no mark. */
 const wornWing = (): number => {
   const name = [WEAR.gold, WEAR.gone, WEAR.hangs, WEAR.bent].find((x) => has(x))
@@ -534,22 +541,62 @@ const wornWing = (): number => {
   for (let k = 0; k < 4; k++) { const c = Math.cos(OLD_DOOR.rest - turn + k * QUARTER); if (c > most) { most = c; best = k } }
   return best
 }
-/** The door's marks on a frame: the wing, its turn out of square, its tip, its droop, its swing (radians), seconds since the cap flew (-1: on). Absent: none. */
-export const doorWear = (n: number): number[] | undefined => {
-  if (!KIT_SWITCH.wingBent && !KIT_SWITCH.wingHangs && !KIT_SWITCH.capOff) return undefined
+/** Radians the hanging wing stands behind the door on a whole frame (over 0: against the way the door turns), by the flings at or before it. */
+const wingLag = (f: number): number => {
+  const first = Math.floor(at(WEAR.hangs) + 1e-6)
+  const flings = doorMarks().filter((m) => !m.on && m.n >= first && m.n <= f).map((m) => Math.floor(m.n + 1e-6))
+  if (flings.length === 0) return 0
+  let lag = 0
+  let way = 1
+  for (let g = flings[0]!; g <= f; g++) {
+    const from = flings.filter((x) => x <= g).pop()!
+    const thrown = g - from <= WEAR.over ? Math.min((WEAR.behind * (g - from)) / WEAR.over, Math.abs(doorTurn(g) - doorTurn(from))) : 0
+    lag = Math.max(thrown, lag - WEAR.home, 0)
+    if (g === from) way = Math.sign(doorTurn(from + 1) - doorTurn(from)) || way
+  }
+  return way * lag
+}
+/** The wing gone on a frame: the wing, seconds since it went, and the door's turn it is counted to have gone on (its own stand then: out of
+ *  square and behind the door as it hung). Absent: held. */
+export const wingGone = (n: number): [number, number, number] | undefined => {
+  if (!KIT_SWITCH.wingGone || !has(WEAR.gone) || n < at(WEAR.gone) || (has('out') && n >= at('out'))) return undefined
+  const wing = wornWing()
+  if (wing < 0) return undefined
+  const f = Math.floor(at(WEAR.gone) + 1e-6)
+  const was = wearOf(f - 1, false)
+  return [wing, (n - f) / take.fps, doorTurn(f) - (was?.[1] ?? 0)]
+}
+/** The door's wings as wingsTorn has them, with the marked wing's going laid in. */
+const wingsNow = (n: number): number[] => {
+  const out = wingsTorn(n)
+  const g = wingGone(n)
+  if (g && out[g[0]]! < 0) { out[g[0]] = g[1]; out[4 + g[0]] = g[2] }
+  return out
+}
+/** The door's marks on a frame: the wing, its turn out of square, its tip, its droop, its swing (radians), seconds since the cap flew (-1: on),
+ *  1 once the wing has gone. Absent: none. */
+export const doorWear = (n: number): number[] | undefined => wearOf(n, true)
+const wearOf = (n: number, losing: boolean): number[] | undefined => {
+  if (!KIT_SWITCH.wingBent && !KIT_SWITCH.wingHangs && !KIT_SWITCH.capOff && !(losing && KIT_SWITCH.wingGone)) return undefined
   if (has('out') && n >= at('out')) return undefined
   const f = Math.floor(n + 1e-6)
   const since = (name: string): number => (has(name) ? f - Math.floor(at(name) + 1e-6) : -1)
+  const lost = losing && wingGone(n) !== undefined
   const bent = KIT_SWITCH.wingBent ? since(WEAR.bent) : -1
   const hangs = KIT_SWITCH.wingHangs ? since(WEAR.hangs) : -1
   const cap = KIT_SWITCH.capOff ? since(WEAR.cap) : -1
-  if (bent < 0 && hangs < 0 && cap < 0) return undefined
+  if (bent < 0 && hangs < 0 && cap < 0 && !lost) return undefined
   const wing = wornWing()
+  const capSince = cap >= 0 ? (n - Math.floor(at(WEAR.cap) + 1e-6)) / take.fps : -1
+  // The wing gone: no mark is left to stand on it; the cap's own tale goes on.
+  if (lost) return [wing, 0, 0, 0, 0, capSince, 1]
   const share = bent >= 0 ? WEAR.shares[bent] ?? 1 : 0
   let droop = 0
   let swing = 0
+  let lag = 0
   if (hangs >= 0) {
     droop = WEAR.droop * (WEAR.shares[hangs] ?? 1)
+    if (KIT_SWITCH.wingLag) lag = wingLag(f)
     // The kicks: the blow that lets it go, then every catch after it; the last one at or before this frame is the one that swings it.
     const first = Math.floor(at(WEAR.hangs) + 1e-6)
     const kicks = [first, ...doorMarks().filter((m) => m.on && m.n > first).map((m) => Math.floor(m.n + 1e-6))].filter((k) => k <= f)
@@ -557,7 +604,7 @@ export const doorWear = (n: number): number[] | undefined => {
     const t = f - kicks[i]!
     swing = Math.min(WEAR.most, WEAR.kick * WEAR.more ** i) * Math.exp(-t / WEAR.die) * Math.sin(WEAR.beat * t)
   }
-  return [wing, WEAR.square * share, hangs >= 0 ? 0 : WEAR.tip * share, droop, swing, cap >= 0 ? (n - Math.floor(at(WEAR.cap) + 1e-6)) / take.fps : -1]
+  return [wing, WEAR.square * share + lag, hangs >= 0 ? 0 : WEAR.tip * share, droop, swing, capSince, 0]
 }
 export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 3, frames: 3, full: 36 * DEG, grow: 3, least: 0.5 * DEG, lower: 0.16, thin: 0.4, dim: 0.3, bold: 1.6, far: [1, 0.8, 0.6, 0.42, 0.34, 0.27], sweep: 4, fade: [1, 0.75, 0.5], pace: [5.2, 7.4], bay: 0.7 }
 // (pin_s01, 6:55 AM: the far wings' fans stood as bright on the last turns as before.) The glass's colour barely dims it: its brightness is what it
@@ -609,13 +656,17 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  wingBent: from the take's blow on, one wing of the revolving door stands out of square and tipped in its clamps (off: square, as approved);
  *  wingHangs: from the take's blow on, that wing has let go below and hangs from its upper clamp, swung wider by each catch (off: held);
  *  capOff: on the take's blow the cap of the revolving door's post flies off and lies on the floor (off: the post whole, as approved);
+ *  wingLag: the hanging wing is thrown back on its hinge by each fling of the door, falls behind the door and catches up (off: it keeps
+ *  its place on the door);
+ *  wingGone: on the take's blow the marked wing of the revolving door leaves its last clamp, flies off and lies; the door turns on with three
+ *  wings (off: four wings);
  *  platesDrop: a plate of the boardroom's bank that a blow of the take strikes sinks into its slot and stays down (off: every plate stands);
  *  goldDoors: the golden doors' two leaves give inward under his blow and kick outward as the striker that throws him back, then swing shut
  *  (off: the leaves stand shut);
  *  paneBurst: the pane of the beach's case that he goes through bursts into shards that fly, fall and lie (off: the case whole);
  *  palmFelled: the palm in the beach's case tips over along his way and lies (off: the palm stands);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false, wingBent: false, wingHangs: false, capOff: false, platesDrop: false, goldDoors: false, paneBurst: false, palmFelled: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false, wingBent: false, wingHangs: false, capOff: false, platesDrop: false, goldDoors: false, paneBurst: false, palmFelled: false, wingGone: false, wingLag: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -887,7 +938,7 @@ const whirl: PartMaker = {
     const covers = [0, 1, 2, 3].map((k) => { const a = w.rotor.rotation.z + k * QUARTER; return thinned && THIN.along.some((r) => Math.hypot(r * Math.cos(a) - bx, -r * Math.sin(a) - by) < THIN.bay) })
     const still = !(smear > WHIRL.least)
     // The door's marks (the six numbers behind the thin wing's): a wing out of square, tipped, hanging, swung; the cap flown.
-    const [marked = -1, square = 0, tip = 0, droop = 0, swing = 0, capOff = -1] = wings.slice(12)
+    const [marked = -1, square = 0, tip = 0, droop = 0, swing = 0, capOff = -1, lost = 0] = wings.slice(12)
     const worn = marked >= 0 && torn < 0 && (square !== 0 || tip !== 0 || droop !== 0 || swing !== 0)
     if (worn) {
       // The marked wing's own move in the door's frame: a turn about the post, then about a point of the wing (its low clamp while both
@@ -966,7 +1017,8 @@ const whirl: PartMaker = {
     w.glass.visible = !any && !(smear > WHIRL.least && torn < 0) && !thinned && !worn
     w.loose.forEach((holder, k) => {
       // With a mark on the door and no wing torn away, a wing is drawn alone only where no wing of the turning door is drawn for it.
-      holder.visible = any || (worn && !ribSeen[k])
+      // With the marked wing gone the door still turns: a held wing is drawn alone only where the turning door draws none for it.
+      holder.visible = lost > 0 ? (wings[k] ?? -1) >= 0 || !ribSeen[k] : any || (worn && !ribSeen[k])
       if (!holder.visible) return
       const t = wings[k] ?? -1
       rip.mid.set(WING_MID[0]! * Math.cos(k * QUARTER), WING_MID[0]! * Math.sin(k * QUARTER), WING_MID[1]!)
@@ -2737,7 +2789,8 @@ export interface PartsAt {
   torn: number
   // The revolving door's four wings torn away: seconds since each went (-1: held), then the door's turn as each went; the door seen from the front.
   wings?: number[]
-  // The door's marks (absent: none): the marked wing, its turn out of square, tip, droop and swing (radians), seconds since the cap flew or -1.
+  // The door's marks (absent: none): the marked wing, its turn out of square, tip, droop and swing (radians), seconds since the cap flew or -1,
+  // 1 once the wing has gone.
   wear?: number[]
   // The drop plates that are down, by their names in the layout (absent: none).
   down?: string[]
@@ -3592,7 +3645,7 @@ export const partsAt = (n: number): PartsAt => {
   const fallen = platesDown(n)
   for (const [id, s] of fallen ?? []) since[id] = s
   const down = fallen?.map((p) => p[0])
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), ...(doorGlassy(n) ? { carried: doorTurn(n) - doorTurn(Math.floor(n + 1e-6)) } : {}), ...(wingThin(n) ? { thin: true } : {}), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n) + goldLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), wedge: wedgeKick(n), rubber: slingRubber(n), letter: signLetter(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), wear: doorWear(n), down, beach: beachBroken(n), front: doorFromFront(n), since, steel }
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), ...(doorGlassy(n) ? { carried: doorTurn(n) - doorTurn(Math.floor(n + 1e-6)) } : {}), ...(wingThin(n) ? { thin: true } : {}), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n) + goldLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), wedge: wedgeKick(n), rubber: slingRubber(n), letter: signLetter(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsNow(n), wear: doorWear(n), down, beach: beachBroken(n), front: doorFromFront(n), since, steel }
 }
 
 // THE PAGE'S OWN SIGNS ON THE MODELS (T78 d). The page lays each model's sign as a shape of words on its roof (sign.<the model>), and the old model
