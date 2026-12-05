@@ -5,8 +5,7 @@
 // Frame of `object`: the old arena's. x = page x - 960, y = 540 - page y, z = 0 on the page surface, in page pixels.
 import * as THREE from 'three'
 import { whole, type SlicedMaker, type Steps } from '../../../boss/slices'
-import { UNDERLIT, lookKit } from '../../../boss/look1/kit'
-import { LEGLIT } from '../../../boss/look1/pose'
+import { lookKit } from '../../../boss/look1/kit'
 import type { ViewCorner } from '../../../boss/view'
 import { config } from '../../../config'
 import { studio } from '../../../post/studio'
@@ -20,7 +19,7 @@ import { makeBodies } from '../../../arena/lava/bodies'
 import { SLAB_MIDDLES, slabAt, slabPose } from '../../../arena/lava/slabs'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { makeLava, type Lava } from '../../../arena/lava'
-import { lavaDay, lavaFill, lavaNear, underlit } from '../../../arena/lava/under'
+import { lavaDay, lavaFill, lavaNear } from '../../../arena/lava/under'
 import { ARENA, EYE, PAGE, PANES, PILLARS, SLABS } from '../../../arena/layout'
 import { gunsSteps, makeKit, makePanes, makePillars, poseGun, type Kit } from '../../../arena/props'
 import { clock, PLAN } from '../clock/now'
@@ -147,6 +146,21 @@ const REST: RoomGun = { aim: 0 }
 // seams' bed. `wide`, `high`: its size about the page's middle: the page's own, so nothing of it lies under the apron or shows past the floor's edge.
 // `crust`: its colour, a dark brown: MEASURED (film 12832 beside 12833 on the join with the lens's roll laid) the
 // gaps stood at about (79,65,56) and (89,66,47) where the first fixed frame has (43,33,31) and (47,37,33), so the first PICK (0.58, 0.3, 0.14) was cut until the gaps stood near the fixed frame's.
+// A trial, off unless asked: the crust goes down to lie `under` below the deepest rim of a tipped slab on the frames where a rim goes deeper than the
+// crust's own place, so no slab's top is ever under it. Off, and on every frame where no rim is that deep, the crust lies where it always lay. Frames
+// with lava laid and the cut of 55 bars are left out.
+export const ROOM_CRUST = { on: false as boolean, under: 1 }
+const rimPoint = new THREE.Vector3(), rimMatrix = new THREE.Matrix4()
+// How deep the crust lies under the slabs as posed (a plain function of what it is given).
+export function roomCrustDepth(slabs: RoomState['slabs'], lava: number | null | undefined, on: boolean = ROOM_CRUST.on): number {
+  if (!on || !NEW || lava != null || !slabs) return BED.z
+  let low = 0
+  SLABS.forEach((slab, i) => {
+    roomSlabMatrix(i, slabs[i], rimMatrix)
+    for (const q of slab.outline) low = Math.min(low, rimPoint.set(q.x - 960, 540 - q.y, 0).applyMatrix4(rimMatrix).z)
+  })
+  return Math.min(BED.z, low - ROOM_CRUST.under)
+}
 const BED = { banked: 0.985, z: -ARENA.seamDepth - 1, wide: PAGE.w, high: PAGE.h, crust: [0.13, 0.065, 0.04] } as const
 
 export function* roomSteps(seed: number = config.seed): Steps<Room> {
@@ -169,7 +183,6 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   lookKit()
   yield
   const guns = yield* gunsSteps(kit)
-  const gunStuff = ROOM_GUN_STUFF.on ? roomGunsOwn(guns.list.map((g) => g.root)) : []
   root.add(ground.object, pillars.object, panes.object, guns.object)
   // The floor as nine bodies (the old film's own), for a floor that is not at rest. Posed with a frame outside the old scene every slab lies at rest; the room then sets each slab's place itself.
   const bodies = makeBodies(ground.slabs)
@@ -620,6 +633,8 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
         g.matrix.copy(by[i]!)
         g.matrixWorldNeedsUpdate = true
       })
+      const bedZ = roomCrustDepth(s.slabs, s.lava)
+      crust.position.set(ARENA.leanX * bedZ, ARENA.lean * bedZ, bedZ)
       // The ground's own riders were set at rest by the bodies: carry them on.
       for (const r of ground.slabs.riders) {
         r.object.matrix.premultiply(by[r.slab]!)
@@ -818,7 +833,6 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       pillars.dispose()
       panes.dispose()
       guns.dispose()
-      gunStuff.forEach((m) => m.dispose())
       bodies.dispose()
       kit.own.forEach((m) => m.dispose())
       ghosts.forEach((m) => m.dispose())
@@ -868,26 +882,6 @@ export const ROOM_FALLS: readonly { id: string; at: string; early?: number }[] =
   { id: 'pillar.5', at: '50.4' },
   { id: 'pillar.7', at: '52.1' }
 ])
-// THE CORNER GUNS' OWN STUFF, behind its switch (`on`: false, and then every frame is as it was). The old maker builds the guns from the machine's own
-// kit, so three parts of each gun (cradle, body, base) wear the very stuff the machine's body wears, and the machine's pose lights that stuff. The room
-// is drawn before the machine: its guns then show what the machine's pose left on the frame drawn before, and a frame drawn alone differs from the
-// same frame in a run. On: at the build the guns take copies of those three, which nothing else holds, made the way the kit makes its own; the cradle
-// keeps one fixed glow, `cradle` of its own colour (the share the machine gives its legs whenever it is shown), the body and the base none. The old
-// kit and the old maker are not changed, and the machine's own parts keep their stuff.
-export const ROOM_GUN_STUFF = { on: false as boolean, cradle: LEGLIT }
-// Gives the guns under `roots` their own copies of the three; returns the copies, which the room disposes of.
-export function roomGunsOwn(roots: readonly THREE.Object3D[], cradle: number = ROOM_GUN_STUFF.cradle): THREE.MeshPhysicalMaterial[] {
-  const k = lookKit()
-  const own = new Map<THREE.Material, THREE.MeshPhysicalMaterial>()
-  for (const [stuff, glow] of [[k.limb, cradle], [k.gunBody, 0], [k.gunBase, 0]] as const) {
-    const copy = underlit(studio(stuff.clone()), UNDERLIT.reach, UNDERLIT.strength)
-    copy.emissive.copy(stuff.color).multiplyScalar(glow)
-    own.set(stuff, copy)
-  }
-  for (const r of roots) r.traverse((o) => { const me = o as THREE.Mesh, copy = own.get(me.material as THREE.Material); if (copy) me.material = copy })
-  return [...own.values()]
-}
-
 // The corner guns in the order of ARENA.corners (far left, far right, near left, near right): struck dead (the body stays) or blown out of its hole (gone).
 export const ROOM_GUNS: readonly { dead?: string; gone?: string }[] = two<readonly { dead?: string; gone?: string }[]>(
   [{ gone: '35.4' }, { dead: '54.3' }, { dead: '28.3' }, { dead: '54.4' }],
@@ -1048,12 +1042,12 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // foot stands in the hole until it lifts on 10.4.
   { name: 'slam', on: true, at: '10.2+', after: -1, x: 1000, y: 612, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
   // Knock 2, the three rockets, a beat apart: the first drives him flat where he stands on 11.2, the second takes him on 11.3 where the first left him, at (914,584.5), and knocks him
-  // along (rocks and dust only, `deep` 0). The third takes him in the air on 11.4, carries him three frames and goes into the floor at (731,410): the
-  // room answers there, on that frame (`after` counts frames from the row's cue). Both places lie on the middle slab and no old wound is spent: a small
+  // along (rocks and dust only, `deep` 0). The third meets him in the air on 11.4 over (788,510) and bursts there: the
+  // room answers under the burst on that frame. Both places lie on the middle slab and no old wound is spent: a small
   // dip each, rocks, dust. The light that dies there is the wreck helper's; the room puts no ring and no light on the floor.
   { name: 'burst one', on: true, at: '11.2', x: 920, y: 585, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   { name: 'burst two', on: true, at: '11.3', x: 914, y: 584.5, deep: 0, turn: 0, holds: '11.3+', back: '11.4', blow: { dust: { reach: 120 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
-  { name: 'burst three', on: true, at: '11.4', after: 3, x: 731, y: 410, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
+  { name: 'burst three', on: true, at: '11.4', x: 788, y: 510, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   // Knock 3, the pin (the same mend): he is held against pillar 1 on the beam's head from 13.1+ and each kick steps it up: dust jumps at the pillar's
   // foot when he slaps onto it on the bar's second kick, 13.1+, again on 13.4, rocks on 14.1, and the dust doubles on 14.2+. The place is the near side of the foot, toward the bore. No slab moves.
   { name: 'pin one', on: true, at: '13.1+', x: 617, y: 366, deep: 0, turn: 0, holds: '13.2', back: '13.2+', blow: { dust: { reach: 110 }, rocks: false } },
@@ -1084,9 +1078,10 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   ...footfalls('stagger, first step', '29.4+', 3, [[527, 425], [901, 767]]),
   ...footfalls('stagger, second step', '29.4+', 6, [[581, 759], [956, 418]]),
   ...footfalls('stagger, third step', '29.4+', 12, [[581, 710], [956, 368]]),
-  // BAR 30, his own falls. After the third fist he drops to the floor at (569,535) on 30.1; he leaves it again from (292,567) on the frame after 30.2;
-  // kicked back, he comes down in a skid at (458,567) on 30.3 (his slide is a ride below). Dust at each, no rock: the floor is not broken by him.
-  { name: 'he drops', on: true, at: '30.1', x: 569, y: 535, deep: 0, turn: 0, holds: '30.1+', back: '30.2', blow: { dust: { reach: 110 }, rocks: false } },
+  // His jump back off the third fist: he touches the floor at (493,541) nine frames after 29.4+ and slides on (a ride below). Low dust, no rock.
+  { name: 'he touches down', on: true, at: '29.4+', after: 9, x: 493, y: 541, deep: 0, turn: 0, holds: '30.1', back: '30.1+', blow: { dust: { reach: 90 }, rocks: false } },
+  // BAR 30, his own falls. He leaves the floor from (292,567) on the frame after 30.2; kicked back, he comes down in a skid at (458,567) on 30.3
+  // (his slide is a ride below). Dust at each, no rock: the floor is not broken by him.
   { name: 'he takes off', on: true, at: '30.2', after: 1, x: 292, y: 567, deep: 0, turn: 0, holds: '30.2+', back: '30.3', blow: { dust: { reach: 50 }, rocks: false } },
   { name: 'he lands in a skid', on: true, at: '30.3', x: 458, y: 567, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 90 }, rocks: false } },
   // BAR 31, the other ten rockets: each opens its own hole (the wreck's) and the room gives a low puff there on its landing frame, counted in frames
@@ -1179,9 +1174,11 @@ export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
   { name: 'recoil', on: true, from: '29.1', to: '29.1+', after: 1, frames: 10, a: { x: 701, y: 530 }, b: { x: 741, y: 530 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // The skid of 30.2+: the hull, level again and a side step down the page, is driven 120 back along the page's width to (860,567), dust round it all the way, no rock.
   { name: 'skid', on: true, from: '30.2+', to: '30.3', a: { x: 740, y: 567 }, b: { x: 860, y: 567 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
-  // He turns in a skid at the end of his run back, four frames from 30.1+, and slides back from his landing of 30.3 for eleven: low dust with him.
-  { name: 'his skid turn', on: true, from: '30.1+', to: '30.2', frames: 4, a: { x: 347, y: 560 }, b: { x: 282, y: 567 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
-  { name: 'his slide back', on: true, from: '30.3', to: '30.3+', frames: 11, a: { x: 458, y: 567 }, b: { x: 410, y: 567 }, every: 3, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
+  // He slides on from his touch-down nine frames after 29.4+, five frames, to (459,541): low dust with him.
+  { name: 'his slide on', on: true, from: '29.4+', to: '30.1', after: 9, frames: 5, a: { x: 493, y: 541 }, b: { x: 459, y: 541 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
+  // He turns in a skid at the end of his run back, three frames from the second frame after 30.1+, and slides back from his landing of 30.3 for five: low dust with him.
+  { name: 'his skid turn', on: true, from: '30.1+', to: '30.2', after: 2, frames: 3, a: { x: 303, y: 564 }, b: { x: 282, y: 567 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
+  { name: 'his slide back', on: true, from: '30.3', to: '30.3+', frames: 5, a: { x: 458, y: 567 }, b: { x: 409.5, y: 567 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
   // The blast of 33.4 drives the hull one foothold back on three feet, twelve frames from the frame after: dust round it, no rock.
   { name: 'blasted back', on: true, from: '33.4', to: '33.4+', after: 1, frames: 12, a: { x: 660, y: 704 }, b: { x: 700, y: 704 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // The straight left of 37.3 drives it back ten footholds along y 722 in footfalls, from the frame after: dust at each, no rock.

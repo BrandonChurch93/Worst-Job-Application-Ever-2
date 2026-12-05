@@ -85,26 +85,27 @@ describe('the room on the cut of 53 bars', () => {
     expect(rocks?.length ?? 0).toBeGreaterThan(0)
   })
 
-  it('the three rockets of bar 11, a beat apart: the room answers the first two within three frames where he lies, the third where it goes into the floor three frames on', () => {
+  it('the three rockets of bar 11, a beat apart: the room answers the first two within three frames where he lies, the third under its burst on its own frame', () => {
     // The contacts as the clock names them (the whole frame nearest the beat): the room is there within three frames of each.
     expect([clock.at('11.2'), clock.at('11.3'), clock.at('11.4')]).toEqual([714, 743, 772])
     const rings = (cue: string) => room.roomDustAt(clock.at(cue) + 3)?.rings ?? []
     expect(rings('11.2').some((r) => r.x === 920 && r.y === 585)).toBe(true)
     expect(rings('11.3').some((r) => r.x === 914 && r.y === 584.5)).toBe(true)
-    const third = (frame: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === 731 && r.y === 410)
-    expect([third(clock.at('11.4') + 2), third(clock.at('11.4') + 5)]).toEqual([false, true])
-    expect(room.roomDriven(731, 410, 7, 0.5).slab).toBe(0)
+    const third = (frame: number) => (room.roomRocksAt(frame) ?? []).length
+    expect(third(clock.at('11.4'))).toBeGreaterThan(third(clock.at('11.4') - 1))
+    expect((room.roomDustAt(clock.at('11.4') + 5)?.rings ?? []).some((r) => r.x === 731 && r.y === 410)).toBe(false)
+    expect(room.roomDriven(788, 510, 7, 0.5).slab).toBe(0)
     expect(room.roomDustAt(clock.at('11.2') - 1)?.rings ?? []).toEqual([])
     // Dust runs with him as the second rocket knocks him along, between the two ends, and is at the far end when he rests.
     expect((room.roomDustAt(750)?.rings ?? []).some((r) => r.x < 914 && r.x > 788 && r.y < 584.5 && r.y > 510)).toBe(true)
     expect((room.roomDustAt(757)?.rings ?? []).some((r) => r.x === 788 && r.y === 510)).toBe(true)
     expect(heightAt(room.roomSlabsAt(clock.at('11.2') + 3), 0, 920, 585)).toBeLessThan(-6)
     const both = room.roomSlabsAt(first('11.4') + 6)
-    for (const [x, y] of [[920, 585], [731, 410]] as const) {
+    for (const [x, y] of [[920, 585], [788, 510]] as const) {
       expect(heightAt(both, 0, x, y)).toBeLessThan(-6)
       expect(heightAt(both, 0, x, y)).toBeGreaterThan(-20)
     }
-    expect(heightAt(room.roomSlabsAt(first('12.1')), 0, 731, 410)).toBeCloseTo(0, 5)
+    expect(heightAt(room.roomSlabsAt(first('12.1')), 0, 788, 510)).toBeCloseTo(0, 5)
     expect((room.roomRocksAt(first('11.4') + 3) ?? []).length).toBeLessThanOrEqual(44)
   })
 
@@ -259,21 +260,24 @@ describe('the room on the cut of 53 bars', () => {
     expect(heightAt(room.roomSlabsAt(3140), low, 408, 674)).toBeCloseTo(0, 5)
   })
 
-  it('bars 30 and 34: dust where he drops, turns in a skid, takes off, lands and slides back, and where he leaves the floor', () => {
+  it('bars 30 and 34: dust where he touches down, turns in a skid, takes off, lands and slides back, and where he leaves the floor', () => {
     const rings = (frame: number) => room.roomDustAt(frame)?.rings ?? []
     const at = (frame: number, x: number, y: number) => rings(frame).some((r) => r.x === x && r.y === y)
-    expect([at(2856, 569, 535), at(2857, 569, 535)]).toEqual([false, true])
-    expect([at(2871, 347, 560), at(2872, 347, 560), at(2876, 282, 567)]).toEqual([false, true, true])
+    expect([at(2857, 569, 535), at(2858, 569, 535)]).toEqual([false, false])
+    expect([at(2873, 303, 564), at(2874, 303, 564), at(2877, 282, 567)]).toEqual([false, true, true])
     expect([at(2886, 292, 567), at(2887, 292, 567)]).toEqual([false, true])
     expect([at(2914, 458, 567), at(2915, 458, 567)]).toEqual([false, true])
-    expect(rings(2921).some((r) => r.y === 567 && r.x > 410 && r.x < 458)).toBe(true)
-    expect(at(2926, 410, 567)).toBe(true)
+    expect(rings(2918).some((r) => r.y === 567 && r.x > 409.5 && r.x < 458)).toBe(true)
+    expect(at(2920, 409.5, 567)).toBe(true)
+    // His touch-down off the third fist and the slide that follows it.
+    expect([at(2851, 493, 541), at(2852, 493, 541), at(2857, 459, 541)]).toEqual([false, true, true])
+    expect(rings(2855).some((r) => r.y === 541 && r.x > 459 && r.x < 493)).toBe(true)
     expect([at(3342, 523, 690), at(3343, 523, 690)]).toEqual([false, true])
     // The machine's footfalls under the second and third fists: two feet each time, dust on the footfall's own frame.
     const steps: [number, number, number][] = [[2832, 581, 719], [2832, 956, 378], [2846, 527, 425], [2846, 901, 767], [2849, 581, 759], [2849, 956, 418], [2855, 581, 710], [2855, 956, 368]]
     for (const [frame, x, y] of steps) expect([at(frame - 1, x, y), at(frame, x, y)], `footfall ${frame} at ${x},${y}`).toEqual([false, true])
     // None of these moves a slab: the floor under him is as the other rows leave it.
-    const names = ['he drops', 'he takes off', 'he lands in a skid', 'he leaves the floor']
+    const names = ['he touches down', 'he takes off', 'he lands in a skid', 'he leaves the floor']
     expect(room.ROOM_DRIVES.filter((d) => names.includes(d.name)).map((d) => d.deep)).toEqual([0, 0, 0, 0])
   })
 
@@ -320,7 +324,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the beam of 13.1 and the pin: rocks and dust along the run within the eighth, then dust at the foot of pillar 1 on each kick', () => {
-    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['his skid turn', true], ['his slide back', true], ['blasted back', true], ['driven back', true], ['his slide', true]])
+    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['his slide on', true], ['his skid turn', true], ['his slide back', true], ['blasted back', true], ['driven back', true], ['his slide', true]])
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
@@ -340,38 +344,38 @@ describe('the room on the cut of 53 bars', () => {
   })
 })
 
-describe('the corner guns behind their own switch', () => {
-  it('is off as committed; on, the guns wear copies that the machine cannot light, so a frame alone and in a run are one', async () => {
-    expect(room.ROOM_GUN_STUFF.on).toBe(false)
-    const { makeGun } = await import('../src/boss/look1/gun')
-    const { lookKit } = await import('../src/boss/look1/kit')
-    const { LEGLIT } = await import('../src/boss/look1/pose')
-    const kit = lookKit(), shared = [kit.limb, kit.gunBody, kit.gunBase]
-    const guns = [makeGun(), makeGun(), makeGun(), makeGun()]
-    const worn = () => guns.map((g) => { const out: number[] = []; g.root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined; if (m?.emissive) out.push(m.emissive.r, m.emissive.g, m.emissive.b) }); return out })
-    const wears = (m: THREE.Material) => guns.some((g) => { let yes = false; g.root.traverse((o) => { if ((o as THREE.Mesh).material === m) yes = true }); return yes })
-    // What the machine's pose does to its own stuff: nothing yet (a frame drawn alone), then lit (a run). Without the copies the guns follow it.
-    const alone = worn()
-    for (const m of shared) m.emissive.copy(m.color).multiplyScalar(LEGLIT + 0.42)
-    expect(worn()).not.toEqual(alone)
-    for (const m of shared) { m.emissive.setScalar(0); expect(wears(m)).toBe(true) }
-    const copies = room.roomGunsOwn(guns.map((g) => g.root))
-    expect(copies.length).toBe(3)
-    for (const m of shared) expect(wears(m)).toBe(false)
-    const fresh = worn()
-    for (const m of shared) m.emissive.copy(m.color).multiplyScalar(LEGLIT + 0.42)
-    expect(worn()).toEqual(fresh)
-    for (const m of shared) m.emissive.setScalar(0)
-    // The cradle's one glow is the legs' share of its own colour; the body and the base have none.
-    expect(copies[0]!.emissive.r).toBeCloseTo(kit.limb.color.r * LEGLIT, 6)
-    expect(copies[0]!.emissive.r).toBeCloseTo(0.1135, 4)
-    expect([copies[1]!.emissive.r, copies[1]!.emissive.g, copies[1]!.emissive.b, copies[2]!.emissive.r, copies[2]!.emissive.g, copies[2]!.emissive.b]).toEqual([0, 0, 0, 0, 0, 0])
-    // A copy is drawn by the same program as the stuff it copies, and differs from it in nothing but its glow.
-    for (const [i, m] of shared.entries()) {
-      expect(copies[i]!.customProgramCacheKey()).toBe(m.customProgramCacheKey())
-      expect([copies[i]!.color.getHex(), copies[i]!.roughness, copies[i]!.metalness, copies[i]!.specularIntensity, copies[i]!.envMapIntensity]).toEqual([m.color.getHex(), m.roughness, m.metalness, m.specularIntensity, m.envMapIntensity])
+describe('the crust under tipped slabs, a trial behind its own switch', () => {
+  const frames = 5829
+  const lowest = async (slabs: ReturnType<RoomFile['roomSlabsAt']>): Promise<number> => {
+    const { SLABS } = await import('../src/arena/layout')
+    const v = new THREE.Vector3()
+    let low = 0
+    SLABS.forEach((slab, i) => {
+      const m = room.roomSlabMatrix(i, slabs?.[i])
+      for (const q of slab.outline) low = Math.min(low, v.set(q.x - 960, 540 - q.y, 0).applyMatrix4(m).z)
+    })
+    return low
+  }
+
+  it('is off as the file stands, and off the crust lies at its one depth on every frame', () => {
+    expect(room.ROOM_CRUST.on).toBe(false)
+    for (let n = 0; n <= frames; n++) expect(room.roomCrustDepth(room.roomSlabsAt(n), room.roomLavaAt(n)), `frame ${n}`).toBe(-25)
+  })
+
+  it('on, it lies under every rim on every frame without lava, at its one depth wherever no rim is deeper than 24, and it is left alone where lava is laid', async () => {
+    let lowered = 0
+    for (let n = 0; n <= frames; n++) {
+      const slabs = room.roomSlabsAt(n), lava = room.roomLavaAt(n)
+      const z = room.roomCrustDepth(slabs, lava, true)
+      if (lava != null || !slabs) { expect(z, `frame ${n}`).toBe(-25); continue }
+      const low = await lowest(slabs)
+      expect(z, `frame ${n}`).toBeLessThan(low)
+      if (low >= -24) expect(z, `frame ${n}`).toBe(-25)
+      else { expect(z, `frame ${n}`).toBeCloseTo(low - 1, 9); lowered++ }
     }
-    copies.forEach((m) => m.dispose())
-    guns.forEach((g) => g.dispose())
+    expect(lowered).toBeGreaterThan(0)
+    // The slam of 10.2+ and the seesaw of bar 17 are among them.
+    expect(room.roomCrustDepth(room.roomSlabsAt(615), room.roomLavaAt(615), true)).toBeLessThan(-40)
+    expect(room.roomCrustDepth(room.roomSlabsAt(1374), room.roomLavaAt(1374), true)).toBeLessThan(-50)
   })
 })
