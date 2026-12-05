@@ -21,14 +21,14 @@ const load = async (plan: 'cut55' | 'plan53') => {
 const picture = (s: Scene, n: number): string => { const f = s.frameAt(n); return JSON.stringify([f.frame.list, f.frame.cursors, f.pose]) }
 // The room and the sky read the clock that plays, so they have a thin cell in every folder of the new plan and are asked with its frame: what is carried
 // from the 55-bar cut is what lies behind them on the list, with the arrow and the lens.
-const behind = (s: Scene, n: number, ahead: number): string => { const f = s.frameAt(n); return JSON.stringify([f.frame.list.slice(ahead), f.frame.cursors, f.pose]) }
+const behind = (s: Scene, n: number, ahead: number, lens = true): string => { const f = s.frameAt(n); return JSON.stringify([f.frame.list.slice(ahead), f.frame.cursors, lens ? f.pose : null]) }
 // Under the second plan the machine is one body of wiring's on every frame (one53.ts). Where the carried cell pushed its body, the one body stands in its
 // place on the list; told back into the carried cell's own shape, the list is the 55-bar cut's again. Hidden, it is no shape of that cut and is left out.
 const ONE = 'fight-machine-one-53'
-const carriedBehind = (s: Scene, n: number, ahead: number, old: number): string => {
+const carriedBehind = (s: Scene, n: number, ahead: number, old: number, lens = true): string => {
   const f = s.frameAt(n)
   const list = f.frame.list.slice(ahead).filter((x) => !(x.part === ONE && x.v?.[1] === 0)).map((x) => (x.part === ONE ? { ...x, id: 'fight-machine', part: 'fight-machine', v: [old] } : x))
-  return JSON.stringify([list, f.frame.cursors, f.pose])
+  return JSON.stringify([list, f.frame.cursors, lens ? f.pose : null])
 }
 
 describe('the fight scene on the second plan', () => {
@@ -55,7 +55,21 @@ describe('the fight scene on the second plan', () => {
     const shown = asked.map((n) => picture(now.scene, n))
     const again = [...asked].reverse().map((n) => picture(now.scene, n)).reverse()
     expect(again).toEqual(shown)
-    const carried = asked.map((n) => carriedBehind(now.scene, n, now.ahead(now.contract.newAtOf(n)), now.contract.atOf(now.plan53.today(n)!.frame).n))
+    // In bars 21 to 28 the folder has a lens cell that answers only from the last half beat of bar 28: there the lens is the camera's own function's, and
+    // before it the carried one.
+    const cut = now.plan53.at('28.4+'), next = now.plan53.at('29.1')
+    const ownLens = (n: number): boolean => n >= cut && n < next
+    const kit = await import('../src/scenes/fight/kit/lens53')
+    const thin = await import('../src/scenes/fight/n3-bars-021-028/lens')
+    expect('fades' in thin).toBe(false)
+    expect(thin.lens(now.contract.newAtOf(cut - 1))).toBeNull()
+    expect(thin.lens(now.contract.newAtOf(now.plan53.at('21.1')))).toBeNull()
+    for (const n of [cut, cut + 1, next - 1]) {
+      expect(kit.lensPlan53(n)).not.toBeNull()
+      expect(now.scene.frameAt(n).pose).toEqual(kit.lensPlan53(n))
+    }
+    expect(JSON.stringify(now.scene.frameAt(cut).pose)).not.toBe(JSON.stringify(now.scene.frameAt(cut - 1).pose))
+    const carried = asked.map((n) => carriedBehind(now.scene, n, now.ahead(now.contract.newAtOf(n)), now.contract.atOf(now.plan53.today(n)!.frame).n, !ownLens(n)))
     for (const n of asked) expect(now.scene.frameAt(n).frame.list.length).toBeGreaterThan(now.ahead(now.contract.newAtOf(n)))
     const bare = [now.plan53.at('9.1'), now.plan53.at('11.1'), now.plan53.at('13.1') - 1]
     for (const n of bare) {
@@ -69,7 +83,7 @@ describe('the fight scene on the second plan', () => {
     const then = await load('cut55')
     expect(then.contract.PLAN).toBe('cut55')
     expect(then.scene.frames).toBe(5829)
-    expect(places.map((n) => behind(then.scene, n, then.ahead(then.contract.atOf(n))))).toEqual(carried)
+    expect(places.map((n, i) => behind(then.scene, n, then.ahead(then.contract.atOf(n)), !ownLens(asked[i]!)))).toEqual(carried)
 
     // The words and the sounds of the 55-bar cut are carried to where their bars now lie; what lies in a bar the new cut does not play is left out.
     const moved = (n: number) => now.plan53.fromToday(n)

@@ -104,7 +104,8 @@ const newFrameOf = (n: number): ReturnType<Scene['frameAt']> => {
   else if (panel && old) for (const row of cell(old.span, 'words')?.captions ?? []) if (old.frame >= frameAt(row.in) && old.frame < frameAt(row.out)) panel(row, old.at, list)
   const hero = cell(span, 'hero'), lens = cell(span, 'lens')
   const arrow = (hero ? hero.cursor?.(at) : old ? cell(old.span, 'hero')?.cursor?.(old.at) : null) ?? null
-  const pose = (lens ? lens.lens?.(at) : old ? cell(old.span, 'lens')?.lens?.(old.at) : null) ?? homePose(0)
+  // A lens cell of the n folder that hands back nothing leaves the frame to the lens of the 55-bar cut that is carried there.
+  const pose = (lens ? lens.lens?.(at) : null) ?? (old ? cell(old.span, 'lens')?.lens?.(old.at) : null) ?? homePose(0)
   return { frame: { list, cursor: arrow ?? NONE, cursors: arrow ? [arrow] : [], turn: 0, scroll: 0, page: `scene-${ID}`, view: pose, time: n / plan53.GRID.fps }, pose }
 }
 // Where a frame of the 55-bar cut lies in the second plan, if its bar is played there and no cell of the n folder has taken that layer over.
