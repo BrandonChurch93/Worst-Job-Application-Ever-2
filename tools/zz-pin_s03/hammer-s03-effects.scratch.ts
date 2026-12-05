@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD. It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the trial as drawn in scratch (md5 c99f1d7118a18e1c9bbf8fb573603158 on my machine) with eight older comments shortened, the code equal: sequence 3's effects. On a take that lays the firehouse's slam inside the sequence every call is as it stood. On a take that does not, the sequence is the Street: his fire and his scorch are called only from the frame the names file gives for them, the bat's ring and the click's streak and flash lie on the bat the take lands him on, and nothing of the hold or the kick falls inside the sequence. Three soft switches are new, each read by its word from the switch file and off where the word is missing: flameFromSteel (his fire counts from the steel ball's blow on him where the take names it), streetBlowsLit (the effects kit's blow at each contact the take names on him on the Street and at the steel ball's, the largest; three of them are a small hard light laid on his rim as the lens sees him on the contact's own frame, on the side of the thing struck; off, those contacts are bare) and scorchSoft (the scorch trail is handed the effects kit's soft at 0.5, so its marks are smudges without hard sides; off, or beside a kit that does not know the word, the trail is as it stands). The trial of one flash on the bat's crest is taken out. The older soft switches are as they stood. No switch file is beside it. It needs the hero, table, names and cues trials beside it.
+// SCRATCH, UNREAD. It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the trial as drawn in scratch (md5 d7280f66210fc21ca389aec162855bc8 on my machine) with eight older comments shortened, the code equal: sequence 3's effects. On a take that lays the firehouse's slam inside the sequence every call is as it stood. On a take that does not, the sequence is the Street: his fire and his scorch are called only from the frame the names file gives for them, the bat's ring and the click's streak and flash lie on the bat the take lands him on, and nothing of the hold or the kick falls inside the sequence. Three soft switches are new, each read by its word from the switch file and off where the word is missing: flameFromSteel (his fire counts from the steel ball's blow on him where the take names it), streetBlowsLit (the effects kit's blow at each contact the take names on him on the Street and at the steel ball's, the largest; three of them are one small hard light each, of one size, laid on his rim as the lens sees him on the side of the thing struck; it goes with him through the contact's own frame and lives two frames; off, those contacts are bare) and scorchSoft (the scorch trail is handed the effects kit's soft at 0.5, so its marks are smudges without hard sides; off, or beside a kit that does not know the word, the trail is as it stands). The trial of one flash on the bat's crest is taken out. The older soft switches are as they stood. No switch file is beside it. It needs the hero, table, names and cues trials beside it.
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the effects layer, by pin_s03: which effect of the kit is called on which frame, and how far. The effects are the
 // effects helper's; this file says which, when and with what. A plain function of n; no memory. Everything of the world (steam, fire, embers, the
 // scorch) is handed the take's true seconds, so it slows with the film; the pointer's ring and the click's ring of light are his and run on n.
@@ -188,12 +188,14 @@ const SMUDGE = { on: (SWITCHES as unknown as Record<string, unknown>).scorchSoft
 // way turns, and the side the turn came from). Each blow is set by its name. `size`: larger with each of the sign's kicks; the steel ball's the
 // largest of the sequence. `rim`: true lays a small hard light ON HIS RIM AS THE LENS SEES HIM on the blow's frame, on the side of the thing
 // struck (`out` balls from his middle: a hair outside his glass, with the kit's hot heart), so that nothing in front of him takes it and it
-// throws next to no light on what stands round; false lays it at the touch itself,
+// throws next to no light on what stands round. The three of them are one size, the first's. A rim light rides with him: its place is taken
+// from his middle at every moment it is drawn, so it stays on his rim while he leaves the thing struck, and it lives `rimFrames` frames only
+// (the blow's own film picture, nothing on the next). False lays it at the touch itself,
 // half a ball from his middle at his middle's height. The steel ball's stands midway between the two balls. No flash lies over his glass (the
 // kit's `clear`); the knock on the bat's tip keeps none.
 const LIT = {
-  on: (SWITCHES as unknown as Record<string, unknown>).streetBlowsLit === true, frames: 4,
-  by: { 'policeHit.0': { size: 0.4, level: 2, light: 0.1, reach: 1.5, rim: true }, signPost: { size: 0.55, level: 1.5, light: 0.3, reach: 3, rim: false }, signKick: { size: 0.5, level: 2, light: 0.1, reach: 1.5, rim: true }, 'signKick.2': { size: 0.6, level: 2, light: 0.1, reach: 1.5, rim: true } } as Record<string, { size: number; level: number; light: number; reach: number; rim: boolean }>,
+  on: (SWITCHES as unknown as Record<string, unknown>).streetBlowsLit === true, frames: 4, rimFrames: 2,
+  by: { 'policeHit.0': { size: 0.4, level: 2, light: 0.1, reach: 1.5, rim: true }, signPost: { size: 0.55, level: 1.5, light: 0.3, reach: 3, rim: false }, signKick: { size: 0.4, level: 2, light: 0.1, reach: 1.5, rim: true }, 'signKick.2': { size: 0.4, level: 2, light: 0.1, reach: 1.5, rim: true } } as Record<string, { size: number; level: number; light: number; reach: number; rim: boolean }>,
   out: 0.55,
   steel: { size: 1.3, level: 1.6, light: 0.3, frames: 4, reach: 3 }
 }
@@ -205,13 +207,13 @@ const touchOf = (f: number): { x: number; y: number; z: number; ux: number; uy: 
   return best
 }
 // The place of a blow's light. At the touch: half a ball from his middle toward the thing struck. On his rim as the lens sees him: from his
-// middle on the name's own frame (the picture the light is full on; he has left the touch by then), the same way laid flat to the lens of
-// that frame (its share along the lens's line taken off), `out` balls out.
+// middle at the moment drawn (he leaves the touch within the blow's own frame, and the light goes with him), the same way laid flat to the
+// lens of that moment (its share along the lens's line taken off), `out` balls out.
 const litAt = (c: Draw extends (c: infer C, ...r: never[]) => unknown ? C : never, f: number, rim: boolean): { x: number; y: number; z: number } => {
   const t = touchOf(f)
   if (!rim) return { x: t.x + 0.5 * t.ux, y: t.y + 0.5 * t.uy, z: t.z }
-  const b = ballAt(f), h = { x: b.x, y: b.y, z: b.z + 0.5 }
-  const eye = eyeAt({ ...c, n: f }), m = toWorld(h.x * BALL, h.y * BALL, h.z * BALL), e = [eye[0] - m[0], eye[1] - m[1], eye[2] - m[2]], far = Math.hypot(e[0]!, e[1]!, e[2]!) || 1
+  const b = ballAt(c.n), h = { x: b.x, y: b.y, z: b.z + 0.5 }
+  const eye = eyeAt(c), m = toWorld(h.x * BALL, h.y * BALL, h.z * BALL), e = [eye[0] - m[0], eye[1] - m[1], eye[2] - m[2]], far = Math.hypot(e[0]!, e[1]!, e[2]!) || 1
   const d = [t.ux, -t.uy, 0], along = (d[0]! * e[0]! + d[1]! * e[1]! + d[2]! * e[2]!) / far
   const flat = [d[0]! - (e[0]! / far) * along, d[1]! - (e[1]! / far) * along, d[2]! - (e[2]! / far) * along], l = Math.hypot(flat[0]!, flat[1]!, flat[2]!) || 1
   return { x: h.x + (LIT.out * flat[0]!) / l, y: h.y - (LIT.out * flat[1]!) / l, z: h.z + (LIT.out * flat[2]!) / l }
@@ -351,7 +353,7 @@ export const draw: Draw = (c, out) => {
   }
   // The Street's blows lit at the contact (above, LIT): each on its own frame and the frames after, by the whole part of n.
   if (LIT.on && street()) {
-    streetBlowsNamed().forEach(({ name, n: f }, i) => { const b = LIT.by[name], age = Math.floor(n + 1e-6) - f; if (b && age >= 0 && age < LIT.frames) fx.blow(out, { id: 30 + i, at: litAt(c, f, b.rim), age, size: b.size, level: b.level, light: b.light, frames: LIT.frames, reach: b.reach, clear: [ball], heart: b.rim }) })
+    streetBlowsNamed().forEach(({ name, n: f }, i) => { const b = LIT.by[name], age = Math.floor(n + 1e-6) - f; if (b && age >= 0 && age < (b.rim ? LIT.rimFrames : LIT.frames)) fx.blow(out, { id: 30 + i, at: litAt(c, f, b.rim), age, size: b.size, level: b.level, light: b.light, frames: LIT.frames, reach: b.reach, clear: [ball], heart: b.rim }) })
     const hit = steelBlow(), s = hit === null ? null : steelAt('steel.1', hit)
     if (hit !== null && s) { const age = Math.floor(n + 1e-6) - hit, b = ballAt(hit), now = steelAt('steel.1', n); if (age >= 0 && age < LIT.steel.frames) fx.blow(out, { id: 34, at: { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 }, age, size: LIT.steel.size, level: LIT.steel.level, light: LIT.steel.light, frames: LIT.steel.frames, reach: LIT.steel.reach, clear: now ? [ball, { x: now.x, y: now.y, z: (now as { z?: number }).z ?? ball.z }] : [ball], heart: true }) }
   }
