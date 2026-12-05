@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 
 // The sky on the frames the cut of 53 bars carries whole from the 55-bar cut. There the sky's shape is that cut's shape on the carried frame, the drift
 // of its clouds too. Beside two of those spans the drift alone runs on by the carried clock as far as the nearest cut of the lens, so its step lies on
-// that cut. Everywhere else, and on the 55-bar cut itself, the shape is what it was.
+// that cut. Everywhere else, and on the 55-bar cut itself, the shape is what it was. One figure of the shape is read from the lens: on the frames that
+// are not carried it is asked against the pose the lens cell hands on the frame and stands apart from the sum of the sky's own figures. It has two
+// sums of its own, and on bar 35 it is 0 where the table of the lens has no row and 1 under the row V5-calm.
 const PLAN = '../src/scenes/fight/clock/plan.json'
 const load = async (plan: 'cut55' | 'plan53' | null) => {
   vi.resetModules()
@@ -14,6 +16,23 @@ const load = async (plan: 'cut55' | 'plan53' | null) => {
 const md5 = (s: string): string => createHash('md5').update(s).digest('hex')
 const CARRIED = [['n1', 114, 456], ['n3', 1829, 2742], ['n5', 4229, 4685], ['n6', 4686, 5600]] as const
 const LOW = 5, DRIFT = 4
+// The lens cells of the sequences that are not carried, and how low a pose looks, 0 (straight down on the page) to 1 (along the floor), reckoned here
+// from the pose alone; no pose is straight down.
+type Pose = { eye: readonly number[]; target: readonly number[] } | null
+const CELLS = import.meta.glob<{ lens?: (at: never) => Pose }>('../src/scenes/fight/n*/lens.ts')
+const cellOf = async (seq: string): Promise<{ lens?: (at: never) => Pose }> => {
+  const keys = Object.keys(CELLS).filter((k) => k.includes(`/${seq}-`))
+  expect(keys.length, seq).toBe(1)
+  return CELLS[keys[0]!]!()
+}
+const lowOf = (pose: Pose | undefined): number => {
+  if (!pose) return 0
+  const dx = pose.eye[0]! - pose.target[0]!, dy = pose.eye[1]! - pose.target[1]!, dz = pose.eye[2]! - pose.target[2]!
+  const tilt = Math.acos(Math.min(1, Math.max(0, dz / Math.max(1e-6, Math.hypot(dx, dy, dz))))) * 180 / Math.PI
+  const u = Math.min(1, Math.max(0, (tilt - 8) / 32))
+  return u * u * (3 - 2 * u)
+}
+const TABLE = import.meta.glob<{ rowAt53?: (n: number) => { id: string } | null }>('../src/scenes/fight/kit/lens53.ts')
 const LENT = [['n2', 1714, 1828], ['n4', 2743, 2799]] as const
 const WHOLE = [[0, 456], [1829, 2742], [4229, 5600]] as const, OTHER = [[457, 1828], [2743, 4228]] as const
 const FIGURES = ['storm', 'dark', 'flash', 'ring', 'seconds', 'stroke', 'x', 'y', 'heavy', 'hard'] as const
@@ -56,10 +75,14 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
     console.log(`frames whose lens figure is not the 55-bar cut's: ${JSON.stringify(off)}`)
   })
 
-  it('on the cut of 53 bars leaves every figure of every other frame as it was, by hash, but the drift on the frames between a carried span and the nearest cut of the lens', async () => {
+  it('on the cut of 53 bars leaves every figure of the sky\'s own on every other frame as it was, by hash, but the drift on the frames between a carried span and the nearest cut of the lens, and has the figure read from the lens as the pose of the lens cell gives it on every such frame', async () => {
     const { sky, contract, now } = await load('plan53')
-    const { today, GRID } = now.plan53
-    const rows: string[] = [], lent: number[] = []
+    const { today, GRID, at } = now.plan53
+    const cells = { n2: await cellOf('n2'), n4: await cellOf('n4') }
+    const rows: string[] = [], lent: number[] = [], held: Record<'n2' | 'n4', string[]> = { n2: [], n4: [] }
+    const table = Object.values(TABLE)[0], rowAt = table ? (await table()).rowAt53 : undefined
+    const typed = new Set<string | null>(), bar35: number[] = []
+    let asked = 0, posed = 0
     for (let n = 0; n < GRID.frames; n++) {
       const a = contract.newAtOf(n)
       if (a.seq !== 'n2' && a.seq !== 'n4') { expect(sky.driftAt(a), `frame ${n}`).toBeNull(); continue }
@@ -74,11 +97,27 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
         expect(by, `frame ${n}`).toBeNull()
         expect(v[DRIFT], `frame ${n}`).toBe(a.n / GRID.fps)
       }
-      rows.push(JSON.stringify([n, v]))
+      expect(v.length, `frame ${n}`).toBe(14)
+      const pose = cells[a.seq].lens?.(a as never)
+      expect(v[LOW], `the lens figure on ${n}`).toBe(lowOf(pose))
+      asked++
+      if (pose) posed++
+      if (a.seq === 'n2' || n < at('35.1') || n >= at('36.1')) held[a.seq].push(JSON.stringify([n, v[LOW]]))
+      else { typed.add(rowAt?.(n)?.id ?? null); bar35.push(v[LOW]!) }
+      rows.push(JSON.stringify([n, v.filter((_, i) => i !== LOW)]))
     }
     expect(rows.length).toBe(2858)
+    expect(asked).toBe(2858)
     expect(lent.length).toBe(115 + 57)
-    expect(md5(rows.join('\n'))).toBe('71ac8ba6852bd09e7ee981e6338b46df')
+    expect(md5(rows.join('\n'))).toBe('14bfcbc6080a4e28f1d9853b77980df6')
+    expect([at('35.1'), at('36.1')]).toEqual([3429, 3543])
+    expect([held.n2.length, held.n4.length]).toEqual([1372, 1372])
+    expect(md5(held.n2.join('\n'))).toBe('727223ca856c28ae6a9eee8b138761d4')
+    expect(md5(held.n4.join('\n'))).toBe('34299161af3fb1145d35e2a5f1d06bba')
+    expect(bar35.length).toBe(114)
+    expect([[null], ['V5-calm']]).toContainEqual([...typed])
+    expect(bar35).toEqual(bar35.map(() => (typed.has(null) ? 0 : 1)))
+    console.log(`frames of bars 9 to 20 and 29 to 41 whose lens cell hands a pose: ${posed} of ${asked}`)
   })
 
   it('on the cut of 53 bars steps the drift on the cut of the lens before the second carried span and on the cut after it, and nowhere between', async () => {
