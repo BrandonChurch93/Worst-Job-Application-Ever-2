@@ -109,3 +109,8 @@ Added at midday:
 | zz-held.test.scratch.ts | tests/ | | probe: the three boards' levels, his white light and the ramp's light by frame from the frame before click2 (see its top line) |
 | watch.sh | /tmp/watch.sh | | runs a draw and reads the free column every two seconds; stops the draw under 800 MB free and restores the tree |
 | sheet-dark.py, sheet-hall.py | /tmp | | lay the tiles of the dark's three looks and of the hall floor's steps into labelled sheets (the sheets themselves stay off the repo) |
+| table-lights.mend14.scratch.ts | /tmp/kit-m29.ts | d1e494194c7fba820948dd40b04c11aa | mend10 with the switches goldFlashOnCatch, darkBlowsLit (lowered on a slingshot's plate) and clickLitOnItsBat, the hall floor's larger step on the second catch alone, and the comments in the kit's own words (see its top line; the md5 is of the kit without that line) |
+| zz-new.test.scratch.ts, zz-far.test.scratch.ts, zz-m23.test.scratch.ts, zz-bat.test.scratch.ts | tests/ | | probes: the names asked and not found on a new take; the list's hashes with and without the kit; the dark's blow lights and the catch's flash by frame; which bat a click lights (see their top lines) |
+| rng.sh | /tmp | | lays a kit, a switch file and a take, runs the range probe and writes the draw list's hash for every quarter frame; restores the tree |
+| dr16.sh, dr17.sh | /tmp | | draws on stand-ins: the Street's twelfth take with its path file; the eleventh lay with the effects' pair laid in; restore the tree |
+| clean-comments.py, cmp-code.mjs | /tmp | | the comment lines' cleaning for mend14, and the check that two kits compile to the same code once the comment lines are dropped |
