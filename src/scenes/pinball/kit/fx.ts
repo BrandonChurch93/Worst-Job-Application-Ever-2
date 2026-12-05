@@ -542,12 +542,14 @@ export function clickLight(out: DrawList, a: { id?: number; at: { x: number; y: 
  *  as the lens sees it; it is seen between them and round them. For a wide flash only: a small one at the meeting point would be cut away whole.
  *  `heart: true`, with `clear`: the kit's own small pale light is kept where the two balls meet. Off if left out: a scene that draws its own
  *  flare at the meeting point leaves it out, so there is one light there and never two.
+ *  `clearTo`, with `clear`: how far from the middle of each ball named there the flash is kept off, in balls. Left out it is 0.52, a hair
+ *  over the ball's rim (which is at 0.5); a flash whose glow must stand well off a ball takes more (0.7). Never under 0.52, never over 3.
  *  `flare: false`: THE LAMP ALONE. Nothing of the flash is drawn; its light on what stands round it is thrown as if it were (by `level`, `light`,
  *  `size`, dying the same way). For a blow whose flare the scene draws itself.
  *  `reach`: how far that light reaches, in balls (left out: three times `size`, as before). A blow that must not lift the whole picture takes 3
  *  or less.
- *  With all four left out every picture is as it was. */
-export function blow(out: DrawList, a: { id: number; at: { x: number; y: number; z: number }; age: number; size?: number; frames?: number; light?: number; level?: number; around?: boolean; wash?: number; clear?: readonly Place[]; heart?: boolean; flare?: boolean; reach?: number }): void {
+ *  With all five left out every picture is as it was. */
+export function blow(out: DrawList, a: { id: number; at: { x: number; y: number; z: number }; age: number; size?: number; frames?: number; light?: number; level?: number; around?: boolean; wash?: number; clear?: readonly Place[]; heart?: boolean; flare?: boolean; reach?: number; clearTo?: number }): void {
   // Never under four frames: the film shows the even n only, so the name's frame and the three after are two shown pictures (T48 point 6).
   const life = Math.max(4, a.frames ?? 6)
   if (a.age < 0 || a.age >= life) return
@@ -558,14 +560,22 @@ export function blow(out: DrawList, a: { id: number; at: { x: number; y: number;
   // The four later fields ride behind the old numbers and only when one of them is given: [reach in pixels or 0, 1 for no flare plus 2 for the
   // heart, then each ball's middle from the flash's place: to the right, up the page, toward the lens side of the table, in pixels].
   const more = a.clear || a.heart || a.flare === false || a.reach !== undefined ? [Math.max(0, a.reach ?? 0) * BALL, (a.flare === false ? 1 : 0) + (a.heart ? 2 : 0), ...(a.clear ?? []).slice(0, 2).flatMap((b) => [(b.x - a.at.x) * BALL, -(b.y - a.at.y) * BALL, (b.z + 0.5 - a.at.z) * BALL])] : []
+  // The option `clearTo` (nothing here is written when the call leaves it out, or names no ball): the distance rides in the slot after the
+  // second ball's, in pixels. With one ball named the second ball's three slots are filled with zeros and 4 is added to the flags, so the
+  // maker does not take the filling for a ball.
+  const named = Math.min(2, a.clear?.length ?? 0)
+  if (named > 0 && a.clearTo !== undefined) {
+    if (named < 2) { more[1] = (more[1] ?? 0) + 4; more.push(0, 0, 0) }
+    more.push(Math.max(BLOW.clear, Math.min(3, a.clearTo)) * BALL)
+  }
   out.push({ id: `pinball-fx.flare.${a.id}`, part: 'pinball-fx', kind: 'box', x: a.at.x * BALL, y: a.at.y * BALL, w: 0, h: 0, z0: a.at.z * BALL, z1: a.at.z * BALL, tone: 'light', v: [level * Math.max(0, Math.min(2, a.level ?? 1)), BLOW.wide * size * BALL * (1 + 0.25 * k), size, a.around ? BLOW.hole * BALL : 0, Math.max(0, Math.min(4, a.light ?? 1)), 0, a.around ? Math.max(0, Math.min(1, a.wash ?? 0)) : 0, ...more] })
 }
 // A blow's flash: half its width at size 1, in balls; how much of it stands on the frame after its own; the power of its light on what stands by
 // (at 4 a pale stone wall beside it went white, as bright as his arrow: seen on houseSlam; no burst is brighter than he).
 // `lift`: how far before its place it is drawn, toward the lens, in balls.
 // `hole`: round him (`around`) nothing of the flare lies nearer his middle than this, in balls: his glass and a hair more.
-// `clear`, `core`: round each ball named there nothing of the wide light lies nearer its middle than this, in balls; the hot heart that stays
-// where they meet is this wide, in balls.
+// `clear`, `core`: round each ball named there nothing of the wide light lies nearer its middle than this, in balls (a call's `clearTo` gives
+// more); the hot heart that stays where they meet is this wide, in balls.
 const BLOW = { wide: 0.75, next: 0.7, light: 1, lift: 1.5, hole: 0.54, clear: 0.52, core: 0.24 }
 /** DUST shaken from a lintel or a ledge by a blow, REAL: a thin fall of pale dust along a line, falling and spreading, gone in 20 frames. `from`:
  *  the line in balls (x0 to x1 across the page at y down the page, z the height it falls from); `age`: frames since the blow; `level` 0 to 2 (1 if
@@ -1706,9 +1716,11 @@ const maker: PartMaker = {
       u.uHole!.value = (v[3] ?? 0) > 0 ? Math.min(0.9, v[3]! / (v[1] ?? BALL)) : 0
       u.uCoal!.value = v[5] ?? 0
       u.uWash!.value = Math.max(0, Math.min(1, v[6] ?? 0))
-      u.uCore!.value = (v[8] ?? 0) >= 2 ? BLOW.core * BALL / Math.max(1, v[1] ?? BALL) : 0
+      u.uCore!.value = (v[8] ?? 0) % 4 >= 2 ? BLOW.core * BALL / Math.max(1, v[1] ?? BALL) : 0
       ;(u.uBallA!.value as THREE.Vector4).set(v[9] ?? 0, v[10] ?? 0, v[11] ?? 0, v.length >= 12 ? 1 : 0)
-      ;(u.uBallB!.value as THREE.Vector4).set(v[12] ?? 0, v[13] ?? 0, v[14] ?? 0, v.length >= 15 ? 1 : 0)
+      ;(u.uBallB!.value as THREE.Vector4).set(v[12] ?? 0, v[13] ?? 0, v[14] ?? 0, v.length >= 15 && (v[8] ?? 0) < 4 ? 1 : 0)
+      // The option `clearTo`: how far the flash is kept off each ball named, written for every flare (the kit's own number when the call leaves it out).
+      u.uClear!.value = (v[15] ?? 0) > 0 ? v[15]! : BLOW.clear * BALL
       // The coal's red heart is drawn after his glass's back and before its front (the ball's own orders are 900001 and 900004).
       o.traverse((c) => { c.renderOrder = (v[5] ?? 0) > 2.5 ? 900002.25 : (v[5] ?? 0) > 1.5 ? 900002.5 : 8 })
       // The heart and the glow stand BEHIND his middle, away from the lens: his arrow is a solid thing in the middle of his glass and must hide
