@@ -430,12 +430,17 @@ function heaved(p: V3, w: number): V3 {
   const x: V3 = [z[0], z[1] * Math.cos(a) - z[2] * Math.sin(a), z[1] * Math.sin(a) + z[2] * Math.cos(a)]
   return [HEAVED.mid[0] * w + x[0] * Math.cos(b) + x[2] * Math.sin(b), HEAVED.mid[1] * w + x[1], HULL.z + HEAVED.mid[2] * w - x[0] * Math.sin(b) + x[2] * Math.cos(b)]
 }
+// The figure's own rock on the walk (read off the posed figure; the test holds it): the roll to its side, radians, and the dip, pixels.
+const ROCKS = { roll: 0.012, dips: 1.9 } as const
 // A point of the hull, given by its place at rest (ahead of the middle, to its left, over the floor), on the page and over the floor on a frame.
 // It reads nobody: whoever strikes it may ask it while his own keys are laid. It answers whatever the switch says: it draws nothing.
 export function evenHull(c: Beats, n: number, fore: number, left: number, up: number): V3 {
   const b = evenBody(c, n)
+  // the figure rocks as it walks: over every foothold of its way the hull rolls to one side and back and dips once
+  const gait = Math.sin((Math.PI * b.walked) / FOOTHOLD), roll = ROCKS.roll * gait, high = up - HULL.z
+  const rocked: V3 = [fore, left * Math.cos(roll) - high * Math.sin(roll), HULL.z + left * Math.sin(roll) + high * Math.cos(roll) - ROCKS.dips * gait * gait]
   // the tip turns the body in its own measures; the lean carries that; the sink is a plain drop
-  const t = tipped([fore, left, up], b.tip, 0), p = b.lean > 0 ? leant(t, b.lean) : heaved(t, heavedBy(b.old))
+  const t = tipped(rocked, b.tip, 0), p = b.lean > 0 ? leant(t, b.lean) : heaved(t, heavedBy(b.old))
   const back = -(b.x - ENTRY.x) * Math.cos(b.heading) - (b.y - ENTRY.y) * Math.sin(b.heading), aside = (b.x - ENTRY.x) * Math.sin(b.heading) - (b.y - ENTRY.y) * Math.cos(b.heading)
   const rides = b.lean > 0 ? (LEANT.rides[0][0] + LEANT.rides[0][1] * b.lean) * back + (LEANT.rides[1][0] + LEANT.rides[1][1] * b.lean) * aside : 0
   const on = pointOf({ x: b.x + b.shove.x, y: b.y + b.shove.y, heading: b.heading }, p[0], p[1], p[2] - b.sag - rides)

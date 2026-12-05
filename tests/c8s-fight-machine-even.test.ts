@@ -621,9 +621,9 @@ describe('the machine of bars 33 and 34, pinned, blasted and clubbing: its moves
       POINTS.forEach((p, i) => { const d = far(got[i]!, evenHull(clock, n, p[0]!, p[1]!, p[2]!)); worst[i] = Math.max(worst[i]!, d); expect(d, `frame ${n} point ${i}`).toBeLessThan(2) })
     }
     if (process.env.ZZ_OUT) console.log('LAWS from the foot going up on, worst pixels by point', worst.map((d) => d.toFixed(3)).join(' '))
-    // while it walks the built walk rocks the hull over its stepping feet, which the law does not carry: there it holds less closely
+    // while it walks the figure rocks the hull over its stepping feet, a roll and a dip to every foothold of the way: the law carries both
     let walking = 0
-    for (let n = UNTIL; n < UP; n++) { const got = posed(n).points; POINTS.forEach((p, i) => { const d = far(got[i]!, evenHull(clock, n, p[0]!, p[1]!, p[2]!)); walking = Math.max(walking, d); expect(d, `frame ${n} point ${i}`).toBeLessThan(4) }) }
+    for (let n = UNTIL; n < UP; n++) { const got = posed(n).points; POINTS.forEach((p, i) => { const d = far(got[i]!, evenHull(clock, n, p[0]!, p[1]!, p[2]!)); walking = Math.max(walking, d); expect(d, `frame ${n} point ${i}`).toBeLessThan(2) }) }
     if (process.env.ZZ_OUT) console.log('LAWS on the walk, worst pixels', walking.toFixed(3))
     for (let n = FROM; n <= END; n++) {
       const b = evenBody(clock, n), state = evenStance(clock, n).state!
@@ -825,7 +825,7 @@ describe('the machine of bars 33 and 34, pinned, blasted and clubbing: its moves
         // the figure's plate is there (the leaned figure is held to its law less closely than the level one)
         const real = struck([plate], at[0], at[1])
         expect(real, `frame ${n} at ${fore},${left}`).not.toBeNull()
-        expect(Math.abs(real! - said.high), `frame ${n} at ${fore},${left}`).toBeLessThan(n < clock.at('30.1') ? 3 : 1.5)
+        expect(Math.abs(real! - said.high), `frame ${n} at ${fore},${left}`).toBeLessThan(n < clock.at('30.1') ? 2 : 1.5)
         // and from the frame after the cannon is torn off nothing of the figure lies over it
         if (n > TEARS) expect(struck(solid(), at[0], at[1])! - real!, `frame ${n} at ${fore},${left}`).toBeLessThan(0.01)
       }
