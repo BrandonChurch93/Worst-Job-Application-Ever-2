@@ -34,15 +34,19 @@ export const goneAt = (n: number): number => {
 const BACK: Way = [['54.1', 1800, 481], ['55.1', 1180, 606], ['55.2', 1040, 634], ['55.3', 960, 650]]
 const HOPS: readonly (readonly [string, string, number, number])[] = [['54.1', '55.1', 300, 0.6], ['55.1', '55.2', 70, 0.22], ['55.2', '55.3', 22, 0.08]]
 const TUMBLE = { roll: 0.7, turn: 0.8, back: 0.3, late: [0.1, 0.25] } as const
+// THE FACE KEPT, a switch that is OFF: on, the sway of the first `hops` hops is as built up to the share `from` of the hop and from there does not swing back: it holds the
+// tilt it has and lets it go to level by the strike, so the face is not turned under in the hop's later part. Height, way, roll and turn are as built.
+export const FACES = { on: false, from: 0.32, hops: 2, holds: 3 }
+const swayed = (u: number): number => Math.sin(2 * Math.PI * u) * ease(Math.min(1, Math.max(0, (u - TUMBLE.late[0]) / TUMBLE.late[1])))
 const thrown = (n: number): NonNullable<Stance['cap']> | null => {
   if (n < at('54.1')) return null
   const b = along(n, BACK)
   let z = 0, roll = 0, pitch = 0, turn = 0
-  for (const [from, to, high, sway] of HOPS) {
+  for (const [k, [from, to, high, sway]] of HOPS.entries()) {
     const u = ramp(n, from, to)
     if (u <= 0 || u >= 1) continue
     z += high * 4 * u * (1 - u)
-    const swing = Math.sin(2 * Math.PI * u) * ease(Math.min(1, Math.max(0, (u - TUMBLE.late[0]) / TUMBLE.late[1])))
+    const swing = FACES.on && k < FACES.hops && u > FACES.from ? swayed(FACES.from) * (1 - ((u - FACES.from) / (1 - FACES.from)) ** FACES.holds) : swayed(u)
     pitch += sway * swing * (swing < 0 ? TUMBLE.back : 1)
     roll += sway * TUMBLE.roll * Math.sin(Math.PI * u) * Math.cos(3 * Math.PI * u)
     turn += sway * TUMBLE.turn * Math.sin(Math.PI * u)
