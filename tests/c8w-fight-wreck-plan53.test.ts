@@ -13,7 +13,7 @@ import { BURST_HITS, FLOOR_CLOCK, FLOOR_ERAS, GROUPS_END, HEAP_HITS, unpackState
 import type { WreckBody } from '../src/scenes/fight/kit/wreck-body'
 import { makeCracks } from '../src/scenes/fight/kit/wreck-cracks'
 import { eraOf, groupOf, type GroupOf } from '../src/scenes/fight/kit/wreck-groups'
-import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, FLOOR53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, PIN_AT_SLAM53, REST53, SETTLED53, TOPS53 } from '../src/scenes/fight/kit/wreck-plan53'
+import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, FLOOR53, GRIND_HITS53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, PIN_AT_SLAM53, REST53, SETTLED53, THIRD_AT_BURST53, TOPS53 } from '../src/scenes/fight/kit/wreck-plan53'
 import { DUST_GONE53, DUST_NEXT53, PART53, clockOf, placeOf, wreck53, type Clock53 } from '../src/scenes/fight/kit/wreck53'
 
 await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
@@ -298,6 +298,98 @@ describe('the wreck on the count of 53 bars: the state', () => {
     for (let n = lit - 20; n <= dark + 20; n++) expect(on.stateOn(n).cracks).toEqual(w.stateOn(n).cracks)
     // It stands beside the other switches and wants none of them.
     expect(wreck53(CLOCK, {}, { smoke: 'runs', dust: 'falls', glassDust: 'bursts', pin: 'slam' }).cracks).toEqual(on.cracks)
+  })
+
+  it('lets the first slam\'s light leap six times only where its switch is on: longer on every frame for 42 frames, its lines where they were, no other number changed', () => {
+    const off = wreck53(CLOCK, {}, { grind: 'old' }), on = wreck53(CLOCK, {}, { grind: 'spreads' })
+    // Off, or not named: the table itself, and the sets to the last number.
+    expect(w.plan.cracks).toBe(CRACKS53)
+    expect(off.plan.cracks).toBe(CRACKS53)
+    expect(off.cracks).toEqual(w.cracks)
+    const i = CRACKS53.findIndex((c) => c.id === 'slam-one'), row = CRACKS53[i]!
+    expect(row.hits).toEqual(['10.2+~1'])
+    // On: six leaps, the first the table's own, seven frames apart, the last with time left to die in.
+    expect(GRIND_HITS53.length).toBe(6)
+    expect(GRIND_HITS53[0]).toBe(row.hits[0])
+    const hits = GRIND_HITS53.map((h) => on.frameOf(h)), dies = on.frameOf(row.dies), leap = row.race * CLOCK.fps
+    hits.forEach((f, k) => { if (k) expect(f - hits[k - 1]!).toBeCloseTo(7, 9) })
+    expect(leap).toBeLessThan(7)
+    expect(dies - (hits[5]! + leap)).toBeGreaterThan(40)
+    // Only the hits of the one set are other than the table's; its lines lie where they lay.
+    expect(on.cracks.map((c) => c.id)).toEqual(w.cracks.map((c) => c.id))
+    on.cracks.forEach((c, k) => {
+      const was = w.cracks[k]!
+      if (k !== i) { expect(c).toEqual(was); return }
+      expect(c.hits).toEqual(GRIND_HITS53)
+      expect({ ...c, hits: was.hits }).toEqual(was)
+      const m = makeCracks(c), old = makeCracks(was)
+      try { expect(m.lines).toEqual(old.lines); expect(m.longest).toBe(old.longest) } finally { m.dispose(); old.dispose() }
+    })
+    const lit = first(hits[0]!), whole = first(hits[5]! + leap), dark = first(dies)
+    expect(whole - lit).toBe(41)
+    const but = (s: ReturnType<typeof w.stateOn>): unknown => ({ ...s, cracks: s.cracks.filter((_, k) => k !== i) })
+    for (let n = lit - 30; n <= dark + 30; n++) {
+      const a = on.stateOn(n), b = w.stateOn(n), mine = a.cracks[i]!, was = b.cracks[i]!
+      // Every other number of the state is the table's on every frame, and so is every number of the shape but this set's two.
+      expect(but(a)).toEqual(but(b))
+      const va = on.shape(n).v!, vb = w.shape(n).v!
+      expect(va.length).toBe(vb.length)
+      expect(va.filter((x, k) => x !== vb[k]).length).toBeLessThanOrEqual(2)
+      // Dark on the same frames as the table's set.
+      if (n < lit || n >= dark) { expect(mine).toEqual(was); expect(va).toEqual(vb); continue }
+      expect(mine.glow).toBeGreaterThan(0)
+      if (n <= whole) {
+        // It is longer on every frame than on the frame before, never longer than the table's set is there, and bright while it runs.
+        expect(mine.reach).toBeGreaterThan(on.stateOn(n - 1).cracks[i]!.reach)
+        expect(mine.reach).toBeLessThanOrEqual(was.reach)
+        expect(mine.glow).toBeGreaterThanOrEqual(0.6 * (n <= first(hits[5]!) - 1 ? 1 : 0.9))
+      } else {
+        // From its whole length it only dies, and it is never dimmer than the table's set, which has been dying since its one leap.
+        expect(mine.reach).toBe(1)
+        expect(mine.glow).toBeLessThan(on.stateOn(n - 1).cracks[i]!.glow)
+        expect(mine.glow).toBeGreaterThan(was.glow)
+      }
+    }
+    // After each leap it has run that many sixths of its length.
+    hits.forEach((f, k) => expect(on.stateOn(first(f + leap)).cracks[i]!.reach).toBeCloseTo((k + 1) / 6, 9))
+    expect(on.stateOn(whole - 1).cracks[i]!.reach).toBeLessThan(1)
+    expect(on.stateOn(dark - 1).cracks[i]!.glow).toBeLessThan(0.05)
+    expect(on.stateOn(dark).cracks[i]).toEqual({ reach: 0, glow: 0 })
+  })
+
+  it('moves the start of the third rocket\'s light only where its switch is on: the same frames, the same numbers in the shape, every other set as it was', () => {
+    const off = wreck53(CLOCK, {}, { third: 'old' }), on = wreck53(CLOCK, {}, { third: 'burst' })
+    expect(off.cracks).toEqual(w.cracks)
+    expect(on.plan.cracks).toBe(CRACKS53)
+    expect(w.cracks.find((c) => c.id === 'rocket-three')!.at).toEqual([715, 399])
+    expect(THIRD_AT_BURST53).toEqual([788, 510])
+    expect(on.cracks.map((c) => c.id)).toEqual(w.cracks.map((c) => c.id))
+    on.cracks.forEach((c, k) => {
+      const was = w.cracks[k]!
+      if (c.id !== 'rocket-three') { expect(c).toEqual(was); return }
+      expect(c.at).toEqual(THIRD_AT_BURST53)
+      expect({ ...c, at: was.at, keepOff: was.keepOff }).toEqual(was)
+      // Its lines lie clear of every hole open while it is lit, every main line leaves the round of its rim about the new start, and none starts where one did.
+      const m = makeCracks(c), free = makeCracks({ ...c, keepOff: [] }), old = makeCracks(was)
+      try {
+        expect(c.keepOff!.findIndex((o) => Math.hypot(c.at[0] - o[0], c.at[1] - o[1]) < o[2])).toBe(-1)
+        for (const l of m.lines) for (const p of l.points) for (const o of c.keepOff!) expect(Math.hypot(p[0] - o[0], p[1] - o[1])).toBeGreaterThanOrEqual(o[2])
+        const mains = m.lines.filter((l) => l.from === c.rim)
+        expect(mains.length).toBeGreaterThan(3)
+        for (const l of mains) expect(Math.hypot(l.points[0]![0] - 788, l.points[0]![1] - 510)).toBeCloseTo(c.rim, 6)
+        for (const l of m.lines) expect(old.lines.some((q) => q.points[0]![0] === l.points[0]![0] && q.points[0]![1] === l.points[0]![1])).toBe(false)
+        const sum = (x: typeof m): number => x.lines.reduce((t, l) => t + l.points.reduce((d, p, j) => (j ? d + Math.hypot(p[0] - l.points[j - 1]![0], p[1] - l.points[j - 1]![1]) : 0), 0), 0)
+        expect(sum(m)).toBeGreaterThan(0.5 * sum(free))
+      } finally { m.dispose(); free.dispose(); old.dispose() }
+    })
+    // The frames it is lit on and how bright it is are the table's.
+    const lit = first(w.frameOf('11.4')), dark = first(w.frameOf('12.4'))
+    for (let n = lit - 20; n <= dark + 20; n++) { expect(on.stateOn(n)).toEqual(w.stateOn(n)); expect(on.shape(n).v).toEqual(w.shape(n).v) }
+    // The three switches of the light stand side by side: each changes its own set and leaves the others' sets as they were.
+    const three = wreck53(CLOCK, {}, { pin: 'slam', grind: 'spreads', third: 'burst' })
+    const pin = wreck53(CLOCK, {}, { pin: 'slam' }), grind = wreck53(CLOCK, {}, { grind: 'spreads' })
+    three.cracks.forEach((c, k) => expect(c).toEqual(c.id === 'pin' ? pin.cracks[k] : c.id === 'slam-one' ? grind.cracks[k] : c.id === 'rocket-three' ? on.cracks[k] : w.cracks[k]))
+    expect(three.stateOn(first(w.frameOf('10.3'))).cracks).toEqual(grind.stateOn(first(w.frameOf('10.3'))).cracks)
   })
   it('puts one shape on the list for a frame, the same for the same frame, and it carries the state whole', () => {
     for (let n = 0; n <= first(w.frameOf(BORDER53)) + 400; n += 5) {

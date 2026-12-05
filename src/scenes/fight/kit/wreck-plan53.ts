@@ -158,3 +158,12 @@ export const CRACKS53: readonly CrackSet[] = [
 // Another start for the set `pin`, taken only where wreck53's switch `pin` is 'slam': where he lies under the sole on the slam's own frame, (470,527), in place of
 // (444,561). Its hits, the place it dies and every other number of the set stay as the row above has them.
 export const PIN_AT_SLAM53: readonly [number, number] = [470, 527]
+
+// More leaps for the set `slam-one`, taken only where wreck53's switch `grind` is 'spreads': six, seven frames apart, the first the table's own. Each leap
+// runs a sixth of the lines' length in a tenth of a second, so the light spreads on six frames of every seven for 42 frames and has its whole length on the
+// sixth leap; from there it dies to the place the row names. The start, the place it dies and every other number of the set stay as the row has them.
+export const GRIND_HITS53: readonly string[] = ['10.2+~1', '10.2+~8', '10.2+~15', '10.2+~22', '10.2+~29', '10.2+~36']
+
+// Another start for the set `rocket-three`, taken only where wreck53's switch `third` is 'burst': where the third rocket meets him, (788,510), in place of
+// (715,399). Its hit, the place it dies and every other number of the set stay as the row has them.
+export const THIRD_AT_BURST53: readonly [number, number] = [788, 510]
