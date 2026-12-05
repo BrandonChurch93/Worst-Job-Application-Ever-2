@@ -1,0 +1,11 @@
+{
+  "what": "the takes kept beside the tests: each is a take as its tool wrote it, kept as one file so that a test can ask an older lay after the scene's take has moved on; no hand edits; a test that needs a kept take reads it here and nowhere else; a file's name ends in the first eight signs of its md5",
+  "takes": {
+    "v": {
+      "take-eleventh-pipe.e34e0f1f.json": { "md5": "e34e0f1f288fe988ae9018cf49aae7b6", "length": 796, "scene": "take-eleventh-pipe.json" },
+      "take.4291d163.json": { "md5": "4291d163122a47cfd688a8ca73f6a758", "length": 694 },
+      "take.adee39da.json": { "md5": "adee39da462609b696d27de63aa610db", "length": 678 }
+    },
+    "what": "per kept file its md5, its length in frames of the scene and, where the scene still holds that lay untouched under a name of its own, that name; take-eleventh-pipe is the eleventh lay with the pipe, the take the film's twelfth pass was drawn on; take.4291d163 is the scene's take at rest of 694 frames, the one the first ground lens was built on; take.adee39da is an older take at rest of 678 frames, the one the stand-in layers of sequence 5 are tested on"
+  }
+}
