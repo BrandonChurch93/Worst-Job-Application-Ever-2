@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { UNIT } from '../src/cursor/contract'
+import { PANES } from '../src/arena/layout'
+import { OUTLINE, UNIT } from '../src/cursor/contract'
+import { heroHush } from '../src/cursor/fight/hush'
 import { HERO, beat } from '../src/cursor/fight/plain'
 import { SECOND, SECOND_AT, SECOND_PLACE, heroSecond, mirrored, secondFist, secondGlow } from '../src/cursor/fight/second'
-import { heroStruggle } from '../src/cursor/fight/struggle'
 import { POSES, STAND, bodyAt, palmsAt, shoulderOf, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
 import { GRID } from '../src/scenes/fight/clock/table'
 
@@ -17,6 +18,13 @@ const page = (f: number): number => Math.hypot(on(f).x - on(f - 1).x, on(f).y - 
 const hand = (p: StandPose, i: 0 | 1): { x: number; y: number; z: number } => toPage(p, p.hands[i][0], p.hands[i][1], p.hands[i][2])
 const from = (q: { x: number; y: number }, c: { x: number; y: number }): number => Math.hypot(q.x - c.x, q.y - c.y)
 const span = (p: StandPose): number => Math.abs(p.hands[1][0] - p.hands[0][0])
+const edge = (p: StandPose): { x: number; y: number; z: number }[] => OUTLINE.map(([ox, oy]) => {
+  const dx = (ox - STAND.pivot[0]) * UNIT, dy = (STAND.pivot[1] - oy) * UNIT * p.stretch, c = Math.cos(p.lean), s = Math.sin(p.lean)
+  return toPage(p, p.hip[0] + dx * c - dy * s, p.hip[1] + dx * s + dy * c, 0)
+})
+const stir = (f: number): number => { const a = edge(on(f)), b = edge(on(f - 1)); return Math.max(...a.map((q, i) => Math.hypot(q.x - b[i]!.x, q.y - b[i]!.y, q.z - b[i]!.z))) }
+const alike = (a: number, z: number): number => { let run = 1, most = 1; for (let f = a + 1; f <= z; f++) { run = stir(f) >= 4 ? 1 : run + 1; most = Math.max(most, run) } return most }
+const shoe = (f: number, i: 0 | 1): { x: number; y: number; z: number } => toPage(on(f), on(f).feet[i][0], on(f).feet[i][1], 0)
 const FIRST = frame(T.begins), LAST = frame(T.joins)
 
 describe('his keys with limbs for bars 35 through 41 of the longer fight', () => {
@@ -42,7 +50,7 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
   })
 
   it('hands over to the keys of bar 42 with the very same pose, at the size the film draws both', () => {
-    expect(he(beat(42, 1))).toEqual({ ...heroStruggle(beat(42, 1)), scale: HERO.scale })
+    expect(he(beat(42, 1))).toEqual({ ...heroHush(beat(42, 1)), tip: 0, scale: HERO.scale })
   })
 
   it('a pose turned to face the other way turns back into itself', () => {
@@ -395,7 +403,7 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(worst).toBeLessThanOrEqual(8)
   })
 
-  it('bar 41: he holds to the lip through the wait, fists up from 41.3, slow where his leap peaks when he is caught, 25 px or more away on the next frame', () => {
+  it('bar 41: he holds to the lip through the wait, fists up from 41.3, slow where his leap peaks when he is caught, 25 px or more away one picture later and that step 50 px or longer, then along one straight line, across the left pane on 41.4+, every point of his outline 100 or more up as he crosses, slower on every picture, never sinking, turning one way, to within half a pixel of where bar 42 has him', () => {
     const z = frame(T.swipe)
     for (let f = frame(T.spent) + 8; f <= z - 8; f++) {
       expect(from(on(f), SPOT.lip)).toBeLessThan(0.01)
@@ -414,10 +422,93 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     const along = (f: number): number => ((on(f).x - on(f - 1).x) * line.x + (on(f).y - on(f - 1).y) * line.y) / all
     expect(along(z + 1)).toBeGreaterThanOrEqual(3 * Math.abs(along(z)))
     expect(along(z + 1) / page(z + 1)).toBeGreaterThan(0.999)
-    for (let f = z + 2; f < LAST; f++) {
-      expect(page(f)).toBeGreaterThan(28)
-      expect(page(f)).toBeLessThan(32)
-      expect(on(f).ground).toBeLessThanOrEqual(on(f - 1).ground)
+    const met = heroHush(T.joins), g = frame(T.breaks), rail = PANES[0]!.x
+    expect(SPOT.pane.x).toBe(rail)
+    expect(from(on(g), SPOT.pane)).toBeLessThan(2)
+    expect(SPOT.pane.y).toBeGreaterThan(PANES[0]!.y0)
+    expect(SPOT.pane.y).toBeLessThan(PANES[0]!.y1)
+    expect(Math.abs(on(g).ground - SPOT.pane.h)).toBeLessThan(0.5)
+    for (let f = z + 1; f <= LAST; f++) if (f !== g) expect(Math.sign(on(f).x - rail)).toBe(f < g ? 1 : -1)
+    expect(page(z + 1)).toBeGreaterThanOrEqual(50)
+    for (let f = z + 2; f <= LAST; f++) expect(page(f)).toBeLessThan(page(f - 1))
+    expect(Math.min(...edge(on(g)).map((q) => q.z))).toBeGreaterThanOrEqual(100)
+    for (let f = z + 2; f <= LAST; f++) {
+      expect(along(f) / page(f)).toBeGreaterThan(0.999)
+      expect(on(f).ground).toBeGreaterThanOrEqual(on(f - 1).ground)
+      expect(on(f).lean).toBeGreaterThan(on(f - 1).lean)
     }
+    expect(heroHush(T.joins + 0.2).lean).toBeGreaterThan(met.lean)
+    expect(SPOT.touch).toEqual({ x: met.x, y: met.y, h: met.ground })
+    expect(gone(LAST)).toBeLessThan(2)
+    expect(from(on(LAST), SPOT.touch)).toBeLessThan(0.5)
+    expect(Math.abs(on(LAST).ground - SPOT.touch.h)).toBeLessThan(0.5)
+    expect(Math.abs(on(LAST).lean - met.lean)).toBeLessThan(0.01)
+  })
+
+  it('36.3 to 36.4+: from flat he is on his knees in three pictures, a hand slides 20 px off the knee and his middle drops 12 px by 36.3+, he is on his feet in three pictures at 36.4, all on the one spot, and at most eight pictures are alike before he leaps', () => {
+    const k = frame(T.knee), s = frame(T.knee + 0.5), u = frame(T.up)
+    expect(tilt(on(k - 3))).toBeLessThan(0.6)
+    expect(tilt(on(k))).toBeGreaterThan(1.5)
+    expect(hand(on(s), 1).x - hand(on(s - 3), 1).x).toBeGreaterThanOrEqual(20)
+    expect(bodyAt(on(s - 3)).z - bodyAt(on(s)).z).toBeGreaterThanOrEqual(12)
+    expect(bodyAt(on(u)).z - bodyAt(on(u - 3)).z).toBeGreaterThanOrEqual(15)
+    for (let f = k; f <= frame(T.leaps); f++) {
+      expect(from(on(f), SPOT.gun0)).toBeLessThan(0.01)
+      expect(on(f).ground).toBe(0)
+    }
+    expect(alike(k, frame(T.leaps))).toBeLessThanOrEqual(8)
+  })
+
+  it('38.2 to 38.2+: after he lands he gives ground in two quick short steps, a shoe 4 px or more off the floor in each and both shoes down between them, 12 px or more gone by 38.2+', () => {
+    const s = frame(T.lands + 0.5)
+    expect(Math.max(shoe(s - 5, 1).z, shoe(s - 4, 1).z)).toBeGreaterThanOrEqual(4)
+    expect(Math.max(shoe(s - 3, 0).z, shoe(s - 3, 1).z)).toBeLessThan(1)
+    expect(Math.max(shoe(s - 2, 0).z, shoe(s - 1, 0).z)).toBeGreaterThanOrEqual(4)
+    expect(from(on(s), on(s - 6))).toBeGreaterThanOrEqual(12)
+    for (let f = frame(T.lands) + 1; f <= s; f++) expect(Math.min(shoe(f, 0).z, shoe(f, 1).z)).toBeGreaterThan(-0.01)
+  })
+
+  it('38.2+ to 38.3+: he turns about in three pictures, 8 px or more a picture, then bounces twice on his toes, 12 px or more up each time, on his way back to his spot, and at most eight pictures are alike from the landing to the hop', () => {
+    const s = frame(T.lands + 0.5), t = frame(T.lands + 1)
+    for (let f = s + 6; f <= s + 8; f++) expect(stir(f)).toBeGreaterThanOrEqual(8)
+    for (const top of [t - 2, t + 2]) {
+      expect(bodyAt(on(top)).z - bodyAt(on(top - 2)).z).toBeGreaterThanOrEqual(12)
+      expect(bodyAt(on(top)).z - bodyAt(on(top + 2)).z).toBeGreaterThanOrEqual(12)
+    }
+    expect(from(on(t + 4), SPOT.faces)).toBeLessThan(0.5)
+    expect(alike(frame(T.lands), frame(T.hops))).toBeLessThanOrEqual(8)
+  })
+
+  it('40.4: after the blast his fall starts slowly, so eight pictures are alike from the blast frame and the ninth is not', () => {
+    const z = frame(T.blast)
+    expect(alike(z, z + 7)).toBe(8)
+    expect(stir(z + 8)).toBeGreaterThanOrEqual(4)
+    for (let f = z + 8; f <= frame(T.falls); f++) expect(gone(f)).toBeGreaterThan(gone(f - 1))
+  })
+
+  it('41.1 to 41.3: spent on the lip he heaves twice, his middle 20 px lower folded than gasping, starts upright as he looks, shrinks back 15 px or more, and at most eight pictures are alike', () => {
+    const a = frame(T.spent)
+    for (const g of [a + 12, a + 30]) {
+      expect(bodyAt(on(g)).z - bodyAt(on(g + 6)).z).toBeGreaterThanOrEqual(20)
+      expect(on(g).lean - on(g + 6).lean).toBeGreaterThanOrEqual(0.4)
+    }
+    expect(bodyAt(on(a + 43)).z - bodyAt(on(a + 41)).z).toBeGreaterThanOrEqual(18)
+    expect(bodyAt(on(a + 47)).x - bodyAt(on(a + 50)).x).toBeGreaterThanOrEqual(15)
+    expect(alike(a, frame(T.fists))).toBeLessThanOrEqual(8)
+  })
+
+  it('41.3 to 41.4: his fists come up 15 px or more in two pictures and then hold their height, he steps back and then forward on the lip with a shoe 4 px or more off the floor in each, draws 25 px back before he leaps, and at most eight pictures are alike', () => {
+    const q = frame(T.fists), w = frame(T.swipe)
+    for (const i of [0, 1] as const) {
+      expect(hand(on(q), i).z - hand(on(q - 2), i).z).toBeGreaterThanOrEqual(15)
+      for (let f = q + 1; f <= q + 18; f++) expect(Math.abs(hand(on(f), i).z - hand(on(q + 1), i).z)).toBeLessThan(0.5)
+    }
+    expect(Math.max(shoe(q + 5, 0).z, shoe(q + 6, 0).z)).toBeGreaterThanOrEqual(4)
+    expect(shoe(q + 4, 0).x - shoe(q + 7, 0).x).toBeGreaterThanOrEqual(15)
+    expect(Math.max(shoe(q + 12, 1).z, shoe(q + 13, 1).z)).toBeGreaterThanOrEqual(4)
+    expect(shoe(q + 14, 0).x - shoe(q + 11, 0).x).toBeGreaterThanOrEqual(15)
+    expect(bodyAt(on(q + 18)).x - bodyAt(on(w - 7)).x).toBeGreaterThanOrEqual(25)
+    for (let f = q; f <= w - 7; f++) expect(Math.min(shoe(f, 0).z, shoe(f, 1).z)).toBeGreaterThan(-0.01)
+    expect(alike(q, w - 7)).toBeLessThanOrEqual(8)
   })
 })
