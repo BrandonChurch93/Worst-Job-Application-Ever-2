@@ -61,7 +61,7 @@ export const ROUND_ONE: RoundOne = {
   },
   turn: { to: { x: 1033, y: 507 }, heading: 198.8, walks: ['12.1', '12.2+'], from: '12.2+', until: '12.4', steps: 4, moves: 0.6, trod: 240, squares: [['12.3+', 0, 0], ['12.3a', 0.06, 10], ['12.4', 0.06, 10], ['12.4+', 0, 0]] },
   cannon: { opens: '12.4', up: '13.1', eye: 2, far: 700, fires: '13.1', mouth: [278.5, 128.3], kicks: [38.6, 17.5], stub: 0.02, folds: ['15.3', '15.4'] },
-  second: { stand: { x: 931, y: 280 }, on: { x: 773, y: 460 }, heading: 94.5, walks: ['15.4', '16.2+'], from: '15.3+', until: '16.2', steps: 6, moves: 0.7, trod: 240, stamps: ['16.2+', '16.2a', '16.3'], high: 0.5, tells: '16.3', rises: '16.4', hangs: 8, lands: '17.1', legs: 6, gives: [0.17, 0, 0, 1] },
+  second: { stand: { x: 931, y: 280 }, on: { x: 773, y: 460 }, heading: 94.5, walks: ['15.4', '16.2+'], from: '15.4', until: '16.2', steps: 6, moves: 0.7, trod: 240, stamps: ['16.2+', '16.2a', '16.3'], high: 0.5, tells: '16.3', rises: '16.4', hangs: 8, lands: '17.1', legs: 6, gives: [0.17, 0, 0, 1] },
   swipe: { stand: { x: 1094, y: 614 }, heading: 111.8, on: { x: 1025, y: 880 }, walks: ['17.2', '18.2'], notches: ['18.2+', '18.3', '18.4'], over: 4, cuts: '20.2+', legs: 6 },
   after: { to: { x: 916, y: 556 }, heading: 180, walks: ['20.3', '21.1'] }
 }

@@ -672,6 +672,12 @@ describe('the beating, round one: the machine of bars 13 to 20', () => {
     expect(fastest).toBeLessThan(6)
     for (let n = at(P.walks[1]) + 2; n < at(W.walks[0]); n++) expect(pace(n)).toBe(0)
   })
+  it('through the whole of round one its heading turns less than 6 degrees from one frame to the next, and the hull stands until the cannon is folded', () => {
+    const turn = (n: number): number => Math.abs(((deg(n) - deg(n - 1) + 540) % 360) - 180)
+    for (let n = at('9.1') + 1; n < at('21.1'); n++) expect(turn(n), `frame ${n}`).toBeLessThan(6)
+    for (let n = at(C.folds[0]); n <= at(C.folds[1]); n++) expect(turn(n), `frame ${n}`).toBe(0)
+    expect(turn(at(P.from) + 1)).toBeGreaterThan(0)
+  })
   it('one forefoot is lifted and comes down on the beat of the stamp; then it rises, hangs at its top no longer than the table says, and its sole is down on the beat of the slam', () => {
     expect(footAt(at(P.stamps[1])).low).toBeGreaterThan(20)
     expect(footAt(at(P.stamps[2]) - 3).low).toBeGreaterThan(3)
