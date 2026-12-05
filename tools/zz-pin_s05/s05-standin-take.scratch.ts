@@ -1,4 +1,4 @@
-// scratch, unread, not drawn: would replace src/scenes/pinball/kit/s05-standin-take.ts (md5 04383ab2b66212660d8a7c00a74c3bce); under this line the file with one guard: a name the take does not carry is read as never coming
+// scratch, unread, drawn in part only: would replace src/scenes/pinball/kit/s05-standin-take.ts (md5 04383ab2b66212660d8a7c00a74c3bce); under this line the file with a guard (a name the take does not carry is read as never coming) and one trial word, railHoldsHimTo708, which is in no committed switch file, so it is off
 // STAND-IN of the pinball builder's take for sequence 5, so the sequence's files can be built and drawn before the take holds the span.
 // It types no frame. It begins on the take's own border `s05`, runs at HIS SPEED from place to place and ENDS EARLY (the director, 2:33 AM MT Dec 4: the take
 // is the clock; an early end is right, a crawl is wrong): each event lies on the first frame at or after the moment the way and his speed put it, or the
@@ -15,6 +15,7 @@ import { RIDE_FRAMES, RIDE_STEP, rideAt } from './s05-pipe'
 import { EV, FULL, clamp01, type BallAt, type Fire, type P3, type St, type Take } from './s05-shape'
 
 import { at as nameAt, has } from '../clock'
+import * as switches from '../switches'
 // A NAME THE TAKE DOES NOT CARRY NEVER COMES: its frame is read as one after the scene's last, so that every thing hung on it has not begun
 // on any frame of the scene and nothing stops for want of it.
 const at = (name: string): number => (has(name) ? nameAt(name) : nameAt(EV.cutPage) + 1)
@@ -231,4 +232,21 @@ export const standInTake: Take = {
 // The builder's path gives his FOOT's height (the floor he rolls on); this sequence's cells read his MIDDLE, as the stand-in gives it: half a ball higher.
 const HALF_BALL = 0.5
 // The take this sequence reads: the pinball builder's path once it is built as far as the scene's last frame, the stand-in until then. Nothing else changes with it.
-export const spanTake: Take = path.takeLength >= at(EV.cutPage) ? { frameOf: at, ballAt: (n) => { const b = path.ballAt(n) as BallAt; return { ...b, z: b.z + HALF_BALL } }, timeAt: path.timeAt, rateAt: path.rateAt, trackAt: path.trackAt, takeLength: path.takeLength } : standInTake
+// HELD ON THE RAIL TO THE CUT, a trial behind a word of its own (`word`), off unless a scene's switch file sets it true. The path has him in the
+// pipe (`state`) from the moment he leaves the rail's foot, a part of a frame before the cut into the pipe, so the shutter of the frame before
+// the cut catches him, his arrow and his whole fire down at the pipe under the lens of the table. On: between the last whole frame before the
+// cut and the cut, while the path says `state`, this sequence's cells are given the place the rail's own line carries him to at the speed he
+// has on that last whole frame; his speed, his state and his fire are that frame's. The path is not changed and no other frame is.
+const RAILHOLD = { word: 'railHoldsHimTo708', state: 'pipe' }
+const taken = (n: number): BallAt => { const b = path.ballAt(n) as BallAt; return { ...b, z: b.z + HALF_BALL } }
+const onRail = (n: number): BallAt => {
+  const b = taken(n)
+  if ((switches as Record<string, unknown>)[RAILHOLD.word] !== true || !has(EV.cutRide)) return b
+  const cut = at(EV.cutRide)
+  if (!(n > cut - 1 && n < cut) || b.st !== RAILHOLD.state) return b
+  const q = taken(cut - 1)
+  if (q.st === RAILHOLD.state) return b
+  const t = path.timeAt(n) - path.timeAt(cut - 1)
+  return { ...q, x: q.x + q.vx * t, y: q.y + q.vy * t, z: q.z + q.vz * t }
+}
+export const spanTake: Take = path.takeLength >= at(EV.cutPage) ? { frameOf: at, ballAt: onRail, timeAt: path.timeAt, rateAt: path.rateAt, trackAt: path.trackAt, takeLength: path.takeLength } : standInTake
