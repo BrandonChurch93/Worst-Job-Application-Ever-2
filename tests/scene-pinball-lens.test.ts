@@ -242,14 +242,15 @@ describe('the lens on the Street in pictures, on the scene\'s take with its word
 })
 
 describe('the two trial words of the Street, on the scene\'s take', () => {
-  const base = { view06Sign: true, view06Both: true, view06Unseen: true }
+  // (every kit names all three trial words, so that none is taken from the switch file, whatever stands there)
+  const base = { view06Sign: true, view06Both: true, view06Unseen: true, view06RideStands: false, view06RideLeft: false, view06SteelWhole: false }
   let OFF: Kit, RIDE: Kit, STEEL: Kit, LEFT: Kit, LEFT_ALONE: Kit
   beforeAll(async () => {
-    OFF = await anew({ words: { ...base, view06RideStands: false, view06SteelWhole: false } })
-    RIDE = await anew({ words: { ...base, view06RideStands: true, view06SteelWhole: false } })
-    STEEL = await anew({ words: { ...base, view06RideStands: false, view06SteelWhole: true } })
-    LEFT = await anew({ words: { ...base, view06RideStands: true, view06RideLeft: true, view06SteelWhole: false } })
-    LEFT_ALONE = await anew({ words: { ...base, view06RideStands: false, view06RideLeft: true, view06SteelWhole: false } })
+    OFF = await anew({ words: { ...base } })
+    RIDE = await anew({ words: { ...base, view06RideStands: true } })
+    STEEL = await anew({ words: { ...base, view06SteelWhole: true } })
+    LEFT = await anew({ words: { ...base, view06RideStands: true, view06RideLeft: true } })
+    LEFT_ALONE = await anew({ words: { ...base, view06RideLeft: true } })
   })
   const same = (a: Kit, b: Kit, n: number): void => expect(JSON.stringify(a.viewAt(a.take, n)), `n ${n}`).toBe(JSON.stringify(b.viewAt(b.take, n)))
   it('view06RideStands: the near view is one picture that does not move, he whole in it, no cut moved and nothing else changed', () => {
