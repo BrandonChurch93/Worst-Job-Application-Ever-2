@@ -603,6 +603,42 @@ describe('the beating, round one: the machine of bars 13 to 20', () => {
     expect(Math.hypot(print.x - P.on.x, print.y - P.on.y)).toBeLessThan(10)
     for (const n of [at('16.4'), hit - 1, hit, hit + 1, hit + 20]) for (const name of ['foot.0', 'foot.2', 'foot.3']) expect(footAt(n, name).low).toBeLessThan(3)
   })
+  it('as the foot of the second slam rises the hull sits back so that every leg reaches: from the rise to the blow every shin ends on its ankle, the hull is level on the blow, and the slam foot falls through the same places as with the row left out, where the far hind shin stands off its ankle', () => {
+    const up = at(P.rises), G = P.gives!
+    const part = (name: string): THREE.Object3D => f.look.object.getObjectByName(name)!
+    const end = new THREE.Vector3(), ankle = new THREE.Vector3()
+    const off = (i: number): number => {
+      const foot = part(`foot.${i}`)
+      end.set(LEG.b, 0, 0).applyMatrix4(part(`shin.${i}`).matrixWorld)
+      return end.distanceTo(ankle.copy(foot.position).setZ(foot.position.z + LEG.ankle).applyMatrix4(foot.parent!.matrixWorld))
+    }
+    const most = (r: ReturnType<typeof roundOne>): number => {
+      let far = 0
+      for (let n = up; n <= hit; n++) {
+        f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); r.pose(n, f.m as never); f.room.updateMatrixWorld(true)
+        for (let i = 0; i < 4; i++) far = Math.max(far, off(i))
+      }
+      return far
+    }
+    const level = roundOne({ lay: { ...ROUND_ONE, second: { ...P, gives: undefined } } })
+    const short = most(level), held = most(one)
+    expect(held).toBeLessThan(0.5)
+    expect(short).toBeGreaterThan(10)
+    expect(one.stance(up).states?.tip).toBeUndefined()
+    expect(one.stance(hit).states?.tip).toBeUndefined()
+    expect(one.stance(hit - 1).states!.tip![0]).toBeCloseTo(-G[0], 6)
+    for (let n = up + 2; n < hit; n++) expect(one.stance(n).states!.tip![0]).toBeLessThanOrEqual(one.stance(n - 1).states!.tip![0])
+    const falls: string[] = []
+    for (let n = hit - 2; n <= hit; n++) {
+      const a = footAt(n)
+      f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); level.pose(n, f.m as never); f.room.updateMatrixWorld(true)
+      const b = boxOf(f.look.object.getObjectByName('foot.1')!)
+      falls.push(`${n}: ${a.low.toFixed(1)} up against ${b.low.toFixed(1)}`)
+      expect(Math.abs(a.low - b.low)).toBeLessThan(0.5)
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(0.5)
+    }
+    console.log(`PRINT second slam ${up} to ${hit}: the most a shin's end stands off its ankle ${held.toFixed(2)} with the hull sitting back ${G[0]}, ${short.toFixed(1)} with the hull level; the slam foot's underside, sat back against level: ${falls.join('; ')}`)
+  })
   it('it walks to the stand of the swipe and is seen walking: it moves on every frame of the walk and its feet are set by its end', () => {
     for (let n = at(W.walks[0]) + 2; n < at(W.walks[1]) - 1; n++) expect(pace(n)).toBeGreaterThan(0.05)
     let fastest = 0
