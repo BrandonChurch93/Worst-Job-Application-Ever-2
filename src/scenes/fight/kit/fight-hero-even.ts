@@ -7,9 +7,10 @@
 // of the old keys (./fight-hero-keys.ts) on the same place of the music, and nothing of them is changed.
 // THE STIRS of bars 24 to 26 are a trial behind a switch (below): off, nothing of the carried bars is touched.
 // BARS 29 AND 30 are new keys, laid with the same tools (./fight-moves.ts) on the second clock: the flying uppercut under the leaned chin on
-// 29.1; he goes on up over the helm, turns over once at the top and comes down on its face; three fists on the leaned helm on 29.3+, 29.4 and
-// 29.4+; he drops to the floor, runs back, turns in a skid, coils and flies into the kick in the eye on 30.2+; he lands on 30.3, slides back,
-// is up on guard, and starts back as the hatch opens on 30.4. The thirteen frames of his leap after 28.4+ are new too, since the chin he flies
+// 29.1; he goes on up and shuts both hands on a fitting of the helm's brow, is thrown out from it twice as the hull heaves, lets go in the
+// second throw and comes down on its face; three fists on the leaned helm on 29.3+, 29.4 and 29.4+, each from further back; he jumps back
+// off the third to the floor, runs back, turns in a skid, coils and flies into the kick in the eye on 30.2+; he lands on 30.3, slides back,
+// is up on guard, keeps his place, and backs away when the first rocket has left on 30.4+. The thirteen frames of his leap after 28.4+ are new too, since the chin he flies
 // at stands further off than the carried bars had it.
 // BARS 31 AND 32 are new keys too, laid to the table of the twelve rockets that fall on the room (the machine's kit's, read below): he gives
 // ground as they leave, breaks down the page, and the third bursts at his feet and throws him back and over once; he is up and running within
@@ -56,6 +57,9 @@ const LEAP = at('28.4+') // the last frame the carried bars answer for him: from
 const STOOD = { x: 700, y: 535 } as const // the middle of its feet's stand as it comes over the bar line
 const DRIVEN = [20.9, 10.7, 5.1, 1.8, 0.9, 0.4, 0.15, 0.05] as const // the foothold of 29.1, pixels on each frame after contact (40 in all)
 const FISTS = [['29.3+', 30], ['29.4', 24], ['29.4+', 17]] as const // each fist and how far it knocks the leaned body back
+const BUCKS = [['29.2', 0.22], ['29.2+', 0.3]] as const // the two heaves while he holds on: when, and how much further back it leans at the most
+const BUCK = [0.4, 0.8, 1, 0.85, 0.6, 0.35, 0.15] as const // the share of a heave on its frame and the six after
+const bucked = (frame: number): number => sum(BUCKS.map(([name, most]) => most * (BUCK[frame - at(name)] ?? 0)))
 const KNOCK = [0.7, 0.22, 0.08] as const // the share of a knock on each of the three frames after contact
 const SIDE = 32 // the side step down the page as it comes level
 const SLAM_STAND = { x: 660, y: 704 } as const // where it stands for the slam of bar 32: it walks there from 31.2 to 32.1
@@ -92,7 +96,7 @@ export function evenStand(frame: number): { x: number; y: number } {
 /** STAND-IN: a point of its hull by its own measures (pixels ahead along the nose, to its left, up from the floor) on the page at a frame. */
 export const evenStandIn: Hull = (frame, fwd, left, up) => {
   if (frame <= LEAP) return machineHull(carried(frame), fwd, left, up)
-  const s = evenStand(frame), lean = 1 - levelled(frame), by = leaned(up)
+  const s = evenStand(frame), lean = (1 - levelled(frame)) * (1 + bucked(frame)), by = leaned(up)
   return [s.x - fwd + lean * (by[0] + reel(frame)), s.y + left + lean * by[1], up + lean * by[2]]
 }
 // THE MACHINE'S OWN FUNCTION for these bars is its keeper's kit file, found by its place as his body is found below: where that file is in the tree
@@ -202,7 +206,21 @@ export const evenBarrelOn = (frame: number): V3 => barrelPoint(frame, MEETS)
 const HANG: Partial<StandPose> = { feet: [[-20, 10], [4, 2]], pitch: [0.7, 0.3] }
 
 // How far past the chin and how high over the uppercut's place he tops out; how far back from the kick's place he coils; how far he slides after it.
-const OVER = [31, 190] as const, RUN_UP = 220, SLIDES = 48
+const RUN_UP = 220, SLIDES = 48
+/** The hold on the helm's brow, by the hull's measures: a fitting both his hands shut on. */
+export const EVEN_BROW = [140, 0, 258] as const
+// How his body lies from his hands while he holds, in radians (0 hangs straight down, more negative swings his shoes out to page-left and up),
+// at places of the clock; eased from one to the next.
+const SWINGS: readonly (readonly [When, number])[] = [
+  [['29.1', 12], -1.0], [['29.1', 17], -1.6], [['29.1', 23], -0.9], [['29.2', -3], -1.12], [['29.2', 1], -0.92], [['29.2', 6], -1.9], [['29.2', 11], -0.9],
+  [['29.2+', -1], -1.08], [['29.2+', 1], -1.0], [['29.2+', 6], -2.3]
+]
+/** The first and the last frame his hands are on the hold: he lets go one frame before the second throw is at its furthest. */
+export const EVEN_HOLDS = { from: fo(SWINGS[0]![0]), to: fo(SWINGS[SWINGS.length - 1]![0]) - 1 } as const
+// His flight from the hold to the first wind-up: each frame's share of the one before along the page, how high the line bulges, how far he
+// turns on past where he let go, and the angle he ends at (his shoes under him).
+const LET_GO = { falls: 0.9, rises: 22, turns: 1.2, ends: -0.28 } as const
+const CLINGS = { hip: [0, 27], hands: [[-5, 80, 5], [5, 80, 8]], grip: [1, 1], stretch: 1.04, strain: 1, taut: 1 } as const satisfies Partial<StandPose>
 const LUNGES = [16, 40, 62] as const // how far back of each fist's place he draws before it, pixels: more each time
 // His jump back off the third fist: how far back and down the page of the fist's place he comes to rest, how far back and up of it the line
 // bends, the frames he is in the air, how far he slides on his shoes after, and each frame's share of the one before.
@@ -241,17 +259,40 @@ function bars29and30(k: Laid): readonly [number, number] {
   k.strike('29.1', 'upper', u[0], u[1], u[2], 1, 2)
   hit('29.1', 'punch', chin)
   blows.push({ at: '29.1', limb: 'top', point: BODY.chin })
-  // He goes on up behind his fist, over the leaned helm, slower on every frame, to his top one frame before 29.2+, and comes down from there on
-  // the helm's face, faster on every frame. All the way he turns over once, forward, at one pace, drawn up small through the middle of it, and
-  // comes out of the turn on 29.3 with the right fist drawn back in full view: the first fist lands out of that fall.
-  const first = k.feetFor('airR', 1, 'fist', on('29.3+', BODY.face)), top: V3 = [u[0] + OVER[0], u[1], u[2] + OVER[1]], part = 0.45
-  const rises = fo('29.1') + 2, tops = fo('29.2+') - 1, ends = fo('29.3'), mix = (a: number, b: number, t: number): number => a + (b - a) * t
-  for (let f = rises + 5; f <= ends; f += 5) {
-    const up = unit((f - rises) / (tops - rises)), dn = unit((f - tops) / (ends - tops)), a = 1 - (1 - up) ** 2, b = part * dn * dn
-    const move: Move = f < rises + 15 ? 'upper' : f < ends - 5 ? 'tuck' : 'windR'
-    k.put(['29.1', f - fo('29.1')], move, mix(mix(u[0], top[0], a), first[0] - 14, b), mix(mix(u[1], top[1], a), first[1], b), mix(mix(u[2], top[2], a), first[2], b), 1, 'line', move === 'windR' ? HANG : {}, -(f - rises) / (ends - rises))
+  // He goes on up behind his fist and shuts both hands on a fitting of the helm's brow. From there to the frame he lets go his hands are on
+  // it and he goes where the helm goes: his body lies along the helm's face, is carried out by his own rise, and twice more is thrown out
+  // from his hands as the hull heaves under him and falls back against the face, further the second time. At the top of the second he lets
+  // go and comes down with the right fist drawn back in full view: the first fist lands out of that fall. A key a frame while he holds.
+  const first = k.feetFor('airR', 1, 'fist', on('29.3+', BODY.face))
+  const swung = (f: number): number => {
+    let i = 0
+    while (i + 2 < SWINGS.length && fo(SWINGS[i + 1]![0]) <= f) i++
+    const a = SWINGS[i]!, b = SWINGS[i + 1]!, t = unit((f - fo(a[0])) / (fo(b[0]) - fo(a[0])))
+    return a[1] + (b[1] - a[1]) * t * t * (3 - 2 * t)
   }
-  k.unwind(1)
+  // The whole figure turned about his hands by an angle: hip, shoes and the body's own lean together, so nothing of him changes length.
+  const turned = (a: number): Partial<StandPose> => {
+    const ca = Math.cos(a), sa = Math.sin(a), out = unit((a - 0.9) / 1.4), top = CLINGS.hands[0][1]
+    const to = (x: number, y: number): [number, number] => [x * ca + (y - top) * sa, top - x * sa + (y - top) * ca]
+    return { ...CLINGS, lean: -a, hip: to(CLINGS.hip[0], CLINGS.hip[1]), feet: [to(-10 - 8 * out, 2 + 6 * out), to(8 + 6 * out, 0)], pitch: [0.5 + a, 0.3 + a] }
+  }
+  k.ride(EVEN_BROW)
+  for (let f = EVEN_HOLDS.from; f <= EVEN_HOLDS.to; f++) {
+    const pose = turned(-swung(f)), g = k.feetFor('lift', 1, 'hands', [0, 0, 0], pose)
+    k.put(['29.1', f - fo('29.1')], 'lift', g[0], g[1], g[2], 1, f === EVEN_HOLDS.from ? 'out' : 'line', pose)
+  }
+  k.ride(null)
+  // Let go in the middle of the second throw, he flies on the way he was going: up and out, slower on every frame, turning his shoes down
+  // under him, and is at the place of the first wind-up six frames before the fist. His middle is put on that line, a key a frame.
+  const lets = EVEN_HOLDS.to, winds = fo(['29.3+', -6]), a0 = -swung(lets), p0 = turned(a0)
+  const gh = k.feetFor('lift', 1, 'hands', [0, 0, 0], p0), gm = k.feetFor('lift', 1, 'middle', [0, 0, 0], p0), brow = evenHull(lets, EVEN_BROW[0], EVEN_BROW[1], EVEN_BROW[2])
+  const from: V3 = [brow[0] + gh[0] - gm[0], brow[1] + gh[1] - gm[1], brow[2] + gh[2] - gm[2]], wm = k.feetFor('windR', 1, 'middle', [0, 0, 0], HANG)
+  const till: V3 = [first[0] - LUNGES[0] - wm[0], first[1] - wm[1], first[2] - wm[2]]
+  for (let f = lets + 1; f <= winds - 3; f++) {
+    const t = (f - lets) / (winds - lets), far = (1 - LET_GO.falls ** (f - lets)) / (1 - LET_GO.falls ** (winds - lets)), e = unit((f - lets) / (winds - 3 - lets)), drop = t * t * (3 - 2 * t)
+    const a = a0 + (LET_GO.ends - a0) * e * e * (3 - 2 * e) + LET_GO.turns * Math.sin(Math.PI * t) * (1 - t) ** 2
+    mid(k, ['29.1', f - fo('29.1')], 'lift', [from[0] + (till[0] - from[0]) * far, from[1] + (till[1] - from[1]) * far, from[2] + (till[2] - from[2]) * drop + LET_GO.rises * Math.sin(Math.PI * t) * (1 - t)], 1, turned(a), 0)
+  }
   // 29.3+, 29.4, 29.4+: right, left, right on the leaned helm beside the eye, in the air; the body reels forward between them. Each time he
   // draws further back and comes in further and faster than the time before. The third is not held: he is gone from it on the next frame.
   let last = first

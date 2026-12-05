@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import * as cut55 from '../src/scenes/fight/clock'
 import { at, today } from '../src/scenes/fight/clock/plan53'
-import { EVEN_BLOWS, EVEN_CONTACTS, EVEN_CREST, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
+import { EVEN_BLOWS, EVEN_BROW, EVEN_CONTACTS, EVEN_CREST, EVEN_HOLDS, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
 import { heroAt } from '../src/scenes/fight/kit/fight-hero-keys'
 import { LENGTH, SCALE } from '../src/scenes/fight/kit/fight-moves'
 import { strikePrint, strikeRows, strikeVerdict, type P3 } from '../src/scenes/fight/kit/fight-strike'
@@ -67,12 +67,18 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(chin(at('29.1') - 3)).toEqual(chin(at('29.1')))
     expect(chin(at('29.1') + 1)[0]).toBeCloseTo(754.9, 6)
     expect(evenStand(at('29.1') + 8)).toEqual({ x: 740, y: 535 })
-    // it reels forward under 2.5 pixels a frame between the blows and the feet do not move from the foothold to the bar line
+    // it reels forward under 2.5 pixels a frame between the blows and the feet do not move from the foothold to the bar line; twice while he
+    // holds on to it, on 29.2 and 29.2+, it heaves: leaned further back for three frames, the second time more, and settled seven frames after
+    const heaves = [at('29.2'), at('29.2+')], heaving = (n: number): boolean => heaves.some((h) => n >= h && n <= h + 7)
     for (let n = at('29.1') + 9; n <= at('30.1'); n++) {
       expect(evenStand(n)).toEqual({ x: 740, y: 535 })
       const step = chin(n)[0] - chin(n - 1)[0]
-      expect(step, `frame ${n}`).toBeGreaterThan(-2.5)
+      if (!heaving(n)) expect(step, `frame ${n}`).toBeGreaterThan(-2.5)
     }
+    const thrown = heaves.map((h) => chin(h + 2)[0] - chin(h - 1)[0])
+    expect(thrown[0]!).toBeGreaterThan(25)
+    expect(thrown[1]!).toBeGreaterThan(thrown[0]! * 1.25)
+    for (const h of heaves) for (const j of [0, 1, 2]) expect(chin(h + j)[0], `frame ${h + j}`).toBeGreaterThan(chin(h + j - 1)[0])
     const knocked = (name: string): number => chin(at(name) + 3)[0] - chin(at(name))[0]
     expect([knocked('29.3+'), knocked('29.4'), knocked('29.4+')].map((v) => Math.round(v))).toEqual([30, 24, 17])
     // level by 30.2, a side step of 32 down the page; the kick drives it 120 and it is dead on the tenth frame
@@ -100,10 +106,6 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
       ['29.1', at('29.1'), 'punch'], ['29.3+', at('29.3+'), 'punch'], ['29.4', at('29.4'), 'punch'], ['29.4+', at('29.4+'), 'punch'], ['30.2+', at('30.2+'), 'kick'],
       ['33.4', at('33.4'), 'blast'], ['34.3', at('34.3'), 'block']
     ])
-    // after the uppercut he goes on up to his top one frame before 29.2+, well over where he struck, and is lower again when the first fist is drawn
-    const topAt = at('29.2+') - 1, hipUp = (n: number): number => { const p = heroEvenAt(n)!.pose; return p.ground + p.hip[1] * SCALE }
-    expect(hipUp(topAt)).toBeGreaterThan(hipUp(at('29.1')) + 150)
-    expect(hipUp(at('29.3+') - 6)).toBeLessThan(hipUp(topAt) - 40)
     // out of the third fist he is on the floor on 30.1, runs back over 150 pixels, coils on the floor on 30.2 and is in the air to the kick
     const feetUp = (n: number): number => p3(heroEvenPoints(n)!.feet)[2]
     expect(feetUp(at('30.1'))).toBeCloseTo(0, 6)
@@ -115,6 +117,28 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     for (let n = at('30.3') + 2; n <= at('30.3') + 5; n++) expect(spot(n - 1)[0] - spot(n)[0], `frame ${n}`).toBeLessThan(spot(n - 2)[0] - spot(n - 1)[0])
     expect(heroEvenAt(at('30.3'))!.pose.ground).toBe(0)
     expect(p3(heroEvenPoints(at('30.3'))!.feet)[2]).toBeCloseTo(0, 6)
+  })
+
+  it('after the uppercut both his hands are on the hold of the brow, frame for frame, while the hull throws him out from it twice, further the second time; he lets go in the second throw and flies to the first wind-up, slower on every frame', () => {
+    const lean = (n: number): number => heroEvenAt(n)!.pose.lean, mid = (n: number): P3 => p3(heroEvenPoints(n)!.middle), b1 = at('29.2'), b2 = at('29.2+'), winds = at('29.3+') - 6
+    const step = (n: number): number => { const a = mid(n), b = mid(n - 1); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) }
+    expect(EVEN_HOLDS.from).toBe(at('29.1') + 12)
+    expect(EVEN_HOLDS.to).toBe(b2 + 5)
+    for (let n = EVEN_HOLDS.from; n <= EVEN_HOLDS.to; n++) {
+      const h = p3(heroEvenLimb(n, 'hands')!), b = p3(evenHull(n, EVEN_BROW[0], EVEN_BROW[1], EVEN_BROW[2]))
+      expect(Math.hypot(h[0] - b[0], h[1] - b[1], h[2] - b[2]), `frame ${n}`).toBeLessThan(1e-6)
+    }
+    // the more negative the lean, the further his shoes are swung out from under his hands: out and back on the first heave, further out on the second
+    expect(lean(b1 + 6)).toBeLessThan(lean(b1 + 1) - 0.8)
+    expect(lean(b1 + 11)).toBeGreaterThan(lean(b1 + 6) + 0.8)
+    expect(lean(EVEN_HOLDS.to)).toBeLessThan(lean(b1 + 6) - 0.2)
+    // as he lets go his shoes are over his hands; he is clear of the hold on the next frame and never slower than four pixels a frame before the wind-up
+    expect(p3(heroEvenPoints(EVEN_HOLDS.to)!.feet)[2]).toBeGreaterThan(p3(heroEvenLimb(EVEN_HOLDS.to, 'hands')!)[2])
+    for (let n = EVEN_HOLDS.to + 2; n <= winds; n++) { expect(step(n), `frame ${n}`).toBeLessThan(step(n - 1) + 0.01); expect(step(n), `frame ${n}`).toBeGreaterThan(4) }
+    expect(step(EVEN_HOLDS.to + 1)).toBeGreaterThan(15)
+    prints.push(['HIS HOLD ON THE BROW (plan53; his lean in radians, the more negative the further out; then the step of his middle on each frame of the flight after he lets go, pixels)',
+      `  on the hold ${EVEN_HOLDS.from} to ${EVEN_HOLDS.to}; lean ${[EVEN_HOLDS.from, EVEN_HOLDS.from + 5, EVEN_HOLDS.from + 11, b1 + 1, b1 + 6, b1 + 11, b2 + 1, EVEN_HOLDS.to].map((n) => `${n} ${lean(n).toFixed(2)}`).join(', ')}`,
+      `  ${Array.from({ length: winds - EVEN_HOLDS.to }, (_, j) => `${EVEN_HOLDS.to + 1 + j} ${step(EVEN_HOLDS.to + 1 + j).toFixed(1)}`).join(', ')}`, ''].join('\n'))
   })
 
   it('the three fists grow: each time he comes in from further back and faster than the time before, by a third or more', () => {
