@@ -102,6 +102,7 @@ describe('the frames carried over from the 55-bar cut', () => {
     for (const n of [457, 1200, 1828, 2743, 3029, 3400, 4228]) expect(JSON.stringify(now.roomPosedAt(n, n))).toBe(JSON.stringify(now.roomStateAt(n)))
     // The seven frames from the lens's cut in bar 28 to the bar line are not carried: the room there is the cut of 53 bars' own, the right glass whole.
     for (const n of [2736, 2737, 2738, 2739, 2740, 2741, 2742]) expect([now.roomCarried(n), JSON.stringify(now.roomPosedAt(n, n)), now.roomStateAt(n).down!.includes('pane.1')]).toEqual([null, JSON.stringify(now.roomStateAt(n)), false])
+    for (const n of [2736.375, 2737.375, 2738.375, 2739.375, 2740.375, 2741.375, 2742.375]) expect([now.roomCarried(n), JSON.stringify(now.roomPosedAt(n, n)), now.roomStateAt(n).down!.includes('pane.1')]).toEqual([null, JSON.stringify(now.roomStateAt(n)), false])
     // An anchor whose frame is not the one the played frame carries is not a carried anchor.
     expect(JSON.stringify(now.roomPosedAt(2000, 0))).toBe(JSON.stringify(now.roomStateAt(2000)))
     const C = now.ROOM_CARRIED as { on: boolean }
