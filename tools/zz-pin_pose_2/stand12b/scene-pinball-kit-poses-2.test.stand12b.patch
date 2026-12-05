@@ -1,0 +1,158 @@
+SCRATCH, UNREAD, applied by nothing: it takes the place of the test patch under stand12/ and differs from it only in ten test titles, which lose a bracket each (one of them two). The tests of the arrow's acts 1, 2, 3, 6 and 7 with no test passed over: each test of a firehouse act asks the scene's own take where that take has the stretch the test speaks of, and else a take kept beside the tests (stand12/takes/pinball-take-hold.json, md5 4291d163122a47cfd688a8ca73f6a758, holds him under the leaf; stand12/takes/pinball-take-hammer.json, md5 e34e0f1f288fe988ae9018cf49aae7b6, hammers him), read by the same clock, path and stand. The two takes go to tests/takes/. Seven conditional tests become plain ones, one test of the kept takes is added, no bound is changed. It goes on tests/scene-pinball-kit-poses-2.test.ts of md5 75e1174a85a008b47a5a884042a82c37 (the file the patch under hammer2/ gives) and gives the file of md5 d291aeb37c97aeede1e4c530d3cfa4bf; it needs the stand of the patch under stand12/.
+--- a/tests/scene-pinball-kit-poses-2.test.ts
++++ b/tests/scene-pinball-kit-poses-2.test.ts
+@@ -7,12 +7,43 @@
+ import { ballAt } from '../src/scenes/pinball/kit/path'
+ import { add, aimed, cross as cross3, dot, kept, len, mul, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
++import hammering from './takes/pinball-take-hammer.json'
++import holding from './takes/pinball-take-hold.json'
+ 
+ // THE TAKE IS ASKED FIRST (T127 qq): what a test says of a stretch it says only on a take that has the stretch.
+ // The hold under the firehouse's leaf: the leaf lands and then lifts between its blows, every stretch between two blows six frames or more (as the
+ // kit's hold is built for). A take that hammers him instead (blows nearer than that, or the first thump on the landing's own frame) has no hold.
+-const BLOWS_OF_THE_LEAF: readonly number[] = [HOUSE.land, ...HOUSE.thumps]
+-const HOLD: boolean = HOUSE.thumps.length > 0 && BLOWS_OF_THE_LEAF.every((b, i, all) => i === 0 || b - all[i - 1]! >= 6)
++// THE HOUSE'S ACTS ARE ASKED ON EVERY LAY: where the scene's own take has the stretch a test speaks of, the test asks the scene's take; where it has not (the
++// house retired from the take, or a take that hammers him where the test is of the hold), the test asks a take kept beside the tests that has it, read by the
++// same clock, path and stand. So no test of the house is passed over on any take, and each asks what it asked.
++//   tests/takes/pinball-take-hold.json     a take that HOLDS him: the leaf lands, then every stretch between two blows is six frames or more
++//   tests/takes/pinball-take-hammer.json   a take that HAMMERS him: the first thump on the landing's own frame, the blows nearer than six frames
++type Stage = { HOUSE: typeof HOUSE; QUICK_BLOWS: readonly number[]; rough3: typeof rough3; leafFoot: typeof leafFoot; ballAt: typeof ballAt; at: typeof at; has: typeof has }
++// The leaf's quick blows: every thump but the last.
++const LIVE: Stage = { HOUSE, QUICK_BLOWS: HOUSE.thumps.slice(0, -1), rough3, leafFoot, ballAt, at, has }
++const onTake = async (take: unknown): Promise<Stage> => {
++  vi.resetModules()
++  vi.doMock('../src/scenes/pinball/take.json', () => ({ default: take }))
++  // The kept take's stand is a second set of the film's files: its fonts and its pages are made ready as the first set's were.
++  await import('./setup')
++  const stand = await import('../src/scenes/pinball/kit/poses-2-stand')
++  const clock = await import('../src/scenes/pinball/clock')
++  const road = await import('../src/scenes/pinball/kit/path')
++  vi.doUnmock('../src/scenes/pinball/take.json')
++  vi.resetModules()
++  return { HOUSE: stand.HOUSE, QUICK_BLOWS: stand.HOUSE.thumps.slice(0, -1), rough3: stand.rough3, leafFoot: stand.leafFoot, ballAt: road.ballAt, at: clock.at, has: clock.has }
++}
++// The house plays on a take: some frame of it is under the leaf.
++const plays = (s: Stage): boolean => s.HOUSE.from < s.HOUSE.until
++// The hold under the firehouse's leaf: the leaf lands and then lifts between its blows, every stretch between two blows six frames or more (as the
++// kit's hold is built for). A take that hammers him instead (blows nearer than that, or the first thump on the landing's own frame) has no hold.
++const holds = (s: Stage): boolean => plays(s) && s.HOUSE.thumps.length > 0 && [s.HOUSE.land, ...s.HOUSE.thumps].every((b, i, all) => i === 0 || b - all[i - 1]! >= 6)
+ // The hammer: the slam and the thumps the take names, where it does not hold him.
+-const HAMMER: readonly number[] = HOLD ? [] : [at('houseSlam'), ...[1, 2, 3, 4, 5, 6].filter((i) => has(`houseThump.${i}`)).map((i) => at(`houseThump.${i}`))].filter((n, i, all) => all.indexOf(n) === i)
++const hammerOf = (s: Stage): readonly number[] => (holds(s) || !plays(s) ? [] : [s.at('houseSlam'), ...[1, 2, 3, 4, 5, 6].filter((i) => s.has(`houseThump.${i}`)).map((i) => s.at(`houseThump.${i}`))].filter((n, i, all) => all.indexOf(n) === i))
++const KEPT_HOLD: Stage = await onTake(holding)
++const KEPT_HAMMER: Stage = await onTake(hammering)
++// The take each test of the house asks: the scene's own where it has the stretch, the kept one where it has not.
++const HELD: Stage = holds(LIVE) ? LIVE : KEPT_HOLD
++const HAMMERED: Stage = hammerOf(LIVE).length > 2 ? LIVE : KEPT_HAMMER
++const HOUSED: Stage = plays(LIVE) ? LIVE : KEPT_HAMMER
+ // The wait in the cup: the take leaves him twenty frames or more between the catch and the launch.
+ const WAIT: boolean = at('launch') - at('cupCatch') >= 20
+@@ -326,7 +357,15 @@
+     for (let n = 50; n < 60; n++) expect(deg(ride(n, g(n), eye, { since: 50, from: up, path: kicked }).tip, [0, 1, 0])).toBeLessThan(20)
+   })
+-  // The leaf's quick blows (ruling T97 b): every thump but the last.
+-  const QUICK_BLOWS: readonly number[] = HOUSE.thumps.slice(0, -1)
+-  it.runIf(HOLD)('pinned under the firehouse door, on the take: he fights the leaf on every frame of the hold; each blow is in him on two frames running, and harder than the last', () => {
++  it('the takes kept beside the tests: one holds him, one hammers him, and the house plays on both', () => {
++    expect(holds(KEPT_HOLD)).toBe(true)
++    expect(hammerOf(KEPT_HOLD)).toEqual([])
++    expect(holds(KEPT_HAMMER)).toBe(false)
++    expect(hammerOf(KEPT_HAMMER).length).toBeGreaterThan(2)
++    expect(plays(HELD) && holds(HELD)).toBe(true)
++    expect(plays(HOUSED)).toBe(true)
++    expect(hammerOf(HAMMERED).length).toBeGreaterThan(2)
++  })
++  it('pinned under the firehouse door, on the take: he fights the leaf on every frame of the hold; each blow is in him on two frames running, and harder than the last', () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HELD
+     const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
+     const off = (n: number): number => deg(rough3(n).seat.tip, sub(leafFoot(rough3(n).glass), rough3(n).glass.at))
+@@ -369,5 +408,6 @@
+   })
+ 
+-  it.runIf(HOLD)('between the leaf\'s blows his point is up against the leaf and SHAKES (ruling T75 a): to the other side on every second frame, no two frames of a lift alike, harder on each lift', () => {
++  it('between the leaf\'s blows his point is up against the leaf and SHAKES: to the other side on every second frame, no two frames of a lift alike, harder on each lift', () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HELD
+     // His tip's angle about the lens's line, from the leaf's foot: + to one side, - to the other, degrees.
+     const side = (n: number): number => {
+@@ -442,5 +482,6 @@
+   })
+ 
+-  it.runIf(HOLD)('his glass jolts under each of the leaf\'s blows: on the blow\'s frame and the next, along the floor, harder each time, and is back on the take\'s place before the next', () => {
++  it('his glass jolts under each of the leaf\'s blows: on the blow\'s frame and the next, along the floor, harder each time, and is back on the take\'s place before the next', () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HELD
+     const taken = (n: number): Glass => glassOf(ballAt(n))
+     // As the stand and the sequence's cell call it: the plate's blow on houseSlam, the leaf's landing on houseLeaf (the slam's frame while the clock has no such name).
+@@ -494,5 +535,6 @@
+     }
+   })
+-  it.runIf(HOLD)('the rock of his glass between the leaf\'s blows (ruling T97 c): none unless handed in; at most 4 pixels, away from the leaf and off the plate, home under a held throw and on the frame before each blow, harder on each lift', () => {
++  it('the rock of his glass between the leaf\'s blows: none unless handed in; at most 4 pixels, away from the leaf and off the plate, home under a held throw and on the frame before each blow, harder on each lift', () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HELD
+     const taken = (n: number): Glass => glassOf(ballAt(n))
+     const args = (n: number) => [n, taken(n), leafFoot(taken(n)), HOUSE.thumps] as const
+@@ -533,5 +575,6 @@
+     expect(last).toBeCloseTo(4, 6)
+   })
+-  it('the rock is behind its own switch (T97 c): with holdRock off nothing is added, whatever is handed in', async () => {
++  it('the rock is behind its own switch: with holdRock off nothing is added, whatever is handed in', async () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HOUSED
+     vi.resetModules()
+     vi.doMock('../src/scenes/pinball/switches', () => ({ holdRock: false }))
+@@ -543,5 +586,6 @@
+     vi.doUnmock('../src/scenes/pinball/switches')
+   })
+-  it('the shove against the leaf between its blows (ruling T112 a): one number 0 to 1 for three hands; none on a blow\'s frame or while its throw is held; its top on the frame before the next blow', () => {
++  it('the shove against the leaf between its blows: one number 0 to 1 for three hands; none on a blow\'s frame or while its throw is held; its top on the frame before the next blow', () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HOUSED
+     const shove = (n: number): number => shoveAt(n, HOUSE.thumps, { from: HOUSE.land, until: HOUSE.out })
+     const beats = [HOUSE.land, ...HOUSE.thumps]
+@@ -569,5 +613,6 @@
+     expect(shoves).toBeGreaterThan(1)
+   })
+-  it.runIf(HOLD)('his glass under the shove (ruling T112 a): none unless handed in; straight up and off the plate, never into the floor or the plate; higher on each shove, each top a tenth of his ball and over (T112 j); with the jolt under a fifth of his ball; under it no rock and the jolt home on the fourth frame after its blow', () => {
++  it('his glass under the shove: none unless handed in; straight up and off the plate, never into the floor or the plate; higher on each shove, each top a tenth of his ball and over; with the jolt under a fifth of his ball; under it no rock and the jolt home on the fourth frame after its blow', () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HELD
+     const taken = (n: number): Glass => glassOf(ballAt(n))
+     const args = (n: number) => [n, taken(n), leafFoot(taken(n)), HOUSE.thumps] as const
+@@ -616,5 +661,6 @@
+     expect(last).toBeCloseTo(Math.min(16, SHOVE_MOST), 6)
+   })
+-  it('his point under the shove (T112 a): without it handed in his seat is what it was; with it his place in the glass is the same on every frame: a turn only', () => {
++  it('his point under the shove: without it handed in his seat is what it was; with it his place in the glass is the same on every frame: a turn only', () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HOUSED
+     const eye = rough3(HOUSE.land).lens.eye as V3
+     const seat = (n: number, shove?: number): Seat => { const g = glassOf(ballAt(n)); return pinned(n, g, eye, leafFoot(g), HOUSE.thumps, { from: HOUSE.land, struck: HOUSE.from, until: HOUSE.until, into: HOUSE.into, shove }) }
+@@ -630,5 +676,6 @@
+     }
+   })
+-  it.runIf(HOLD)('he fights the leaf from the slam on (T112 gg): under a shove his point turns up on the plate\'s blow and is up as the leaf lands; each thump knocks it under 45 degrees off the leaf\'s foot, to the other side than the one before, and it is up again two frames later; up on all other frames of the hold; the film\'s pictures of a shove not one pose', () => {
++  it('he fights the leaf from the slam on: under a shove his point turns up on the plate\'s blow and is up as the leaf lands; each thump knocks it under 45 degrees off the leaf\'s foot, to the other side than the one before, and it is up again two frames later; up on all other frames of the hold; the film\'s pictures of a shove not one pose', () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HELD
+     const deg = (a: V3, b: V3) => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
+     const eye = rough3(HOUSE.land).lens.eye as V3
+@@ -678,5 +725,6 @@
+     expect(up / all).toBeGreaterThanOrEqual(18 / 23)
+   })
+-  it('the shove is behind its own switch (T112 a): with holdShove off nothing is added and his point is what it was, whatever is handed in', async () => {
++  it('the shove is behind its own switch: with holdShove off nothing is added and his point is what it was, whatever is handed in', async () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HOUSED
+     vi.resetModules()
+     vi.doMock('../src/scenes/pinball/switches', () => ({ holdShove: false, holdJolt: true, holdRock: true }))
+@@ -692,5 +740,6 @@
+     vi.doUnmock('../src/scenes/pinball/switches')
+   })
+-  it('the jolt is behind its own switch (T64 a): with holdJolt off his glass is on the take\'s place on every frame, and his act is still there', async () => {
++  it('the jolt is behind its own switch: with holdJolt off his glass is on the take\'s place on every frame, and his act is still there', async () => {
++    const { HOUSE, QUICK_BLOWS, rough3, leafFoot, ballAt } = HOUSED
+     vi.resetModules()
+     vi.doMock('../src/scenes/pinball/switches', () => ({ holdJolt: false }))
+@@ -861,5 +910,7 @@
+     expect(jolt(112, blows)).not.toEqual(jolt(112, blows, { cut: true }))
+   })
+-  it.runIf(HAMMER.length > 2)('the hammer on the take (T127 qq), where the take hammers him: the slam and every thump by name, each alone in him from its own frame, to the other side than the one before, the last as far as the first or farther, a whole seat of full size', () => {
++  it('the hammer on the take, where the take hammers him: the slam and every thump by name, each alone in him from its own frame, to the other side than the one before, the last as far as the first or farther, a whole seat of full size', () => {
++    const { HOUSE, ballAt, at } = HAMMERED
++    const HAMMER = hammerOf(HAMMERED)
+     const until = at('houseKick')
+     const glass = (n: number): Glass => glassOf(ballAt(n))
