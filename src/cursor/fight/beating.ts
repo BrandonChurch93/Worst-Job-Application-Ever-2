@@ -41,6 +41,8 @@ const COCKS = 6, AWAY = Math.hypot(OVER.x - P.button[0], OVER.y - P.button[1])
 const drawn = (by: number): { x: number; y: number } => ({ x: OVER.x + (by * (OVER.x - P.button[0])) / AWAY, y: OVER.y + (by * (OVER.y - P.button[1])) / AWAY })
 const REARED = { ...OVER, ...drawn(14), h: OVER.h + 40, point: OVER.point - 30 } as const
 const STARTS = { ...OVER, ...drawn(12), h: EYES.h, point: OVER.point - 15 } as const
+const NEARS = { ...OVER, h: OVER.h + 8, point: OVER.point + 20 } as const
+const HEAVES = { ...OVER, ...drawn(7), h: mix(NEARS.h, REARED.h, 0.75), point: NEARS.point - 15 } as const
 const UPRIGHT = CURSOR + 360
 const STANDS = 15
 const SLAM = BEATING_PLACE.slam, FELL = BEATING_PLACE.fell
@@ -72,17 +74,18 @@ const slipped: PlainKey[] = Array.from({ length: SLIPS }, (_, k) => {
 })
 const REST = DOWN + SLIPS / FRAMES
 const EASED = picture(beat(10, 4), SLACK), BEARS = 6, BORNE = 0.45, WILTS = 3, RIGHTS = 3, LOLLS = -9
-const SHOVES = [[8, 0.4, 14], [7, 0.34, -10], [9, 0.45, 15], [7, 0.34, -10], [8, 0.4, 14], [6, 0.3, -9]] as const
+const SHOVES = [[8, 0.075, 24], [7, 0.07, -22], [9, 0.075, 25], [7, 0.07, -22], [8, 0.075, 24], [6, 0.06, -16]] as const, RIDES = 0.5
 const strains: PlainKey[] = SHOVES.flatMap(([out, up, turn], i) => {
   const each = (EASED - STRUCK) / BEARS, from = STRUCK + i * each, way = (LAID.point * Math.PI) / 180
-  return [{ b: from + BORNE * each, ...LAID }, { b: from + each, x: LAID.x + out * Math.cos(way), y: LAID.y - out * Math.sin(way), ...prop(up), point: LAID.point + turn }]
+  return [{ b: from + BORNE * each, ...LAID }, { b: from + each, x: LAID.x + out * Math.cos(way), y: LAID.y - out * Math.sin(way), h: F + RIDES, up, point: LAID.point + turn }]
 })
 const tries = (n: number, up: number, turn: number): PlainKey => ({ b: REST + n / FRAMES, x: LAID.x, y: LAID.y, ...prop(up), point: LAID.point + turn, ease: 'smooth' })
 
 export const BLOW1: readonly PlainKey[] = [
   { ...IN },
   { b: beat(9, 1.6), x: P.rim[0], y: P.rim[1], h: P.rim[2] + 60, point: 60, up: 1 },
-  { b: beat(9, 2), ...OVER },
+  { b: beat(9, 2), ...NEARS },
+  { b: beat(9, 2) + COCKS / 2 / FRAMES, ...HEAVES },
   { b: beat(9, 2) + COCKS / FRAMES, ...REARED },
   { b: WHEN.click - 0.12, ...REARED },
   { b: WHEN.click, ...PRESS },
