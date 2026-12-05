@@ -1,7 +1,8 @@
 import { GRID } from '../../scenes/fight/clock/table'
-import { POSES, STAND } from '../stand/rig'
+import { OUTLINE, UNIT } from '../contract'
+import { POSES, STAND, toPage, type StandPose } from '../stand/rig'
 import { ENTRANCE } from './entrance'
-import { CURSOR, HERO, beat, keyAt, plainHero, type Hero, type PlainKey } from './plain'
+import { CURSOR, HERO, beat, keyAt, plainHero, plainPose, type Hero, type PlainKey } from './plain'
 import { PLACES } from './places'
 
 // His plain-arrow keys for the first twelve bars of the longer fight, counted in that plan's own bars. Keyed: 9.1 to 21.1. A hit is keyed on the whole picture nearest its beat. Every place under BEATING_PLACE and every moment under WHEN is one figure. Nothing draws from this file until a scene asks for it.
@@ -246,7 +247,11 @@ const E = BEATING_PLACE.seesaw, FAR = BEATING_PLACE.far, CORNER = BEATING_PLACE.
 const INCH = 26, PEEK = 0.25, LEANS2 = 32, CUTS = 3, FLOPS2 = 3, KNOCKED = 0.4, SLIDES = 0.6, FACES = 12, RISE = 1300, EIGHTHS = 7, UNSEEN = beat(18, 3)
 const AROUND = BASE - CURSOR
 const LAIN = { x: K.x, y: K.y, h: F, point: WHEELED + ROLLS, up: 0 } as const
-const DARTS = { h: STANDS, point: AROUND + 90 - LEANS2, up: 1 } as const
+const buried = (p: StandPose): number => Math.max(0, ...OUTLINE.map(([ox, oy]) => {
+  const dx = (ox - STAND.pivot[0]) * UNIT, dy = (STAND.pivot[1] - oy) * UNIT * p.stretch, c = Math.cos(p.lean), n = Math.sin(p.lean)
+  return -toPage(p, p.hip[0] + dx * c - dy * n, p.hip[1] + dx * n + dy * c, 0).z
+}))
+const DARTS = { h: STANDS + buried(plainPose({ b: 0, x: 0, y: 0, h: STANDS, point: AROUND + 90 - LEANS2, up: 1 })), point: AROUND + 90 - LEANS2, up: 1 } as const
 const GOES = picture(WHEN.goes, SLACK), TIPPED = picture(WHEN.sags, SLACK)
 const LEG1 = Math.hypot(CORNER.x - K.x, CORNER.y - K.y), LEG2 = Math.hypot(FAR.x - CORNER.x, FAR.y - CORNER.y)
 const CUT = mix(GOES, TIPPED, LEG1 / (LEG1 + LEG2))
@@ -314,6 +319,8 @@ export const BEATING: readonly PlainKey[] = [...BLOW1, ...ROCKETS, ...BEAM, ...S
 export const wearBeating = (b: number): number => (b >= BEAMED + NEXT ? 3 : b >= THREE + NEXT ? 2 : b >= STRUCK + NEXT ? 1 : 0)
 
 export const heroBeating = (b: number): Hero => {
-  const hero = plainHero(BEATING, b), wear = wearBeating(b)
-  return wear > 0 ? { ...hero, state: { ...hero.state, pose: { ...hero.state.pose, wear } } } : hero
+  const hero = plainHero(BEATING, b), wear = wearBeating(b), lift = buried(hero.state.pose)
+  if (wear <= 0 && lift <= 0) return hero
+  const pose = { ...hero.state.pose, ground: hero.state.pose.ground + lift }
+  return { state: { ...hero.state, pose: wear > 0 ? { ...pose, wear } : pose }, at: [hero.at[0], hero.at[1], hero.at[2] + lift] }
 }

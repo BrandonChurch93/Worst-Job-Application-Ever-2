@@ -94,6 +94,7 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
       expect(s.state.pose.scale).toBe(HERO.scale)
       expect(s.state.pose.stretch).toBe(1)
       expect(s.at[2]).toBeGreaterThanOrEqual(HERO.flat - 1e-9)
+      expect(Math.min(...edges(s.state.pose).map((c) => c.z))).toBeGreaterThanOrEqual(-1e-9)
     }
   })
 
