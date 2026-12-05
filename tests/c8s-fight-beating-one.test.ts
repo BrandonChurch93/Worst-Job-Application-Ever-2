@@ -571,6 +571,15 @@ describe('the beating, round one: what moves the hull where it stands', () => {
     expect(at(rows[rows.length - 1]![0])).toBeLessThan(at(ROUND_ONE.cannon.up))
     for (let n = at(rows[rows.length - 1]![0]); n <= at(ROUND_ONE.cannon.up); n++) expect(leant(n)).toBeNull()
   })
+  it('on the walk in of bar 12 the machine is never at rest by the bound of 4 longer than 8 frames from its first step to the frame before the cannon opens, and the rest that ends there is shorter than 8', () => {
+    const T = ROUND_ONE.turn, a = at(T.walks[0]), b = at(ROUND_ONE.cannon.opens) - 1
+    const rests = stillRuns(f, (n) => one.pose(n, f.m as never), a, b, 4)
+    const longest = rests.reduce((q, r) => Math.max(q, r[1] - r[0] + 1), 0), last = rests.find((r) => r[1] >= b - 1)
+    console.log(`PRINT the walk in ${a} to ${b}: at rest by the bound of 4: ${rests.map((r) => `${r[0]} to ${r[1]}`).join('; ')}; the longest ${longest}`)
+    expect(at(T.until)).toBe(b + 1)
+    expect(longest).toBeLessThanOrEqual(8)
+    expect(last ? last[1] - last[0] + 1 : 0).toBeLessThan(8)
+  }, 120000)
   it('with no place of him handed in, the stretches on which no solid point of the machine moves 1 or more from the frame before for longer than 8 frames are the ones listed here and no others', () => {
     const rests = stillRuns(f, (n) => one.pose(n, f.m as never), at('9.1'), at('21.1') - 1, 1).filter((r) => r[1] - r[0] + 1 > 8)
     console.log('the machine at rest longer than 8 frames, first to last frame: ' + rests.map((r) => `${r[0]} to ${r[1]} (${r[1] - r[0] + 1})`).join('; '))
