@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import * as cut55 from '../src/scenes/fight/clock'
 import { at, today } from '../src/scenes/fight/clock/plan53'
-import { EVEN_BLOWS, EVEN_BROW, EVEN_CONTACTS, EVEN_CREST, EVEN_GLASS, EVEN_HOLDS, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenLidOn, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, heroEvenRim, evenTopFace, evenHelmOn, EVEN_OWN_HELM, EVEN_ARM_MOST, EVEN_OPEN_MOST, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
+import { EVEN_ARC, EVEN_BLOWS, EVEN_BROW, EVEN_CONTACTS, EVEN_CREST, EVEN_GLASS, EVEN_HOLDS, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenLidOn, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, heroEvenRim, evenTopFace, evenHelmOn, EVEN_OWN_HELM, EVEN_ARM_MOST, EVEN_OPEN_MOST, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
 import { heroAt } from '../src/scenes/fight/kit/fight-hero-keys'
 import { LENGTH, SCALE, onPage } from '../src/scenes/fight/kit/fight-moves'
 import { POSES, STAND, jawOf, reachOf, shoulderOf, type StandPose } from '../src/cursor/stand/rig'
@@ -203,6 +203,62 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
       expect(l.peak, l.name).toBeGreaterThanOrEqual((lunges[i - 1]!.peak * 4) / 3)
     }
     prints.push(['HIS THREE LUNGES (plan53; his middle from six frames before the contact to the contact, and its longest step in those frames, pixels)', ...lunges.map((l) => `  ${l.name} (${at(l.name)}): long ${l.long.toFixed(1)}, longest step ${l.peak.toFixed(1)}`), ''].join('\n'))
+  })
+
+  it('the arc\'s switch touches its own frames alone: off, asked by name or not asked, he is the same on every frame; on, he is the same up to the frame he lets go of the brow and from the first fist\'s beat on, and another on every frame between', () => {
+    const on = { arc: true } as const, lets = EVEN_HOLDS.to, lands = at('29.3+')
+    expect(EVEN_ARC).toEqual({ from: lets, to: lands })
+    for (let n = at('21.1'); n < at('35.1'); n++) expect(heroEvenAt(n, false, false, false, false, { arc: false }), `frame ${n}`).toEqual(heroEvenAt(n))
+    for (let n = at('21.1'); n < at('35.1'); n++) if (n <= lets || n >= lands) expect(heroEvenAt(n, false, false, false, false, on), `frame ${n}`).toEqual(heroEvenAt(n))
+    for (let n = lets + 1; n < lands; n++) expect(heroEvenAt(n, false, false, false, false, on), `frame ${n}`).not.toEqual(heroEvenAt(n))
+    // on, the pull of the hose and its capped form are read on the arc's frames as on any other: his place is the same with them
+    for (let n = lets + 1; n < lands; n++) for (const [pulled, capped] of [[true, false], [false, true]] as const) { const a = heroEvenAt(n, false, false, pulled, capped, on)!.pose, b = heroEvenAt(n, false, false, false, false, on)!.pose; expect([a.x, a.y, a.ground, a.hip, a.lean], `frame ${n}`).toEqual([b.x, b.y, b.ground, b.hip, b.lean]) }
+  })
+
+  it.skipIf(!EVEN_OWN_HULL)('with the arc\'s switch on he lets go of the brow and goes over one top to the first fist: shorter on every frame while he rises, longer and falling further on every frame from the top, never hanging, where the machine\'s kit reads its hull', () => {
+    const on = { arc: true } as const, lets = EVEN_HOLDS.to, lands = at('29.3+')
+    const mid = (n: number): P3 => p3(heroEvenPoints(n, false, on)!.middle), high = (n: number): number => mid(n)[2]
+    const step = (n: number): number => { const a = mid(n), b = mid(n - 1); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) }
+    // one top, on the seventh frame after he lets go, 60 or more over where he let go
+    let top = lets
+    for (let n = lets + 1; n <= lands; n++) if (high(n) > high(top)) top = n
+    expect(top).toBe(lets + 7)
+    expect(high(top)).toBeGreaterThan(high(lets) + 60)
+    // while he rises every frame is higher than the one before and its step shorter; his first step is as long as his last on the hold
+    for (let n = lets + 1; n <= top; n++) { expect(high(n), `frame ${n}`).toBeGreaterThan(high(n - 1)); if (n > lets + 1) expect(step(n), `frame ${n}`).toBeLessThan(step(n - 1)) }
+    expect(Math.abs(step(lets + 1) - step(lets))).toBeLessThan(0.01)
+    // from the top every frame is lower than the one before, its step longer and its fall greater, to the frame the fist lands
+    for (let n = top + 1; n <= lands; n++) {
+      expect(high(n), `frame ${n}`).toBeLessThan(high(n - 1))
+      expect(step(n), `frame ${n}`).toBeGreaterThan(step(n - 1))
+      if (n > top + 1) expect(high(n - 1) - high(n), `frame ${n}`).toBeGreaterThan(high(n - 2) - high(n - 1))
+    }
+    // never hanging: no step under eleven pixels, and no three frames together with his height inside two pixels
+    for (let n = lets + 1; n <= lands; n++) expect(step(n), `frame ${n}`).toBeGreaterThan(11)
+    for (let n = lets + 2; n <= lands; n++) { const h = [high(n - 2), high(n - 1), high(n)]; expect(Math.max(...h) - Math.min(...h), `frame ${n}`).toBeGreaterThan(2) }
+    // the fist is not there before its beat: over 30 from its point the frame before, further the frame before that, and on it on the beat
+    const face = (n: number): P3 => { const b = EVEN_BLOWS.find((v) => v.at === '29.3+')!; return p3(evenHull(n, b.point[0], b.point[1], b.point[2])) }
+    const gap = (n: number): number => { const f = p3(heroEvenLimb(n, 'fist', false, on)!), c = face(n); return Math.hypot(f[0] - c[0], f[1] - c[1], f[2] - c[2]) }
+    expect(gap(lands)).toBeLessThan(1e-6)
+    expect(gap(lands - 1)).toBeGreaterThan(30)
+    expect(gap(lands - 2)).toBeGreaterThan(gap(lands - 1))
+    // his size and length as on every other frame, and one track
+    for (let n = lets + 1; n <= lands; n++) {
+      const q = heroEvenAt(n, false, false, false, false, on)!
+      expect(q.pose.scale, `frame ${n}`).toBe(SCALE)
+      expect(q.pose.stretch, `frame ${n}`).toBeGreaterThanOrEqual(LENGTH.least)
+      expect(q.pose.stretch, `frame ${n}`).toBeLessThanOrEqual(LENGTH.most)
+      expect(step(n), `frame ${n}`).toBeLessThan(45)
+    }
+    // no point of his outline, his hands or his shoes is under the helm's skin on the way, where the machine's kit reads its helm
+    let deepest = -Infinity
+    if (EVEN_OWN_HELM) for (let n = lets + 1; n < lands; n++) {
+      const q = heroEvenAt(n, false, false, false, false, on)!.pose
+      for (const v of [...heroEvenRim(n, 30, false, on)!, ...heroEvenPoints(n, false, on)!.hands, ...q.feet.map((f) => onPage(q, f[0], f[1], 0))]) { const deep = evenHelmOn(n, v[0], v[1], v[2]); if (deep !== null) { deepest = Math.max(deepest, deep); expect(deep, `frame ${n}`).toBeLessThanOrEqual(0) } }
+    }
+    prints.push(['THE ARC, its switch on (plan53; his middle\'s height and whole step on each frame from the let-go to the first fist, pixels)',
+      `  the top on ${top}, ${high(top).toFixed(1)} up (${(high(top) - high(lets)).toFixed(1)} over the let-go); the deepest any point of him lies under the helm's skin ${deepest === -Infinity ? 'none read' : deepest.toFixed(1)}; his fist from its point two frames and one frame before the beat ${gap(lands - 2).toFixed(1)}, ${gap(lands - 1).toFixed(1)}`,
+      `  ${Array.from({ length: lands - lets + 1 }, (_, j) => `${lets + j} ${high(lets + j).toFixed(1)} ${step(lets + j).toFixed(2)}`).join(', ')}`, ''].join('\n'))
   })
 
   it('he jumps back off the helm from the third fist: gone on the frame after the contact, that frame his longest, in the air nine frames, then a slide on his shoes', () => {
