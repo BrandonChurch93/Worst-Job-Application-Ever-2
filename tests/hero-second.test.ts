@@ -56,20 +56,49 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(mirrored(POSES.fire).hands[0][0]).toBeLessThan(0)
   })
 
-  it('bar 35: one pace along the deck, then the open hand settles just over the cap and does not stir again', () => {
-    const start = on(FIRST)
+  it('bar 35: he creeps in on the cap in six short steps, one to each half beat, a foot off the deck at the start of each and his fists a little lower after each; then he leans in, draws back, holds a hand out high and snatches it away, and only in the last three pictures does his open hand come down to just over the cap; his feet stay where the last step put them, and no stretch of over eight pictures passes with his middle, hands and feet all under four page pixels a picture', () => {
+    const start = on(FIRST), end = frame(T.burst), each = (SPOT.bows.x - SPOT.pivot.x) / 6
+    const marks = (p: StandPose): { x: number; y: number }[] => [bodyAt(p), hand(p, 0), hand(p, 1), toPage(p, p.feet[0][0], p.feet[0][1], 0), toPage(p, p.feet[1][0], p.feet[1][1], 0)]
+    const stirs = (f: number): number => { const was = marks(on(f - 1)), now = marks(on(f)); return Math.max(...was.map((q, i) => Math.hypot(now[i]!.x - q.x, now[i]!.y - q.y))) }
+    const fists = (f: number): number => hand(on(f), 0).z + hand(on(f), 1).z
     expect(from(start, SPOT.pivot)).toBeLessThan(0.01)
     expect(start.ground).toBe(SPOT.pivot.h)
-    for (let f = FIRST + 1; f <= frame(T.burst); f++) expect(gone(f)).toBeLessThan(3)
-    for (let f = frame(T.stops); f <= frame(T.burst); f++) {
-      const p = on(f), h = hand(p, 1)
-      expect(from(p, SPOT.bows)).toBeLessThan(0.01)
-      expect(from(h, SPOT.word)).toBeLessThan(6)
-      expect(h.z - SPOT.word.h).toBeGreaterThan(0)
-      expect(h.z - SPOT.word.h).toBeLessThan(6)
-      expect(p.grip[1]).toBe(0)
-      expect(tilt(p)).toBeCloseTo(Math.PI / 2, 9)
+    for (let f = FIRST + 1; f <= end; f++) {
+      expect(gone(f)).toBeLessThan(3)
+      expect(on(f).ground).toBe(SPOT.pivot.h)
+      expect(tilt(on(f))).toBeCloseTo(Math.PI / 2, 9)
     }
+    for (let k = 0; k < 6; k++) {
+      const f = frame(T.walks + k / 2), p = on(f + 1), q = on(f + 9)
+      expect(Math.max(p.feet[0][1], p.feet[1][1])).toBeGreaterThan(2)
+      expect(Math.max(q.feet[0][1], q.feet[1][1])).toBe(0)
+      expect(q.x - SPOT.pivot.x).toBeCloseTo((k + 1) * each, 6)
+      expect(on(f).x - SPOT.pivot.x).toBeCloseTo(k * each, 6)
+      if (k) expect(fists(f + 9)).toBeLessThan(fists(f) - 2)
+    }
+    expect(fists(frame(T.stops)) - fists(FIRST + 9)).toBeLessThan(-12)
+    const stood = marks(on(frame(T.stops)))
+    let lean = 0
+    for (let f = frame(T.stops); f <= end; f++) {
+      const p = on(f), m = marks(p)
+      expect(from(p, SPOT.bows)).toBeLessThan(0.01)
+      expect(from(m[3]!, stood[3]!)).toBeLessThan(0.01)
+      expect(from(m[4]!, stood[4]!)).toBeLessThan(0.01)
+      lean = Math.max(lean, -p.lean)
+      if (f <= end - 3) expect(hand(p, 1).z - SPOT.word.h).toBeGreaterThan(15)
+    }
+    expect(lean).toBeGreaterThan(0.45)
+    const p = on(end), h = hand(p, 1)
+    expect(from(h, SPOT.word)).toBeLessThan(6)
+    expect(h.z - SPOT.word.h).toBeGreaterThan(0)
+    expect(h.z - SPOT.word.h).toBeLessThan(6)
+    expect(p.grip[1]).toBe(0)
+    let rest = 0, most = 0
+    for (let f = FIRST + 1; f <= end; f++) {
+      rest = stirs(f) < 4 ? rest + 1 : 0
+      most = Math.max(most, rest)
+    }
+    expect(most).toBeLessThanOrEqual(8)
   })
 
   it('36.1: still on the burst frame, gone 20 px or more by the next, and his arms open over three frames, not one', () => {
