@@ -1194,11 +1194,17 @@ export const streetCuts = (take: Take): number[] => {
 // the garage's frame. On, the lens stands in ONE place low over the Street's floor, south of the right slingshot, and looks north past
 // the highway's foot from the view's first frame to the cut into the picture with both signs: he comes down off the Office at the left,
 // lands, strikes the slingshot's post and the top wall, and moves in a picture that does not. No cut moves. Off, the near view is as it was.
-const RIDE_STANDS = { stand: [MID + 1.6, Y2 + 8.15, G2 + 1.4] as V3, look: [MID + 2.528, Y2 + 4.373, G2 + 0.795] as V3, fov: 40 }
+// THE STANDING PICTURE'S LENS A LITTLE TO THE LEFT (scratch, its own switch `view06RideLeft`, off; it is read only where `view06RideStands`
+// is on). He comes down off the Office behind a trestle of the highway, and from the standing picture's place one leg of it lies over his
+// middle on one film picture. On, the lens stands `left` balls further left and looks at the same place: the leg then lies beside his
+// middle, and he is a little larger on the view's first frame. Off, the standing picture is as it was.
+const RIDE_STANDS = { stand: [MID + 1.6, Y2 + 8.15, G2 + 1.4] as V3, look: [MID + 2.528, Y2 + 4.373, G2 + 0.795] as V3, fov: 40, left: 0.3 }
 export const VIEW06_RIDE_STANDS: boolean = (SWITCHES as unknown as Record<string, unknown>).view06RideStands === true
+export const VIEW06_RIDE_LEFT: boolean = (SWITCHES as unknown as Record<string, unknown>).view06RideLeft === true
+const rideStand: V3 = VIEW06_RIDE_LEFT ? [RIDE_STANDS.stand[0] - RIDE_STANDS.left, RIDE_STANDS.stand[1], RIDE_STANDS.stand[2]] : RIDE_STANDS.stand
 const streetFires = (take: Take, n: number): View => {
   const { unseen, first, second, post, bats } = streetFrames(take)
-  if (n < first) return VIEW06_RIDE_STANDS ? { eye: RIDE_STANDS.stand, at: RIDE_STANDS.look, fov: RIDE_STANDS.fov, open: 0, sharp: ball(take, n) } : nearBy(take, n, at(take, 'slingCrack'), at(take, 'policeHit'))
+  if (n < first) return VIEW06_RIDE_STANDS ? { eye: rideStand, at: RIDE_STANDS.look, fov: RIDE_STANDS.fov, open: 0, sharp: ball(take, n) } : nearBy(take, n, at(take, 'slingCrack'), at(take, 'policeHit'))
   const b = ball(take, n)
   if (unseen) {
     const both = n < post ? bothStand() : null

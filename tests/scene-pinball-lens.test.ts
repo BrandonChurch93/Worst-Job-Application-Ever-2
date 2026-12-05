@@ -243,11 +243,13 @@ describe('the lens on the Street in pictures, on the scene\'s take with its word
 
 describe('the two trial words of the Street, on the scene\'s take', () => {
   const base = { view06Sign: true, view06Both: true, view06Unseen: true }
-  let OFF: Kit, RIDE: Kit, STEEL: Kit
+  let OFF: Kit, RIDE: Kit, STEEL: Kit, LEFT: Kit, LEFT_ALONE: Kit
   beforeAll(async () => {
     OFF = await anew({ words: { ...base, view06RideStands: false, view06SteelWhole: false } })
     RIDE = await anew({ words: { ...base, view06RideStands: true, view06SteelWhole: false } })
     STEEL = await anew({ words: { ...base, view06RideStands: false, view06SteelWhole: true } })
+    LEFT = await anew({ words: { ...base, view06RideStands: true, view06RideLeft: true, view06SteelWhole: false } })
+    LEFT_ALONE = await anew({ words: { ...base, view06RideStands: false, view06RideLeft: true, view06SteelWhole: false } })
   })
   const same = (a: Kit, b: Kit, n: number): void => expect(JSON.stringify(a.viewAt(a.take, n)), `n ${n}`).toBe(JSON.stringify(b.viewAt(b.take, n)))
   it('view06RideStands: the near view is one picture that does not move, he whole in it, no cut moved and nothing else changed', () => {
@@ -291,5 +293,34 @@ describe('the two trial words of the Street, on the scene\'s take', () => {
     // (no frame's step is more than half of the whole change: eased, not stepped)
     const whole = on.fov - off.fov
     for (let n = still; n < blow; n++) expect(K.viewAt(K.take, n + 1)!.fov - K.viewAt(K.take, n)!.fov, `n ${n}`).toBeLessThan(whole * 0.5)
+  })
+  it('view06RideLeft: read only with the standing picture; its lens stands 0.3 of a ball further left and looks at the same place, he whole and no smaller, the trestle over his middle on fewer film pictures, and nothing else changes', async () => {
+    const K = LEFT, from = K.cutAt(K.take, 'triple'), to = K.cutAt(K.take, 'house')
+    // (alone the word changes no frame)
+    for (let n = 0; n < to; n += 0.5) same(LEFT_ALONE, OFF, n)
+    expect(K.streetCuts(K.take)).toEqual(RIDE.streetCuts(RIDE.take))
+    const first = K.streetCuts(K.take)[0] ?? from
+    for (let n = 0; n < from; n++) same(K, RIDE, n)
+    for (let n = first; n < to; n++) same(K, RIDE, n)
+    if (first <= from) return
+    const { between } = await import('../src/scenes/pinball/kit/lens/cover')
+    const barred = (k: Kit, n: number): boolean => between(k.viewAt(k.take, n)!.eye, k.mid(n), 0.5).some((t) => t.id === 'highway.trestle')
+    let leftBarred = 0, rideBarred = 0
+    for (let n = from; n < first; n += 0.5) {
+      const v = K.viewAt(K.take, n)!, r = RIDE.viewAt(RIDE.take, n)!
+      expect(v.eye[0], `n ${n}`).toBeCloseTo(r.eye[0] - 0.3, 9)
+      expect([v.eye[1], v.eye[2], v.at, v.fov], `n ${n}`).toEqual([r.eye[1], r.eye[2], r.at, r.fov])
+    }
+    for (let n = from % 2 === 0 ? from : from + 1; n < first; n += 2) {
+      const w = K.at(n), ry = w.ball / 2, rx = ry * (9 / 16)
+      expect(w.ahead && w.x - rx >= 0 && w.x + rx <= 1 && w.y - ry >= 0 && w.y + ry <= 1, `n ${n}: he whole in the picture`).toBe(true)
+      if (barred(K, n)) leftBarred++
+      if (barred(RIDE, n)) rideBarred++
+    }
+    // (he is no smaller on the view's first film picture, and the trestle lies over his middle on no more film pictures than before)
+    const n0 = from % 2 === 0 ? from : from + 1
+    expect(K.at(n0).ball).toBeGreaterThanOrEqual(RIDE.at(n0).ball)
+    expect(leftBarred).toBeLessThanOrEqual(rideBarred)
+    if (rideBarred > 0) expect(leftBarred).toBeLessThan(rideBarred)
   })
 })
