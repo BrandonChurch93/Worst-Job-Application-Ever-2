@@ -710,11 +710,26 @@ const savePlace = (b: { eye: V3; look: V3; fov: number }): { mid: V3; sx: number
 // are in the picture. The glass of each is the one that makes him `size` of the picture's height where he is farthest from the lens in it (at the
 // golden doors; in the room's model); nearer he is larger. The look is set so that what is held lies in the middle of the picture.
 export const PLACES = { size: 0.2, tall: 1.25, kick: 0.48, edge: 0.02, end: { back: 10.7, over: 4.2, low: 3.2, foot: 0.95 }, room: { side: 1.6, back: 5.2, over: 3.2 } }
+const STOOD = { rounds: 24 }
 const stoodPicture = (eye: V3, held: V3[], far: V3, first: V3[] = [], foot = 0, whole: V3[] = []): View => {
   let fov = fovFor(gapOf(eye, far), PLACES.size)
   let mid: V3 = [0, 0, 0]
   for (const h of held) mid = add(mid, mul(h, 1 / held.length))
   let sx = 0.5, sy = 0.5
+  // (`whole`: middles of his glass that must lie whole in the picture, `edge` clear of each side and of top and foot: the glass opens by the
+  //  least that holds them across and top to foot, and the look goes over by the least that clears them where they lie once it has opened;
+  //  with none given nothing here is read)
+  const clear = (): void => {
+    if (!whole.length) return
+    const q = whole.map((h) => seen({ eye, at: aim(eye, mid, sx, sy, fov), fov }, h))
+    const lo = Math.min(...q.map((h) => h.x - (h.ball * 9) / 32)), hi = Math.max(...q.map((h) => h.x + (h.ball * 9) / 32))
+    const top = Math.min(...q.map((h) => h.y - h.ball / 2)), low = Math.max(...q.map((h) => h.y + h.ball / 2))
+    const wider = Math.max(1, (hi - lo) / (1 - 2 * PLACES.edge), (low - top) / (1 - 2 * PLACES.edge))
+    if (wider > 1) fov = (Math.atan(wider * Math.tan((fov * Math.PI) / 360)) * 360) / Math.PI
+    const then = (v: number): number => 0.5 + (v - 0.5) / wider
+    sx += Math.max(0, PLACES.edge - then(lo)) - Math.max(0, then(hi) - (1 - PLACES.edge))
+    sy += Math.max(0, PLACES.edge - then(top)) - Math.max(0, then(low) - (1 - PLACES.edge))
+  }
   for (let round = 0; round < 6; round++) {
     const q = held.map((h) => seen({ eye, at: aim(eye, mid, sx, sy, fov), fov }, h))
     sx += 0.5 - (Math.min(...q.map((h) => h.x)) + Math.max(...q.map((h) => h.x))) / 2
@@ -723,17 +738,10 @@ const stoodPicture = (eye: V3, held: V3[], far: V3, first: V3[] = [], foot = 0, 
     // Where the held width is more than the picture's, `first` (where he surely rides) stays inside by `edge`, and the far side gives.
     const w = first.map((h) => seen({ eye, at: aim(eye, mid, sx, sy, fov), fov }, h).x)
     if (w.length) sx += Math.max(0, PLACES.edge - Math.min(...w)) - Math.max(0, Math.max(...w) - (1 - PLACES.edge))
-    // (`whole`: middles of his glass that must lie whole in the picture, `edge` clear of each side: the glass opens by the least that holds
-    //  them and the look goes over by the least that clears them; with none given nothing here is read)
-    if (whole.length) {
-      const q = whole.map((h) => seen({ eye, at: aim(eye, mid, sx, sy, fov), fov }, h))
-      const lo = Math.min(...q.map((h) => h.x - (h.ball * 9) / 32)), hi = Math.max(...q.map((h) => h.x + (h.ball * 9) / 32))
-      const wider = (hi - lo) / (1 - 2 * PLACES.edge)
-      if (wider > 1) fov = (Math.atan(wider * Math.tan((fov * Math.PI) / 360)) * 360) / Math.PI
-      sx += (Math.max(0, PLACES.edge - lo) - Math.max(0, hi - (1 - PLACES.edge))) / Math.max(1, wider)
-      sy += Math.max(0, PLACES.edge - Math.min(...q.map((h) => h.y - h.ball / 2))) - Math.max(0, Math.max(...q.map((h) => h.y + h.ball / 2)) - (1 - PLACES.edge))
-    }
+    clear()
   }
+  // (his road has the last word: after the held things are laid, the fit to his road alone is run again until it stands)
+  for (let round = 0; round < STOOD.rounds; round++) clear()
   return { eye, at: aim(eye, mid, sx, sy, fov), fov, sharp: far, open: 0 }
 }
 const doorHeld = (): V3[] => {
@@ -754,7 +762,8 @@ export const endStands = (over: number = PLACES.end.over): View => {
 }
 // boutStands (a take that has doorCatch after hqStrike): THE DOOR'S WHOLE BOUT IS ONE STANDING PICTURE FROM THE END'S PLACE. The lens
 // stands at the end's place and does not move, turn or change its glass from the bout's first frame to the cut into the pipe. Its glass is the
-// end's own, opened by the least that holds him whole, `edge` clear of each side, on every frame from the bout's first to the drain (the things
+// end's own, opened by the least that holds him whole, `edge` clear of each side and of top and foot, on every frame from the bout's first to
+// the first shown frame after the drain's name, on which he is seen entering it (the things
 // he strikes at the sides: a plate of the boardroom, the beach's pane), and its look goes over by the least that clears him. A sum over the
 // take's frames of that stretch; no memory, and the same picture on every frame of it.
 export const boutPicture = (take: Take, from: number, to: number): View => {
@@ -1019,7 +1028,7 @@ export const winRide = (take: Take, n: number): View => {
   const from = LAYS.boutStands ? boutFrom(take) : NaN
   if (Number.isFinite(from) && n >= from) {
     const to = boutTo(take)
-    return { ...boutPicture(take, from, to), sharp: ball(take, Math.min(to, n)), open: 0 }
+    return { ...boutPicture(take, from, boutLast(take)), sharp: ball(take, Math.min(to, n)), open: 0 }
   }
   return LAYS.throwEven ? evenThrow(take, n) : winRideRaw(take, n)
 }
@@ -1037,6 +1046,12 @@ const boutFrom = (take: Take): number => {
   return m
 }
 const boutTo = (take: Take): number => Math.min(at(take, 'tube') - 1, Math.max(boutFrom(take), row(take, 'drainIn|shot5.6|out')))
+// The last frame the standing picture holds him WHOLE on: the first even frame after the drain's name where the take names the drain (he is seen
+// entering it on the picture the film shows next), never past the frame before the pipe's name; a take without that name ends on boutTo.
+const boutLast = (take: Take): number => {
+  const to = boutTo(take), drain = asked(take, 'drainIn')
+  return Number.isFinite(drain) && drain >= boutFrom(take) ? Math.max(to, Math.min(at(take, 'tube') - 1, 2 * Math.floor(drain / 2) + 2)) : to
+}
 
 // VIEW 20, in the outlet pipe (shot 5.6; rulings T24, T27, T62, T80 d): THURSDAY'S LENS, CARRIED. The lens is the old film's own lens of its first
 // played picture after the scene (its lean, its glass, its height over the page, square to the page: up the page is up the screen), moved level over the
