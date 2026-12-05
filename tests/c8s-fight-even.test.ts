@@ -307,7 +307,7 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     prints.push(`HIS OUTLINE AGAINST THE HELM (plan53 ${at('29.1') + 3} to ${at('29.3+') - 6}): the deepest any point of it lies under the skin ${deepest === -Infinity ? 'none read' : deepest.toFixed(1)}\n`)
   })
 
-  it('the blows he takes in bars 31 and 32: the rocket on his crossed forearms, pillar 0 that all but stops him, the roll out of it, the sole that drives him down onto his knees', () => {
+  it('the blows he takes in bars 31 and 32: the rocket on his crossed forearms, pillar 0 that all but stops him, the roll round it, the sole that drives him down onto his knees', () => {
     expect(EVEN_TAKEN.map((t) => [t.at, t.frame, t.by])).toEqual([['31.4+', at('31.4+'), 'rocket'], ['32.1', at('32.1'), 'pillar'], ['32.4+', at('32.4+'), 'sole'], ['34.2+', at('34.2+'), 'barrel']])
     // THE ROCKET: its place is the room's, (483,308), 115 up; the striking point here is a stand-in that comes down the picture from the right on one line
     const c = at('31.4+'), burst: P3 = [483, 308, 115]
@@ -332,23 +332,24 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     // 32.1 he meets pillar 0 back first. Of his body's rim, his named points, his hands and his shoes the one furthest on is a point of the rim,
     // on the face he comes at, x 213 between y 344 and y 400, and he has all but stopped: eight pixels or less on that frame. In the air, from
     // the second frame after the burst to the frame before the pillar, he keeps fifteen pixels a frame or more, his hands and his shoes behind
-    // his middle. On no frame from the burst to the one before the pillar is any of those points inside the pillar's square on the page; on
-    // the frame after he is in it; and from that frame to where he lies no frame is quicker than his last in the air. The blow's place is that point's.
+    // his middle. On no frame from the burst to the bar line of 33 is any of those points inside the pillar's square on the page, at any
+    // height: he slides down the face he met and goes round the pillar; and from the frame after he meets it to where he lies no frame is
+    // quicker than his last in the air. The blow's place is that point's.
     const w = at('32.1'), rim = (n: number): P3[] => heroEvenRim(n, 7)!.map(p3), body = (n: number): P3[] => { const p = heroEvenPoints(n)!; return [...[p.middle, p.chest, p.head, p.feet, p.hands[0], p.hands[1]].map(p3), ...rim(n)] }
     const within = (v: P3): boolean => v[0] > 157 && v[0] < 213 && v[1] > 344 && v[1] < 400
     const leads = body(w).reduce((a, b) => (b[0] < a[0] ? b : a))
     expect(Math.abs(leads[0] - 213)).toBeLessThan(1e-6)
     expect(leads[1]).toBeGreaterThan(344)
     expect(leads[1]).toBeLessThan(400)
-    for (let n = c; n < w; n++) expect(body(n).some(within), `frame ${n}`).toBe(false)
-    expect(body(w + 1).some(within)).toBe(true)
+    const shod = (n: number): P3[] => { const q = heroEvenAt(n)!.pose; return q.feet.map((f) => p3(onPage(q, f[0], f[1], 0))) }
+    for (let n = c; n < at('33.1'); n++) expect([...body(n), ...shod(n)].some(within), `frame ${n}`).toBe(false)
     { const blow = EVEN_TAKEN[1]!; expect(Math.hypot(blow.x - leads[0], blow.y - leads[1], blow.z - leads[2])).toBeLessThan(1e-6) }
     expect(rim(w).some((v) => Math.hypot(v[0] - leads[0], v[1] - leads[1], v[2] - leads[2]) < 1e-9)).toBe(true)
     expect(pace(w)).toBeLessThanOrEqual(8)
     for (let n = c + 2; n < w; n++) { const p = heroEvenPoints(n)!; expect(pace(n), `frame ${n}`).toBeGreaterThanOrEqual(15); for (const v of [p.feet, p.hands[0], p.hands[1]]) expect(v[0], `frame ${n}`).toBeGreaterThan(p.middle[0]) }
     for (let n = w + 1; n <= w + 28; n++) expect(pace(n), `frame ${n}`).toBeLessThanOrEqual(pace(w - 1))
     prints.push(['PILLAR 0 on 32.1: his pace by frame, plan53', ...[-3, -2, -1, 0, 1, 2, 3].map((j) => `  ${w + j}${j === 0 ? ' MEETS IT' : ''}: his middle (${spot(w + j).map((x) => x.toFixed(1)).join(', ')}), ${pace(w + j).toFixed(1)} a frame`), ''].join('\n'))
-    // he comes out of its far side turning over: his trunk turns on every frame to the twenty-seventh after, he goes left and down the page, and some point of him is on the floor by the ninth
+    // he comes off its face turning over: his trunk turns on every frame to the twenty-seventh after, he goes left and down the page, and some point of him is on the floor by the ninth
     const lean = (n: number): number => heroEvenAt(n)!.pose.lean
     for (let n = w + 1; n <= w + 27; n++) expect(Math.abs(lean(n) - lean(n - 1)), `frame ${n}`).toBeGreaterThan(0.05)
     for (const n of [w + 9, w + 18, w + 28]) { expect(spot(n)[0], `frame ${n}`).toBeLessThan(spot(n - 9)[0]); expect(spot(n)[1]).toBeGreaterThan(spot(n - 9)[1]) }

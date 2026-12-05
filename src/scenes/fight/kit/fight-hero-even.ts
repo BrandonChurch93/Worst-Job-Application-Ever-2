@@ -19,7 +19,7 @@
 // him high, over twice, onto the fallen top, where he slides to its edge. He gets up, looks up, sees the thirteenth, and over the last eight
 // frames brings both forearms up and across before his point and
 // springs back; it bursts on them on 31.4+ and he is gone backward, fastest on the first frame and slower on every frame after, into pillar 0
-// on 32.1, which all but stops him; he tumbles out of its far side and rolls clear down the page as its top comes down, lies a few frames,
+// on 32.1, which all but stops him; he slides down its face, tumbles round it and rolls clear to the left as its top comes down, lies a few frames,
 // gets up and gives ground to his crouch of 32.3; on 32.4 he darts low at the machine, and on 32.4+ the falling sole drives him down onto his
 // knees, both hands flat under it; on the next frame he is flat under it, his hands against the sole, pinned to the bar line of 33.
 // BARS 33 AND 34 are new keys too: pinned, his arms shaking, to 33.2+, where his arms go straight, the foot is thrown up and he comes up onto a
@@ -470,11 +470,16 @@ const THROWN_ON = { away: [-0.375, 0.927], before: 20, on: 40, high: 50, down: 1
 const FLUNG = { first: 33.1, last: 6, least: 15.05, falls: 0.75, leans: -0.3 } as const
 // Flung back first: his arms and legs stream behind him, toward where he came from.
 const FLOWN: Partial<StandPose> = { hip: [0, 30], hands: [[42, 46, 4], [46, 30, 4]], grip: [0, 0], feet: [[30, 14], [36, 30]], pitch: [0.6, 0.6] }
-// Out of the far side of pillar 0, turning over backward twice: the frame after 32.1, how high his shoes are, the shape, the whole turns put on.
+// Off the face of pillar 0 and round it, turning over backward twice: the frame after 32.1, how high his shoes are, the shape, the whole turns put on.
 const ROLLS: readonly (readonly [number, number, Move, number])[] = [[3, 40, 'onBack', 0], [6, 14, 'handstand', 0], [9, 0, 'feetUp', 1], [12, 0, 'floorCoil', 1],
   [15, 0, 'ball', 1], [18, 6, 'onBack', 1], [21, 5, 'handstand', 1], [23, 0, 'feetUp', 2], [25, 0, 'floorCoil', 2]]
-// The line his middle takes on the page from the pillar to where he lies bends through this place; his pace on it falls from the first share to the last.
-const ROLLS_BY = [135, 380] as const, ROLL_PACE = [7, 1.5] as const, ROLLS_FOR = 28
+// The line his middle takes on the page from the pillar's face to where he lies: down the page along that face, round the pillar's corner and
+// on to the left, never over the pillar's square. Its bends: two by how far they lie from his place at the face, one by its place on the page.
+// His pace on the line falls from the first share to the last.
+const ROLLS_ROUND = { down: [8, 40], corner: [-25, 56], on: [150, 436] } as const, ROLL_PACE = [7, 1.5] as const, ROLLS_FOR = 28
+// While he slides down the face his turning waits: how much of the roll's turning is done by each of its first frames (in frames of the roll
+// as it was laid), and the frame of the roll by which the turning has caught up.
+const ROLL_WAITS = [0.12, 0.24, 0.36] as const, ROLL_CAUGHT = 8
 // The frame of the roll from which his plane is laid down and the frame on which it is the floor's own, the frame from which his arms and legs
 // spread, and the quickest any frame of the roll is, pixels.
 const ROLL_LAYS = 12, ROLL_FLAT = 26, SPREADS_FROM = 25, ROLL_QUICKEST = 14.5
@@ -578,15 +583,20 @@ function bars31and32(k: Laid, stood: readonly [number, number]): readonly [numbe
   const paces = Array.from({ length: flight }, (_, i) => (i === 0 ? FLUNG.first : i === flight - 1 ? FLUNG.last : FLUNG.least + each * FLUNG.falls ** (i - 1)))
   let done = 0
   paces.forEach((v, i) => { done += v / way; const u = i === flight - 1 ? 1 : done; flung(['31.4+', i + 1], [m0[0] + (wall[0] - m0[0]) * u, m0[1] + (wall[1] - m0[1]) * u, m0[2] + (wall[2] - m0[2]) * u], FLUNG.leans + (MEETS_AT - FLUNG.leans) * Math.min(1, 2 * u), 'line') })
-  // 32.1 pillar 0 all but stops him. He goes on through it and comes out of its far side tumbling, down to the floor, and rolls on down the page, clear of where its
-  // top comes down; he comes to rest on his back.
+  // 32.1 pillar 0 all but stops him. He does not go through it: he slides down the page along the face he met, his turning held back while he
+  // is against it, passes its corner tumbling, comes down to the floor and rolls on to the left, clear of where its top comes down; he comes to
+  // rest on his back. No point of him is over the pillar's square on any frame.
   took('32.1', 'pillar', face)
   const lain = k.feetFor('onBack', 1, 'middle', [0, 0, 0]), ends: readonly [number, number] = [LIES[0] - lain[0], LIES[1] - lain[1]]
   const pace = (j: number): number => { let d = 0; for (let i = 1; i <= j; i++) d += ROLL_PACE[0] + ((ROLL_PACE[1] - ROLL_PACE[0]) * (i - 1)) / (ROLLS_FOR - 1); return d }
-  const along = (j: number): readonly [number, number] => {
-    const u = pace(j) / pace(ROLLS_FOR), v = 1 - u
-    return [v * v * wall[0] + 2 * u * v * ROLLS_BY[0] + u * u * ends[0], v * v * wall[1] + 2 * u * v * ROLLS_BY[1] + u * u * ends[1]]
+  const bends: readonly P2[] = [[wall[0], wall[1]], [wall[0] + ROLLS_ROUND.down[0], wall[1] + ROLLS_ROUND.down[1]], [wall[0] + ROLLS_ROUND.corner[0], wall[1] + ROLLS_ROUND.corner[1]], ROLLS_ROUND.on, ends]
+  const route: P2[] = [bends[0]!]
+  for (let i = 1; i < bends.length - 1; i++) {
+    const from = route[route.length - 1]!, by = bends[i]!, next = bends[i + 1]!, to: P2 = i === bends.length - 2 ? next : [(by[0] + next[0]) / 2, (by[1] + next[1]) / 2]
+    for (let n = 1; n <= 24; n++) { const u = n / 24, v = 1 - u; route.push([v * v * from[0] + 2 * u * v * by[0] + u * u * to[0], v * v * from[1] + 2 * u * v * by[1] + u * u * to[1]]) }
   }
+  const along = (j: number): readonly [number, number] => onLine(route, pace(j) / pace(ROLLS_FOR))
+  const turnedBy = (j: number): number => { const n = ROLL_WAITS.length, done = ROLL_WAITS[n - 1]!; return j <= 0 ? 0 : j <= n ? ROLL_WAITS[j - 1]! : j >= ROLL_CAUGHT ? j : done + ((ROLL_CAUGHT - done) * (j - n)) / (ROLL_CAUGHT - n) }
   // The roll's shapes and its turning are laid once on their own, upright, and each frame of the roll is set down from them, his middle on that
   // line. Where a shape would have a point of his body's rim under the floor his hips are raised over his hands; from ROLL_LAYS his plane is
   // laid down, evenly, and once it is the floor's own his arms and legs spread, so that he ends flat on his back, still turning. He is as
@@ -600,13 +610,13 @@ function bars31and32(k: Laid, stood: readonly [number, number]): readonly [numbe
   const spread: StandPose = { ...MOVES.onBack, ...SPREAD }
   const tips = (j: number): number => (j <= ROLL_LAYS ? 1 : Math.max(0, (ROLL_FLAT - j) / (ROLL_FLAT - ROLL_LAYS)))
   const rolls = Array.from({ length: ROLLS_FOR - 1 }, (_, i) => {
-    const j = i + 1, was = sample(turned, fo('32.1') + j, still)!, share = unit((j - SPREADS_FROM) / (ROLLS_FOR - SPREADS_FROM))
+    const j = i + 1, was = sample(turned, fo('32.1') + turnedBy(j), still)!, share = unit((j - SPREADS_FROM) / (ROLLS_FOR - SPREADS_FROM))
     const turns: StandPose = { ...mixPose(was, spread, share), lean: was.lean, rise: tips(j) }, set = tips(j) > 0 ? cleared(turns) : turns, a = (tips(j) * Math.PI) / 2
     const m = middleOf(set), here = along(j), last = along(j - 1)
     return { j, set, a, m, here, propped: sunk({ ...mixPose(was, spread, share), lean: was.lean }) > 0, most: Math.sqrt(Math.max(0, ROLL_QUICKEST ** 2 - Math.hypot(here[0] - last[0], here[1] - last[1]) ** 2)) }
   })
   const high = rolls.map((r) => r.m[2])
-  // (out of the pillar he rises evenly to the first frame on which his point is at the floor under him)
+  // (off the pillar's face he rises evenly to the first frame on which his point is at the floor under him)
   const tipped = rolls.findIndex((r) => r.propped)
   for (let i = 0; i < tipped; i++) high[i] = Math.max(high[i]!, wall[2] + ((high[tipped]! - wall[2]) * (i + 1)) / (tipped + 1))
   rolls.forEach((r, i) => { high[i] = Math.max(high[i]!, (i ? high[i - 1]! : wall[2]) - r.most) })
