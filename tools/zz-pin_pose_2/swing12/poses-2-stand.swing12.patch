@@ -1,0 +1,42 @@
+SCRATCH, UNREAD, applied by nothing, laid into no file: the test-only stand of act 2's swing back can be handed the end of the look back. Left out, the stand is what it was on every frame. Handed in, his look back ends on the first blow the take names after the knock; from there he comes round from the way he came into each blow, slow at both ends, over six frames or to the next blow, and only the newest blow throws him. No file of the film reads the stand; no switch. It goes on src/scenes/pinball/kit/poses-2-stand.ts of md5 7c876c8480d25d1157da5d2bcf5c74c5 (the file the patch under stand12/ gives) and gives the file of md5 3c15401ccb5612af63dcf9521c066ed4.
+--- a/src/scenes/pinball/kit/poses-2-stand.ts
++++ b/src/scenes/pinball/kit/poses-2-stand.ts
+@@ -10,5 +10,5 @@
+ import * as road from './path'
+ import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, swingBack, want, type Blow, type Comer, type Mark } from './poses-2'
+-import { add, aimed, len, mixSeat, mul, seatPose, sub, unit, type Glass, type Seat, type V3 } from './seat'
++import { add, aimed, clamp, len, mixSeat, mul, seatPose, smooth, sub, unit, type Glass, type Seat, type V3 } from './seat'
+ 
+ // A TEST STAND for the arrow's acts (pin_pose_2's): one act on a still ball of the old table, at three sizes of the ball in the frame, for a sheet of frames.
+@@ -141,5 +141,10 @@
+ // Where the stand's lens looks from: down the table from him, to his right and above, looking back up at the flipper over him.
+ const BACK: V3 = [0.33, -0.67, 0.67]
+-export function rough2(n: number): StandFrame {
++// THE LOOK BACK'S END: the blows on him after the knock, to the slingshot's crack, by name, as the take carries them. With `ends` handed in, his look back
++// ends on the first of them: from that frame his point leaves the flipper and comes round to his way over `turn` frames, and each of those blows throws
++// him and is held, a new blow cutting off the one before; between them he rides point first and does not look back past the blow that last struck him.
++// Left out: his point stays back on the flipper to the crack, as it did.
++export const BACK2 = { blows: ['streetLand', 'landPost', 'wallTop.1', 'slingCrack'].filter((x) => has(x) && at(x) > at('try2Pass') && at(x) <= at('slingCrack')).map((x) => at(x)).filter((n, i, all) => all.indexOf(n) === i).sort((a, b) => a - b), turn: 6, hold: 3, ring: 10 }
++export function rough2(n: number, ends = false, mode: 'thrown' | 'line' = 'thrown'): StandFrame {
+   const glass = glassOf(ballAt(n))
+   // The lens goes over the edge and down with him, looking back up the table: the whole flipper stays in the frame above him and he below it (T35 b). It stands far
+@@ -155,5 +160,18 @@
+   // onto the flipper.
+   const rest = ride(n, { at: glass.at, v: glassOf(ballAt(at('tripleKick') - 1)).v }, eye)
+-  const seat = swingBack(n, glass, eye, FLIPPER2, middle, { from: at('tripleKick'), on: at('try2Pass'), rest })
++  const back = swingBack(n, glass, eye, FLIPPER2, middle, { from: at('tripleKick'), on: at('try2Pass'), rest })
++  const end = BACK2.blows[0]
++  const struck = BACK2.blows.filter((b) => b <= n).pop()
++  let seat = back
++  if (ends && end !== undefined && struck !== undefined) {
++    // The leg he is on: from the seat he had into the blow that last struck him (his look back into the first; the way he came into each one after)
++    // he comes round, slow at both ends, onto the way he goes, point first by `turn` frames or by the next blow where that is nearer.
++    const next = BACK2.blows.find((b) => b > struck)
++    const over = Math.max(1, Math.min(BACK2.turn, (next ?? Infinity) - struck))
++    const into = unit(glassOf(ballAt(struck - 1)).v)
++    const from = struck === end ? back : aimed(glass, eye, add(glass.at, mul(into, BALL)))
++    const line = ride(n, glass, eye, { since: struck, from, over, path: middle, ease: 3, soft: true })
++    seat = mode === 'thrown' ? knocked(line, n, [{ n: struck, way: glassOf(ballAt(struck + 1)).v } satisfies Blow], { hold: BACK2.hold, ring: BACK2.ring }) : line
++  }
+   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `act 2, the swing back, frame ${n}` }
+ }
