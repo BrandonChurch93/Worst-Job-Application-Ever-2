@@ -109,13 +109,11 @@ export const BLOW1: readonly PlainKey[] = [
 ]
 
 const C = [BEATING_PLACE.burst, BEATING_PLACE.knocked, BEATING_PLACE.mark] as const
-const HOP = 40, ROCKS = 14, STEPS = 3, SLIDE = 12, SPUN = 360, SWAYS = 9, UPS = 20, LIFT = 170, FLOPS = 6, BOUNCES = 6, BOUNCE = 10
+const HOP = 40, ROCKS = 14, SLIDE = 12, SPUN = 360, SWAYS = 9, UPS = 20, LIFT = 170, FLOPS = 6, BOUNCES = 6, BOUNCE = 10
 const SHOVE = 6, PEERS = 40, DUCKS = 0.25, HALF = 0.5, RODE = 3, SHEDS = 0.7, SHORT = 0.54
 const UP1 = WHEN.rises + 0.45
-const waddle: PlainKey[] = Array.from({ length: STEPS }, (_, n) => {
-  const t = (n + 1) / STEPS
-  return { b: mix(UP1, WHEN.stops, t), x: mix(LAID.x, C[0].x, t), y: mix(LAID.y, C[0].y, t), h: STANDS, point: UPRIGHT + (n === STEPS - 1 ? 0 : n % 2 ? -ROCKS : ROCKS), up: 1, ease: 'smooth' }
-})
+const FLEES = [[0.12, 0, 1, 0, 1], [0.27, 0.16, -1, 6, 1], [0.37, 0.12, 1, 0, 1], [0.52, 0.4, -1, 6, 1], [0.62, 0.36, 1, 0, 0.6], [0.72, 0.5, -0.7, 0, 0.8], [0.87, 0.8, 1, 6, 1], [1, 1, 0, 0, 1]] as const
+const waddle: PlainKey[] = FLEES.map(([t, s, rock, lift, up]) => ({ b: mix(UP1, WHEN.stops, t), x: mix(LAID.x, C[0].x, s), y: mix(LAID.y, C[0].y, s), h: prop(up).h + lift, point: UPRIGHT + rock * ROCKS, up }))
 const STOPS = { x: C[0].x, y: C[0].y, h: STANDS, point: UPRIGHT, up: 1 } as const
 const SKY = UPRIGHT + 90 - CURSOR
 const SIDE = BEATING_PLACE.side, DRIVE = Math.hypot(C[0].x - SIDE.x, C[0].y - SIDE.y)

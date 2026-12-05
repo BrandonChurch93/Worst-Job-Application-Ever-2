@@ -292,6 +292,29 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect((at(hit + STEP)[0] - SPOT.burst.x) * (SPOT.burst.x - SPOT.side.x) + (at(hit + STEP)[1] - SPOT.burst.y) * (SPOT.burst.y - SPOT.side.y)).toBeGreaterThan(0)
   })
 
+  it('before the first rocket he bolts for the first spot in lunges, his footing slipping back twice or more, goes half down once and is up again before he gets there, and no stretch of over eight pictures passes with every corner of him under four page pixels a picture', () => {
+    const from = shot(T.rises + 0.45), to = shot(T.stops), hit = shot(T.one)
+    const way = Math.hypot(SPOT.burst.x - SPOT.slam.x, SPOT.burst.y - SPOT.slam.y)
+    const along = (b: number): number => ((at(b)[0] - SPOT.slam.x) * (SPOT.burst.x - SPOT.slam.x) + (at(b)[1] - SPOT.slam.y) * (SPOT.burst.y - SPOT.slam.y)) / way
+    let slips = 0, back = false, low = 1, most = 0
+    for (let b = from + STEP; b <= to + STEP / 2; b += STEP) {
+      const d = along(b) - along(b - STEP)
+      if (d < -0.5 && !back) slips++
+      back = d < -0.5
+      most = Math.max(most, d)
+      low = Math.min(low, keyAt(BEATING, b).up)
+      expect(along(b)).toBeGreaterThan(-1)
+      expect(along(b)).toBeLessThan(way + 1)
+    }
+    expect(slips).toBeGreaterThanOrEqual(2)
+    expect(most).toBeGreaterThan(6)
+    expect(low).toBeLessThan(0.7)
+    expect(low).toBeGreaterThan(0.4)
+    expect(keyAt(BEATING, to - 2 * STEP).up).toBe(1)
+    expect(gone(from + 3 * STEP, from + 5 * STEP)).toBeGreaterThan(6)
+    expect(rests(from, hit)).toBeLessThanOrEqual(8)
+  })
+
   it('second knock: driven flat he lies twelve pictures at most, tries to rise, and is ducked and at rest when the next touch comes; it sends him spinning over the ground, lying level, the longest step first, to the second spot inside fourteen pictures', () => {
     const first = shot(T.one), hit = shot(T.two)
     expect(still(first + STEP, hit)).toBeLessThanOrEqual(12)
