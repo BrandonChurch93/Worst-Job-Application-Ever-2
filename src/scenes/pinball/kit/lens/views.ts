@@ -2,7 +2,7 @@
 // frame. Places are in balls as src/table/layout.ts writes them; the numbers of each view stand in ONE table at its head, to be tuned on pictures.
 import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ, railOf, table } from '../../../../table/layout'
 import type { Take } from './take'
-import { BACK_TO_START, NAMES, STREET_FIRES, afterBlow, door2Cut, houseCut, secondGo } from './take'
+import { BACK_TO_START, NAMES, STREET_FIRES, STREET_POST, afterBlow, door2Cut, houseCut, secondGo } from './take'
 import * as SWITCHES from '../../switches'
 import { add, aim, eased, len, mix, mix3, mixView, mul, seen, share, smooth, sub, unit, type V3, type View } from './math'
 
@@ -1030,7 +1030,9 @@ const BOTH = {
   // where the lens stands (balls)
   stand: [13, Y2 + 12, G2 + 2.6] as V3,
   // how far from the picture's middle the two signs' outer ends stand (of half the width), and where the middle between them stands
-  fit: 0.91, across: 0.485, down: 0.24
+  fit: 0.91, across: 0.485, down: 0.24,
+  // with the ball whole or unseen: how many film pictures before the right slingshot's crack the picture begins (0: after his leaving it)
+  lead: 3
 }
 export const VIEW06_BOTH: boolean = (SWITCHES as unknown as Record<string, unknown>).view06Both === true
 const bothStand = (): View | null => {
@@ -1076,13 +1078,73 @@ const fallSign = (take: Take, n: number): View => {
 // leave it (found outranks the sign, ruling T130 r).
 const BATS = {
   // where the lens stands and the place it looks at (balls), and its glass
-  stand: [MID, Y2 + 12.4, G2 + 7.5] as V3, look: [MID, Y2 + 8.2, G2] as V3, fov: 44
+  stand: [MID, Y2 + 12.4, G2 + 7.5] as V3, look: [MID, Y2 + 8.2, G2] as V3, fov: 44,
+  // with the later cut the picture stands this share of its height higher (less of the apron's board along its foot)
+  lift: 6 / 540,
+  // how many film pictures before the steel ball meets him the picture begins, where it is cut to out of the nearer picture
+  lead: 3
 }
-const batsStand = (): View => ({ eye: BATS.stand, at: BATS.look, fov: BATS.fov, open: 0 })
+// THE SECOND CUT FALLS LATER (scratch, its own switch `view06CutLater`, off). Cut on the first film picture after his last
+// blow on the top wall, the bats' picture had to tilt down with him for its first pictures, and a picture that tilts does not stand. On, the
+// picture with both signs holds him all the way down from the top wall, growing as he comes at the lens, through the meeting with the steel
+// ball and its stand; the cut falls on the first film picture after that stand, and the bats' picture is locked from its first frame. With
+// the same word the bats' picture stands a little higher, so that less of the apron's pale board lies along its foot while the steel ball
+// is still whole in the gap.
+export const VIEW06_CUT_LATER: boolean = (SWITCHES as unknown as Record<string, unknown>).view06CutLater === true
+const batsStand = (): View =>
+  ({ eye: BATS.stand, at: VIEW06_CUT_LATER || VIEW06_UNSEEN ? aim(BATS.stand, BATS.look, 0.5, 0.5 + BATS.lift, BATS.fov) : BATS.look, fov: BATS.fov, open: 0 })
+// THE STEEL BALL IS WHOLE IN THE PICTURE OR NOT SEEN, NEVER HALF, AND NO CUT FALLS ON THE FIRST FILM PICTURES AFTER A BLOW (scratch, its
+// own switch `view06Unseen`, off, and only on a take that names the post under the police's sign and the two kicks after it). The ball
+// climbs the highway's rail out of any picture that holds both signs, and a ball crosses a picture's edge over more than one film
+// picture; so it crosses only while a cut has it out of sight. A blow is its frame and his leaving: a cut falls on the third film picture
+// after a blow's stand at the soonest, or so far before a blow that blow and leaving share the new picture. Three pictures after the near
+// view: both signs, through the post and his leaving it, the ball whole on the floor; a nearer picture of him between the signs and the
+// slingshots and back down from the top wall, the rails and the ball out of it; the bats' picture, locked, from `lead` film pictures
+// before the steel ball meets him, the ball whole in it from its first frame.
+export const VIEW06_UNSEEN: boolean = (SWITCHES as unknown as Record<string, unknown>).view06Unseen === true
+// (the third film picture after a blow's stand: the blow and two film pictures of his leaving are seen before it)
+const leaving = (take: Take, blow: number): number => afterBlow(take, blow) + 4
+// The nearer picture: the lens stands in ONE place south of the bats and only turns. His spot in the picture (across, down) is not
+// fixed: it runs straight between knots set on named frames, so that on a blow's frame and the two film pictures after it the lens
+// all but stands and HE moves in the picture, and the lens catches him up after. A plain sum over the take, no memory.
+const NEARER = {
+  stand: [8, Y2 + 15.25, G2 + 5.5] as V3, fov: 18,
+  // his spot on the cut in, on a kick, on the second film picture after it, the same two for the second kick and for the top wall, and
+  // `late` film pictures after the top wall, from where it is held
+  cutIn: [0.42, 0.3], kick: [0.3, 0.3], afterKick: [0.65, 0.3], kick2: [0.6, 0.35], afterKick2: [0.4, 0.2], topWall: [0.5, 0.3],
+  afterTopWall: [0.65, 0.35], last: [0.75, 0.3], late: 6
+}
+// (film pictures after a frame: the film shows the scene's even n)
+const picturesAfter = (frame: number, count: number): number => (frame % 2 === 0 ? frame : frame - 1) + 2 * count
+const nearerStand = (take: Take, n: number, cutIn: number): View => {
+  const kick = at(take, 'signKick'), kick2 = at(take, 'signKick2'), top = at(take, 'wallTop2')
+  const knots: [number, number[]][] = [
+    [cutIn, NEARER.cutIn], [kick, NEARER.kick], [picturesAfter(kick, 2), NEARER.afterKick], [kick2, NEARER.kick2], [picturesAfter(kick2, 2), NEARER.afterKick2],
+    [top, NEARER.topWall], [picturesAfter(top, 2), NEARER.afterTopWall], [picturesAfter(top, NEARER.late), NEARER.last]
+  ]
+  let spot = knots[0]![1]
+  for (let i = 0; i < knots.length; i++) {
+    const [f, s] = knots[i]!
+    if (n < f) break
+    const next = knots[i + 1]
+    spot = next && next[0] > f ? [mix(s[0]!, next[1][0]!, share(n, f, next[0])), mix(s[1]!, next[1][1]!, share(n, f, next[0]))] : s
+  }
+  return { eye: NEARER.stand, at: aim(NEARER.stand, ball(take, n), spot[0]!, spot[1]!, NEARER.fov), fov: NEARER.fov, open: 0 }
+}
 const streetFires = (take: Take, n: number): View => {
-  const crack = at(take, 'slingCrack'), first = afterBlow(take, crack), second = afterBlow(take, at(take, 'wallTop2'))
+  const crack = at(take, 'slingCrack')
+  const unseen = VIEW06_UNSEEN && STREET_POST
+  // (the cut out of the near view: after the crack and his leaving it, or, with a lead, so many film pictures BEFORE the crack, and never
+  // sooner than the third after his blow on the top wall before it)
+  const before = BOTH.lead > 0 ? Math.max(leaving(take, at(take, 'wallTop1')), picturesAfter(crack, -BOTH.lead)) : leaving(take, crack)
+  const first = unseen ? before : afterBlow(take, crack), second = afterBlow(take, at(take, VIEW06_CUT_LATER ? 'steelHit' : 'wallTop2'))
   if (n < first) return nearBy(take, n, crack, at(take, 'policeHit'))
   const b = ball(take, n)
+  if (unseen) {
+    const post = leaving(take, at(take, 'signPost')), bats = Math.max(leaving(take, at(take, 'wallTop2')), picturesAfter(at(take, 'steelHit'), -BATS.lead))
+    const both = n < post ? bothStand() : null
+    return keep({ ...(both ?? (n < bats ? nearerStand(take, n, post) : batsStand())), sharp: b }, b)
+  }
   const both = n < second ? bothStand() : null
   return keep({ ...(both ?? batsStand()), sharp: b }, b)
 }

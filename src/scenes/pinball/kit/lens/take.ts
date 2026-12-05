@@ -3,6 +3,7 @@
 // place in balls as src/table/layout.ts writes places (z is the floor under him: his middle is half a ball higher) and his speed in true balls a second.
 import { at, has } from '../../clock'
 import { ballAt as pathBall, timeAt, type Ball } from '../path'
+import * as PATH from '../path'
 import * as SWITCHES from '../../switches'
 import { standInBall } from './standin'
 
@@ -18,7 +19,11 @@ export interface Take { frameOf(name: string): number; ballAt(n: number): Ball; 
 // border of the scene (s01 to s05, out), which the take always has. So a name that leaves the take (the wire ride and the coil by T87, the slowed
 // film by T88) moves a view or empties it and never stops the page.
 // the first name of a row that the take has (asked once, as this file is read: the take is one file and does not change under a page)
-const first = (row: string): string => row.split('|').find((name) => has(name)) ?? 'out'
+// A NAME THE TAKE HAS RETIRED IS PASSED OVER: a take may keep a name it uses no more on the scene's end, with the kind
+// `retired`, so that has() still answers yes for it. Such a name is no place of the take: a row goes on to its next name, as if the take had
+// it no more. The retired names are read off the path's own list of kinds (a path without that list has none).
+const RETIRED: ReadonlySet<string> = new Set(((PATH as unknown as { namesOf?: (kind: string) => { name: string }[] }).namesOf?.('retired') ?? []).map((x) => x.name))
+const first = (row: string): string => row.split('|').find((name) => has(name) && !RETIRED.has(name)) ?? 'out'
 export const NAMES = {
   // the cuts: each view begins on one and ends on the next
   in: first('s01'),
@@ -26,7 +31,8 @@ export const NAMES = {
   door: first('shot1.3|s02'),
   office: first('shot2.1|s02'),
   triple: first('tripleKick|s03'),
-  house: first('houseMouth|shot3.1|houseKick|s04'),
+  // (a take that has retired the firehouse's mouth has no firehouse: its view then holds no frame, and the Street's view runs on to the border)
+  house: RETIRED.has('houseMouth') ? first('houseKick|s04') : first('houseMouth|shot3.1|houseKick|s04'),
   kick: first('houseKick|s04'),
   // (the way of T87 has no cut from the firehouse's kick to shot4.4: where shot4.1 is gone the low view runs on to shot4.4 and views 11 to 13 hold no frame)
   wire: first('shot4.1|shot4.4|shot4.5|s05'),
@@ -72,6 +78,12 @@ export const NAMES = {
   steelOut: first('steelOut.1|out'),
   wallTop2: first('wallTop.2|out'),
   steelHit: first('steelHit.1|out'),
+  // (the post under the police's sign that he strikes after his blow on the wall, and the two kicks he takes between the signs and the
+  // slingshots; a take without them puts them at its end)
+  wallTop1: first('wallTop.1|s02'),
+  signPost: first('signPost|out'),
+  signKick: first('signKick|out'),
+  signKick2: first('signKick.2|out'),
   sling1: first('sling1|shot1.3|s02'),
   doorStrike: first('doorStrike|sling1|shot1.3|s02'),
   doorTurn3: first('doorTurn3|doorThrow|shot2.1|s02'),
@@ -110,6 +122,7 @@ export const frameOf = (row: string): number => {
 }
 // THE STREET FIRES: does the take lay his blow on the police's wall, the steel ball's start and the meeting (it names all five)?
 export const STREET_FIRES: boolean = has('slingCrack') && has('policeHit.0') && has('steelOut.1') && has('wallTop.2') && has('steelHit.1')
+export const STREET_POST: boolean = STREET_FIRES && has('signPost') && has('signKick') && has('signKick.2')
 // BACK TO START: does the take send him back to the cup and up the lane a second time (it names both leaps and the lane's second end)?
 export const BACK_TO_START: boolean = has('leap.1') && has('leap.2') && has('laneOut.2') && has('doorBack') && has('laneMouth') && has('plungerBlow.2') && has('doorStrike.2')
 // The cut back into the door's view on his second go. A CUT THAT CHANGES THE PLACE FALLS ON A SEEN BLOW (ruling T131 bu 3): where the take
