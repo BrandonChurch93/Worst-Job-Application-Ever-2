@@ -126,6 +126,20 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(evenStand(at('31.1') - 1)).toEqual({ x: 860, y: 567 })
   })
 
+  it('the three fists of 29.3+, 29.4 and 29.4+ land on the helm\'s skin: on each beat the fist\'s point is no more than two under it and the middle of neither hand is under it, where the machine\'s kit reads its helm', () => {
+    if (!EVEN_OWN_HELM) return
+    const seen: string[] = []
+    for (const name of ['29.3+', '29.4', '29.4+']) {
+      const c = at(name), fist = heroEvenLimb(c, 'fist')!, deep = evenHelmOn(c, fist[0], fist[1], fist[2])
+      expect(deep, name).not.toBeNull()
+      expect(deep!, name).toBeGreaterThanOrEqual(0)
+      expect(deep!, name).toBeLessThanOrEqual(2)
+      for (const h of heroEvenPoints(c)!.hands) expect(evenHelmOn(c, h[0], h[1], h[2]), name).toBeNull()
+      seen.push(`${name} (plan53 ${c}) ${deep!.toFixed(1)}`)
+    }
+    prints.push(`HIS THREE FISTS AGAINST THE HELM: the fist's point under the skin on the beat ${seen.join(', ')}; the middle of neither hand under it\n`)
+  })
+
   it('every blow he lands is on its beat and ON its point of the machine on that frame, out of a wind-up that is not yet there the frame before', () => {
     expect(EVEN_BLOWS.map((b) => b.at)).toEqual(['29.1', '29.3+', '29.4', '29.4+', '30.2+'])
     for (const b of EVEN_BLOWS) {

@@ -328,6 +328,9 @@ function kitArms(p: StandPose, free = false, pulled = false): StandPose {
 // Where his raised fist meets the helm on 29.1, by the hull's measures: low on the helm's front end, on its skin, on the middle line. (The
 // point of the same name in the stand-in's table lies inside the helm where the machine's kit reads it.)
 const CHIN = [164, 0, 128] as const
+// Where his three fists of 29.3+, 29.4 and 29.4+ meet the helm, by the hull's measures: beside the eye, on the middle line, less than two
+// under the skin of its front end as the machine's kit reads it. (The stand-in's point of that name lies 18 further in.)
+const FACE = [172, 0, 200] as const
 function bars29and30(k: Laid): readonly [number, number] {
   // AS CARRIED up to 28.4+: the crouch of 28.3, held. From the next frame he is gone from it, low, left to right, at the leaned chin.
   const wake = points(heroAt(carried(LEAP))!.pose).feet
@@ -348,7 +351,7 @@ function bars29and30(k: Laid): readonly [number, number] {
   // it and he goes where the helm goes: his body lies along the helm's face, is carried out by his own rise, and twice more is thrown out
   // from his hands as the hull heaves under him and falls back against the face, further the second time. At the top of the second he lets
   // go and comes down with the right fist drawn back in full view: the first fist lands out of that fall. A key a frame while he holds.
-  const first = k.feetFor('airR', 1, 'fist', on('29.3+', BODY.face))
+  const first = k.feetFor('airR', 1, 'fist', on('29.3+', FACE))
   const swung = (f: number): number => {
     let i = 0
     while (i + 2 < SWINGS.length && fo(SWINGS[i + 1]![0]) <= f) i++
@@ -385,20 +388,23 @@ function bars29and30(k: Laid): readonly [number, number] {
   }
   // 29.3+, 29.4, 29.4+: right, left, right on the leaned helm beside the eye, in the air; the body reels forward between them. Each time he
   // draws further back and comes in further and faster than the time before. The third is not held: he is gone from it on the next frame.
-  let last = first
+  // `inner`: where the third fist would put his feet if it were thrown at the stand-in's own point: his landing is reckoned from there, so
+  // the frames from the landing on are what they were.
+  let last = first, inner = first
   for (const [i, [name, wind, blow]] of ([['29.3+', 'windR', 'airR'], ['29.4', 'windL', 'airL'], ['29.4+', 'windR', 'airR']] as const).entries()) {
     // the fist's arm at the kit's length: he is that much nearer the helm, the fist on the same place
-    const face = on(name, BODY.face), thrown = kitArms(MOVES[blow]), f = k.feetFor(thrown, 1, 'fist', face)
+    const face = on(name, FACE), thrown = kitArms(MOVES[blow]), f = k.feetFor(thrown, 1, 'fist', face)
+    if (i === 2) inner = k.feetFor(thrown, 1, 'fist', on(name, BODY.face))
     k.put([name, -6], wind, f[0] - LUNGES[i]!, f[1], f[2], 1, name === '29.3+' ? 'line' : 'smooth', HANG)
     k.strike(name, thrown, f[0], f[1], f[2], 1, i < 2 ? 2 : 0)
     hit(name, 'punch', face)
-    blows.push({ at: name, limb: 'fist', point: BODY.face })
+    blows.push({ at: name, limb: 'fist', point: FACE })
     last = f
   }
   // Out of the third fist he drops to the floor, on it on 30.1, and runs back from the machine; he turns on the floor in a skid, sinks, coils on
   // 30.2 and springs: one even flight, low to high, the right leg drawn back five frames before the shoe is in the eye.
   const eye = on('30.2+', BODY.eye), kk = k.feetFor('kick', 1, 'shoe', eye)
-  const down: readonly [number, number] = [last[0] - LEAPS_OFF.back, last[1] + LEAPS_OFF.side], coil: readonly [number, number] = [Math.min(kk[0] - RUN_UP, down[0] - RUNS_BACK), kk[1]]
+  const down: readonly [number, number] = [inner[0] - LEAPS_OFF.back, inner[1] + LEAPS_OFF.side], coil: readonly [number, number] = [Math.min(kk[0] - RUN_UP, down[0] - RUNS_BACK), kk[1]]
   // He jumps back off the helm from the third fist: his arm shoves him off it on the frame after contact, backward and a little up, then down
   // to the floor, where he slides back on his shoes; the first frame is the longest and every one after it shorter. His middle is put on a
   // bent line to the floor and a straight one along it, a key a frame.
