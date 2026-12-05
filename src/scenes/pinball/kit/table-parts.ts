@@ -1563,7 +1563,7 @@ const asleep = (i: number, n: number): boolean => {
 // THE DEAD FLIPPER GIVES UNDER HIM (T131 co a; switch flipperThud). On the take's blow `name` the flipper that blow is laid on, dead by then,
 // gives `deg` degrees under his weight: `shares` of it on the blow's own frame (none: he is on it) and the frames after, then all of it, and it STAYS down to the
 // scene's end: a dead bat has no spring. Before the blow it hangs as the take's track says.
-export const THUD = { name: 'flipperThud', deg: 8, shares: [0, 0.7, 1] }
+export const THUD = { name: 'flipperThud', deg: 16, shares: [0, 0.55, 0.85, 1] }
 const thud = (i: number, n: number): number => {
   if (!KIT_SWITCH.flipperThud || !has(THUD.name)) return 0
   const id = take.names.find((x) => x.name === THUD.name)?.id
@@ -2604,19 +2604,20 @@ const ROOM_GLSL = /* glsl */ `
 `
 // THE STEEL IS A HARD MIRROR OF ITS ROOM (T131 bb, T131 cd; switch steelMirror, beside steelOwnBody, over steelRoom). Seen as a pale matt body the
 // steel ball read as stone and paler than he. With this word its face is what polished steel shows on a table: under a hard level line the
-// board's floor (`floor`, falling to `deep` of itself at its foot, `fall` how fast), over it the room: its far walls' grey at the line (`far`)
+// board's floor (`floor`, held near the one grey of the metal, going to `warm` by the share of red among the lit things near it, so that it agrees with what
+// stands under it; falling to `deep` of itself at its foot, `fall` how fast), over it the room: its far walls' grey at the line (`far`)
 // going to the dark overhead (`sky`) by `rise` of the way up, on the line a thin band of the board's lamp
 // colour (`line`, to `band` of the way up), and in it the room's lights as hard small points: the board's `of` nearest lamps, each where a
 // mirror would show it (`lamp` its strength, `cos` and `edge` its size and hardness), and one hard white highlight of the light overhead
 // (`key`, from `keyAt`, `keyCos`). `rim`: the brightening toward its outline. Nothing else of the ball changes: its place, size and shade stay.
-export const STEEL_MIRROR = { floor: [0.1, 0.2, 0.22] as [number, number, number], deep: 0.12, fall: 2.5, sky: [0.025, 0.03, 0.04] as [number, number, number], far: [0.19, 0.2, 0.23] as [number, number, number], rise: 0.55, hard: 0.02, line: 0.45, band: 0.1, of: 4, lamp: 2.6, cos: 0.992, edge: 0.003, near: 1.5, key: 2.4, keyAt: [-0.3, 0.25, 0.92] as [number, number, number], keyCos: 0.972, rim: 0.3, high: 6, least: 0.6, pale: 0.6 }
+export const STEEL_MIRROR = { floor: [0.1, 0.125, 0.135] as [number, number, number], warm: [0.3, 0.085, 0.05] as [number, number, number], deep: 0.12, fall: 2.5, sky: [0.025, 0.03, 0.04] as [number, number, number], far: [0.19, 0.2, 0.23] as [number, number, number], rise: 0.55, hard: 0.02, line: 0.45, band: 0.1, of: 4, lamp: 2.6, cos: 0.992, edge: 0.003, near: 1.5, key: 2.4, keyAt: [-0.3, 0.25, 0.92] as [number, number, number], keyCos: 0.972, rim: 0.3, high: 6, least: 0.6, pale: 0.6 }
 const MIRROR_GLSL = /* glsl */ `
 {
 	vec3 smN = normalize( geometryNormal );
 	vec3 smV = normalize( geometryViewDir );
 	vec3 smR = inverseTransformDirection( reflect( - smV, smN ), viewMatrix );
 	float smF = clamp( dot( smN, smV ), 0.0, 1.0 );
-	vec3 smFloor = sbMirFloor * sbMirLamp.a * mix( ${STEEL_MIRROR.deep.toFixed(3)}, 1.0, pow( clamp( 1.0 + smR.z, 0.0, 1.0 ), ${STEEL_MIRROR.fall.toFixed(3)} ) );
+	vec3 smFloor = mix( sbMirFloor, vec3( ${STEEL_MIRROR.warm.map((c) => c.toFixed(3)).join(', ')} ), sbRed.a ) * sbMirLamp.a * mix( ${STEEL_MIRROR.deep.toFixed(3)}, 1.0, pow( clamp( 1.0 + smR.z, 0.0, 1.0 ), ${STEEL_MIRROR.fall.toFixed(3)} ) );
 	vec3 smSky = mix( sbMirFar * sbMirLamp.a, sbMirSky, smoothstep( 0.0, ${STEEL_MIRROR.rise.toFixed(3)}, smR.z ) );
 	vec3 smBody = mix( smFloor, smSky, smoothstep( -${STEEL_MIRROR.hard.toFixed(3)}, ${STEEL_MIRROR.hard.toFixed(3)}, smR.z ) );
 	vec3 smLamp = mix( sbMirLamp.rgb, sbRed.rgb, sbRed.a * sbBlush.y );
