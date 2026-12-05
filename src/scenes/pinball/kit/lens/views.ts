@@ -629,7 +629,28 @@ const doorToCups = (take: Take, n: number): View => {
   const b = ball(take, n)
   return keep({ ...mixView(d, c, k), sharp: b, open: 0 }, b)
 }
-export const doorView = (take: Take, n: number): View => doorToCups(take, n)
+// The view set over to the side, lens and look together, so that the point stands `x` of the picture's width across; nothing turns.
+const across = (v: View, p: V3, x: number): View => {
+  const look = unit(sub(v.at, v.eye)), right = unit([-look[1], look[0], 0] as V3)
+  const deep = (p[0] - v.eye[0]) * look[0] + (p[1] - v.eye[1]) * look[1] + (p[2] - v.eye[2]) * look[2]
+  const wide = 2 * deep * half(v.fov) * (16 / 9)
+  const set = (side: number): View => { const o = mul(right, side); return { ...v, eye: add(v.eye, o), at: add(v.at, o) } }
+  const was = seen(v, p)
+  if (!was.ahead || !(deep > 0)) return v
+  // (once more by what is still missing, so that he stands on the place to the pixel)
+  const first = -(x - was.x) * wide, got = seen(set(first), p)
+  return set(got.ahead ? first - (x - got.x) * wide : first)
+}
+// ON A TAKE THAT NAMES THE BACK TO START the door's view carries him across the picture while the door throws him back, from where it has him
+// to `carry` of the width (AGAIN), there by the lane's mouth's blow and through its stand: the cut to the cup then lands him where the cup's
+// picture has the table on both sides of him, and not at its left with the dark beyond the table's wall at its right. No further across than
+// `carry`: beyond it the door's own picture runs off the table's left wall (seen on drawn frames); the cup's view takes him the rest.
+export const doorView = (take: Take, n: number): View => {
+  const v = doorToCups(take, n)
+  if (!BACK_TO_START || n >= at(take, 'leap1') || n <= at(take, 'doorBack')) return v
+  const b = ball(take, n), s = seen(v, b)
+  return s.ahead ? across(v, b, mix(s.x, AGAIN.carry, eased(n, at(take, 'doorBack'), at(take, 'laneMouth')))) : v
+}
 // BACK TO START (ruling T130 bd 1), on a take that names it (./take.ts BACK_TO_START; a take without the names gives these views no frame). Two
 // cuts leap time while he is in the open lane, and each lands on a picture the film has shown before, so where he now is is read at once:
 // THE CUP AGAIN, from the first leap to the second: the first go's own picture of the cup under the plunger's blow, lane and rod and cup as they
@@ -655,12 +676,23 @@ const AGAIN = {
   // the cut into the lane's ride gives up his place of the cup's last frame over so many frames
   join: 10,
   // THE CUP'S VIEW ON HIS SECOND GO: the eye drawn back so many balls along its look; the glass never wider than so many degrees; his place of
-  // the picture in the cup (across, down) and how far down the picture he is on the frame before the lane's cut
-  rise: 4, wide: 40, cup: [0.45, 0.3] as [number, number], leave: 0.2,
+  // the picture in the cup (across, down), how far down the picture he is on the frame before the lane's cut, and how far across the
+  // door's view carries him before the cut to the cup
+  rise: 4, wide: 40, cup: [0.76, 0.28] as [number, number], leave: 0.2, carry: 0.68,
+  // on the cut to the cup he is this share of the height (an eighth or more, ruling T130 r), growing evenly to `size` by the catch: at the
+  // smaller size the lane's whole foot is in the picture from the cut, and the knob is seen going back
+  small: 0.13,
+  // THE PICTURE NEVER RUNS OFF THE MACHINE'S FOOT OR OVER ITS HEAD (found on drawn pictures): the lowest edge of the machine's front as the
+  // cup's lens sees it (balls down the table, balls under the page's face; read `span` balls apart) is kept this share of the height under the picture's foot; the
+  // outer edge of the rail at the table's head (the first floor's own line in the layout; beyond it lies a dark gap before the marquee) is
+  // kept this share of the height over the picture's top
+  foot: [50.05, -7.8] as [number, number], span: 6, under: 0.02, over: 0.02,
   // the lane's last stretch: the share of its distance beside him the lens keeps by the cut, how many balls it rises, and how many degrees it comes round him
   close: 0.5, lift: 2.5, round: 50,
-  // the lane's high crane: balls down the table from him, balls over him, and its glass in degrees
-  south: 0.8, high: 7, glass: 42
+  // the lane's high crane: balls down the table from him, balls over him, and its glass in degrees. HIGH, NARROW AND ALMOST STRAIGHT DOWN:
+  // round the top bend he rides high in the picture, so the lens hangs down the table of him by the height of the picture over him; from
+  // lower, wider or further down the table HQ's roof comes between and hides him there (seen on drawn frames)
+  south: 0.1, high: 10, glass: 30
 }
 export const cupAgain = (take: Take, n: number): View => {
   const from = at(take, 'leap1'), to = at(take, 'leap2'), home = at(take, AGAIN.home), blow = at(take, 'plungerBlow2')
@@ -677,7 +709,7 @@ export const cupAgain = (take: Take, n: number): View => {
   // lens and closes again as the blow sends him away
   const s0 = seen({ ...v, at: b }, b)
   if (!s0.ahead) return keep(v, b)
-  const fov = Math.min(AGAIN.wide, (Math.atan((half(v.fov) * s0.ball) / AGAIN.size) * 360) / Math.PI)
+  const fov = Math.min(AGAIN.wide, (Math.atan((half(v.fov) * s0.ball) / mix(AGAIN.small, AGAIN.size, eased(n, from, home))) * 360) / Math.PI)
   // HIS PLACE: on the cut where he was in the door's last picture (never nearer an edge than `edge`); from there evenly to the cup's place
   // by the name `home`; there through the blow and its stand; then up the picture as he leaves
   const was = seen(doorView(take, from - 1), ball(take, from - 1))
@@ -685,7 +717,39 @@ export const cupAgain = (take: Take, n: number): View => {
   const land: [number, number] = was.ahead ? [inside(was.x), inside(was.y)] : AGAIN.cup
   const k = n <= home ? eased(n, from, home) : 1, out = eased(n, blow, to - 1)
   const x = mix(land[0], AGAIN.cup[0], k), y = mix(mix(land[1], AGAIN.cup[1], k), AGAIN.leave, out)
-  return { ...v, fov, at: aim(v.eye, b, x, y, fov) }
+  // ACROSS THE PICTURE HE IS SET BY THE LENS'S PLACE, NOT BY ITS TURN: the look is aimed with him in the picture's middle across, and lens and
+  // look are then set over together to the side by as many balls as put him at his place; so the table's foot lies level in every picture
+  // and the lane stands upright (a look turned to the side from this high over him tips the whole table in the picture)
+  const placed = (down: number): View => {
+    // (the look goes straight up the table, from the lens's place brought across to his line: the table's foot then lies level)
+    const e0: V3 = [b[0], v.eye[1], v.eye[2]]
+    const mid = aim(e0, b, 0.5, down, fov)
+    const look = unit(sub(mid, e0)), right = unit([-look[1], look[0], 0] as V3)
+    const deep = (b[0] - e0[0]) * look[0] + (b[1] - e0[1]) * look[1] + (b[2] - e0[2]) * look[2]
+    const wide = 2 * deep * half(fov) * (16 / 9)
+    const set = (side: number): View => { const o = mul(right, side); return { ...v, fov, eye: add(e0, o), at: add(mid, o) } }
+    // (once more by what is still missing, so that on the cut he stands on the door's last place to the pixel)
+    const first = -(x - 0.5) * wide, got = seen(set(first), b)
+    return set(got.ahead ? first - (x - got.x) * wide : first)
+  }
+  // THE MACHINE'S FOOT STAYS UNDER THE PICTURE'S FOOT: where his place would lift the foot into the picture (he near the cup, and after the
+  // blow until he is well up the lane) he is set as much lower as keeps it out, never nearer the picture's foot than `edge`. So the lens
+  // does not follow him down into the cup nor up out of it: he comes down the picture to the cup, stands, and on the blow goes up the
+  // picture ahead of the lens. Read twice, since a lower place tips the look a little
+  // (the foot's edge does not lie quite level in the picture: it is read at two places and carried to the picture's two sides, and the
+  // higher side counts)
+  const edgeAt = (w: View): number | null => {
+    const p = seen(w, [b[0] - AGAIN.span, AGAIN.foot[0], AGAIN.foot[1]]), q = seen(w, [b[0], AGAIN.foot[0], AGAIN.foot[1]])
+    if (!p.ahead || !q.ahead || q.x === p.x) return null
+    const slope = (q.y - p.y) / (q.x - p.x)
+    return Math.min(p.y + slope * (0 - p.x), p.y + slope * (1 - p.x))
+  }
+  let down = y
+  for (let i = 0; i < 2; i++) {
+    const f = edgeAt(placed(down))
+    if (f !== null && f < 1 + AGAIN.under) down = Math.min(1 - AGAIN.edge, down + (1 + AGAIN.under - f))
+  }
+  return placed(down)
 }
 // The first go's ride at the frame he was at the same place of the lane, set over by the little he is off that place now. The first go's ride
 // ends on the lane's end and wheels hard into it; this one goes on past the lane's second end to the cut (./take.ts door2Cut), and from `hold`
@@ -750,11 +814,19 @@ const laneCraneAgain = (take: Take, n: number): View => {
   const was = seen(cupAgain(take, from - 1), ball(take, from - 1)), land = seen(doorAgain(take, cut), ball(take, cut))
   const k = share(n, from, cut)
   const [x, y] = was.ahead && land.ahead ? [mix(was.x, land.x, k), mix(was.y, land.y, k)] : [0.5, 0.5]
-  // THE LOOK NEVER TURNS: one way of looking, up the table and down; the lens is set over so that his evened place falls at (x, y)
+  // THE LOOK NEVER TURNS: one way of looking, up the table and down; the lens is set over so that his evened place falls at (x, down)
   const far = Math.hypot(AGAIN.south, AGAIN.high), look: V3 = [0, -AGAIN.south / far, -AGAIN.high / far], up: V3 = [0, -AGAIN.high / far, AGAIN.south / far]
-  const t = half(AGAIN.glass), tx = (x - 0.5) * 2 * t * (16 / 9), ty = (0.5 - y) * 2 * t
-  const eye = sub(c, mul(add(add(look, [tx, 0, 0]), mul(up, ty)), far))
-  return keep({ eye, at: add(eye, mul(look, far)), fov: AGAIN.glass, sharp: b, open: 0 }, b)
+  const t = half(AGAIN.glass), tx = (x - 0.5) * 2 * t * (16 / 9)
+  const placed = (down: number): View => {
+    const ty = (0.5 - down) * 2 * t, eye = sub(c, mul(add(add(look, [tx, 0, 0]), mul(up, ty)), far))
+    return { eye, at: add(eye, mul(look, far)), fov: AGAIN.glass, sharp: b, open: 0 }
+  }
+  // THE TABLE'S HEAD STAYS OVER THE PICTURE'S TOP: round the lane's top bend the lens goes no further up the table than shows the head
+  // rail's outer edge at the picture's top, so he rides the bend high in the picture (never nearer its top than `edge`) and comes down it
+  // as he rolls on
+  const head = seen(placed(y), [c[0], Y0, 0])
+  const down = head.ahead && head.y > -AGAIN.over ? Math.max(AGAIN.edge, y - (head.y + AGAIN.over)) : y
+  return keep(placed(down), b)
 }
 export const laneAgain = (take: Take, n: number): View => {
   if (door2Cut(take) > at(take, 'door2')) return laneCraneAgain(take, n)
