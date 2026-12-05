@@ -62,6 +62,8 @@ const BARREL: Glass = { on: 'arena', at: [660, 704], lift: 320, az: -50, el: 30,
 const STOOD: Glass = { on: 'arena', at: [660, 704], lift: 210, az: -80, el: 25, tall: 350, fov: 40, open: 0 }
 const EAST: Glass = { on: 'arena', at: [1592, 600], lift: 140, az: 175, free: true, el: 12, tall: 500, fov: 44, open: 0 }
 const OVER: Glass = { on: 'arena', at: [1592, 550], lift: 40, az: -174, el: 26.5, tall: 960, fov: 52, open: 0 }
+const CALM: Glass = { on: 'arena', at: [670, 704], lift: 190, az: -120, el: 42, tall: 270, fov: 40, open: 0 }
+const CORNER: Glass = { on: 'arena', at: [565.2, 242.1], lift: 100, az: -129.8, el: 40.5, tall: 772, fov: 44, open: 0 }
 
 export const ROWS53: readonly Row53[] = [
   { id: 'B1-click', from: '9.1', until: '9.3', a: FLING },
@@ -100,6 +102,9 @@ export const ROWS53: readonly Row53[] = [
   { id: 'V4-deck', from: '34.2', until: '34.3+', a: { ...SPRING, over: [0, 0.28], ease: [0, 1] }, b: BARREL },
   { id: 'V4-throw', from: '34.3+', until: '34.3a', a: BARREL },
   { id: 'V4-pane', from: '34.3a', until: '35.1', a: OVER },
+  { id: 'V5-calm', from: '35.1', until: '36.1', a: CALM },
+  { id: 'V5-flung', from: '36.1', until: '36.1e', a: { ...CALM, over: [0.3, 0.37], ease: [0, 1] }, b: CORNER },
+  { id: 'V5-wide', from: '36.1e', until: '37.1', a: CORNER },
   { id: 'S1-lies', from: '42.1e', until: '43.1', a: LIES },
   { id: 'S2-bores', from: '43.1', until: '44.1', a: BORES },
   { id: 'S3-kneel', from: '44.1', until: '45.1', a: KNEEL },
@@ -124,6 +129,17 @@ export function rowAt53(n: number): Row53 | null {
   if (LENS53.shelf) for (const r of SHELF53) if (r.id === LENS53.shelf && n >= frameOf(r.from) && n < frameOf(r.until)) return r
   for (const r of ROWS53) if (n >= frameOf(r.from) && n < frameOf(r.until)) return r
   return null
+}
+
+export function bare53(from = '29.1', until = '42.1'): [number, number][] {
+  const out: [number, number][] = []
+  for (let n = frameOf(from); n < frameOf(until); n++) {
+    if (rowAt53(n)) continue
+    const last = out[out.length - 1]
+    if (last && last[1] === n - 1) last[1] = n
+    else out.push([n, n])
+  }
+  return out
 }
 
 export function shotOf53(r: Row53, n: number): Shot {
