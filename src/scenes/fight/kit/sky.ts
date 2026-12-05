@@ -46,6 +46,20 @@ export function carriedFrame(a: At): number {
   return there ? cut55.acted(Math.min(there.frame, cut55.GRID.frames - 1)) : -1
 }
 
+// The drift alone, on the frames of a new sequence that lie between a carried one and the nearest cut of the lens: there the drift runs on by the
+// clock of the carried frames beside it, so that its step lies on that cut and not inside a shot. Each: the sequence, and the places the stretch runs
+// from and until on the cut of 53 bars. Nothing else of the shape is read by that clock there. null: the drift runs by the frame's own clock.
+const DRIFTS: readonly (readonly [string, string, string])[] = [['n2', '20.1', '21.1'], ['n4', '29.1', '29.3']]
+export function driftAt(a: At): number | null {
+  if (PLAN !== 'plan53') return null
+  for (const [seq, from, until] of DRIFTS) {
+    if (a.seq !== seq || a.scene < plan53.at(from) || a.scene >= plan53.at(until)) continue
+    const there = plan53.today(a.scene)
+    if (there) return cut55.acted(Math.min(there.frame, cut55.GRID.frames - 1)) / cut55.GRID.fps
+  }
+  return null
+}
+
 // The sky of the fight. Every number of this file is the sky helper's own pick, and so is its use of the old film's room light for the dusk of each part.
 export const SKY = {
   // The places between which the sky darkens into the storm.
@@ -197,8 +211,8 @@ export const PART = 'fight-sky'
 
 export const skyShape = (a: At): Shape => {
   const there = carriedFrame(a), n = there < 0 ? a.n : there, r = there < 0 ? OWN : OLD
-  const s = skyAt(n, r), lamp = lampAt(n, r)
-  return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [s.storm, s.dark, s.flash, s.ring, s.seconds, skyLow(a), s.stroke, s.x, s.y, oldFrameAt(n, r), s.heavy, s.hard, lamp.k, lamp.of] }
+  const s = skyAt(n, r), lamp = lampAt(n, r), seconds = driftAt(a) ?? s.seconds
+  return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [s.storm, s.dark, s.flash, s.ring, seconds, skyLow(a), s.stroke, s.x, s.y, oldFrameAt(n, r), s.heavy, s.hard, lamp.k, lamp.of] }
 }
 
 const viewOf = (form: number, lost: number, seconds: number): BossView => {

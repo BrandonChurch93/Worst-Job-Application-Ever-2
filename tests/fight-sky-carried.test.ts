@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 
 // The sky on the frames the cut of 53 bars carries whole from the 55-bar cut. There the sky's shape is that cut's shape on the carried frame, the drift
-// of its clouds too, so the drift steps where the carried frames step. Everywhere else, and on the 55-bar cut itself, the shape is what it was.
+// of its clouds too. Beside two of those spans the drift alone runs on by the carried clock as far as the nearest cut of the lens, so its step lies on
+// that cut. Everywhere else, and on the 55-bar cut itself, the shape is what it was.
 const PLAN = '../src/scenes/fight/clock/plan.json'
 const load = async (plan: 'cut55' | 'plan53' | null) => {
   vi.resetModules()
@@ -13,6 +14,7 @@ const load = async (plan: 'cut55' | 'plan53' | null) => {
 const md5 = (s: string): string => createHash('md5').update(s).digest('hex')
 const CARRIED = [['n1', 114, 456], ['n3', 1829, 2742], ['n5', 4229, 4685], ['n6', 4686, 5600]] as const
 const LOW = 5, DRIFT = 4
+const LENT = [['n2', 1714, 1828], ['n4', 2743, 2799]] as const
 
 describe('the fight sky on frames carried from the 55-bar cut', () => {
   it('as committed plays the 55-bar cut with every figure of its shape equal by hash to what it was, and no frame is read as carried', async () => {
@@ -22,6 +24,7 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
     for (let n = 0; n < now.cut55.GRID.frames; n++) {
       const a = contract.atOf(n)
       expect(sky.carriedFrame(a), `frame ${n}`).toBe(-1)
+      expect(sky.driftAt(a), `frame ${n}`).toBeNull()
       rows.push(JSON.stringify([n, sky.skyShape(a).v]))
     }
     expect(rows.length).toBe(5829)
@@ -51,24 +54,40 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
     console.log(`frames whose lens figure is not the 55-bar cut's: ${JSON.stringify(off)}`)
   })
 
-  it('on the cut of 53 bars leaves the shape of every other frame as it was, by hash', async () => {
+  it('on the cut of 53 bars leaves every figure of every other frame as it was, by hash, but the drift on the frames between a carried span and the nearest cut of the lens', async () => {
     const { sky, contract, now } = await load('plan53')
-    const rows: string[] = []
-    for (let n = 0; n < now.plan53.GRID.frames; n++) {
+    const { today, GRID } = now.plan53
+    const rows: string[] = [], lent: number[] = []
+    for (let n = 0; n < GRID.frames; n++) {
       const a = contract.newAtOf(n)
-      if (a.seq === 'n2' || a.seq === 'n4') { expect(sky.carriedFrame(a), `frame ${n}`).toBe(-1); rows.push(JSON.stringify([n, sky.skyShape(a).v])) }
+      if (a.seq !== 'n2' && a.seq !== 'n4') { expect(sky.driftAt(a), `frame ${n}`).toBeNull(); continue }
+      expect(sky.carriedFrame(a), `frame ${n}`).toBe(-1)
+      const v = [...sky.skyShape(a).v!], by = sky.driftAt(a)
+      if (LENT.some(([seq, first, last]) => a.seq === seq && n >= first && n <= last)) {
+        lent.push(n)
+        expect(by, `frame ${n}`).toBe(today(n)!.frame / GRID.fps)
+        expect(v[DRIFT], `frame ${n}`).toBe(by)
+        v[DRIFT] = a.n / GRID.fps
+      } else {
+        expect(by, `frame ${n}`).toBeNull()
+        expect(v[DRIFT], `frame ${n}`).toBe(a.n / GRID.fps)
+      }
+      rows.push(JSON.stringify([n, v]))
     }
     expect(rows.length).toBe(2858)
+    expect(lent.length).toBe(115 + 57)
     expect(md5(rows.join('\n'))).toBe('71ac8ba6852bd09e7ee981e6338b46df')
   })
 
-  it('on the cut of 53 bars steps the drift where the carried frames step, by the frames between the two cuts there', async () => {
+  it('on the cut of 53 bars steps the drift on the cut of the lens before the second carried span and on the cut after it, and nowhere between', async () => {
     const { sky, contract, now } = await load('plan53')
     const fps = now.plan53.GRID.fps
+    expect([now.plan53.at('20.1'), now.plan53.at('21.1'), now.plan53.at('29.1'), now.plan53.at('29.3')]).toEqual([1714, 1829, 2743, 2800])
     const drift = (n: number): number => sky.skyShape(contract.newAtOf(n)).v![DRIFT]!
     const step = (n: number): number => Math.round((drift(n) - drift(n - 1)) * fps)
-    expect([step(1829), step(2743), step(5143)]).toEqual([-456, 458, 230])
-    for (const n of [115, 456, 457, 1828, 1830, 2742, 2744, 4229, 4686, 5142, 5144, 5599]) expect(step(n), `frame ${n}`).toBe(1)
+    expect([step(1714), step(2800), step(5143)]).toEqual([-456, 458, 230])
+    for (let n = 1715; n <= 2799; n++) expect(step(n), `frame ${n}`).toBe(1)
+    for (const n of [115, 456, 457, 1713, 2801, 4229, 4686, 5142, 5144, 5599]) expect(step(n), `frame ${n}`).toBe(1)
     expect(step(5600)).toBe(0)
   })
 })
