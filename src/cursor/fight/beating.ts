@@ -28,7 +28,7 @@ const WHEN = {
   thump: beat(15, 2.5), dazed: beat(15, 3), goes: beat(15, 4), sags: beat(16, 3), looks: beat(16, 4), tossed: beat(17, 1), away: beat(17, 4.5),
   falls: beat(19, 1), batted: beat(20, 2.5), lands: beat(21, 1)
 } as const
-const FLUNG = picture(WHEN.flung, SLACK), DOWN = picture(WHEN.down, SLACK), REARS = 0.4
+const FLUNG = picture(WHEN.flung, SLACK), DOWN = picture(WHEN.down, SLACK), REARS = 0.36
 const STRUCK = picture(WHEN.struck, SLACK), ONE = picture(WHEN.one, SLACK), TWO = picture(WHEN.two, SLACK), THREE = picture(WHEN.three, SLACK)
 const BEAMED = picture(WHEN.taken, SLACK), SLAPS = picture(WHEN.slap, SLACK), GIVES = picture(WHEN.gives, SLACK), THUMP = picture(WHEN.thump, SLACK), TOSSED = picture(WHEN.tossed, SLACK), BATTED = picture(WHEN.batted, SLACK), LANDS = picture(WHEN.lands, -SLACK)
 
@@ -80,6 +80,8 @@ const strains: PlainKey[] = SHOVES.flatMap(([out, up, turn], i) => {
   return [{ b: from + BORNE * each, ...LAID }, { b: from + each, x: LAID.x + out * Math.cos(way), y: LAID.y - out * Math.sin(way), h: F + RIDES, up, point: LAID.point + turn }]
 })
 const tries = (n: number, up: number, turn: number): PlainKey => ({ b: REST + n / FRAMES, x: LAID.x, y: LAID.y, ...prop(up), point: LAID.point + turn, ease: 'smooth' })
+const GAZES = 0.4, SHIES = 12, CLEARS = 4.5, HAULS = 8, WRITHES = 18, CLAWS = 7
+const dreads = (n: number, up: number, turn: number, out = 0, lift = 0): PlainKey => ({ b: STRUCK - n / FRAMES, x: LAID.x + out * Math.cos((LAID.point * Math.PI) / 180), y: LAID.y - out * Math.sin((LAID.point * Math.PI) / 180), h: prop(up).h + lift, up, point: LAID.point + turn, ease: 'smooth' })
 
 export const BLOW1: readonly PlainKey[] = [
   { ...IN },
@@ -96,6 +98,7 @@ export const BLOW1: readonly PlainKey[] = [
   { b: FLUNG, ...CRINGE },
   ...flung,
   ...slipped,
+  tries(3, 0.12, -5),
   tries(6, 0, 0),
   tries(12, 0.18, -8),
   tries(17, 0.04, -3),
@@ -106,7 +109,11 @@ export const BLOW1: readonly PlainKey[] = [
   tries(46, 0.12, -4),
   tries(52, 0.3, -6),
   tries(57, 0.15, -2),
-  { b: STRUCK - 1 / FRAMES, x: LAID.x, y: LAID.y, ...prop(REARS), point: LAID.point, ease: 'smooth' },
+  dreads(14, 0.1, -16, HAULS),
+  dreads(11, 0.04, -3),
+  dreads(8, GAZES, 0, 0, CLEARS),
+  dreads(2, GAZES, 0, 0, CLEARS),
+  dreads(1, REARS, -SHIES, 0, CLEARS + 1),
   { b: STRUCK - 0.1 / FRAMES, ...LAID },
   { b: STRUCK, ...LAID },
   ...strains,
@@ -171,6 +178,9 @@ export const ROCKETS: readonly PlainKey[] = [
   { b: ONE - STILL, ...STOPS, point: SKY, h: STANDS + HOP, ease: 'out' },
   { b: ONE, ...STOPS, point: SKY, h: STANDS + HOP },
   { b: ONE + NEXT, ...DRIVEN },
+  { b: ONE + 4 / FRAMES, ...DRIVEN },
+  after(ONE, 7, { x: DRIVEN.x + (CLAWS * (C[0].x - SIDE.x)) / DRIVE, y: DRIVEN.y + (CLAWS * (C[0].y - SIDE.y)) / DRIVE }, 0, SKY - WRITHES),
+  after(ONE, 10, DRIVEN, 0, SKY + WRITHES / 2),
   { b: ONE + 11 / FRAMES, ...DRIVEN },
   after(ONE, 17, DRIVEN, 0.35, SKY + 25),
   after(ONE, 22, DRIVEN, 0.12, SKY + 15),

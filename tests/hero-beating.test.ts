@@ -47,6 +47,15 @@ const shifts = (b: number): number => {
   const now = corners(heroBeating(b).state.pose), was = corners(heroBeating(b - STEP).state.pose)
   return Math.max(...now.map((c, i) => Math.hypot(c.x - was[i]!.x, c.y - was[i]!.y)))
 }
+const idles = (from: number, to: number, least = 4): number => {
+  let run = 0, most = 0
+  for (let b = from; b <= to + STEP / 2; b += STEP) {
+    const now = edges(heroBeating(b).state.pose), was = edges(heroBeating(b - STEP).state.pose)
+    run = Math.max(...now.map((c, i) => Math.hypot(c.x - was[i]!.x, c.y - was[i]!.y, c.z - was[i]!.z))) < least ? run + 1 : 0
+    most = Math.max(most, run)
+  }
+  return most
+}
 const rests = (from: number, to: number, least = 4): number => {
   let run = 0, most = 0
   for (let b = from; b <= to + STEP / 2; b += STEP) {
@@ -244,24 +253,33 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(keyAt(BEATING, land + rest * STEP).point).toBeCloseTo(SPOT.slam.point + 360, 1)
   })
 
-  it('first knock: where he lies he keeps trying to get up, his tip lifting and sinking four times or more, never the same over eight pictures, never turned past his lying heading, and it is highest, under sixty five, in the picture before the hit', () => {
+  it('first knock: where he lies he keeps trying to get up, his tip lifting and sinking four times or more, never the same over eight pictures, never turned past his lying heading; near the end he hauls himself a few pixels along his own length and slides back, lifts his tip to its highest, under sixty five, holds it six pictures, then one picture ahead of the hit jerks it aside and down, nothing of him under the floor in those last seventeen pictures; from the floor to the hit no stretch of over eight pictures passes with every point of his outline under four a picture, height counted', () => {
     const land = shot(T.down), hit = shot(T.struck)
     let rest = land
     while (across(rest, SPOT.slam.x, SPOT.slam.y) > 1e-6) rest += STEP
     expect(still(rest, hit - STEP)).toBeLessThanOrEqual(8)
+    expect(idles(land + STEP, hit)).toBeLessThanOrEqual(8)
     for (let b = rest; b < hit - STEP / 2; b += STEP) expect(keyAt(BEATING, b).point).toBeLessThanOrEqual(SPOT.slam.point + 360 + 1e-6)
-    let peaks = 0, top = 0
+    let peaks = 0, top = 0, far = 0
     for (let b = rest; b < hit - STEP / 2; b += STEP) {
-      expect(across(b, SPOT.slam.x, SPOT.slam.y)).toBeLessThan(1e-6)
+      const off = across(b, SPOT.slam.x, SPOT.slam.y)
+      expect(off).toBeLessThan(b > hit - 17.5 * STEP && b < hit - 10.5 * STEP ? 9 : 1e-6)
+      far = Math.max(far, off)
       const z = tip(b).z
       expect(z).toBeLessThan(65)
       expect(z).toBeGreaterThanOrEqual(HERO.flat - 1e-6)
       top = Math.max(top, z)
       if (z > 20 && z >= tip(b - STEP).z && z > tip(b + STEP).z) peaks++
     }
+    expect(far).toBeGreaterThan(6)
     expect(peaks).toBeGreaterThanOrEqual(4)
     expect(tip(hit - STEP).z).toBeGreaterThan(50)
-    expect(tip(hit - STEP).z).toBeGreaterThanOrEqual(top - 1e-6)
+    const gaze = hit - 7 * STEP
+    for (let n = 2; n <= 6; n++) expect({ ...keyAt(BEATING, hit - n * STEP), b: 0 }).toEqual({ ...keyAt(BEATING, gaze), b: 0 })
+    expect(tip(gaze).z).toBeGreaterThanOrEqual(top - 1e-6)
+    expect(tip(gaze).z - tip(hit - STEP).z).toBeGreaterThan(6)
+    expect(keyAt(BEATING, hit - 2 * STEP).point - keyAt(BEATING, hit - STEP).point).toBeGreaterThan(10)
+    for (let n = 1; n <= 17; n++) for (const c of edges(heroBeating(hit - n * STEP).state.pose)) expect(c.z).toBeGreaterThanOrEqual(0)
   })
 
   it('first knock: in the picture of the hit he lies level at the spot, his tip brought down forty five or more in that one picture; held there he wrenches his free end aside six times, lifting it only a little, and is pressed level six times, with nothing of him over eight up within twenty five of the foot and nothing of him under the floor; he goes slack when the weight leaves, straightens, and no stretch of over eight pictures passes with every corner of him under four page pixels a picture', () => {
@@ -345,14 +363,25 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(rests(from, hit)).toBeLessThanOrEqual(8)
   })
 
-  it('second knock: driven flat he lies twelve pictures at most, tries to rise, and is ducked and at rest when the next touch comes; it sends him spinning over the ground, lying level, the longest step first, to the second spot inside fourteen pictures', () => {
+  it('second knock: driven flat he lies four pictures, claws a few pixels on with a twist and slides back twisting the other way, on his spot again by the eleventh picture, tries to rise, and is ducked and at rest when the next touch comes, with no stretch of over eight pictures in which every point of his outline is under four a picture, height counted; it sends him spinning over the ground, lying level, the longest step first, to the second spot inside fourteen pictures', () => {
     const first = shot(T.one), hit = shot(T.two)
     expect(still(first + STEP, hit)).toBeLessThanOrEqual(12)
-    let top = 0
+    expect(idles(first + STEP, hit)).toBeLessThanOrEqual(8)
+    let top = 0, far = 0, low = 0, high = 0
     for (let b = first + STEP; b <= hit; b += STEP) {
-      expect(across(b, at(first + STEP)[0], at(first + STEP)[1])).toBeLessThan(1e-6)
+      const off = across(b, at(first + STEP)[0], at(first + STEP)[1]), k = keyAt(BEATING, b), turn = k.point - keyAt(BEATING, first + STEP).point
+      expect(off).toBeLessThan(b > first + 4.5 * STEP && b < first + 10.5 * STEP ? 9 : 1e-6)
+      far = Math.max(far, off)
+      if (b < first + 11.5 * STEP) {
+        expect(k.up).toBeLessThan(0.01)
+        low = Math.min(low, turn)
+        high = Math.max(high, turn)
+      }
       top = Math.max(top, tip(b).z)
     }
+    expect(far).toBeGreaterThan(5)
+    expect(low).toBeLessThan(-12)
+    expect(high).toBeGreaterThan(6)
     expect(top).toBeGreaterThan(40)
     expect(gone(hit - STEP, hit)).toBeLessThan(0.05)
     expect(keyAt(BEATING, hit).up).toBeGreaterThan(0.2)
