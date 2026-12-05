@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/hero.ts (md5 8a9ce83c8d56bfc5d858426925739005). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 6c0041f3900d07d93fc4276807bf2c81 on my machine) with three comments put in other words of my own, the code equal: under the hammer no rock, no shove and no jolt of this file's; the pose kit's knocked act is handed the slam and the three blows by name, each harder than the last, his point thrown to the other side on each (T127 m, o). On a take without the third thump's name every call is as it stood. As drawn for pass 10 on the seventh lay: where the take names the sill's bounces the pose kit is handed seven blows by name in the take's order, his point thrown to the other side on each, a thump driving down and a bounce up, with the kit's wider swing; without those names the call is as it stood. For the pass after 11 on the tenth lay, behind a soft switch of its own, kickPointFirst, under the hammer only: through the kick's stand he keeps the struck pose, and from the first frame after the stand, asked of the take, until the sling's blow the pose kit's ride is handed that frame and his path, so that his point leads the way out with no turn in and nothing knocked round it. With the switch off every call is as drawn for pass 11.
+// SCRATCH, UNREAD. It would replace src/scenes/pinball/s03/hero.ts (md5 8a9ce83c8d56bfc5d858426925739005). It is imported by nothing and lies outside src. Below this line the file is the trial as drawn in scratch (md5 ba5e3def94ba32e5a3cb4b3a6ea281c3 on my machine) with three comments put in other words of my own, the code equal: sequence 3's hero. On a take that lays the firehouse's slam inside the sequence every call is as it stood. On a take that does not, he rides the Street point first along the way the take sends him, is thrown by each blow the take names on him here, harder with each, turns his point to the bat from the steel ball's blow, points, jabs and clicks as before, and flies on after the click. The bat is asked of the take: the Street bat whose flank lies nearest his place on his landing's frame. It has no switch of its own.
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the hero layer, by pin_s03: which act of the arrow is called on which frame. The acts are the pose builders' kit and
 // the pinball's own tumble; this file only says which, from when, and what it is handed. A plain function of n; no memory.
 import { table, FLIP } from '../../../table/layout'
@@ -14,7 +14,7 @@ import { add, seatPose, sub, swung, turned, type Glass, type Seat, type V3 } fro
 import * as lensCell from './lens'
 import * as parts from '../kit/table-parts'
 import * as SCENE_SWITCHES from '../switches'
-import { at, hammer, sill, leafLandAt, named, since, standOf, within, ballAt, timeAt, trackAt } from '../kit/s03-names'
+import { at, hammer, sill, leafLandAt, named, since, standOf, within, ballAt, timeAt, trackAt, street, streetBlows, steelBlow } from '../kit/s03-names'
 
 // MY OWN BEATS, each a length in frames counted from a named event. His act 5 runs on n, the film's own frames (ruling R8): in the slowed picture
 // he alone moves at his own pace.
@@ -33,7 +33,18 @@ export const HERO = {
 }
 
 // The flipper he points at: the right Street flipper, and the place on it under his glass (across, down the page, in balls).
-export const FLIPPER_ID = 'street.flipper.right'
+// (On a take without the firehouse in this sequence the bat is ASKED OF THE TAKE: the Street bat whose flank lies nearest his place on his
+// landing's frame. With the firehouse it is the right Street bat, as it stood.)
+const batNearLanding = (): string => {
+  const b = ballAt(at('land'))
+  const far = (f: (typeof table.flippers)[number]): number => {
+    const a = (trackAt(`flipper.${f.index}`, at('land')) * Math.PI) / 180, side = f.side === 'right' ? -1 : 1, dx = side * Math.cos(a), dy = Math.sin(a)
+    const k = Math.max(0, Math.min(FLIP.length, (b.x - f.pivot[0]) * dx + (b.y - f.pivot[1]) * dy))
+    return Math.hypot(b.x - f.pivot[0] - dx * k, b.y - f.pivot[1] - dy * k)
+  }
+  return table.flippers.filter((f) => f.id.startsWith('street.flipper.')).sort((p, q) => far(p) - far(q))[0]!.id
+}
+export const FLIPPER_ID = street() ? batNearLanding() : 'street.flipper.right'
 export const FLIPPER_INDEX = table.flippers.find((f) => f.id === FLIPPER_ID)!.index
 export const flipperUnder = (n: number): { x: number; y: number } => {
   const f = table.flippers[FLIPPER_INDEX]!, b = ballAt(n), a = (trackAt(`flipper.${FLIPPER_INDEX}`, n) * Math.PI) / 180
@@ -69,9 +80,9 @@ export const marksAt = (): ReturnType<typeof pointClickMarks> => pointClickMarks
 /** THE CLICK IS SET UP IN THE FALL (ruling T92 c): the frame he begins to turn his point down onto the dead flipper he is falling to: the top wall's
  *  own frame with the kit that goes straight onto the place (the blow still rings in what he comes from); with the kit before it, when the wall's blow
  *  has rung out in him (HERO.flat), never later than his landing. */
-export const aimAt = (): number => (KIT_JAB === undefined ? Math.min(at('land'), at('wall') + HERO.flat) : at('wall'))
+export const aimAt = (): number => (street() && steelBlow() !== null ? steelBlow()! : KIT_JAB === undefined ? Math.min(at('land'), at('wall') + HERO.flat) : at('wall'))
 export function actAt(n: number): Act {
-  if (n < at('slam')) return { act: 'runIn' }
+  if (n < (street() ? aimAt() : at('slam'))) return { act: 'runIn' } // on the Street without the firehouse he rides until he turns his point to the bat
   if (within(n, 'slam', 'kick')) return { act: 'held' }
   const land = aimAt(), click = at('click')
   if (n < land) {
@@ -175,12 +186,24 @@ const point = (n: number): V3 => {
   const to = flipperUnder(n)
   return toWorld(px(to.x), px(to.y), px(floorZ(2)) + HERO.top)
 }
+// THE STREET WITHOUT THE FIREHOUSE: point first along the way the take sends him, thrown by each blow the take names on him here
+// (the pose kit's `ride` and `knocked`, as sequence 4 calls them), harder with each; after a blow he does not look back past it. Nothing of his
+// own stops or slows him: his place and his way are the take's on every frame.
+const STREET_HARD = [0.5, 0.6, 0.8, 1]
+const streetRide = (n: number, glass: Glass, eye: V3): Seat => {
+  const blows = streetBlows(), wall = at('wall'), all = wall < at('out') ? [...blows, wall] : blows
+  const last = Math.max(...all.filter((m) => m <= n), -Infinity)
+  return knocked(ride(n, glass, eye, { ...(last > -Infinity ? { since: last } : {}), path }), n, all.map((m, i) => ({ n: m, way: takenAt(m + 1).v as V3, hard: m === wall ? 1 : STREET_HARD[Math.min(i, STREET_HARD.length - 1)]! })), { ring: HERO.ring, hold: HERO.held })
+}
+// The steel ball's blow on him while he points at the bat, and the slingshot's kick after the click: each thrown on its own frame.
+const steelOn = (s: Seat, n: number): Seat => { const m = steelBlow(); return m === null ? s : knocked(s, n, [{ n: m, way: takenAt(m + 1).v as V3 }], { ring: HERO.ring, hold: HERO.held }) }
 const POINT_FIRST = (SCENE_SWITCHES as unknown as Record<string, unknown>).kickPointFirst === true
 const kickGone = (): number => at('kick') + standOf('kick') + 1
 /** His seat in the glass on frame n for a lens whose eye is `eye`; null while the firehouse holds him. */
 export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   const a = actAt(n), glass = glassAt(n)
   if (a.act === 'unseen') return null
+  if (street() && a.act === 'runIn') return streetRide(n, glass, eye)
   if (a.act === 'runIn') return before ?? ride(n, glass, eye)
   // THE HOLD (rulings T41 d and e, T50): the leaf has come down on the back of his crown. pin_pose_2's act: his tip on the leaf's foot, rocking and
   // straining under it, thrown off it by the leaf's landing and by each thump, harder each time; no two frames alike. On the slam's frame his point
@@ -195,11 +218,13 @@ export function seatAt(n: number, eye: V3, before?: Seat): Seat | null {
   if (a.act === 'flat' || a.act === 'tumble') return knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   const land = aimAt(), click = at('click')
   // What he comes from (the tumble, with the blows still ringing in him) and what he goes to (point first along his way), both at this same frame.
-  const rest = knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
+  const rest = street() ? streetRide(n, glass, eye) : knocked(tumbling(n, glass, eye), n, blowsAt(), { ring: HERO.ring })
   // AFTER THE CLICK HIS POINT LEADS HIS FLIGHT (ruling T91 A 4): point first along his way, struck by the left slingshot's kick on its own frame; he
   // locks on the sign only from bank.2, in sequence 4. He is handed over the border with his point along his flight.
   // THROWN TO HIS NEW HEADING ON THE CLICK ITSELF (ruling T112 e): from the click's own frame his point leads the way the flipper throws him.
+  if (n >= click && street()) return knocked(flies(n, glass, eye), n, at('sling') > click && at('sling') < at('out') ? [{ n: at('sling'), way: takenAt(at('sling') + 1).v as V3, hard: HERO.sling }] : [], { hold: HERO.held })
   if (n >= click) return flies(n, glass, eye)
+  if (street()) return steelOn(pointClick({ n, land, click: clickHanded(), ...NO_PLANT, glass, eye, point: point(Math.min(n, click)), rest, after: flies(n, glass, eye), still: HERO.hold, show: HERO.show }), n)
   return pointClick({ n, land, click: clickHanded(), ...NO_PLANT, glass, eye, point: point(Math.min(n, click)), rest, after: flies(n, glass, eye), still: HERO.hold, show: HERO.show })
 }
 const lensOf = (lensCell as { lens?: Lens }).lens
@@ -222,6 +247,6 @@ export const cursor: Cursor = (c) => {
   const eye = lensOf?.(c)?.eye ?? homePose(0).eye
   const slam = at('slam')
   // Before the leaf lands he keeps the seat of sequence 2's last own frame (point first along his way); from the landing his point comes round from it.
-  const seat = seatAt(c.n, eye, c.n < slam + LEAF.turn || (hammer() && c.n < at('kick')) ? seatBefore({ ...c, n: Math.min(c.n, at('cutIn') - 1) }) : undefined)
+  const seat = seatAt(c.n, eye, street() ? undefined : c.n < slam + LEAF.turn || (hammer() && c.n < at('kick')) ? seatBefore({ ...c, n: Math.min(c.n, at('cutIn') - 1) }) : undefined)
   return seat ? seatPose(seat, glassAt(c.n)) : null
 }

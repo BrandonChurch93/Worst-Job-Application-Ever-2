@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 bb3dd7d5d00503ef7bf41a2d0d316bd3 on my machine) with eight older comments shortened, the code equal: on a take that names a third thump the leaf hammers him (T127 m, o, q): each blow's flash, rim and sparks larger than the last and gone the frame before the next blow, the sparks three frames, the red and the shake three frames, grit on the last blow only, the kick's flash on the house's face; the blow's light off his glass on the top wall behind its own switch (T127 oo, ai); on the kick, while the take's clock stands, a rim and two spark bursts at the back of his glass on every frame of the stand and his fresh fire held low (T127 bb, T128 l); on the first click the flipper's ring lit for three frames with a small flash under his glass, behind its own switch (T127 bw 2). On a take without that name every call is as it stood. It needs the hero, table and names trials beside it. As drawn for pass 10 on the seventh lay: on a take that names the sill's bounces (T129 k, s) each thump's flash and sparks sit at his crown inside his glass's width (T127 bx) and live only to its bounce, each bounce has a smaller flash and sparks at his foot on the sill, all of them keyed by the whole part of n so that a part frame cannot move a light off its blow's frame (T130 g, r); the kick's fire is called soft and held low while the take's clock stands on the kick. A trial for pass 11 behind one switch of its own, driveSeen, read softly and off where the word is missing (T130 aq 2, at 2, az 1): a thump's flash small and going with him through the blow's own picture so that the slab is seen, the bounces growing with a low puff at his foot, the kick's flash small at his back, and his fire held low through the stand's last picture by the whole part of n. For pass 11 on the eighth lay, still behind driveSeen: the kick's flash and sparks moved to the place of touch at his far rim; with the parts kit's own word slamLeaf, read softly, the slam's flash and sparks leave the jamb for his crown, smaller than the first thump's and keyed by the whole part of n (T131 ai 7); and the scorch trail is called short with the effects kit's burn only where the switch scorchBurn is on (T130 bd 3), which is off here. For the pass after 11 on the tenth lay, behind a second soft switch, blowsOnHim, which works only with driveSeen (T131 bq 1, 4): each thump's sparks are born at his crown and not at the door's end; the kick's flash ages at half pace so that it is still dying on the stand's second picture, a second pair of sparks is born on the stand's last picture, and the place of touch is his rim on the side he is struck from. With the switch off every call is as drawn for pass 11, the drawn frames equal to the pixel. For pass 12 on the eleventh lay, behind a soft switch of its own, clickGlowOffHim (T131 ee 2, T131 fi 3): on the first click the glow under him is not laid and the click's flash is laid as a halo round his glass, so that no orange of an effect lies inside his rim; counted on drawn pictures, the glow and flash were a fifth of his disc on 396 and what stays there is the flipper seen through his glass. With the switch off the click is as drawn for pass 11. After pass 12 on the eleventh lay, two trials more, each behind a soft switch of its own, off at rest, in no pass. clickFlashAtBat (T131 gb a), which works only with clickGlowOffHim: the click's flash is laid as two small flashes on the bat's flank, one on each side of the place of touch along the bat, each cut at his rim by the kit, so that it is seen on the bat with none of it inside his glass; with the switch off 396 is equal to the pixel with pass 12. fireOffHim (T131 gb b): the effects kit's own word pale is handed whole on every burn call of this sequence; it needs the effects kit's pair that knows that word (fire.ts md5 b0961dee99b44a8c127a1e5ec7e4aef0, fx.ts md5 247e790abac19eb16fbb5bbf53949d23) and adds nothing of its own; counted on drawn pictures the orange inside his disc on 394 falls from 19 to 10 percent, and the floor round him goes darker.
+// SCRATCH, UNREAD. It would replace src/scenes/pinball/s03/effects.ts (md5 20de281cc7ad56d5a07a938263efaf65). It is imported by nothing and lies outside src. Below this line the file is the trial as drawn in scratch (md5 fe4beb1c8a58b90057c509f8631c967a on my machine) with eight older comments shortened, the code equal: sequence 3's effects. On a take that lays the firehouse's slam inside the sequence every call is as it stood. On a take that does not, the sequence is the Street: his fire and his scorch are called only from the frame the names file gives for them, the bat's ring and the click's streak and flash lie on the bat the take lands him on, and nothing of the hold or the kick falls inside the sequence. Three soft switches are new, each read by its word from the switch file and off where the word is missing: flameFromSteel (his fire counts from the steel ball's blow on him where the take names it), clickFlashOnCrest (with clickFlashAtBat on, one flash at the bat's crest in place of the two on its flank), streetBlowsLit (the effects kit's blow at each contact the take names on him on the Street, each larger than the last, and at the steel ball's, the largest; off, those contacts are bare). The older soft switches are as they stood. No switch file is beside it. It needs the hero, table, names and cues trials beside it.
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the effects layer, by pin_s03: which effect of the kit is called on which frame, and how far. The effects are the
 // effects helper's; this file says which, when and with what. A plain function of n; no memory. Everything of the world (steam, fire, embers, the
 // scorch) is handed the take's true seconds, so it slows with the film; the pointer's ring and the click's ring of light are his and run on n.
@@ -6,12 +6,13 @@ import { FPS } from '../clock'
 import { BALL, FLIP, FLIP_REACH, TIER_Y, floorZ, table } from '../../../table/layout'
 import type { Draw } from '../contract'
 import * as fx from '../kit/fx'
-import { standOf, sill, at, fall, hammer, leafLandAt, named, since, within, ballAt, rateAt, timeAt, trackAt } from '../kit/s03-names'
+import { standOf, sill, at, fall, fireFrom, street, streetBlows, steelBlow, hammer, leafLandAt, named, since, within, ballAt, rateAt, timeAt, trackAt } from '../kit/s03-names'
 import { houseGrit, ringBefore, ringSign } from '../switches'
 import * as SWITCHES from '../switches'
-import { FLIPPER_ID, FLIPPER_INDEX, jabAt, joltAt, pointSeen, shovesAt, tipOnAt } from './hero'
+import { FLIPPER_ID, FLIPPER_INDEX, aimAt, jabAt, joltAt, pointSeen, shovesAt, tipOnAt } from './hero'
 import * as parts from '../kit/table-parts'
 import { flipperDeg } from '../kit/table-parts'
+import { steelAt } from '../kit/path'
 
 const GLOW = 0.6 // balls over the floor the click's glow sits at: on the flipper's top
 // The leaf's blows on him, in order, and the lintel the dust falls from (balls: across the bay's mouth, down the Street, above the floor).
@@ -152,9 +153,19 @@ const FIRE_PALE = (SWITCHES as unknown as Record<string, unknown>).fireOffHim ==
 const BAT = { on: PALE && (SWITCHES as unknown as Record<string, unknown>).clickFlashAtBat === true, toPivot: 0.35, toTip: 0.7, size: 0.45, level: 1.8 }
 const batEdge = (along: number): { x: number; y: number; z: number } => {
   const k = at('click'), c = ballAt(k), f = table.flippers[FLIPPER_INDEX]!, a = (trackAt(`flipper.${FLIPPER_INDEX}`, k) * Math.PI) / 180
-  const u = [-Math.cos(a), Math.sin(a)] as const, run = (c.x - f.pivot[0]) * u[0] + (c.y - f.pivot[1]) * u[1]
+  const u = [(f.side === 'right' ? -1 : 1) * Math.cos(a), Math.sin(a)] as const, run = (c.x - f.pivot[0]) * u[0] + (c.y - f.pivot[1]) * u[1]
   const foot = [f.pivot[0] + run * u[0], f.pivot[1] + run * u[1]] as const, far = Math.max(1e-6, Math.hypot(foot[0] - c.x, foot[1] - c.y))
   return { x: c.x + (0.5 * (foot[0] - c.x)) / far + along * u[0], y: c.y + (0.5 * (foot[1] - c.y)) / far + along * u[1], z: floorZ(2) + GLOW }
+}
+// THE SAME FLASH AS ONE POINT ON THE BAT'S CREST, at the middle of the contact, behind a second soft switch, clickFlashOnCrest,
+// which works only with clickFlashAtBat: ONE small flash at the point of the bat's crest nearest him, which the lens sees under his lower rim
+// at the middle of the contact, cut at his rim by the kit, with the whole light of the flash it stands for. Off, or the word missing: the two
+// flashes on the flank as they stood.
+const CREST = BAT.on && (SWITCHES as unknown as Record<string, unknown>).clickFlashOnCrest === true
+const batCrest = (): { x: number; y: number; z: number } => {
+  const k = at('click'), c = ballAt(k), f = table.flippers[FLIPPER_INDEX]!, a = (trackAt(`flipper.${FLIPPER_INDEX}`, k) * Math.PI) / 180
+  const u = [(f.side === 'right' ? -1 : 1) * Math.cos(a), Math.sin(a)] as const, run = (c.x - f.pivot[0]) * u[0] + (c.y - f.pivot[1]) * u[1]
+  return { x: f.pivot[0] + run * u[0], y: f.pivot[1] + run * u[1], z: floorZ(2) + GLOW }
 }
 const CLICK_LIT = { on: (SWITCHES as unknown as Record<string, unknown>).clickLitAsFour === true, lit: 3, wide: 1.1, size: 0.5, frames: 6, light: 0.3 }
 // The frames a blow of the hammer is drawn for: to the frame before the next blow (the kick after the last), `life` at most.
@@ -177,6 +188,20 @@ const WALL = { on: (SWITCHES as unknown as Record<string, unknown>).wallBlowOffG
 // thinner and paler away from him, soft at its edge (the effects kit's `burn`; a kit without the word draws the trail as it was). ITS OWN
 // SWITCH, scorchBurn, read softly: a switch file without the word hands nothing.
 const BURN = { on: (SWITCHES as unknown as Record<string, unknown>).scorchBurn === true, long: 20 } // `long`: the trail's most length in frames, the kit's `burn` (T130 bd 3)
+// THE STREET'S BLOWS LIT AT THE CONTACT: each blow the take names on him in this sequence before the top wall, and the
+// steel ball's blow, takes the kit's own blow where the two touch. ITS OWN SWITCH, streetBlowsLit, read softly: a switch file without the word
+// draws these contacts bare. Nothing of it is typed to a frame: the frames are the take's names, the place of each touch
+// is the take's own (his place where his way turns, half a ball from his middle toward the thing that turned him), and the steel ball's blow
+// stands midway between the two balls. `sizes`: the four blows in the take's order, each larger than the one before; `steel`: the largest of
+// the sequence. No flash lies over his glass (the kit's `clear`); the knock on the bat's tip keeps none.
+const LIT = { on: (SWITCHES as unknown as Record<string, unknown>).streetBlowsLit === true, sizes: [0.45, 0.55, 0.7, 0.85], level: 1.5, light: 0.3, frames: 4, reach: 3, steel: { size: 1.3, level: 1.6, light: 0.3, frames: 4, reach: 3 } }
+// Where a blow touches him: within the frame before the name (the name is the whole frame after the touch) the eighth in which his way turns
+// most; the touch lies half a ball from his middle, against the turn.
+const touchOf = (f: number): { x: number; y: number; z: number } => {
+  let best = { d: -1, x: 0, y: 0, z: 0 }
+  for (let m = f - 1 + 0.125; m < f + 1e-9; m += 0.125) { const a = ballAt(m - 0.125), b = ballAt(m), dx = b.vx - a.vx, dy = b.vy - a.vy, d = Math.hypot(dx, dy); if (d > best.d) best = { d, x: a.x - (d > 0 ? (0.5 * dx) / d : 0), y: a.y - (d > 0 ? (0.5 * dy) / d : 0), z: a.z + 0.5 } }
+  return { x: best.x, y: best.y, z: best.z }
+}
 // Where his far rim meets the wall: the take's place of him at his nearest to the wall within the frame before the name (the name is the whole
 // frame after the touch), half a ball beyond his middle.
 const wallTouch = (): { x: number; y: number } => { let best = ballAt(at('wall')); for (let m = at('wall') - 1; m < at('wall'); m += 0.125) { const b = ballAt(m); if (b.y < best.y) best = b } return { x: best.x, y: best.y - 0.5 } }
@@ -211,11 +236,11 @@ export interface FxCalls {
 }
 /** The frame the pointer's ring begins to flicker on the dead right flipper: the top wall's own frame, so the place he is falling to is marked through
  *  the whole fall (ruling T92 c); never later than his point is on it. */
-export const ringOnAt = (): number => Math.min(tipOnAt(), at('wall'))
+export const ringOnAt = (): number => Math.min(tipOnAt(), street() ? aimAt() : at('wall')) // (on the Street without the firehouse: from the frame he turns his point to the bat)
 /** The effects called on frame n of the scene. */
 export function fxAt(n: number): FxCalls {
   const b = ballAt(n), kick = at('kick'), click = at('click')
-  const lit = n >= kick, held = within(n, 'slam', 'kick')
+  const lit = n >= fireFrom(), held = within(n, 'slam', 'kick')
   const c = ballAt(click), jab = jabAt()
   // CAUSE BEFORE EFFECT (rulings T66 i, j, T67 b): the flipper is dark until his point is on it; the ring flickers under his tip while he holds it
   // there; he jabs and the light over his glass snaps on; on the click's own frame the flipper's ring goes solid and bursts.
@@ -223,12 +248,12 @@ export function fxAt(n: number): FxCalls {
   const shown = (b.speed * rateAt(n)) / FULL_SPEED
   return {
     steam: { level: held ? (since(n, 'slam') + 1) / (kick - at('slam')) : fall(since(n, 'kick'), FX.steamClear), seconds: Math.max(0, timeAt(n) - timeAt(at('slam'))) },
-    fire: { on: lit, level: Math.min(1, Math.max(0, (shown - FX.coalUnder) / (FX.flameFrom - FX.coalUnder))), seconds: lit ? timeAt(n) - timeAt(kick) : 0, lean: b.speed > 0 ? [-b.vx / b.speed, -b.vy / b.speed] : [0, 0], speed: b.speed },
+    fire: { on: lit, level: Math.min(1, Math.max(0, (shown - FX.coalUnder) / (FX.flameFrom - FX.coalUnder))), seconds: lit ? timeAt(n) - timeAt(fireFrom()) : 0, lean: b.speed > 0 ? [-b.vx / b.speed, -b.vy / b.speed] : [0, 0], speed: b.speed },
     // THE TRAIL ENDS AT try3Land, where his fire falls with his speed, and begins again with his fire on click1 (ruling T101 a): to his landing it is
     // his way from the kick; from his landing it grows no more and dies away over the frames of his roll; from the click it is his way from the click
     // (sequence 4 goes on with that same call).
-    scorch: n >= click ? { on: true, from: click, to: n, left: 1 } : { on: lit, from: kick, to: Math.min(n, at('land')), left: n < at('land') ? 1 : Math.max(0, 1 - (n - at('land')) / Math.max(1, click - at('land'))) },
-    embers: { on: n >= at('sling'), seconds: Math.max(0, timeAt(n) - timeAt(at('sling'))) },
+    scorch: n >= click ? { on: true, from: click, to: n, left: 1 } : { on: lit, from: fireFrom(), to: Math.min(n, at('land')), left: n < at('land') ? 1 : Math.max(0, 1 - (n - at('land')) / Math.max(1, click - at('land'))) },
+    embers: { on: lit && n >= at('sling'), seconds: Math.max(0, timeAt(n) - timeAt(at('sling'))) },
     rate: rateAt(n),
     ring: { id: FLIPPER_ID, state, level: state === 'burst' ? fall(since(n, 'click'), FX.clickRing) : state === 'flicker' ? FX.flicker + (FX.flickerTo - FX.flicker) * Math.min(1, (n - ringOnAt()) / Math.max(1, click - ringOnAt())) : 0 },
     clickRing: { on: n >= jab && n < jab + FX.clickRing, k: Math.min(1, Math.max(0, (n - jab) / FX.clickRing)), from: [c.x, c.y, c.z] },
@@ -290,7 +315,8 @@ export const draw: Draw = (c, out) => {
     const c = since(n, 'click')
     if (c >= 0 && c < CLICK_LIT.lit) fx.flipperRing(out, { id: 1, flipper: FLIPPER_INDEX, deg: flipperDeg(FLIPPER_INDEX, n), state: 'lit', k: 1 - c / CLICK_LIT.lit, n, wide: CLICK_LIT.wide })
     // (clickGlowOffHim) The click's flash is laid round his glass from his middle, with nothing of it over him.
-    if (c >= 0 && BAT.on) for (const [id, along] of [[8, -BAT.toPivot], [9, BAT.toTip]] as const) fx.blow(out, { id, at: batEdge(along), age: c, size: BAT.size, level: BAT.level, frames: CLICK_LIT.frames, light: CLICK_LIT.light / 2, clear: [ball] })
+    if (c >= 0 && CREST) fx.blow(out, { id: 8, at: batCrest(), age: c, size: BAT.size, level: BAT.level, frames: CLICK_LIT.frames, light: CLICK_LIT.light, clear: [ball] })
+    else if (c >= 0 && BAT.on) for (const [id, along] of [[8, -BAT.toPivot], [9, BAT.toTip]] as const) fx.blow(out, { id, at: batEdge(along), age: c, size: BAT.size, level: BAT.level, frames: CLICK_LIT.frames, light: CLICK_LIT.light / 2, clear: [ball] })
     else if (c >= 0 && PALE) fx.blow(out, { id: 8, at: { x: ball.x, y: ball.y, z: ball.z + 0.5 }, age: c, size: CLICK_LIT.size, frames: CLICK_LIT.frames, light: CLICK_LIT.light, around: true })
     else if (c >= 0) fx.blow(out, { id: 8, at: { x: f.clickRing.from[0], y: f.clickRing.from[1], z: floorZ(2) + GLOW }, age: c, size: CLICK_LIT.size, frames: CLICK_LIT.frames, light: CLICK_LIT.light })
   }
@@ -309,6 +335,12 @@ export const draw: Draw = (c, out) => {
     const age = since(n, 'wall'), touch = wallTouch()
     fx.blow(out, { id: 1, at: { x: ball.x, y: ball.y, z: ball.z + 0.5 }, age, size: WALL.size, light: WALL.light, frames: WALL.frames, around: true })
     WALL.bursts.forEach(([dx, up, size, life], k) => { if (age >= 0 && age < life) fx.sparks(out, { id: 60 + k, at: { x: touch.x + dx, y: touch.y, z: floorZ(2) + up }, age: age + WALL.lead, size, frames: life + WALL.lead, clear: WALL.clear }) })
+  }
+  // The Street's blows lit at the contact (above, LIT): each on its own frame and the frames after, by the whole part of n.
+  if (LIT.on && street()) {
+    streetBlows().forEach((f, i) => { const age = Math.floor(n + 1e-6) - f; if (age >= 0 && age < LIT.frames) fx.blow(out, { id: 30 + i, at: touchOf(f), age, size: LIT.sizes[Math.min(i, LIT.sizes.length - 1)]!, level: LIT.level, light: LIT.light, frames: LIT.frames, reach: LIT.reach, clear: [ball] }) })
+    const hit = steelBlow(), s = hit === null ? null : steelAt('steel.1', hit)
+    if (hit !== null && s) { const age = Math.floor(n + 1e-6) - hit, b = ballAt(hit), now = steelAt('steel.1', n); if (age >= 0 && age < LIT.steel.frames) fx.blow(out, { id: 34, at: { x: (b.x + s.x) / 2, y: (b.y + s.y) / 2, z: b.z + 0.5 }, age, size: LIT.steel.size, level: LIT.steel.level, light: LIT.steel.light, frames: LIT.steel.frames, reach: LIT.steel.reach, clear: now ? [ball, { x: now.x, y: now.y, z: (now as { z?: number }).z ?? ball.z }] : [ball], heart: true }) }
   }
   // On the slam he strikes the Student Loans plate at the bay's left jamb (ruling T59 f): the blow's flash and the dust there too, laid to rise over
   // his far rim (the touch itself is on his far side from the lens).

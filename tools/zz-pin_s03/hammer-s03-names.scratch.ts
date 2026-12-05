@@ -1,9 +1,10 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/kit/s03-names.ts (md5 8c5b96aa757b3f7bf83047789e06ea65). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 d07263692ce7761a761fec8343012d72 on my machine): one name more, the third thump; hammer(), which asks the take for it before anything reads it (order 698); and standOf(), the count of frames the take's clock stands from a named blow, 0 where it does not stand (T127 bb). As drawn for pass 10: three names more, the sill's bounces, and sill(), which asks the take for the hammer and all three before any is read.
+// SCRATCH, UNREAD. It would replace src/scenes/pinball/kit/s03-names.ts (md5 8c5b96aa757b3f7bf83047789e06ea65). It is imported by nothing and lies outside src. Below this line the file is the trial as drawn in scratch (md5 15120be48dbc508a605a9a2f54aee3a5 on my machine): sequence 3's table of names. New: street(), true where the take does not lay the firehouse's slam inside the sequence; the Street's top wall, its blows on him and the steel ball's blow, each read only where the take names it inside the sequence; fireFrom(), the frame his fire counts from, which reads the soft switch flameFromSteel (off where the word is missing). at() asks the take first: a name the take does not carry reads as the scene's last frame and no read of it throws. On a take that carries every name the frames are as they stood.
 // PINBALL SCENE, sequence 3 FIRED: THE ONE TABLE OF NAMES of the sequence (the director's ruling R4), by pin_s03. A kit file of the sequence's own.
 // THE TAKE IS THE CLOCK: no frame is typed in sequence 3. Every frame is asked by name through this file. Left: what the sequence calls
 // an event. Right: its name in the pinball builder's one list (pinball-event-names-1, 2:07 AM MT December 4). A name that changes is one edit here.
 import { at as takeAt, has } from '../clock'
 import { leafLands } from './table-parts'
+import * as SWITCHES from '../switches'
 
 export const EVENTS = {
   cutIn: 'shot3.1', // the old cut to the square-on view; it lies in sequence 2 and is struck there (ruling T35: one view from the triple kick through the hold)
@@ -26,14 +27,31 @@ export const EVENTS = {
   out: 's04' // the first frame of sequence 4
 } as const
 export type EventId = keyof typeof EVENTS
-/** The frame of one of the sequence's events: the take's own, read by its name through the one clock. No frame is typed. */
-export const at = (e: EventId): number => takeAt(EVENTS[e])
+/** The frame of one of the sequence's events: the take's own, read by its name through the one clock. No frame is typed.
+ *  THE TAKE IS ASKED FIRST: a name the take does not carry reads as the scene's own last frame, where a take keeps a name it has retired, so
+ *  nothing that hangs on such a name falls inside the sequence and no read of it throws. */
+const frameOr = (name: string): number => (has(name) ? takeAt(name) : takeAt('out'))
+export const at = (e: EventId): number => frameOr(e === 'wall' && street() && wallOnStreet() ? STREET.wall : EVENTS[e])
+/** THE STREET WITHOUT THE FIREHOUSE: true where the take does not lay the house's slam inside this sequence (the name gone,
+ *  or retired past the scene's last picture). Then no frame of the sequence is the hold or the kick: he rides the Street, struck by the blows
+ *  the take names in it, and the sequence's top wall is the wall the take names here. Every name is asked of the take before it is read. */
+export const STREET = { wall: 'wallTop.2', blows: ['policeHit.0', 'signPost', 'signKick', 'signKick.2'], steel: 'steelHit.1' } as const
+const inside = (name: string): boolean => has(name) && takeAt(name) >= takeAt('s03') && takeAt(name) < takeAt(EVENTS.out)
+export const street = (): boolean => !inside(EVENTS.slam)
+const wallOnStreet = (): boolean => inside(STREET.wall)
+/** The Street's blows on him before the top wall, in the take's order, and the steel ball's blow on him: each only where the take names it
+ *  inside this sequence. */
+export const streetBlows = (): number[] => STREET.blows.filter(inside).map((b) => takeAt(b))
+export const steelBlow = (): number | null => (inside(STREET.steel) ? takeAt(STREET.steel) : null)
 /** The frame he strikes the sign You're Fired (sequence 4's name signHit), or -1 where the take does not name it: his aim from the click (ruling
  *  T87 i) reads his own place on that frame, the same point in both sequences. */
 export const signHitAt = (): number => (has('signHit') ? takeAt('signHit') : -1)
 /** True if the take names the event today AND it lies before the sequence's end: a name that has left the take is asked first and never read
  *  (order 698), and a blow the clock gives to the next sequence is not drawn here. */
 export const named = (e: EventId): boolean => has(EVENTS[e]) && takeAt(EVENTS[e]) < takeAt(EVENTS.out)
+/** The frame his fire counts from: the house's kick; on a take that names the steel ball's blow on him, steelHit.1, and with the soft switch
+ *  flameFromSteel on, that blow's frame, asked of the take before it is read. Before it nothing of his fire is called. */
+export const fireFrom = (): number => ((SWITCHES as unknown as Record<string, unknown>).flameFromSteel === true && has('steelHit.1') ? takeAt('steelHit.1') : frameOr(EVENTS.kick))
 /** True where the take hammers him: three blows of the leaf by name, the first on the leaf's own landing (T127 m, o). A take without the third
  *  name is the hold as it stood, and nothing of the hammer is drawn. */
 export const hammer = (): boolean => has(EVENTS.thump3)

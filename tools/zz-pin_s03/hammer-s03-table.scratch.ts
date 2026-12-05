@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD (orders 715 and 716, December 4, 2026). It would replace src/scenes/pinball/s03/table.ts (md5 f190ffd9eaaa34cfe546da2d5449a67e). It is imported by nothing and lies outside src. Below this line the file is the hammer trial as drawn in scratch (md5 2d417143adaf2f3b6ad65e09aa99cf9e on my machine): under the hammer the windows' red dies in three frames and stands fuller on each blow (T127 q). Without the third thump's name it is as it stood.
+// SCRATCH, UNREAD. It would replace src/scenes/pinball/s03/table.ts (md5 f190ffd9eaaa34cfe546da2d5449a67e). It is imported by nothing and lies outside src. Below this line the file is the trial as drawn in scratch (md5 1840da580c40936750b9634b0d4865d3 on my machine): sequence 3's table. Where the take lays steel ball 1 on a frame of the sequence its place is handed to the parts kit's table to draw; a take with no such ball here hands nothing and the table is as it stood. The ball's height is read softly, so the file also builds beside a path file that gives none. It has no switch of its own.
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the table layer, by pin_s03: which behaviour of the table is called on which frame. The behaviours are the
 // pinball builder's; this file says which, when and how far. A plain function of n; no memory. What moves with the world runs on the take's true
 // seconds (timeAt), so it slows with the film in shot 3.3.
@@ -64,9 +64,17 @@ export const roomAt = (n: number): RoomCalls => ({ street: 1, office: 1, firehou
 // THE TABLE: the table-parts kit draws it from the take's names (the firehouse's door shut on houseSlam, shuddering on the thumps, up on houseKick;
 // the right Street flipper answering click1), and the table-lights kit sets every lamp and the room's own light after it. One line each; no level
 // of this cell's own for the dark (the table-lights builder, 3:07 AM MT December 4).
+// THE STEEL BALL IN THIS SEQUENCE: where the take lays steel ball 1 on a frame of this sequence, its place is handed to the kit's
+// table to draw, as sequence 4 hands it: the take's own place on every frame, its middle half a ball over the height the take gives it
+// (the Street's floor where the take gives none). A take with no such ball here hands nothing and the table is as it stood.
+export const steelOn = (n: number): { x: number; y: number; z: number }[] => { const s = steelAt('steel.1', n); return s ? [{ x: s.x, y: s.y, z: ((s as { z?: number }).z ?? floorZ(2)) + 0.5 }] : [] }
 export const draw: Draw = (c, out) => {
-  drawTable(c.n, out)
+  const steel = steelOn(c.n)
+  if (steel.length > 0) drawTable(c.n, out, undefined, { steel })
+  else drawTable(c.n, out)
   all(out, c.n)
 }
 // The ball this sequence draws, for the lens (pin_lens, 3:10 AM MT December 4): the take's path.
 export { ballAt } from '../kit/path'
+import { steelAt } from '../kit/path'
+import { floorZ } from '../../../table/layout'
