@@ -50,8 +50,9 @@ const ASCENT: Glass = { on: 'arena', at: [600, 550], lift: 220, az: -120, el: 0,
 const FISTS: Glass = { on: 'arena', at: [630, 590], lift: 130, az: -140, el: 34, tall: 480, fov: 42, open: 0 }
 const KICK: Glass = { on: 'arena', at: [370, 540], lift: 100, az: -80, el: 32, tall: 340, fov: 40, open: 0 }
 const WHOLE: Glass = { on: 'arena', at: [730, 600], lift: 140, az: -125, el: 36, tall: 600, fov: 65, open: 0 }
-const KNOCK: Glass = { on: 'arena', at: [340, 590], lift: 40, az: -80, el: 4, tall: 280, fov: 50, open: 0 }
-const THROWN: Glass = { on: 'arena', at: [460, 260], lift: 100, az: -100, el: 6, tall: 300, fov: 50, open: 0 }
+const KNOCK: Glass = { on: 'arena', at: [510, 603], lift: 60, az: -121.5, el: 29.4, tall: 514, fov: 84, open: 0 }
+const THROWN: Glass = { on: 'arena', at: [490, 262], lift: 120, az: -101.3, el: 8.1, tall: 348, fov: 34, open: 0 }
+const TURN: Glass = { on: 'arena', at: [500, 432.5], lift: 90, az: -103.4, el: 11.9, tall: 522, fov: 59, open: 0 }
 const SOLE: Glass = { on: 'arena', at: [300, 440], lift: 60, az: -80, el: 4, tall: 335, fov: 30, open: 0 }
 const KNEE: Glass = { on: 'arena', at: [415, 578], lift: 46, az: -131.8, el: 50, tall: 228, fov: 60, open: 0 }
 const COIL: Glass = { on: 'arena', at: [480, 900], lift: 15, az: -100, el: 30, tall: 280, fov: 40, open: 0 }
@@ -84,7 +85,7 @@ export const ROWS53: readonly Row53[] = [
   { id: 'V1-back', from: '30.2+', until: '30.3', a: WHOLE },
   { id: 'V1-whole', from: '30.3', until: '31.1', a: WHOLE },
   { id: 'V2-knock', from: '31.1', until: '31.1+', a: KNOCK },
-  { id: 'V2-run', from: '31.1+', until: '31.3', a: { ...KNOCK, over: [0.1, 0.84], ease: [0, 1] }, b: THROWN },
+  { id: 'V2-run', from: '31.1+', until: '31.3', a: { ...KNOCK, over: [0.349, 0.814], ease: [0, 1] }, via: TURN, b: THROWN },
   { id: 'V2-thrown', from: '31.3', until: '31.4+', a: THROWN },
   { id: 'V2-rocket', from: '31.4+', until: '32.1', a: { ...THROWN, over: [0.34, 0.352] }, b: SOLE },
   { id: 'V2-pillar', from: '32.1', until: '32.3', a: SOLE },
