@@ -324,10 +324,11 @@ const slid = (k: number, frames: number, sharp = 3): number => 1 - (1 - unit(k /
 const knock = (k: number, down: number): number => (k <= 0 ? 0 : k < 1 ? 0.7 * k : k < 2 ? 0.7 + 0.3 * (k - 1) : 1 - ease((k - 2) / down))
 // THE TURN UNDER THE KICK (on trial, see the switch): the kick in the eye turns the hull as it skids, nose up the page: `turn` is how many
 // degrees stand so many frames after the kick (none on the kick's own frame, the first on the frame after and no more for two frames, while its
-// right forefoot is carried in the air past the corner of the plate of the pillar it stands by; then on, less on each frame). It staggers, fires
-// and sets off turned so, to the frame before the beat `until`, on which its first rocket comes down and the view is another: on that beat and
-// after it stands and walks square, the track without the turn. With the turn the kick knocks its place `sets` pixels to its left, whole on the
-// frame after, so that every foot finds a foothold at the turned stand; that too holds to the frame before the same beat.
+// right forefoot is carried in the air past the corner of the plate of the pillar it stands by; then on, less on each frame). It staggers and
+// fires turned so and does not set off: turned, it holds the place its stagger left it, braced on all four feet while its rockets leave, to the
+// frame before the beat `until`, on which its first rocket comes down and the view is another: on that beat and after it stands and walks
+// square, the track without the turn, where that has walked to by then. With the turn the kick knocks its place `sets` pixels to its left,
+// whole on the frame after, so that every foot finds a foothold at the turned stand; that too holds to the frame before the same beat.
 const SPUN = { at: '30.2+', turn: [[0, 0], [1, 6], [2, 6], [3, 6], [4, 10], [5, 13.7], [6, 16.7], [7, 19], [8, 20.7], [9, 21.7], [10, 22]], until: '31.1', sets: 9 } as const
 // A level struck low: there on the first frame, held, then back.
 const dipped = (k: number, held: number, back: number): number => (k <= 0 ? 0 : k < 1 ? k : k <= held ? 1 : 1 - ease((k - held) / back))
@@ -540,9 +541,10 @@ function first(c: Beats, asked: number): EvenBody {
   }
   const stamped = WALK.sinks * bounced(n - stomps[0]!.beat, WALK.every, WALK.dies) * (1 - unit((n - stomps[1]!.starts) / 3))
   fore += WALK.pitch * steps + keyed(n - stomps[0]!.beat, WALK.nods) + keyed(n - stomps[1]!.beat, WALK.ends)
-  // the turn on trial: how much of it stands on this frame
+  // the turn on trial: how much of it stands on this frame; while it stands the hull has not set off, and is where the last skid left it
   const spins = n - c.at(SPUN.at), stands = EVEN.spun && n < c.at(SPUN.until) ? 1 : 0
   const spun = keyed(spins, SPUN.turn) * stands, set = SPUN.sets * unit(spins) * stands
+  if (stands) { wx = x0; wy = y0; walked = 0 }
   const x = wx + bx * late + lx * set, y = wy + by * late + ly * set
   return { x: whole(x), y: whole(y), heading: heading + (spun * Math.PI) / 180, shove: { x: whole(bx * slide), y: whole(by * slide) }, lean: whole(lean), tip: [whole(fore), whole(left)], sag: whole(sag + WALK.dips * steps + stamped), eye, lamps, walked: whole(walked), turret: whole(BAY.open * bay + cannon), old, calm: whole(calm), shed, carriage }
 }
@@ -846,14 +848,14 @@ const DRAGS = { at: BURSTS.at, frames: 4, air: [0], feet: [[-173.1, 179.8, -159.
 // With the turn under the kick on (on trial), the feet do not scrape from the kick on: the turning hull lifts each to a new foothold first, and
 // all four scrape together only from `after` frames after the kick to the skid's end; that is the skid it says then (`feet`: each from the
 // body's place on those frames; read off the posed figure). The footholds it finds before are said with the footfalls (`falls`, as there):
-// those of the turn, the four of its stagger back and the four forward, turned, and the one its walk's first step ends on, turned still.
+// those of the turn, the four of its stagger back and the four forward, turned; none after them, for turned it stands on those footholds to
+// the frame before the beat its first rocket comes down on.
 const TURNED = {
   after: 8, feet: [[-208, 88.6], [-114.1, -199.1], [116.1, 233.8], [264.5, -112.5]],
   falls: [
     ['30.2+', 4, 0, -98, 178], ['30.2+', 4, 1, -51, -162], ['30.2+', 5, 2, 237, 277], ['30.2+', 6, 0, -75, 127], ['30.2+', 7, 3, 407, -70], ['30.2+', 8, 1, 34, -158],
     ['30.3', 9, 1, 88, -158], ['30.3', 10, 0, -7, 130], ['30.3', 10, 3, 466, -72], ['30.3', 12, 2, 317, 274],
-    ['30.3', 19, 0, -57, 130], ['30.3', 19, 2, 268, 274], ['30.3', 20, 1, 38, -158], ['30.3', 20, 3, 417, -72],
-    ['31.1', -1, 0, -97, 125]
+    ['30.3', 19, 0, -57, 130], ['30.3', 19, 2, 268, 274], ['30.3', 20, 1, 38, -158], ['30.3', 20, 3, 417, -72]
   ]
 } as const
 export interface Skid { at: string; from: number; until: number; by: { x: number; y: number }; air: readonly number[]; feet: readonly { from: { x: number; y: number }; to: { x: number; y: number }; until?: number }[] }

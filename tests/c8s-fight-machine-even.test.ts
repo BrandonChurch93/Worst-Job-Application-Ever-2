@@ -5,7 +5,8 @@
 // With ZZ_OUT set the rows about each blow are written to that file (for a report; never kept in the tree).
 import './setup'
 import { createHash } from 'node:crypto'
-import { appendFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 import { PILLARS } from '../src/arena/layout'
@@ -1668,11 +1669,17 @@ describe('the machine of bars 35 to 37, dark, bursting and firing: its moves by 
 })
 
 // THE TURN UNDER THE KICK, on trial: one field of the switch, off as committed. On, the kick of 30.2+ turns the hull as it skids, nose up the
-// page; it staggers and fires turned so, and squares up by itself before its first rocket comes down. Whole frames only: the film has no other.
+// page; it staggers and fires turned so, and holds its ground on all four feet while its rockets leave, to the frame before its first rocket
+// comes down: on that beat the view is another, and it is the track without the turn. Whole frames only: the film has no other.
 describe('the machine of bar 30, turned under the kick: on trial behind its own field', () => {
   const KICK = clock.at('30.2+'), STOOD = clock.at('30.3'), LANDS = clock.at('31.1'), TURN = 22
   const turned = <T>(read: () => T): T => { EVEN.spun = true; try { return read() } finally { EVEN.spun = false } }
   const turn = (n: number): number => ((evenBody(clock, n).heading - Math.PI) * 180) / Math.PI
+  // The one pair of frames no foot check below asks: the last frame it is turned on and the beat's own. Between them the view is another and
+  // every foot stands elsewhere; that pair is asked of the lens's own table, in the last line of this block.
+  const ACROSS: readonly [number, number] = [LANDS - 1, LANDS]
+  // The ten frames before the beat: turned, it holds its ground on them (the track without the turn has set off)
+  const HELD = 10
 
   it('is off as committed, and off its track from 29.1 to eight frames after 31.1 is the track as it stood before the field was there, by hash', () => {
     expect(EVEN.spun).toBe(false)
@@ -1696,13 +1703,21 @@ describe('the machine of bar 30, turned under the kick: on trial behind its own 
       for (const k of [1, 2]) expect(steps[k]!, `step ${k}`).toBeCloseTo(0, 9)
       expect(steps[3]!).toBeLessThan(steps[0]!)
       for (let k = 3; k < 10; k++) { expect(steps[k]!, `step ${k}`).toBeGreaterThan(0); if (k > 3) expect(steps[k]!, `step ${k}`).toBeLessThan(steps[k - 1]!) }
-      // held turned through its stagger, the lid's bang, its bow, the rockets' leaving and the first frames of its walk, to the last frame
-      // before the beat; no frame turns it back: on the beat it stands square
+      // held turned through its stagger, the lid's bang, its bow and the rockets' leaving, to the last frame before the beat; no frame turns
+      // it back: on the beat it stands square
       for (let n = KICK + 10; n <= LANDS - 1; n++) expect(turn(n), `frame ${n}`).toBeCloseTo(TURN, 9)
       expect(turn(LANDS - 0.5)).toBeCloseTo(TURN, 9)
       for (let n = LANDS; n <= OUT; n++) expect(turn(n), `frame ${n}`).toBe(0)
-      // the kick knocks it nine pixels to its left with the turn, and there it stays while it is turned
-      for (let n = KICK + 1; n <= LANDS - 1; n++) { const b = evenBody(clock, n); EVEN.spun = false; const was = evenBody(clock, n); EVEN.spun = true; expect([b.x + b.shove.x - was.x - was.shove.x, b.y + b.shove.y - was.y - was.shove.y].map((v) => Math.round(v * 1e6) / 1e6 + 0), `frame ${n}`).toEqual([0, 9]) }
+      // the kick knocks it nine pixels to its left with the turn, and there it stays while it is turned: nine pixels from the track without
+      // the turn for as long as that stands, and when that sets off, ten frames before the beat, the turned hull does not: it is on every
+      // one of them where it was on the frame before the first
+      const place = (n: number): number[] => { const b = evenBody(clock, n); return [b.x + b.shove.x, b.y + b.shove.y].map((v) => Math.round(v * 1e6) / 1e6 + 0) }
+      const plain = (n: number): number[] => { EVEN.spun = false; try { return place(n) } finally { EVEN.spun = true } }
+      let sets = LANDS - 1
+      while (plain(sets).join() !== plain(sets - 1).join()) sets--
+      expect(sets + 1).toBe(LANDS - HELD)
+      for (let n = KICK + 1; n < LANDS - HELD; n++) { const b = place(n), was = plain(n); expect([Math.round((b[0]! - was[0]!) * 1e6) / 1e6 + 0, Math.round((b[1]! - was[1]!) * 1e6) / 1e6 + 0], `frame ${n}`).toEqual([0, 9]) }
+      for (let n = LANDS - HELD; n <= LANDS - 1; n++) { expect(place(n), `frame ${n}`).toEqual(place(LANDS - HELD - 1)); expect(evenBody(clock, n).walked, `frame ${n}`).toBe(0) }
     })
     expect(on).toEqual(off)
     // and on the beat and the twenty-eight frames after, one by one
@@ -1727,11 +1742,46 @@ describe('the machine of bar 30, turned under the kick: on trial behind its own 
     })
   }, 240000)
 
-  it('says every footfall of the turn: each foot that has been lifted is down on the frame and the place said, none comes down unsaid to the last frame it is turned on, and from the first rocket on the footfalls are those of the track without the turn', () => {
+  it('holds its ground while its rockets leave: turned, all four feet are down on every one of the ten frames before the beat its first rocket comes down on, each where it stood on the frame before them', () => {
+    turned(() => {
+      const stood = posed(LANDS - HELD - 1).feet
+      let high = 0, far = 0
+      for (let n = LANDS - HELD; n <= LANDS - 1; n++) {
+        for (const [i, p] of posed(n).feet.entries()) {
+          high = Math.max(high, p[2]); far = Math.max(far, Math.hypot(p[0] - stood[i]![0], p[1] - stood[i]![1]))
+          expect(p[2], `frame ${n} foot ${i} height`).toBeLessThan(1.5)
+          expect(Math.hypot(p[0] - stood[i]![0], p[1] - stood[i]![1]), `frame ${n} foot ${i} from where it stood`).toBeLessThan(0.5)
+        }
+      }
+      if (process.env.ZZ_OUT) appendFileSync(process.env.ZZ_OUT, `turned, held: on frames ${LANDS - HELD} to ${LANDS - 1} the highest foot is ${high.toFixed(2)} up and the furthest from where it stood ${far.toFixed(2)}; feet on ${LANDS - 1}: ${posed(LANDS - 1).feet.map((p) => `(${p[0].toFixed(0)},${p[1].toFixed(0)}) ${p[2].toFixed(1)} up`).join(' ')}\n`)
+    })
+  }, 240000)
+
+  it('says every footfall of the turn, fourteen: each foot that has been lifted is down on the frame and the place said, none comes down unsaid from the kick to the beat its first rocket comes down on, no foot that stands is carried between two frames but the two the view changes between, and from the first rocket on the footfalls are those of the track without the turn', () => {
     const plain = evenFootfalls(clock)
     turned(() => {
       const all = evenFootfalls(clock), said = all.filter((f) => f.frame > KICK && f.frame < LANDS)
-      expect(said.length).toBe(15)
+      expect(said.length).toBe(14)
+      // Six footfalls of the turn as it was first keyed are not made: the steps that squared the hull up before the beat. Held turned to
+      // the last frame before it, it takes none of them. Each by its frame, its foot and the place it came down on:
+      const gone: readonly (readonly [number, number, number, number])[] = [
+        [LANDS - 5, 1, 697, 372], // the right forefoot, five frames before the beat
+        [LANDS - 5, 2, 977, 808], // the left hind foot, on the same frame
+        [LANDS - 4, 0, 653, 710], // the left forefoot, four frames before
+        [LANDS - 3, 1, 648, 422], // the right forefoot again, three frames before
+        [LANDS - 3, 3, 1078, 415], // the right hind foot, on the same frame
+        [LANDS - 2, 2, 1026, 761] // the left hind foot again, two frames before
+      ]
+      expect(gone.length).toBe(6)
+      for (const [frame, foot, x, y] of gone) {
+        expect(all.some((f) => f.frame === frame && f.foot === foot), `frame ${frame} foot ${foot} said`).toBe(false)
+        // the foot stands, on that frame and the six before it: it is not lifted to come down, there or anywhere
+        expect(Math.max(...[0, 1, 2, 3, 4, 5, 6].map((k) => posed(frame - k).feet[foot]![2])), `frame ${frame} foot ${foot} stands`).toBeLessThan(1.5)
+        expect(x > 0 && x < 1920 && y > 0 && y < 1152, `frame ${frame} foot ${foot} was on the floor`).toBe(true)
+      }
+      // nor the one a first step of a walk would end on, on the frame before the beat (the left forefoot, at 603,660): no footfall at all
+      // is said on the ten frames it holds its ground
+      expect(all.filter((f) => f.frame >= LANDS - HELD && f.frame < LANDS)).toEqual([])
       expect(all.filter((f) => f.frame <= KICK || f.frame >= LANDS)).toEqual(plain.filter((f) => f.frame <= KICK || f.frame >= LANDS))
       for (const f of said) {
         const p = posed(f.frame).feet[f.foot]!
@@ -1740,21 +1790,27 @@ describe('the machine of bar 30, turned under the kick: on trial behind its own 
         expect(Math.max(...[1, 2, 3, 4, 5, 6].map((k) => posed(f.frame - k).feet[f.foot]![2])), `frame ${f.frame} foot ${f.foot} was lifted`).toBeGreaterThan(3)
       }
       const high = [false, false, false, false]
-      for (let n = KICK; n < LANDS; n++) posed(n).feet.forEach((p, i) => {
+      for (let n = KICK; n <= LANDS; n++) posed(n).feet.forEach((p, i) => {
         if (p[2] > 3) high[i] = true
         else if (p[2] < 0.5 && high[i]) { high[i] = false; expect(all.some((f) => f.foot === i && Math.abs(f.frame - n) <= 1), `frame ${n} foot ${i}`).toBe(true) }
       })
       // once the skid is over no foot that stands is carried to another place: a foot on the floor on two frames running has not gone four
-      // pixels between them, staggering, firing or setting off, to the last frame it is turned on (the beat after is another view, and on
-      // it the feet stand where the track without the turn has them)
+      // pixels between them, staggering, firing or holding its ground, through the beat's own frame; the one pair not asked here is the
+      // pair named above (on the beat the view is another, and the feet stand where the track without the turn has them)
       let most = 0
-      for (let n = STOOD + 1; n < LANDS; n++) { const was = posed(n - 1).feet, now = posed(n).feet; now.forEach((p, i) => { if (p[2] < 1.5 && was[i]![2] < 1.5) most = Math.max(most, Math.hypot(p[0] - was[i]![0], p[1] - was[i]![1])) }) }
+      const unasked: [number, number][] = []
+      for (let n = STOOD + 1; n <= LANDS; n++) {
+        if (n === ACROSS[1]) { unasked.push([n - 1, n]); continue }
+        const was = posed(n - 1).feet, now = posed(n).feet
+        now.forEach((p, i) => { if (p[2] < 1.5 && was[i]![2] < 1.5) most = Math.max(most, Math.hypot(p[0] - was[i]![0], p[1] - was[i]![1])) })
+      }
+      expect(unasked).toEqual([ACROSS])
       if (process.env.ZZ_OUT) appendFileSync(process.env.ZZ_OUT, `turned: the furthest a standing foot goes in a frame after the skid: ${most.toFixed(2)}\n`)
       expect(most).toBeLessThan(4)
     })
   }, 240000)
 
-  it('sets no sole down in a pillar\'s plate while it turns: every solid piece of every foot whose underside is lower than a plate is high lies clear of every plate, a piece that passes over one is carried well over its top, and no foot that stays by the floor is put in another place in one frame, turned, from the frame before the kick to the frame its first rocket comes down', () => {
+  it('sets no sole down in a pillar\'s plate while it turns: every solid piece of every foot whose underside is lower than a plate is high lies clear of every plate, a piece that passes over one is carried well over its top, and no foot that stays by the floor is put in another place in one frame but between the two frames the view changes between, turned, from the frame before the kick to the frame its first rocket comes down', () => {
     // a foot's solid pieces as posed: the underside of each (the four lowest corners of its box, and the points between them) on the page
     const pieces = (i: number): { low: number; under: [number, number][] }[] => {
       const out: { low: number; under: [number, number][] }[] = []
@@ -1781,8 +1837,12 @@ describe('the machine of bar 30, turned under the kick: on trial behind its own 
       let was = posed(KICK - 2).feet, over = 0, most = 0
       const skid = [0, 0, 0]
       const drags: string[] = []
+      const unasked: [number, number][] = []
       for (let n = KICK - 1; n <= LANDS; n++) {
         const now = posed(n).feet
+        // the pair named above is the one pair of frames this check does not ask
+        const cut = n === ACROSS[1]
+        if (cut) unasked.push([n - 1, n])
         for (let i = 0; i < 4; i++) {
           const parts = pieces(i)
           expect(parts.length, `frame ${n} foot ${i}`).toBeGreaterThanOrEqual(1)
@@ -1792,7 +1852,7 @@ describe('the machine of bar 30, turned under the kick: on trial behind its own 
             else if (deep > 0) { over++; expect(part.low - 7, `frame ${n} foot ${i} over a plate`).toBeGreaterThanOrEqual(5) }
           }
           // by the floor on both frames: under five pixels up
-          if (n < LANDS && now[i]![2] < 5 && was[i]![2] < 5) {
+          if (!cut && now[i]![2] < 5 && was[i]![2] < 5) {
             const by = Math.hypot(now[i]![0] - was[i]![0], now[i]![1] - was[i]![1])
             if (by > 12) drags.push(`${n} f${i} ${by.toFixed(1)}`)
             if (n > KICK + 3) most = Math.max(most, by); else if (n > KICK) skid[n - KICK - 1] = Math.max(skid[n - KICK - 1]!, by)
@@ -1801,6 +1861,7 @@ describe('the machine of bar 30, turned under the kick: on trial behind its own 
         was = now
       }
       if (process.env.ZZ_OUT) appendFileSync(process.env.ZZ_OUT, `turned: pieces carried over a plate ${over}; by the floor, furthest in a frame: ${skid.map((v) => v.toFixed(2)).join(', ')} on the three frames after the kick, ${most.toFixed(2)} after; over 12: ${drags.join(', ')}\n`)
+      expect(unasked).toEqual([ACROSS])
       // a forefoot is carried over the corner of a plate on the frames after the kick, not round it
       expect(over).toBeGreaterThanOrEqual(1)
       // the blow's skid drags the two hind feet over the floor on the three frames after the kick, the furthest on the first, less on each;
@@ -1843,5 +1904,25 @@ describe('the machine of bar 30, turned under the kick: on trial behind its own 
       }
       if (process.env.ZZ_OUT) appendFileSync(process.env.ZZ_OUT, `TURNED, AT REST BY FOUR PIXELS, frames ${KICK} to ${LANDS}: longest run ${longest} frames, ${ends - longest + 1} to ${ends}\n`)
     })
+  }, 240000)
+
+  // THE PAIR ACROSS THE BEAT, asked of the lens's own table of rows. That table is another file's and is not in every tree: where it is missing
+  // this line is skipped, by its name; in a tree that holds it the line runs, and writes the rows it read to the log. It fails where the table
+  // is there, a foot by the floor (under five pixels up on both frames) goes four pixels or more between the two frames, and the table does
+  // not end one row on that beat and start another, with another lens, on it.
+  const LENS_ROWS = path.join(__dirname, '..', 'src', 'scenes', 'fight', 'kit', 'lens53.ts')
+  it.skipIf(!existsSync(LENS_ROWS))('JOIN ONLY, skipped where src/scenes/fight/kit/lens53.ts is not in the tree: between the last frame it is turned on and the beat of 31.1 either no foot by the floor goes four pixels or more, or the lens\'s table ends one row on 31.1 and starts another row, with another lens, on 31.1', async () => {
+    const table = (await import(/* @vite-ignore */ LENS_ROWS)) as { ROWS53?: readonly { id: string; from: string; until: string; a: unknown; b?: unknown }[] }
+    const rows = table.ROWS53 ?? []
+    const ends = rows.filter((r) => r.until === '31.1'), starts = rows.filter((r) => r.from === '31.1')
+    const cuts = ends.length === 1 && starts.length === 1 && ends[0]!.id !== starts[0]!.id && JSON.stringify(ends[0]!.b ?? ends[0]!.a) !== JSON.stringify(starts[0]!.a)
+    const goes = turned(() => {
+      const was = posed(ACROSS[0]).feet, now = posed(ACROSS[1]).feet
+      return Math.max(...now.map((p, i) => (p[2] < 5 && was[i]![2] < 5 ? Math.hypot(p[0] - was[i]![0], p[1] - was[i]![1]) : 0)))
+    })
+    const line = `JOIN LINE RAN on frames ${ACROSS[0]} and ${ACROSS[1]}: the lens's table has ${rows.length} rows; ending on 31.1: ${ends.map((r) => r.id).join(', ') || 'none'}; starting on 31.1: ${starts.map((r) => r.id).join(', ') || 'none'}; another lens: ${cuts ? 'yes' : 'no'}; the furthest a foot by the floor goes between the two frames: ${goes.toFixed(1)} pixels`
+    console.log(line)
+    if (process.env.ZZ_OUT) appendFileSync(process.env.ZZ_OUT, `${line}\n`)
+    expect(goes < 4 || cuts, line).toBe(true)
   }, 240000)
 })
