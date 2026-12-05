@@ -22,6 +22,7 @@ import path from 'node:path'
 import { args, at, readJson } from './lib/paths.mjs'
 import { openSession, readCanvas } from './lib/capture.mjs'
 import { builtSetting } from './lib/hashes.mjs'
+import { switchWords } from './lib/switch-words.mjs'
 
 const a = args()
 const stop = (m) => { console.error(`scene-frames: ${m}`); process.exit(1) }
@@ -62,6 +63,8 @@ const tier = String(a.tier ?? 'draft')
 let session = await open()
 const moments = readJson(at('config', 'showcase.json')).tiers?.[tier]?.samplesPerFrame
 console.log(`scene-frames: THIS DRAW IS ${builtSetting(at()).toUpperCase()} (the fire setting of the build in dist/), tier ${tier}, ${moments ?? 'an unknown count of'} moments a frame`)
+const words = switchWords(at(), id)
+console.log(`scene-frames: ${words.home ? `the switch file ${words.home} holds ${words.held.length} words` : 'this scene has no switch file'}; ${words.lacking.length} WORDS READ AND LACKING${words.lacking.length ? `: ${words.lacking.map((l) => l.word).join(', ')}` : ''}; ${words.unread.length} reads by a key the text does not show (this reads the source as text and can miss a new way of writing a read)`)
 let frames = []
 let trackAt = null
 try {
