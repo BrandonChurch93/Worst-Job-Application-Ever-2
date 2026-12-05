@@ -71,7 +71,7 @@ describe("the film's arrow across every page turn", () => {
 
   // A lifted arrow stands in the room while the slab turns under it. On every frame of a turn it stands higher than the slab's body under its figure, by the numbers of src/stage/stage.ts,
   // and across the seam it is drawn on the place of the frame before, and on every frame within 2 parts in 100 of the size of the frame before: standing nearer the eye never moves it or makes it larger.
-  // The careers page's arrow rides its slab into step 1 and is drawn small with it near edge on: by the Builder's ruling of 17:58 UTC, November 28, it is exempt from the rule of size.
+  // The careers page's arrow rides its slab into step 1 and is drawn small with it near edge on: it is exempt from the rule of size.
   for (const s of all.filter((t) => t.lifted)) {
     it(`from ${s.from} to ${s.to} the lifted arrow stands clear of the slab on every frame of the turn, and is drawn as large as on the frame before`, () => {
       const frames = s.turning.slice(1)
@@ -91,7 +91,7 @@ describe("the film's arrow across every page turn", () => {
     })
   }
 
-  // By the Builder's ruling of about 20:38 UTC, November 28 (B4): the boss page leaves with its finish figure drawn in the arrow's place. The Decision page's arrow begins with its middle where the body of that figure lay with its slab edge on,
+  // The boss page leaves with its finish figure drawn in the arrow's place. The Decision page's arrow begins with its middle where the body of that figure lay with its slab edge on,
   // and closes on its own place, 960, 540, by the ease of CLOSES: a first step of 38 px at most, no step larger than the one before, there 14 frames after the first.
   for (const s of all.filter((t) => FIGURE_ON.includes(t.from))) {
     it(`from ${s.from} to ${s.to} the arrow begins where the body of the figure lay and closes on its own place in ${CLOSES.frames} frames`, () => {
@@ -247,7 +247,7 @@ const visit = (own: ((after: number, bot: Pointer) => Pointer) | null, told?: To
 const far = (a: { sx: number; sy: number }, b: { sx: number; sy: number }): number => Math.hypot(a.sx - b.sx, a.sy - b.sy)
 const stride = (rows: Shown[], k: number): number => far(rows[k]!, rows[k - 1]!)
 
-// The careers page takes the arrow from the hand for its button, so it leaves with the arrow where the page had it. By the Builder's rulings of 20:38, 21:06, 21:29 and 23:32 UTC, November 28, and of the answers to the notes that followed:
+// The careers page takes the arrow from the hand for its button, so it leaves with the arrow where the page had it. What is held of that turn:
 // the arriving arrow begins with its middle where the leaving one's middle lay with its slab edge on; it is drawn as far from the hand's own arrow of each frame, as that lies on the coming slab, as the ease leaves of the gap of the first frame; in 14 frames the gap is closed and from then on it is the hand's own arrow.
 // The gap's steps hold level and then land as a cubic: they never grow, the last is 1 px at most. The first step on the screen, the slab's carry counted in, is 38 px at most where the gap allows it; a larger gap has a first step of at most 1.5 times its even share.
 // `own` says the drawn arrow is the body's pose, as every other turn of the running site draws it, the hop of the seat apart, which is in `lift`.
@@ -377,7 +377,7 @@ describe('on the running site the arrow of a page that had taken it comes back t
 // The keen visitor to the end of the boss page, which leaves with its finish figure drawn in the arrow's place. `mid` is the middle of the arrow as drawn, `own` that of the hand's own arrow of the step.
 // `late` holds the end of the boss page back that many steps: a made-up visit, which puts the seam on another phase of the drawn frames. A drawn frame is a step that PER divides.
 // `at` is the seam's own step, the first of the Decision page, on which its slab is edge on. `early` are the steps after it up to the first drawn one, `rows` the drawn frames from that one on. `fig` is the place of the figure on the last step of the boss page.
-// `is` says the drawn arrow is the hand's own, its height apart and the slide of the thing under the hand apart: by the Builder's ruling of 18:35 UTC, November 29, an arrow that lies on a thing takes the thing's whole motion on the seat, and its y is held to the view's own slide (ownButRide), and `own` is the middle of the hand's own arrow carried by that slide, so that the 1 px between the two is asked as before.
+// `is` says the drawn arrow is the hand's own, its height apart and the slide of the thing under the hand apart: an arrow that lies on a thing takes the thing's whole motion on the seat, and its y is held to the view's own slide (ownButRide), and `own` is the middle of the hand's own arrow carried by that slide, so that the 1 px between the two is asked as before.
 interface Stood { step: number; turn: number; rides: boolean; mid: { sx: number; sy: number }; own: { sx: number; sy: number }; is: boolean; lift: number }
 interface Arrives { late: number; phase: number; fig: { sx: number; sy: number } | null; at: Stood; early: Stood[]; rows: Stood[] }
 // Steps the visit is run on at a time before the boss page turns away, fewer than a turn has.
@@ -427,7 +427,7 @@ const toDecision = (late: number): Arrives => {
   return { late, phase: n % PER, fig, at, early, rows }
 }
 
-// By the same ruling, on the running site: the Decision page's arrow begins with its middle where the body of the boss page's figure lay with its slab edge on, and closes on the hand's own arrow as the careers turn does.
+// On the running site too the Decision page's arrow begins with its middle where the body of the boss page's figure lay with its slab edge on, and closes on the hand's own arrow as the careers turn does.
 // The seam falls on whatever step the visit brings it to, on a drawn frame or between two. The stage counts from the seam's own step: on that step the coming slab is exactly edge on, the arrow lies in it at its own height, straight over the figure's place, and so not on it up and down;
 // from the step after to the first drawn frame, 1 to 4 steps on, the arrow lies on the figure's place; the fourteen frames are counted from that frame, and its fourteenth is the last that is not the hand's own arrow.
 // So the first drawn frame of the Decision page is the seam itself when the seam falls on a drawn frame, the slab edge on; else it is the frame that first shows the arrow on the figure's place, the slab up to 3 steps of its turn from edge on.
@@ -487,7 +487,7 @@ describe('on the running site the arrow of the Decision page comes from the figu
   })
 })
 
-// By the Builder's ruling of 03:19 UTC, November 29, on change note 002 B9: under a hand that has the arrow, step 1 and step 2 leave with the arrow riding its slab, and a slab changes sides at the seam, so the arrow went up to 262 px over the screen between two frames. The place it lay on with its slab edge on is now where the arrow of the coming page begins, and it closes on the hand's own arrow as after the careers page.
+// Under a hand that has the arrow, step 1 and step 2 leave with the arrow riding its slab, and a slab changes sides at the seam, so the arrow went up to 262 px over the screen between two frames. The place it lay on with its slab edge on is now where the arrow of the coming page begins, and it closes on the hand's own arrow as after the careers page.
 // The seam is put on the four phases by ending the page 0 to 3 steps later. A row is a drawn frame; the seam's own step is kept apart, as it is a drawn frame in one visit of the four.
 // `own` says the drawn arrow is the hand's own, its height apart and the slide of the thing under the hand apart, held to the view's own slide as for the Decision page above (ownButRide).
 interface Drawn { step: number; page: string; turning: boolean; turn: number; rides: boolean; sx: number; sy: number; lift: number; cap: number; z: number; x: number; y: number; own: boolean; edge: { sx: number; sy: number } }
@@ -607,7 +607,7 @@ describe('on the running site the arrow under a hand that has it is carried acro
   }
 })
 
-// By the Builder's order of 03:50 UTC, November 29: step 3 leaves to the boss page the same way. The keen and the clumsy visit see the page's film out and press Continue on its result card; the random and the skipper visit leave it by the skip. The skipper's jump was under its largest leaving step before, and has to stay there.
+// Step 3 leaves to the boss page the same way. The keen and the clumsy visit see the page's film out and press Continue on its result card; the random and the skipper visit leave it by the skip. The skipper's jump was under its largest leaving step before, and has to stay there.
 describe('on the running site the arrow under a hand that has it is carried across the turn of step 3 to the boss page, on whatever step the seam falls', () => {
   for (const bot of ['keen', 'clumsy', 'random', 'skipper'] as const) {
     const visits = LATE.map((late) => across(bot, 'pinball', late))

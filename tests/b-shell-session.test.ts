@@ -15,7 +15,7 @@ import { filmFlow, filmOptions, ScriptDriver, Stage } from '../src/stage/stage'
 import type { Shape } from '../src/stage/types'
 import type { RealContext } from '../src/real/types'
 
-// A picture of the film is a function of its frame alone (the Builder's order of 04:13Z, after tests/b-boss-session.test.ts).
+// A picture of the film is a function of its frame alone (as in tests/b-boss-session.test.ts).
 // The renderer culls and sorts a thing drawn as instances by a sphere it keeps. The table's bumpers and drop targets are culled by it, and their instances move after it is worked out.
 const FILM = { first: 4758, rate: 60 }
 const MOMENTS = { rest: 5300, plates: 5845, bumpers: 5870, later: 6060 }

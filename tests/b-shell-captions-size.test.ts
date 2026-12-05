@@ -17,7 +17,7 @@ const mark = (narration as unknown as { pauseMark: string }).pauseMark
 // The film's own words on screen: a line with an entry there is shown by its phrases, a line that builds on marks with all the words said up to each step.
 const screenFile = JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-screen.json'), 'utf8')) as { lines: Record<string, { phrases: { words: string }[] }>; marked?: { key: string; held?: string; phrases: { words: string }[] }[] }
 const screen = screenFile.lines
-// Follows the partner's ruling of December 2, 8:11 PM MT: an approved text no take is laid for (marked in the screen file) is shown with no voice by its own phrases, where the kept list says it is shown (tests/b-shell-screen-words.test.ts holds the list to that).
+// A text no take is laid for (marked in the screen file) is shown with no voice by its own phrases, where the kept list says it is shown (tests/b-shell-screen-words.test.ts holds the list to that).
 const marked = Object.fromEntries((screenFile.marked ?? []).map((m) => [m.key, m]))
 const rowOf = (key: string): Row => {
   const beat = key.slice(0, key.lastIndexOf('.'))

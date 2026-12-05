@@ -19,7 +19,7 @@ interface Kept { key: string; phrase: number; words: string; page: string; lower
 interface KeptList { size: { width: number; height: number }; captions: Kept[]; holes: { looked: string; frames: { key: string; frame: number }[] } }
 const read = (name: string) => JSON.parse(readFileSync(path.resolve(__dirname, `../pipeline/change002/${name}.json`), 'utf8')) as KeptList
 const lists = [read('shell-film-captions'), read('shell-film-captions-960x540')]
-// Follows the Builder's word of December 2, 9:03 PM MT: line N3, shown with no voice, lies at the place over the keyboard, which the film's screen file names for it; a line the screen file names a place for keeps that place.
+// Line N3, shown with no voice, lies at the place over the keyboard, which the film's screen file names for it; a line the screen file names a place for keeps that place.
 const placed: Record<string, string> = Object.fromEntries(((JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-screen.json'), 'utf8')) as { marked?: { key: string; place?: string }[] }).marked ?? []).filter((m) => m.place !== undefined).map((m) => [m.key, m.place!]))
 const unitOf = (key: string): string => config.film.beats.find((b) => b.id === key.slice(0, key.lastIndexOf('.')))!.unit
 

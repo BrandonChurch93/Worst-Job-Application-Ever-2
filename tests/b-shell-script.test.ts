@@ -314,7 +314,7 @@ describe('change note 003: no line talks over another', () => {
     s.event(ev('page-turn', 'marketing'), 'live')
     ctx.currentTime = turn + LIVE.openingFadeSeconds + gap / 2
     s.event(ev('candidate-sensed', 'step1'), 'live')
-    // Line 1 belongs to the careers page (ruling of 03:02Z): the turn ends it over LIVE.openingFadeSeconds, and line 2 waits for that end and the gap.
+    // Line 1 belongs to the careers page: the turn ends it over LIVE.openingFadeSeconds, and line 2 waits for that end and the gap.
     const after = turn + LIVE.openingFadeSeconds + gap
     expect(booked(s)).toEqual([[id('marketing.stroll.0'), W], [id('step1.firstName.0'), near(after)]])
     ctx.currentTime = after + 0.1

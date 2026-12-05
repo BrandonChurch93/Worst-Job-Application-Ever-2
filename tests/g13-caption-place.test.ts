@@ -80,7 +80,7 @@ describe('the caption panel on the careers page', () => {
   it('gives each phrase of the film\'s line 1 the place of the film\'s own scroll at its first frame and leaves line 9, said through the turn of the page, at the usual low place, in both kept lists', () => {
     const film = new Stage({ mode: 'film', flow: wholeFilmFlow(), pages, driver: new ScriptDriver(), film: { arrive: false, leave: false } })
     const line1 = lists[0]!.captions.filter((x) => x.key === 'marketing.stroll.0')
-    // Follows the partner's ruling of December 2, 8:11 PM MT: line N1 is shown with no voice at the foot of this page, so it takes its place by the film's own scroll as line 1 does.
+    // Line N1 is shown with no voice at the foot of this page, so it takes its place by the film's own scroll as line 1 does.
     const scrolled = ['marketing.stroll.0', 'marketing.apply.N1']
     film.advance(Math.ceil((Math.max(...lists[0]!.captions.filter((x) => scrolled.includes(x.key)).map((x) => x.first)) / lists[0]!.fps + 1) * stepHz))
     for (const list of lists) {

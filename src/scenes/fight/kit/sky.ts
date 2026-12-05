@@ -8,7 +8,7 @@ import type { BossView } from '../../../boss/view'
 import { config } from '../../../config'
 import type { PartMaker } from '../../../real/types'
 import type { Shape } from '../../../stage/types'
-import { clock, PLAN } from '../clock/now'
+import { clock, cut55, plan53, PLAN } from '../clock/now'
 import { FOLDERS, type At, type Cell } from '../contract'
 
 const { GRID, ramp, since } = clock
@@ -24,6 +24,26 @@ const on = (place: string): string => {
   const there = ON53[place]
   if (there === undefined) throw new Error(`fight sky: "${place}" has no place on the cut of 53 bars`)
   return there
+}
+
+// A clock the sky is read by, and the name a place of this file has on it. OWN: the clock that plays. OLD: on the cut of 53 bars the clock of the
+// 55-bar cut, with each place under the number it is written with there.
+type Reader = { ramp: (n: number, from: string, until: string) => number; since: (n: number, place: string) => number; fps: number; name: (place: string) => string }
+const OWN: Reader = { ramp, since, fps: GRID.fps, name: (place) => place }
+const WAS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(ON53).map(([was, is]) => [is, was]))
+const OLD: Reader = PLAN !== 'plan53' ? OWN : {
+  ramp: cut55.ramp, since: cut55.since, fps: cut55.GRID.fps,
+  name: (place) => { const was = WAS[place]; if (was === undefined) throw new Error(`fight sky: "${place}" has no place on the 55-bar cut`); return was }
+}
+
+// The sequences of the cut of 53 bars whose frames are carried whole from the 55-bar cut. On a frame of theirs the sky is read by that cut's clock at
+// the frame carried there, so that it is what that cut has on that frame, its drift too. The drift then steps where the carried frames step. A frame
+// carried past that cut's end takes its last frame. -1: not a carried frame.
+const CARRIED: readonly string[] = ['n1', 'n3', 'n5', 'n6']
+export function carriedFrame(a: At): number {
+  if (PLAN !== 'plan53' || !CARRIED.includes(a.seq)) return -1
+  const there = plan53.today(a.scene)
+  return there ? cut55.acted(Math.min(there.frame, cut55.GRID.frames - 1)) : -1
 }
 
 // The sky of the fight. Every number of this file is the sky helper's own pick, and so is its use of the old film's room light for the dusk of each part.
@@ -84,10 +104,11 @@ export const SKY = {
 export interface SkyState { storm: number; dark: number; flash: number; ring: number; seconds: number; stroke: number; x: number; y: number; heavy: number; hard: number }
 
 // The frames since each strike of a white began (negative: not yet), with its share of the white's strength.
-const strikes = (n: number, w: (typeof SKY.whites)[number]): { f: number; share: number }[] =>
-  (w.bolt ?? [0]).map((_, i) => ({ f: since(n, w.at) - Math.round(i * SKY.strike.again * GRID.fps), share: w.bolt ? SKY.strike.share[i] ?? 0 : 1 }))
+const strikes = (n: number, w: (typeof SKY.whites)[number], r: Reader): { f: number; share: number }[] =>
+  (w.bolt ?? [0]).map((_, i) => ({ f: r.since(n, r.name(w.at)) - Math.round(i * SKY.strike.again * r.fps), share: w.bolt ? SKY.strike.share[i] ?? 0 : 1 }))
 
-export function skyAt(n: number): SkyState {
+export function skyAt(n: number, r: Reader = OWN): SkyState {
+  const ramp = (f: number, from: string, until: string): number => r.ramp(f, r.name(from), r.name(until))
   const storm = ramp(n, SKY.comes[0], SKY.comes[1])
   const knots = SKY.dusk.map(([at, v]) => [at, Math.max(v, SKY.least)] as const)
   let dark = knots[0]![1]
@@ -95,8 +116,8 @@ export function skyAt(n: number): SkyState {
   dark += (SKY.settles[1] - knots[knots.length - 1]![1]) * ramp(n, knots[knots.length - 1]![0], SKY.settles[0])
   let flash = 0, stroke = -1
   SKY.whites.forEach((w, i) => {
-    for (const s of strikes(n, w)) {
-      const k = s.f < 0 ? 0 : w.strong * s.share * Math.exp(-s.f / GRID.fps / w.dies)
+    for (const s of strikes(n, w, r)) {
+      const k = s.f < 0 ? 0 : w.strong * s.share * Math.exp(-s.f / r.fps / w.dies)
       if (k > flash) { flash = k; stroke = i }
     }
   })
@@ -105,17 +126,17 @@ export function skyAt(n: number): SkyState {
   const ring = ramp(n, SKY.ring.opens[0], SKY.ring.opens[1]) * (1 - ramp(n, SKY.ring.closes[0], SKY.ring.closes[1]))
   const heavy = storm * Math.min(1, Math.max(0, (1 - dark) / (1 - SKY.least))) * (1 - ramp(n, SKY.night[0], SKY.night[1]))
   const hard = storm * (1 - ramp(n, SKY.leaves[0], SKY.leaves[1]))
-  return { storm, dark: storm * dark, flash, ring, seconds: n / GRID.fps, stroke, x: over[0], y: over[1], heavy, hard }
+  return { storm, dark: storm * dark, flash, ring, seconds: n / r.fps, stroke, x: over[0], y: over[1], heavy, hard }
 }
 
 // THE OLD FILM'S FRAME FOR THE BOLT. The old sky draws a stroke of lightning only
 // at a frame of the old film. For the frames a bolt of a marked white stands, and for no other, the sky's own posing is given the old film's frame of the
 // stroke of his power-up that strike borrows, counted on from the strike's first frame; -1 on every other frame, where the old film's frame is not touched.
-export function oldFrameAt(n: number): number {
-  const old = pulses(), stands = Math.round(SKY.strike.stands * GRID.fps)
+export function oldFrameAt(n: number, r: Reader = OWN): number {
+  const old = pulses(), stands = Math.round(SKY.strike.stands * r.fps)
   for (const w of SKY.whites) {
     if (!w.bolt) continue
-    const all = strikes(n, w)
+    const all = strikes(n, w, r)
     for (let i = 0; i < all.length; i++) {
       const f = all[i]!.f, at = old[w.bolt[i]!]
       if (f >= 0 && f < stands && at !== undefined) return at + Math.floor(f)
@@ -128,15 +149,15 @@ export function oldFrameAt(n: number): number {
 // the bolt: cut off there, the things it had lit went dark in one frame. From the frame after, the same lamp is kept alight from the same place and dies
 // as the white on the floor dies. `k`: on the frames a bolt stands, the strike's share; after them, that share fallen away since the bolt's last frame.
 // `of`: the old film's frame of the bolt's last frame so far, from which its place and the lamp's strength there are read; -1 with no light left.
-export function lampAt(n: number): { k: number; of: number } {
-  const old = pulses(), stands = Math.round(SKY.strike.stands * GRID.fps)
+export function lampAt(n: number, r: Reader = OWN): { k: number; of: number } {
+  const old = pulses(), stands = Math.round(SKY.strike.stands * r.fps)
   let k = 0, of = -1
   for (const w of SKY.whites) {
     if (!w.bolt) continue
-    strikes(n, w).forEach((s, i) => {
+    strikes(n, w, r).forEach((s, i) => {
       const at = old[w.bolt![i]!]
       if (s.f < 0 || at === undefined) return
-      k = s.f < stands ? s.share : s.share * Math.exp(-(s.f - stands + 1) / GRID.fps / w.dies)
+      k = s.f < stands ? s.share : s.share * Math.exp(-(s.f - stands + 1) / r.fps / w.dies)
       of = at + Math.min(Math.floor(s.f), stands - 1)
     })
   }
@@ -175,8 +196,9 @@ export function skyLow(a: At): number {
 export const PART = 'fight-sky'
 
 export const skyShape = (a: At): Shape => {
-  const s = skyAt(a.n), lamp = lampAt(a.n)
-  return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [s.storm, s.dark, s.flash, s.ring, s.seconds, skyLow(a), s.stroke, s.x, s.y, oldFrameAt(a.n), s.heavy, s.hard, lamp.k, lamp.of] }
+  const there = carriedFrame(a), n = there < 0 ? a.n : there, r = there < 0 ? OWN : OLD
+  const s = skyAt(n, r), lamp = lampAt(n, r)
+  return { id: PART, part: PART, kind: 'anchor', x: 0, y: 0, w: 1920, h: 1080, z0: 0, z1: 0, tone: 'dark', v: [s.storm, s.dark, s.flash, s.ring, s.seconds, skyLow(a), s.stroke, s.x, s.y, oldFrameAt(n, r), s.heavy, s.hard, lamp.k, lamp.of] }
 }
 
 const viewOf = (form: number, lost: number, seconds: number): BossView => {

@@ -97,7 +97,7 @@ describe('the caption at the foot of the careers page', () => {
       expect(960 - wide / 2).toBeGreaterThanOrEqual(tagline.x + tagline.w + CLEAR)
       expect(960 + wide / 2).toBeLessThanOrEqual(credit.x - CLEAR)
     }
-    // Follows the partner's ruling of December 2, 8:11 PM MT and the Builder's word of 9:03 PM MT: line N1 is shown with no voice at the foot, wider than that room, its place fault named.
+    // Line N1 is shown with no voice at the foot, wider than that room, its place fault named.
     // So of its panels this is asked: at the foot each meets no word of the footer, not the button and not the line under it.
     const n1 = careers.filter((c) => c.key === LINE_N1)
     expect(n1.length).toBe(2)

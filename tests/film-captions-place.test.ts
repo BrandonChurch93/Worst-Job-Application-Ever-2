@@ -28,8 +28,8 @@ const screen = JSON.parse(readFileSync(path.resolve(__dirname, '../content/film-
 const lines = timedLines(config, script).map((l) => ({ id: filmLineId(l.beat, l.index), frame: Math.round(l.start * fps) }))
 const cutMarks = cut.events.map((e) => ({ name: e.name, beat: e.beat, frame: markFrame(e.seconds, fps), listFrame: e.frame }))
 const voiced = screenCaptions(filmCaptions(lines, fps, undefined, marks), lines, fps, screen, cutMarks)
-// Follows the partner's ruling of December 2, 8:11 PM MT: an approved text no take is laid for (marked in the screen file) is shown with no voice on its mark, so the film's list is the spoken lines' and those.
-// A marked line may name its place, and the screen file may give that place a lower edge of the film's own, as N3's band of step 1 (the Builder, December 2, 10:56 PM MT).
+// A text no take is laid for (marked in the screen file) is shown with no voice on its mark, so the film's list is the spoken lines' and those.
+// A marked line may name its place, and the screen file may give that place a lower edge of the film's own, as N3's band of step 1.
 const placed: Record<string, string> = Object.fromEntries((screen.marked ?? []).filter((m) => m.place !== undefined).map((m) => [m.key, m.place!]))
 const now: typeof voiced = [...voiced, ...markedCaptions(screen, fps, cutMarks, [], voiced)].sort((p, q) => p.first - q.first)
 const unitOf = (key: string): string => config.film.beats.find((b) => b.id === key.slice(0, key.lastIndexOf('.')))!.unit

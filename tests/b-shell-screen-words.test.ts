@@ -37,16 +37,16 @@ const BREAK_SECONDS = 0.15
 // Line 8 also keeps its cuts after "consideration," and after "company" from before: joined, its first panel hid words of the Decision page on frames 13540 and 13567 while the lens pushed in under it.
 // The four approved texts no take is laid for are shown with no voice, for the review film of December 3 alone: each on its mark of the cut list, in the beat its key begins with.
 // N1 ends 32 frames before the press on Apply, so that the arrow on its way to the button does not pass under its panel; the other three begin on their mark.
-// By the Builder's word of December 2, 9:03 PM MT. N3 lies in the band of step 1 between the heading and the field, a place of the film's own (his word of 10:56 PM MT): over the keyboard the arrow stood under it.
+// N3 lies in the band of step 1 between the heading and the field, a place of the film's own: over the keyboard the arrow stood under it.
 const MARKED: Record<string, { key: string; begins?: string; ends?: string; early?: number; place?: string }> = {
   N1: { key: 'marketing.apply.N1', ends: 'button-press', early: 0.5333 },
   N3: { key: 'step1.email.N3', begins: 'slab-drop', place: 'step1.band' },
   N4: { key: 'step1.tug.N4', begins: 'arms-out' },
   B1: { key: 'boss.unfold.B1', begins: 'arena-split' },
 }
-// A marked line the screen file holds back is not shown; none is (the Builder's word of December 2, 9:03 PM MT: a placement fault is named and keeps no line out).
+// A marked line the screen file holds back is not shown; none is: a placement fault is named and keeps no line out.
 const HELD: string[] = []
-// N1's second phrase is ended early for the arrow and so stands off the pace, at 20.1 characters a second: the second its last phrase ends on (the Builder, December 2, 9:03 PM MT).
+// N1's second phrase is ended early for the arrow and so stands off the pace, at 20.1 characters a second: the second its last phrase ends on.
 const OFF_PACE: Record<string, number> = { 'N1 1': 4.4333 }
 // With no recording they are timed at the narrator's pace on the laid takes that say the approved words: this many characters a second, spaces counted, and the screen clear this long between two phrases of one sentence.
 const PACE = { charactersASecond: 16.45, clauseGapSeconds: 0.1 }
@@ -178,7 +178,7 @@ describe('the words on screen of the film, kept apart from the text for the voic
     }
   })
 
-  // By the Builder's word of December 2, 11:59 PM MT: line 3 stands 105 px right of the middle at 960 on the frames the arrow was counted clear of that place, and in the middle on any others.
+  // Line 3 stands 105 px right of the middle at 960 on the frames the arrow was counted clear of that place, and in the middle on any others.
   it('moves a phrase aside on exactly the frames its place was counted on, by the same step in both kept lists, and leaves every other phrase in the middle', () => {
     expect(Object.fromEntries((screen.places?.aside ?? []).map((p) => [`${p.key} ${p.phrase}`, [...p.frames, p.right]]))).toEqual({ 'step1.shredded.0 0': [2821, 3003, 210] })
     for (const p of screen.places?.aside ?? []) {
