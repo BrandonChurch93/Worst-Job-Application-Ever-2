@@ -1,5 +1,5 @@
 {
- "note": "A border out is the next sequence's border in. 5.1 and 9.1 are carried by script from the 55-bar cut (bars 1 to 8 are the same bars). The others are typed from the planners' rows and the director's rulings of December 4, in the keeper's words.",
+ "note": "A border out is the next sequence's border in. 5.1 and 9.1 are carried by script from the 55-bar cut (bars 1 to 8 are the same bars). 42.1 and 46.1 are carried from it too, since the pictures of bars 42 to 53 are that cut's: their five fields word for word but for four bracketed marks, their late lines retyped as plain state, their heads as this plan names its scenes; the bar numbers inside them are that cut's own. 21.1 and 29.1 are typed from the rows of this plan, in the keeper's words.",
  "borders": [
   {
    "at": "5.1",
@@ -40,20 +40,27 @@
   {
    "at": "42.1",
    "head": "BORDER OUT of THE EVEN FIGHT = BORDER IN of THE HUSH AND THE SHOUT",
-   "he": "thrown 853 pixels by the swipe of 41.4, limp, turning, past the button's pit and through the burst left pane's place; he first touches the floor at (350,517) on this frame, slides to (275,517) on the flat floor the power-up cleared and lies there through the hush; from here his moves are the acting helper's.",
-   "machine": "stands where it struck, about (1205,635), heading 116, by the large crater (1115,895), eye hot, second form, cannon gone, one knee plate gone, one bore dark; it has been off its feet once (37.3 to 38.3).",
-   "damage": "spent by the even fight: pillars 0 (32.1), 6 (37.4) and 3 (38.2) down; the right glass burst (34.4); guns 2 (31.3) and 0 (36.2+) gone, each with its hole; the barrage's rocket craters of bar 31, twelve places; the volley's six large craters of bars 36 and 37, (457,701) among them; the channel of bars 37 and 38; the two rows of 23 small pits of bars 38 and 39; the hole at gun 3's foot (1824,981); slabs driven down and held tilted where the rows say. Standing still: pillars 2, 4, 5 and 7, guns 1 and 3. Before it, by the beating: pillar 1 and the left glass.",
-   "bare": "the button bare.",
-   "lens": "the wide of 41.4+, held over the bar line; the low view from the page's foot, he alone, comes up on the third frame after he lands or later."
+   "he": "with limbs, in the air, thrown up and to the left by the backhand toward the LEFT EDGE of the arena, limp and spent. On him: no mark; his left arm low since 37.3; both arms hanging since 41.1. He comes down there on his back on 42.1 (the plan).",
+   "machine": "on the ground on all four feet, RIGHT of the middle, facing left, in its second form: three bores open, the core white. Most of the arena lies between the two.",
+   "damage": "on it, the cannon, the glass and both wings gone, the helm dented, the eye hot. On him, none shown. In the room, added in this sequence: the right near inner pillar down (36.4), two left pillars cut by beams (37.1, 37.2; far outer and near inner), the corner gun of the far left gone (35.4, if seen), three beam channels to the left rim, one burning gash, four gouges from its slide.",
+   "bare": "the button lies bare on the deck since 35.1.",
+   "lens": "low, still, from the rear quarter of where he stood; only the machine is in the frame.",
+   "ruled": [
+    "Where the text of this border and this line differ, this line holds. NO BOLT follows him and NO new hole is made. The large round hole on the left slab is the crater of his own power-up of bars 23 to 24: at about page 275,517, its bowl about 102 pixels, tilted plates out to about 200 (measured in the code and on drawn frames). On 42.1 he comes down INTO that crater, where he woke; he strikes its far lip and his own speed tumbles him on to the line at about page 620,640. The crater, gold in its depth, lies behind him through the hush. The BORDER IN carries no bolt."
+   ]
   },
   {
    "at": "46.1",
    "head": "BORDER OUT of THE HUSH AND THE SHOUT = BORDER IN of THE BLAST, THE DEATH AND THE END",
-   "he": "stands on the cleared floor at (275,517), whole, turned to the machine about 555 pixels off, his hands together with the light between them: he fires on this frame.",
-   "machine": "braced on the middle slab on all four feet, hull low, the bare button toward him, its three bores burning: it fires on this frame.",
-   "damage": "as at 42.1; the landing of 42.1 breaks nothing that lasts.",
-   "bare": "the button bare.",
-   "lens": "the picture up since 45.1 and held through bar 46, from the page's foot near his end: he a third of the frame, the machine whole beyond at the right; the beams meet across it."
+   "he": "with limbs, on the ground, standing where he came to rest, on the line of the furrow, a little right of his stand (about page 620,640); the hole smokes, dark, behind him, facing right, both hands together in front of him, the point of light between them: he fires on this frame.",
+   "machine": "on the ground, planted on all four feet and braced, on the line of the furrow RIGHT of the middle, two short steps nearer to him than at the border in, facing left, all three bores lit and the third just full: it fires on this frame.",
+   "damage": "as at the border in; nothing new. Pebbles hang in the air between them; the room is dark.",
+   "bare": "the button bare on the deck.",
+   "lens": "side on, dead level, the widest lens, fixed. It does not cut on 46.1.",
+   "ruled": [
+    "Where the text of this border and this line differ, this line holds. NO BOLT follows him and NO new hole is made. The large round hole on the left slab is the crater of his own power-up of bars 23 to 24: at about page 275,517, its bowl about 102 pixels, tilted plates out to about 200 (measured in the code and on drawn frames). On 42.1 he comes down INTO that crater, where he woke; he strikes its far lip and his own speed tumbles him on to the line at about page 620,640. The crater, gold in its depth, lies behind him through the hush. The BORDER IN carries no bolt.",
+    "Where the text of this border and this line differ, this line holds. The heaps of lifted slabs of the old wreck: the near right heap rises along the furrow with the breaks of 52.1 and 52.4 as the machine is carried up it; the far right heap is thrown by the hull's burst on 54.1. And the two right corner guns are struck DEAD, each in its own flare (lamp out, smoke, barrels sagging), and their bodies STAY: after the press the old wreck shows a gun's body with barrels at the far right and near right corners (measured on a drawn frame)."
+   ]
   }
  ]
 }
