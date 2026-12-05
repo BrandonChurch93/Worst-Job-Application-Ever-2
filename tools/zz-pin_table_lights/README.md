@@ -138,3 +138,6 @@ Added at midday:
 | p35.sh, q4.sh | /tmp | | draws for mend19: the two at-rest proof frames with every scene off; seven film frames after each catch with all three switches on for the draw only; four film frames round his flight across the left globe with globeDarkBehindHim alone on, two of them also off; restore the tree |
 | table-lights.mend20.scratch.ts | /tmp/kit-m35.ts | a3568e7703dc063fff4c69dbf2cff848 | mend19 with globeDarkBehindHim bound to the left globe lamp by its own name; its draw lists equal mend19's with every switch off and with each switch alone on |
 | p36.sh | /tmp | | draw for mend20: the two at-rest proof frames with every scene off; restores the tree |
+| table-lights.mend21.scratch.ts | /tmp/kit-m36.ts | 6a0f9d391a36fe876060b3bdbc91f542 | mend20 with the side panes of goldFloodBySteps turned gold by a multiplying sheet and a quarter of the added light, so their bars and shine stay seen; the door's sheet as it was; every switch off |
+| p37.sh, q5.sh | /tmp | | draws for mend21: the two at-rest proof frames with every scene off; five film frames round the fifth and sixth catch with the three switches on for the draw only; restore the tree |
+| zz-bat3.test.scratch.ts | tests/ | | probe: what stands lit on and about the right Street bat on the frames round the second and third click |
