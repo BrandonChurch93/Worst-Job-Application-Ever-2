@@ -105,3 +105,7 @@ Added at midday:
 | table-lights.mend8.scratch.ts | /tmp/kit-m20.ts | 876032f836312bc24aa4a45008e112f4 | mend7 with the struck Street plate's glow riding the old plate's own hop, behind the switch blowLitOnItsFrame, so the plate is lit on the blow's own frame (see its top line) |
 | zz-range2.test.scratch.ts, zz-sling.test.scratch.ts | tests/ | | probes: the frames a switch changes with the table's own shapes in the list; the slingshot's shapes and the kit's glow round slingCrack (see their top lines) |
 | table-lights.mend9.scratch.ts | /tmp/kit-m21.ts | 99343b5ae9f94e1252cf967a3a1d52e7 | mend8 with the glow's sheet shoved along with the jolting plate, under the same switch blowLitOnItsFrame (see its top line) |
+| table-lights.mend10.scratch.ts | /tmp/kit-m22.ts | e73b2901b72dc410631aed3542511296 | mend9 with the switches darkHeld and himLightSmall and the hall floor's second and third steps a third larger (see its top line) |
+| zz-held.test.scratch.ts | tests/ | | probe: the three boards' levels, his white light and the ramp's light by frame from the frame before click2 (see its top line) |
+| watch.sh | /tmp/watch.sh | | runs a draw and reads the free column every two seconds; stops the draw under 800 MB free and restores the tree |
+| sheet-dark.py, sheet-hall.py | /tmp | | lay the tiles of the dark's three looks and of the hall floor's steps into labelled sheets (the sheets themselves stay off the repo) |
