@@ -143,3 +143,6 @@ Added at midday:
 | zz-bat3.test.scratch.ts | tests/ | | probe: what stands lit on and about the right Street bat on the frames round the second and third click |
 | table-lights.mend22.scratch.ts | /tmp/kit-m37.ts | f5ee6ec69cca8d9a0a45b601411fb338 | mend21 with a fourth switch, clicksStandApart: the second and the third click each lit from its own frame on the bat they share, the bat dark between them; click1 untouched; every switch off |
 | p38.sh | /tmp | | draw for mend22: the two at-rest proof frames with every scene off; restores the tree |
+| table-lights.mend23.scratch.ts | /tmp/kit-m38.ts | ed6a56c968dcb72eafc0d1cdd2d62915 | mend22 with a fifth switch, clickOneOnItsFrame: the first click's light, the sheet on its bat's top and the held press start on the click's own frame, shapes as they were; no other click touched; every switch off |
+| p39.sh | /tmp | | draw for mend23: the two at-rest proof frames with every scene off; restores the tree |
+| zz-bat4.test.scratch.ts | tests/ | | probe: what stands lit on and about the left Street bat on the frames round the first click |
