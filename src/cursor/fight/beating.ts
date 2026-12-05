@@ -43,6 +43,13 @@ const NEARS = { ...OVER, h: OVER.h + 8, point: OVER.point + 20 } as const
 const HEAVES = { ...OVER, ...drawn(7), h: mix(NEARS.h, REARED.h, 0.75), point: NEARS.point - 15 } as const
 const UPRIGHT = CURSOR + 360
 const STANDS = 15
+const lowest = (p: StandPose): number => Math.min(...OUTLINE.map(([ox, oy]) => {
+  const dx = (ox - STAND.pivot[0]) * UNIT, dy = (STAND.pivot[1] - oy) * UNIT * p.stretch, c = Math.cos(p.lean), n = Math.sin(p.lean)
+  return toPage(p, p.hip[0] + dx * c - dy * n, p.hip[1] + dx * n + dy * c, 0).z
+}))
+const buried = (p: StandPose): number => Math.max(0, -lowest(p))
+const stood = (point: number): number => lowest(plainPose({ b: 0, x: 0, y: 0, h: STANDS, point, up: 1 }))
+const planted = (point: number, like: number): number => STANDS - stood(point) + stood(like)
 const SLAM = BEATING_PLACE.slam, FELL = BEATING_PLACE.fell
 const LAID = { x: SLAM.x, y: SLAM.y, h: F, point: SLAM.point + 360, up: 0 } as const
 const prop = (up: number): { h: number; up: number } => ({ h: F + (STANDS - F) * Math.sin((up * Math.PI) / 2), up })
@@ -157,6 +164,8 @@ const TOTTERS = { x: C[2].x, y: C[2].y, h: STANDS, point: UPRIGHT + SPUN, up: 1 
 const SPENT = { ...TOTTERS, h: F, up: 0, point: TOTTERS.point + 360 } as const
 const READY = { ...TOTTERS, point: SPENT.point } as const
 const AIMED = (Math.atan2(C[2].y - PILLAR.y, PILLAR.x - C[2].x) * 180) / Math.PI
+const SHOT = picture(WHEN.beam, -SLACK), TOPPLES = 32, OVERS = 6
+const lurch = (by: number): Omit<PlainKey, 'b'> => ({ ...READY, x: READY.x - STANDS * Math.sin((by * Math.PI) / 180), h: planted(READY.point + by, READY.point), point: READY.point + by })
 const DOWNED = { ...SPENT, point: AIMED + 360 * Math.round((SPENT.point - AIMED) / 360) } as const
 const AIRS = RODE + UPS
 const DROP = { x: mix(C[1].x, C[2].x, SHORT), y: mix(C[1].y, C[2].y, SHORT) } as const
@@ -214,9 +223,13 @@ export const ROCKETS: readonly PlainKey[] = [
   ...crawled,
   { b: WHEN.lifts, ...DOWNED },
   { b: WHEN.lifts + 0.28, ...READY, ease: 'smooth' },
-  { b: WHEN.lifts + 0.48, ...READY, point: READY.point + SWAYS, ease: 'smooth' },
-  { b: WHEN.lifts + 0.68, ...READY, point: READY.point - SWAYS / 2, ease: 'smooth' },
-  { b: WHEN.lifts + 0.86, ...READY, ease: 'smooth' },
+  { b: SHOT - 10 / FRAMES, ...lurch(TOPPLES), ease: 'in' },
+  { b: SHOT - 8 / FRAMES, ...lurch(TOPPLES - 3) },
+  { b: SHOT - 4 / FRAMES, ...lurch(TOPPLES * 0.55), ease: 'in' },
+  { b: SHOT, ...READY },
+  { b: picture(WHEN.beam, SLACK), ...READY },
+  { b: SHOT + 2 / FRAMES, ...lurch(-OVERS) },
+  { b: SHOT + 4 / FRAMES, ...READY },
   { b: BEAMED, ...READY }
 ]
 
@@ -247,11 +260,7 @@ const E = BEATING_PLACE.seesaw, FAR = BEATING_PLACE.far, CORNER = BEATING_PLACE.
 const INCH = 26, PEEK = 0.25, LEANS2 = 32, CUTS = 3, FLOPS2 = 3, KNOCKED = 0.4, SLIDES = 0.6, FACES = 12, RISE = 1300, EIGHTHS = 7, UNSEEN = beat(18, 3)
 const AROUND = BASE - CURSOR
 const LAIN = { x: K.x, y: K.y, h: F, point: WHEELED + ROLLS, up: 0 } as const
-const buried = (p: StandPose): number => Math.max(0, ...OUTLINE.map(([ox, oy]) => {
-  const dx = (ox - STAND.pivot[0]) * UNIT, dy = (STAND.pivot[1] - oy) * UNIT * p.stretch, c = Math.cos(p.lean), n = Math.sin(p.lean)
-  return -toPage(p, p.hip[0] + dx * c - dy * n, p.hip[1] + dx * n + dy * c, 0).z
-}))
-const DARTS = { h: STANDS + buried(plainPose({ b: 0, x: 0, y: 0, h: STANDS, point: AROUND + 90 - LEANS2, up: 1 })), point: AROUND + 90 - LEANS2, up: 1 } as const
+const DARTS = { h: STANDS + Math.max(0, -stood(AROUND + 90 - LEANS2)), point: AROUND + 90 - LEANS2, up: 1 } as const
 const GOES = picture(WHEN.goes, SLACK), TIPPED = picture(WHEN.sags, SLACK)
 const LEG1 = Math.hypot(CORNER.x - K.x, CORNER.y - K.y), LEG2 = Math.hypot(FAR.x - CORNER.x, FAR.y - CORNER.y)
 const CUT = mix(GOES, TIPPED, LEG1 / (LEG1 + LEG2))
@@ -269,14 +278,28 @@ const toss: PlainKey[] = Array.from({ length: EIGHTHS }, (_, n) => {
 })
 const LAPSE = (BATTED - WHEN.falls) * FRAMES, AHEAD2 = (WHEN.falls - UNSEEN) * FRAMES
 
+const PUSHES = [[46, 6, 5, 0.25, 6], [28, 5, 3, 0.15, -4], [13, 3, 3, 0.085, 3]] as const
+const pushes: PlainKey[] = PUSHES.flatMap(([n, rise, fall, by, turn]) => [
+  { b: THUMP - n / FRAMES, ...LAIN },
+  { b: THUMP - (n - rise) / FRAMES, ...LAIN, ...prop(by), point: LAIN.point + turn, ease: 'out' },
+  { b: THUMP - (n - rise - fall) / FRAMES, ...LAIN, ease: 'in' }
+])
+const PEEKS = { ...LAIN, h: F + 3, up: PEEK, point: DARTS.point } as const, GLANCES = 24, LINGERS = 4
+const REELS = [[7, 22], [15, -15], [22, 10]] as const
+const reels: PlainKey[] = REELS.map(([n, by]) => ({ b: WHEN.looks + n / FRAMES, ...STEADY, x: STEADY.x - STANDS * Math.sin((by * Math.PI) / 180), h: planted(STEADY.point + by, STEADY.point), point: STEADY.point + by, ease: 'smooth' }))
+
 export const SEESAW: readonly PlainKey[] = [
-  { b: beat(15, 2), ...LAIN },
+  ...pushes,
   { b: THUMP, ...LAIN },
   { b: THUMP + 4 / FRAMES, ...LAIN, h: F + INCH, point: LAIN.point + 8, up: 0.1, ease: 'out' },
   { b: THUMP + 8 / FRAMES, ...LAIN, ease: 'in' },
   { b: WHEN.dazed, ...LAIN },
-  { b: WHEN.dazed + 0.3, ...LAIN, h: F + 3, up: PEEK, point: DARTS.point, ease: 'out' },
-  { b: WHEN.dazed + 0.6, ...LAIN, h: F + 3, up: PEEK, point: DARTS.point },
+  { b: WHEN.dazed + 0.3, ...PEEKS, ease: 'out' },
+  { b: WHEN.dazed + 0.36, ...PEEKS, point: PEEKS.point + GLANCES },
+  { b: WHEN.dazed + 0.42, ...PEEKS, point: PEEKS.point + GLANCES },
+  { b: WHEN.dazed + 0.5, ...PEEKS, point: PEEKS.point - GLANCES },
+  { b: WHEN.dazed + 0.56, ...PEEKS, point: PEEKS.point - GLANCES },
+  { b: WHEN.dazed + 0.6, ...PEEKS },
   { b: WHEN.dazed + 0.85, x: K.x, y: K.y, ...DARTS, ease: 'in' },
   { b: GOES, x: K.x, y: K.y, ...DARTS },
   { b: CUT - CUTS / FRAMES, ...ran(CUT - CUTS / FRAMES), ...DARTS },
@@ -284,10 +307,11 @@ export const SEESAW: readonly PlainKey[] = [
   { b: CUT + CUTS / FRAMES, ...ran(CUT + CUTS / FRAMES), ...DARTS },
   { b: TIPPED, ...FAR, ...DARTS },
   { b: TIPPED + FLOPS2 / FRAMES, x: mix(FAR.x, E.x, KNOCKED), y: mix(FAR.y, E.y, KNOCKED), ...FLAT, h: F + 10, point: AROUND + TOWARD - 180 },
-  { b: TIPPED + SLIDES, x: E.x, y: E.y, ...FLAT, point: AROUND + TOWARD, ease: 'out' },
+  { b: TIPPED + SLIDES + LINGERS / FRAMES, x: E.x, y: E.y, ...FLAT, point: AROUND + TOWARD, ease: 'out' },
   { b: WHEN.looks - 0.25, x: E.x, y: E.y, ...FLAT, point: AROUND + TOWARD },
   { b: WHEN.looks, ...STEADY, ease: 'smooth' },
-  { b: TOSSED - STILL, ...STEADY },
+  ...reels,
+  { b: TOSSED - STILL, ...STEADY, ease: 'in' },
   { b: TOSSED, ...STEADY },
   ...toss,
   { b: UNSEEN, ...ABOVE, h: ABOVE.h + FALLS * AHEAD2, point: ABOVE.point - (TURNS * AHEAD2) / LAPSE, up: 1, ease: 'smooth' }
