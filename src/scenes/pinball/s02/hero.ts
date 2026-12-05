@@ -3,8 +3,10 @@
 // looks and where his middle lies in the glass, and never a size.
 import { homePose } from '../../../stage/camera'
 import { FLIP_REACH, floorZ, table } from '../../../table/layout'
+import { at, has } from '../clock'
 import type { At, Cell, Cursor } from '../contract'
 import { planted } from '../kit/poses-1'
+import * as poses2 from '../kit/poses-2'
 import { glassOf, knocked, ride, strain, swingBack, trembling, type Blow } from '../kit/poses-2'
 import { mixSeat, seatPose, smooth, type Seat, type V3 } from '../kit/seat'
 import * as lensCell from './lens'
@@ -26,11 +28,28 @@ const ACT = {
   back: { knock: 0.5, ring: 8 },
   across: { turn: 6, ring: 10 }
 }
+// STRUCK ON THE STREET, POINT FIRST. On a lay where he lands on the Street and is struck there before the slingshot's crack, his point would
+// lie on a flipper far behind him through those blows, and a later blow that turns him right about would turn his point in one frame. With this
+// the look back ends on the blow named `since`, where the take carries it after the knock and before my border out; from there the pose kit's
+// word for a row of blows seats him: point first along the way each blow gives him, his point coming round slow at both ends, and the blow that
+// last struck him, and it alone, throwing him. `blows`: the names it is handed. `on`: off, or a pose kit without that word: he looks back to
+// the crack, and the knock and the crack alone throw him.
+const AHEAD = { on: false as boolean, since: 'streetLand', blows: ['streetLand', 'landPost', 'wallTop.1', 'slingCrack', 'wallTop'] }
+// The pose kit's word for a row of blows, where the kit laid carries it.
+type Struck = (n: number, glass: ReturnType<typeof glassOf>, eye: V3, blows: readonly number[], path: (n: number) => V3, opts?: { before?: Seat }) => Seat
+const struck = (poses2 as { struckRide?: Struck }).struckRide
 // The acts of this span, by the pose brief's numbers: thrown flat at each blow (2.1), pinned to the glass (2.3), act 2 the swing back to a thing: his
 // point comes onto the LEFT dead Office flipper, the one he knocks, and stays back on it as he falls (2.4 and 2.5; T33, point 5: it hangs on the
 // flipper, never on the ring, so it plays the same with ringBefore off), and the quarter turn the slingshot's crack gives him, across to the firehouse.
 export type Act = 'thrown' | 'pinned' | 'back' | 'across'
-export const actAt = (n: number): Act => (n >= frame('crack') ? 'across' : n >= frame('tripleKick') ? 'back' : n >= frame('stormStart') ? 'pinned' : 'thrown')
+// The blows of AHEAD the take carries from `since` on, after the knock and before my border out, in the take's order; none while AHEAD is off.
+const ahead = (): number[] => {
+  if (!AHEAD.on || !struck || !has(AHEAD.since)) return []
+  return AHEAD.blows.filter((name) => has(name)).map((name) => at(name)).filter((m) => m >= at(AHEAD.since) && m > frame('knock') && m < frame('slam')).sort((a, b) => a - b)
+}
+// The frame his look back ends on: the first of them; without one, the crack.
+const turnAt = (): number => ahead()[0] ?? frame('crack')
+export const actAt = (n: number): Act => (n >= turnAt() ? 'across' : n >= frame('tripleKick') ? 'back' : n >= frame('stormStart') ? 'pinned' : 'thrown')
 
 // EVERY BLOW OF THE SPAN: each cup's, away from the cup that struck; the triple kick, straight down the table; the bat at the gap, back from the gap.
 const blows = (): Blow[] =>
@@ -97,6 +116,9 @@ export const seatAt = (at: At): Seat => {
   // on it, behind him, as he is carried on and falls.
   const back = swingBack(n, glass, eye, tipOf, way, { from: kick, on: frame('knock'), rest: knocked(planted(glass, eye), n, hit, ACT.pinned) })
   if (act === 'back') return knocked(back, n, late(), { ring: ACT.back.ring })
+  // With AHEAD, from its first blow on: the pose kit's word, handed the look back's seat of this frame as the seat he is taken from.
+  const list = ahead()
+  if (struck && list.length > 0 && n >= list[0]!) return struck(n, glass, eye, list, way, { before: back })
   // 3.1's crossing, in the same view: the crack gives him his quarter turn; he goes across to the firehouse's front point first along his way.
   const over = ride(n, glass, eye, { path: way, ease: 3 })
   return knocked(mixSeat(back, over, smooth(clamp((n - crack + 1) / ACT.across.turn))), n, late(), { ring: ACT.across.ring })

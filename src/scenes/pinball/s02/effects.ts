@@ -1,9 +1,10 @@
 // PINBALL SCENE, THE GRIND (sequence 2, pin_s02): the effects layer. Which effect on which frame; the effects themselves are the kit's (kit/fx.ts, the
 // effects helper's). Every frame is a name of the take, or a name and a named number of my own. Each call below is off alone by leaving it out.
-import { MID, TIER_Y, floorZ } from '../../../table/layout'
+import { BALL, MID, TIER_Y, floorZ } from '../../../table/layout'
 import { at, has } from '../clock'
-import type { Draw } from '../contract'
+import type { Cell, Draw } from '../contract'
 import * as fx from '../kit/fx'
+import * as lensCell from './lens'
 import { NAMES, RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringFrom, ringGone, ringLit } from './table'
 
 const OFFICE = 1, STREET = 2
@@ -103,6 +104,15 @@ const WALLS = { on: false as boolean, id: 980, names: ['landPost', 'wallTop.1', 
 // both numbers are the least that keep the thread, so that no orange stands inside his rim (they were 0.25 and 0.8, an orange-red patch under
 // his arrow on every close picture of the storm; at 0.02 a dark red stain still lay under his arrow where the floor is dark, on gapBatted's throw).
 const COAL = { wisp: 0.002, glow: 0.002 }
+// A SMALL HARD LIGHT ON HIS RIM AS THE LENS SEES IT. A light laid at the place of contact is hidden where he lies between the lens and the
+// thing that struck him, and is left behind where he has gone on by the next picture. With this the light is laid on the rim of his glass as
+// the lens of the frame sees it, on the side of the thing that struck him (straight over his crown where that thing lies dead behind him or
+// dead before him: its way nearer than `flat` to the line of sight), `out` balls from his middle, and it goes with him on the frames after
+// the blow. It has HARD's look, and HARD's sparks where the blow has none of its own. Two uses, each with its own word, each off:
+// `walls`: his blows on the Street's top wall (`names`; WALLS then leaves them out); `crack`: the slingshot's crack, in place of OVER's flash
+// and of NEAR's (the crack's own sparks stay). A third word, `cups`, is for the lone hard cup blows before the storm: their flash stays at the
+// blow's place and is drawn along the line to his middle until it is on his rim, the way the storm's flashes are.
+const RIMS = { walls: false as boolean, cups: false as boolean, crack: false as boolean, names: ['wallTop.1', 'wallTop'], id: 985, out: 0.6, flat: 0.2 }
 // OUT MEANS OUT (T131 ix): the take's fire track says he is out from his landing on the Street. With this the thread of smoke thins from
 // streetLand and is gone `frames` after it, the last wisp of a ball just put out; nothing of it reaches my border. `thread`: the kit's name for
 // the thread in the draw list. `on`: off, the thread rides to my border, as before.
@@ -130,7 +140,8 @@ const pairCup = (hits: { id: string }[], i: number): string => {
 // line round the flipper's top along its own outline, at the angle the parts kit hangs it at.
 const flipper = flipperOf('left')
 
-export const draw: Draw = ({ n }, out) => {
+export const draw: Draw = (c, out) => {
+  const { n } = c
   const ball = ballAt(n)
   const was = (back: number): fx.Place => ballAt(n - back)
   const storm = frame('stormStart'), kick = frame('tripleKick')
@@ -197,6 +208,26 @@ export const draw: Draw = ({ n }, out) => {
   //    sparks: the Office's slingshots on the way round the cups (slingOffice.N), the dead flipper's tip (try2Pass), the right Street slingshot
   //    (slingCrack; T35, point 1: the quarter turn has its cause seen), the wire's foot (wireHop). The slingshot's lamp left lit behind him and the
   //    firehouse's red are the table lights'; nothing here lights them. On streetLand the kit's puff of dust on the floor under him, while HIT.dust.on.
+  // RIMS: where on his rim, as the lens of this frame sees him, a thing lying along `way` from him (across and down the table) shows. The
+  // lens's eye is the stage's world; here it is made balls of the table. Without a lens the rim is the one on the thing's side, level.
+  const onRim = (way: { x: number; y: number }): { x: number; y: number; z: number } => {
+    const b = ballAt(n), mid = [b.x, b.y, b.z + SEEN.rim], e = (lensCell as Cell).lens?.(c)?.eye
+    let d = [way.x, way.y, 0]
+    if (e) {
+      const s = [(e[0] + 960) / BALL - mid[0]!, (540 - e[1]) / BALL - mid[1]!, e[2] / BALL - mid[2]!], l = Math.hypot(s[0]!, s[1]!, s[2]!) || 1
+      const u = [s[0]! / l, s[1]! / l, s[2]! / l], off = (v: number[]): number[] => { const k = v[0]! * u[0]! + v[1]! * u[1]! + v[2]! * u[2]!; return [v[0]! - k * u[0]!, v[1]! - k * u[1]!, v[2]! - k * u[2]!] }
+      const side = off(d)
+      d = Math.hypot(side[0]!, side[1]!, side[2]!) < RIMS.flat ? off([0, 0, 1]) : side
+    }
+    const q = Math.hypot(d[0]!, d[1]!, d[2]!) || 1
+    return { x: mid[0]! + (d[0]! / q) * RIMS.out, y: mid[1]! + (d[1]! / q) * RIMS.out, z: mid[2]! + (d[2]! / q) * RIMS.out }
+  }
+  const rimLight = (id: number, m: number, way: { x: number; y: number }, frames: number, sparks: boolean): void => {
+    if (n < m || n >= m + Math.max(frames, sparks ? HARD.burst : 0)) return
+    const place = onRim(way)
+    if (n < m + frames) fx.blow(out, { id, at: place, age: n - m, size: HARD.size, frames, level: HARD.level, light: HARD.light })
+    if (sparks) fx.sparks(out, { id, at: place, age: n - m, quick: HIT.quick, size: HARD.spark, frames: HARD.burst })
+  }
   const flash = (id: number, m: number, size: number, frames: number, foot = false, over = false): void => {
     if (n < m || n >= m + frames) return
     // The wire lies UNDER him and turns him up, not aside: its spark is on the floor at his foot, where the wire is.
@@ -204,6 +235,7 @@ export const draw: Draw = ({ n }, out) => {
     // The thing lies against the turn it gave him: the turn is his heading after the blow less his heading before it.
     const b = ballAt(m), v0 = ballAt(m - 1), v1 = ballAt(m + 1)
     const tx = v1.vx - v0.vx, ty = v1.vy - v0.vy, t = Math.hypot(tx, ty)
+    if (over && RIMS.crack && t > 1e-6) { rimLight(id, m, { x: -tx / t, y: -ty / t }, frames, false); return }
     const near = over && NEAR.on, spot = near ? NEAR : over ? OVER : undefined
     const k = t > 1e-6 ? (spot ? spot.off : HIT.off) / t : 0
     fx.blow(out, { id, at: { x: b.x - tx * k, y: b.y - ty * k, z: b.z + (spot ? spot.high : HIT.high) }, age: n - m, size: near ? Math.min(size, NEAR.size) : size, frames, ...(spot ? { level: spot.level } : {}), ...(near ? { light: NEAR.light } : {}) })
@@ -244,7 +276,7 @@ export const draw: Draw = ({ n }, out) => {
     // Where the flash lies: off the cup's rim toward the touch; with SEEN, drawn along the line to his middle on the blow's own frame until it is on his rim.
     const own = ballAt(h.n), mid = { x: own.x, y: own.y, z: own.z + SEEN.rim }
     const p = { x: cup.c[0] + (dx / d) * reach, y: cup.c[1] + (dy / d) * reach, z: b.z + HIT.cup.high[0] + ((hard && h.n < storm ? HARD.high : EDGE.on && h.n < storm ? Math.min(EDGE.high, HIT.cup.high[1]) : HIT.cup.high[1]) - HIT.cup.high[0]) * lift }
-    const gap = Math.hypot(mid.x - p.x, mid.y - p.y, mid.z - p.z), pull = SEEN.on && h.n >= storm && Math.hypot(mid.x - p.x, mid.y - p.y) > SEEN.rim ? 1 - (hard ? HARD.rim : SEEN.rim) / gap : 0
+    const gap = Math.hypot(mid.x - p.x, mid.y - p.y, mid.z - p.z), pull = SEEN.on && (h.n >= storm || (RIMS.cups && hard)) && Math.hypot(mid.x - p.x, mid.y - p.y) > SEEN.rim ? 1 - (hard ? HARD.rim : SEEN.rim) / gap : 0
     const place = { x: p.x + (mid.x - p.x) * pull, y: p.y + (mid.y - p.y) * pull, z: p.z + (mid.z - p.z) * pull }
     if (n < h.n + HIT.cup.flash) fx.blow(out, { id: HIT.cup.id + i, at: place, age: n - h.n, size: hard ? HARD.size : look.size, frames: HIT.cup.flash, level: hard ? HARD.level : look.level, light: hard ? HARD.light : HIT.cup.light })
     if (hard && n < h.n + HARD.burst) fx.sparks(out, { id: HIT.cup.id + i, at: place, age: n - h.n, quick: HIT.quick, size: HARD.spark, frames: HARD.burst })
@@ -259,7 +291,13 @@ export const draw: Draw = ({ n }, out) => {
     fx.blow(out, { id, at: { x: b.x - (tx / t) * HIT.off, y: b.y - (ty / t) * HIT.off, z: b.z + HIT.high }, age: n - m, size: HIT.wall.size, frames: HIT.wall.flash, level: HIT.wall.level, light: HIT.wall.light })
   }
   if (HIT.wall.on) listOf('ricochet').forEach((e, i) => knocked(HIT.wall.id + i, e.n))
-  if (WALLS.on) WALLS.names.forEach((name, i) => { if (has(name) && at(name) < frame('slam')) knocked(WALLS.id + i, at(name)) })
+  if (WALLS.on) WALLS.names.forEach((name, i) => { if (has(name) && at(name) < frame('slam') && !(RIMS.walls && RIMS.names.includes(name))) knocked(WALLS.id + i, at(name)) })
+  if (RIMS.walls) RIMS.names.forEach((name, i) => {
+    if (!has(name) || at(name) >= frame('slam')) return
+    // The wall lies against the turn it gave him.
+    const m = at(name), v0 = ballAt(m - 1), v1 = ballAt(m + 1), tx = v1.vx - v0.vx, ty = v1.vy - v0.vy, t = Math.hypot(tx, ty)
+    if (t > 1e-6) rimLight(RIMS.id + i, m, { x: -tx / t, y: -ty / t }, HIT.wall.flash, true)
+  })
   flash(HIT.knock.id, frame('knock'), HIT.knock.size, HIT.knock.flash)
   burst(HIT.knock.id, frame('knock'), HIT.knock, true)
   flash(HIT.kick.id, frame('tripleKick'), HIT.kick.size, HIT.kick.flash)
