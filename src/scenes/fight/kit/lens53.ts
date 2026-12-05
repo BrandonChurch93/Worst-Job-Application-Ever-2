@@ -23,8 +23,7 @@ const joltOf = (r: Row53, n: number): number => {
 const FOOT = { on: 'arena', az: -90, fov: 30, open: 0 } as const
 const FLING: Glass = { on: 'arena', at: [1100, 740], lift: 150, az: -70, el: 0, tall: 530, fov: 30, open: 0 }
 const RISE: Glass = { on: 'arena', at: [1040, 740], lift: 220, az: -80, el: 16, tall: 600, fov: 30, open: 0 }
-const LANDS: Glass = { ...FOOT, at: [1000, 740], lift: 100, el: 32, tall: 460 }
-const SLAMMED: Glass = { ...FOOT, at: [1016, 660], lift: 40, el: 32, tall: 300 }
+const STOMP: Glass = { on: 'arena', at: [1120, 580], lift: 110, az: -104, el: 36, tall: 370, fov: 30, open: 0 }
 const ONE: Glass = { on: 'arena', at: [940, 640], lift: 260, az: -134, el: 10, tall: 560, fov: 40, open: 0 }
 const TWO: Glass = { on: 'arena', at: [950, 640], lift: 110, az: -134, el: 46, tall: 460, fov: 40, open: 0 }
 const MARK: Glass = { on: 'arena', at: [890, 520], lift: 100, az: -138, el: 38, tall: 520, fov: 40, open: 0 }
@@ -62,10 +61,10 @@ const PANE: Glass = { on: 'arena', at: [1000, 600], lift: 100, az: -133.6, el: 4
 
 export const ROWS53: readonly Row53[] = [
   { id: 'B1-click', from: '9.1', until: '9.3', a: FLING },
-  { id: 'B1-fling', from: '9.3', until: '10.1', a: { ...FLING, over: [0.18, 0.62], ease: [0, 1] }, via: RISE, b: LANDS },
-  { id: 'B1-wait', from: '10.1', until: '10.2+', a: LANDS },
-  { id: 'B1-slam', from: '10.2+', until: '10.4', a: { ...LANDS, over: [0.07, 0.6], ease: [0, 1] }, b: SLAMMED },
-  { id: 'B1-lies', from: '10.4', until: '11.1', a: SLAMMED },
+  { id: 'B1-fling', from: '9.3', until: '10.1', a: { ...FLING, over: [0.18, 0.62], ease: [0, 1] }, via: RISE, b: STOMP },
+  { id: 'B1-wait', from: '10.1', until: '10.2+', a: STOMP },
+  { id: 'B1-slam', from: '10.2+', until: '10.4', a: STOMP },
+  { id: 'B1-lies', from: '10.4', until: '11.1', a: STOMP },
   { id: 'B2-one', from: '11.1', until: '11.2', a: ONE },
   { id: 'B2-flat', from: '11.2', until: '11.3', a: { ...ONE, over: [0.11, 0.6], ease: [0, 1] }, b: TWO },
   { id: 'B2-two', from: '11.3', until: '11.4', a: { ...TWO, over: [0.11, 0.62], ease: [0, 1] }, b: MARK },
