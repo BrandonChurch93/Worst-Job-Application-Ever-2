@@ -74,9 +74,6 @@ const READY = POSES.ready
 const PACES: StandPose = { ...READY, hip: [3, 29], feet: [[-20, 0], [22, 5]] }
 const FLUNG: StandPose = { ...READY, hip: [0, 28], lean: 0.25, hands: [[-62, 52, 6], [64, 54, 6]], grip: [0, 0], feet: [[-22, 4], [24, 2]], stretch: 1.05 }
 const TOSSED: StandPose = { ...FLUNG, hands: [FLUNG.hands[0], [24, 70, 6]] }
-const ASKEW = 0.35, HALFWAY = 0.6
-const FELLED: StandPose = { ...LAID, hip: [LAID.hip[0], 42], hands: [[-49, 33, 5], LAID.hands[1]], feet: [[LAID.feet[0][0], 2], [LAID.feet[1][0], 2]] }
-const PROPS: StandPose = { ...FELLED, hip: [LAID.hip[0], 40.5], hands: [[-22, 24, 10], [47, 23, 9]], feet: LAID.feet }
 const LIMP: StandPose = { ...POSES.spent, hands: [[-44, 40, 5], [50, 36, 5]], feet: [[-18, 6], [20, 2]] }
 const RISEN: StandPose = { ...READY, hip: [0, 33], hands: [[-40, 46, 5], [42, 48, 5]] }
 const COILS: StandPose = { ...READY, hip: [0, 21], lean: -0.25, hands: [[-30, 26, 6], [30, 26, 6]], grip: [1, 0.3], feet: [[-20, 0], [22, 0]], stretch: 0.95 }
@@ -117,6 +114,16 @@ const SLIPPED: StandPose = { ...SHOVES, hip: [10, 13], lean: -0.52, hands: [[-24
 const NURSES: StandPose = { ...SHOVES, hip: [5, 20], lean: -0.24, hands: [[-6, 14, 6], [17, 21, 6]] }
 const SHY: StandPose = mirrored(CROUCH)
 const KNEELS: StandPose = mirrored(POSES.knees)
+const ASKEW = 0.35, HALFWAY = 0.6, PALM = 5, HEFT = 30, DOWN = 0.9, PARTS = 16
+const PLANTS: readonly V3[] = [[-25, 54, PALM], [21, 47, PALM]]
+const KNELT: readonly V3[] = KNEELS.hands.map((h): V3 => [h[0], -h[2], h[1]])
+const FELLED: StandPose = { ...LAID, hip: [LAID.hip[0], 42], hands: [PLANTS[0]!, PLANTS[1]!], feet: [[LAID.feet[0][0], 2], [LAID.feet[1][0], 2]] }
+const PROPS: StandPose = { ...FELLED, hip: [LAID.hip[0], 40.5], feet: LAID.feet }
+const laid = (p: StandPose, up: number, to: readonly V3[]): StandPose => {
+  const a = STAND.rise * p.rise + (Math.PI / 2 - STAND.rise * p.rise) * up, c = Math.cos(a), s = Math.sin(a)
+  const on = (q: V3): V3 => [q[0], q[1] * c + q[2] * s, q[2] * c - q[1] * s]
+  return { ...p, hands: [on(to[0]!), on(to[1]!)] }
+}
 const CLAWS: StandPose = { ...KNEELS, hip: [-9, 14], lean: 0.5, hands: [rim(GRIPS[0]), rim(GRIPS[1])], grip: [1, 1], strain: 0.8 }
 const REACHES: StandPose = { ...mixPose(KNEELS, CLAWS, 0.45), hands: [[(KNEELS.hands[0][0] + CLAWS.hands[0][0]) / 2, 14, CLAWS.hands[0][2] / 2], [(KNEELS.hands[1][0] + CLAWS.hands[1][0]) / 2, 14, (KNEELS.hands[1][2] + CLAWS.hands[1][2]) / 2]] }
 const HEAVES: StandPose = { ...CLAWS, hip: [HEAVE, 23], lean: 0.6, strain: 1 }
@@ -155,6 +162,13 @@ function arc(b0: number, b1: number, from: Spot, to: Spot, top: number, pose: (t
   return at.map((t) => ({ b: b0 + (b1 - b0) * t, pose: pose(t), x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, h: from.h + (to.h - from.h) * t + 4 * lift * t * (1 - t), turn: turn[0] + (turn[1] - turn[0]) * t, up: up[0] + (up[1] - up[0]) * t, ease: 'lin' as Ease }))
 }
 const steps = (n: number, first = 1): number[] => Array.from({ length: n - first + 1 }, (_, i) => (i + first) / n)
+const PUSHED = picture(WHEN.hole + 0.5)
+function borne(b0: number, b1: number, from: StandPose, to: StandPose, up: [number, number], turn: [number, number], soft: boolean, hands: (e: number) => readonly V3[]): Key[] {
+  return steps(PARTS).slice(0, soft ? -1 : PARTS).map((t) => {
+    const e = soft ? t * t * (3 - 2 * t) : t, u = up[0] + (up[1] - up[0]) * e
+    return { b: b0 + (b1 - b0) * t, pose: laid(mixPose(from, to, e), u, hands(e)), ...GUN3, turn: turn[0] + (turn[1] - turn[0]) * e, up: u, ease: 'lin' as Ease }
+  })
+}
 const early = (b0: number, b1: number): number[] => [1, 2, 3].map((n) => (n * F) / (b1 - b0)).concat(steps(8, 1))
 const FULL = Math.PI * 2
 const LEFT = (WHEN.lands - WHEN.dives) * FRAMES - SWINGS
@@ -328,7 +342,8 @@ export const SECOND: readonly Key[] = [
   ...arc(SHOT, WHEN.hole, END, GUN3, TOPS.bolt, (t) => mixPose(mixPose(BRAKES, BLOWN, Math.min(1, t / ((2 * F) / (WHEN.hole - SHOT)))), LIMP, Math.max(0, (t - 0.6) / 0.4)), [0, 0.5], [1, 0], early(SHOT, WHEN.hole).slice(0, -1)),
   { b: WHEN.hole, pose: FELLED, ...GUN3, turn: ASKEW, up: 0, ease: 'lin' },
   { b: WHEN.hole + 0.15, pose: FELLED, ...GUN3, turn: ASKEW, up: 0 },
-  { b: picture(WHEN.hole + 0.5), pose: PROPS, ...GUN3, turn: ASKEW, up: HALFWAY, ease: 'lin' },
+  ...borne(WHEN.hole + 0.15, PUSHED, FELLED, PROPS, [0, HALFWAY], [ASKEW, ASKEW], false, () => PLANTS),
+  ...borne(PUSHED, WHEN.kneels, PROPS, KNEELS, [HALFWAY, 1], [ASKEW, 0], true, (e) => PLANTS.map((r, i): V3 => { const w = Math.min(1, e / DOWN), g = w * w * (3 - 2 * w); return [r[0] + (KNELT[i]![0] - r[0]) * g, r[1] + (KNELT[i]![1] - r[1]) * g, r[2] + (KNELT[i]![2] - r[2]) * g + HEFT * Math.sin(Math.PI * w)] })),
   { b: WHEN.kneels, pose: KNEELS, ...GUN3, up: 1 },
   { b: K40 + 2 * F, pose: REACHES, ...GUN3, ease: 'lin' },
   { b: K40 + 4 * F, pose: CLAWS, ...GUN3, ease: 'lin' },

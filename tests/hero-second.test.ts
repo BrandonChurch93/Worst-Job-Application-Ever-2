@@ -620,6 +620,23 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(tilt(on(top + 1)) - tilt(on(top))).toBeLessThan(0.02)
     expect(Math.abs(tilt(on(kneels)) - Math.PI / 2)).toBeLessThan(0.01)
     expect(alike(touch, kneels)).toBeLessThanOrEqual(8)
+    const arm = (p: StandPose, i: 0 | 1): number => { const s = shoulderOf(p, i), w = p.hands[i]; return Math.hypot(w[0] - s[0], w[1] - s[1], w[2] - s[2]) }
+    for (let f = touch - 5; f <= kneels; f++) for (const i of [0, 1] as const) expect(arm(on(f), i)).toBeLessThanOrEqual(50.9)
+    for (const i of [0, 1] as const) {
+      const rest = hand(lies, i)
+      for (let f = touch; f <= top; f++) {
+        const h = hand(on(f), i)
+        expect(from(h, rest)).toBeLessThan(0.5)
+        expect(hides({ ...h, z: -1 }, 0)).toBe(false)
+        expect(inMouth(o, lx(h.x), ly(h.y))).toBe(false)
+        expect(h.z).toBeGreaterThan(6)
+        expect(h.z).toBeLessThan(9)
+      }
+      let high = 0
+      for (let f = top; f <= kneels; f++) high = Math.max(high, hand(on(f), i).z)
+      expect(high).toBeGreaterThanOrEqual(30)
+      expect(arm(on(top), i)).toBeGreaterThan(arm(lies, i) + 20)
+    }
   })
 
   it('the list of his blows in bars 35 through 41: each is one of his keys by beat and by place, they run in order, each on the first picture at or after its key; on that picture he is within 0.6 px of the place at its height, save one landing he walks on from, which is within 8 px of him one picture sooner; on a landing his soles are on the floor, and on a strike a hand, or the middle of both, is within 2 px of the point named', () => {
