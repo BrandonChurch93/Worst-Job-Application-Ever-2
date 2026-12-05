@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import * as cut55 from '../src/scenes/fight/clock'
 import { at, today } from '../src/scenes/fight/clock/plan53'
-import { EVEN_BLOWS, EVEN_BROW, EVEN_CONTACTS, EVEN_CREST, EVEN_GLASS, EVEN_HOLDS, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenLidOn, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, heroEvenRim, evenTopFace, evenHelmOn, EVEN_OWN_HELM, EVEN_ARM_MOST, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
+import { EVEN_BLOWS, EVEN_BROW, EVEN_CONTACTS, EVEN_CREST, EVEN_GLASS, EVEN_HOLDS, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenLidOn, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, heroEvenRim, evenTopFace, evenHelmOn, EVEN_OWN_HELM, EVEN_ARM_MOST, EVEN_OPEN_MOST, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
 import { heroAt } from '../src/scenes/fight/kit/fight-hero-keys'
 import { LENGTH, SCALE, onPage } from '../src/scenes/fight/kit/fight-moves'
 import { POSES, STAND, jawOf, reachOf, shoulderOf, type StandPose } from '../src/cursor/stand/rig'
@@ -400,12 +400,15 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
         if (a.hose > most.hose[0]!) most.hose = [a.hose, n]
         if (a.hose + a.hand > most[a.kind][0]!) most[a.kind] = [a.hose + a.hand, n]
         expect(a.hose, `frame ${n}`).toBeLessThanOrEqual(kit.hose + 1e-6)
-        if (a.kind !== 'open') expect(a.hose + a.hand, `frame ${n}`).toBeLessThanOrEqual(kit[a.kind] + 1e-6)
+        if (a.kind !== 'open' || n < at('33.1')) expect(a.hose + a.hand, `frame ${n}`).toBeLessThanOrEqual(kit[a.kind] + 1e-6)
         else if (a.hose + a.hand > kit.open + 1e-6 && over[over.length - 1] !== n) over.push(n)
       }
     }
-    // (an arm that ends in an open hand that holds nothing with the other: counted here against the kit's longest such arm and printed, not yet held to it)
-    prints.push(`HIS ARMS AS DRAWN (plan53 ${at('21.1')} to ${at('35.1') - 1}): the longest hose ${most.hose[0]!.toFixed(1)} on ${most.hose[1]}, the kit's ${kit.hose.toFixed(1)}; hose and fist ${most.fist[0]!.toFixed(1)} on ${most.fist[1]}, the kit's ${kit.fist.toFixed(1)}; hose and joined hands ${most.joined[0]!.toFixed(1)} on ${most.joined[1]}, the kit's ${kit.joined.toFixed(1)}; hose and open hand ${most.open[0]!.toFixed(1)} on ${most.open[1]}, the kit's ${kit.open.toFixed(1)}, longer than the kit's on ${over.length} frames\n`)
+    // (an arm that ends in an open hand that holds nothing with the other is held to the kit's longest such arm up to the bar line of 33; from there on, where his
+    // open hands are at work, it is counted against it and printed, not yet held to it)
+    expect(EVEN_OPEN_MOST).toBe(Math.max(...reachOf(POSES.spent)))
+    expect(EVEN_OPEN_MOST).toBeLessThan(EVEN_ARM_MOST)
+    prints.push(`HIS ARMS AS DRAWN (plan53 ${at('21.1')} to ${at('35.1') - 1}): the longest hose ${most.hose[0]!.toFixed(1)} on ${most.hose[1]}, the kit's ${kit.hose.toFixed(1)}; hose and fist ${most.fist[0]!.toFixed(1)} on ${most.fist[1]}, the kit's ${kit.fist.toFixed(1)}; hose and joined hands ${most.joined[0]!.toFixed(1)} on ${most.joined[1]}, the kit's ${kit.joined.toFixed(1)}; hose and open hand ${most.open[0]!.toFixed(1)} on ${most.open[1]}, the kit's ${kit.open.toFixed(1)}, longer than the kit's on ${over.length} frames, none before ${at('33.1')}\n`)
   })
 
   it('the blows he takes in bars 31 and 32: the rocket on his crossed forearms, pillar 0 that all but stops him, the roll round it, the sole that drives him down onto his knees', () => {

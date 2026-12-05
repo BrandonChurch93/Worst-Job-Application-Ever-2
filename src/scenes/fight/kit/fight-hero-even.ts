@@ -285,8 +285,30 @@ const middleOf = (p: StandPose): V3 => points({ ...p, x: 0, y: 0, ground: 0, tip
 // HIS ARMS ARE NOT STRETCHED: the longest arm on the stand kit's own pose sheet, shoulder to wrist in his own measures, is the most any arm of
 // his is long here. A pose with a longer arm has that hand drawn in along the arm until it is that long; nothing else of the pose is changed.
 export const EVEN_ARM_MOST: number = Math.max(...Object.values(POSES).flatMap((p) => reachOf(p)))
-function kitArms(p: StandPose): StandPose {
-  let q = p
+// AN ARM THAT ENDS IN AN OPEN HAND, where the hand is free (it holds and presses nothing): the kit's sheet shows no such arm longer, shoulder to
+// wrist, than its spent pose has it, so a free open hand further out is drawn in along the arm to that length. And where such an arm reaches
+// past the far side of his body the kit's hose swings out round his body's edge and over his face, which makes the hose about 21 longer than
+// the reach: there the slack is pulled out of the hose, the more the longer the reach, so the hose with its hand is never longer than the
+// kit's longest. A hand over half closed is no open hand, and a wound-up fist (six tenths closed) is not touched; the rule comes in between the two.
+export const EVEN_OPEN_MOST: number = Math.max(...Object.values(POSES).filter((p) => p.arms >= 1 && !jawOf(p)).flatMap((p) => reachOf(p).filter((_, i) => p.grip[i]! < 0.5)))
+const PULLED = { from: 26, over: 20 } as const // the reach from which a hose that crosses his body is pulled, and over how much more reach it is pulled straight
+function freeHands(p: StandPose): StandPose {
+  if (jawOf(p)) return p
+  const s0 = shoulderOf(p, 0), s1 = shoulderOf(p, 1), ax = s1[0] - s0[0], ay = s1[1] - s0[1], al = Math.hypot(ax, ay) || 1
+  let taut = p.taut ?? 0
+  const hands = ([0, 1] as const).map((i): V3 => {
+    const h = p.hands[i], s = i ? s1 : s0, open = unit((0.6 - p.grip[i]) * 10), d = Math.hypot(h[0] - s[0], h[1] - s[1], h[2] - s[2])
+    const most = EVEN_ARM_MOST + (EVEN_OPEN_MOST - EVEN_ARM_MOST) * open, k = d > most ? (most - 0.01) / d : 1
+    const to: V3 = [s[0] + (h[0] - s[0]) * k, s[1] + (h[1] - s[1]) * k, s[2] + (h[2] - s[2]) * k]
+    // how far the hand is past its own shoulder toward the other one, as the kit's arm shapes reckon an arm that crosses his body
+    const past = (i ? -1 : 1) * ((to[0] - s[0]) * ax + (to[1] - s[1]) * ay) / al
+    taut = Math.max(taut, open * unit((past - 6) / 10) * unit((d * k - PULLED.from) / PULLED.over))
+    return k < 1 ? to : [h[0], h[1], h[2]]
+  })
+  return { ...p, hands: [hands[0]!, hands[1]!], taut }
+}
+function kitArms(p: StandPose, free = false): StandPose {
+  let q = free ? freeHands(p) : p
   for (let pass = 0; pass < 8; pass++) {
     const r = reachOf(q)
     if (r[0] <= EVEN_ARM_MOST && r[1] <= EVEN_ARM_MOST) return q
@@ -881,7 +903,9 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
   k.put('35.1', 'guard', 0, 0, 0, 1, 'smooth', GUARDS)
 }
 
-const KEYS: readonly Key[] = lay(evenHull, (k) => bars33and34(k, bars31and32(k, bars29and30(k))), at).map((key) => ({ ...key, p: kitArms(key.p) }))
+// Up to the bar line of 33 his open hands are free; from it on they are at work, on the sole, on the plate and on the piece, and keep their places.
+const FREE_TO = at('33.1')
+const KEYS: readonly Key[] = lay(evenHull, (k) => bars33and34(k, bars31and32(k, bars29and30(k))), at).map((key) => ({ ...key, p: kitArms(key.p, key.f < FREE_TO) }))
 // The trial's keys, from the stamp's frame to the beat of 34.1: the stamp's own key, then from the frame after he is in the air, thrown up and
 // down the page in one arc over the crater of the third rocket, both shoes off the floor, slower on every frame to the top of it; reared back,
 // then drawn up, then reaching down with his shoes. He comes down beyond the crater's far rim in a skid and is down in the same crouch on the beat.
@@ -897,7 +921,7 @@ const OVER_KEYS: readonly Key[] = lay(evenHull, (k) => {
   k.put('34.1', 'crouch', coils[0], coils[1], 0, 1, 'out', { lean: -0.5 })
 }, at).map((key) => ({ ...key, p: kitArms(key.p) }))
 // A frame between two keys: its arms are held to the same length. `thrown`: the trial's keys are read on the frames they cover.
-const posedAt = (n: number, thrown = false): StandPose | null => { const p = sample(thrown && n >= OVER_KEYS[0]!.f && n <= OVER_KEYS[OVER_KEYS.length - 1]!.f ? OVER_KEYS : KEYS, n, evenHull); return p ? kitArms(p) : null }
+const posedAt = (n: number, thrown = false): StandPose | null => { const p = sample(thrown && n >= OVER_KEYS[0]!.f && n <= OVER_KEYS[OVER_KEYS.length - 1]!.f ? OVER_KEYS : KEYS, n, evenHull); return p ? kitArms(p, n < FREE_TO) : null }
 
 // ---- THE STIRS of bars 24 to 26 (a TRIAL behind a switch: the second argument of `heroEvenAt`, `stirs` of the cells' argument) ----
 // Off (as it is unless asked), every frame of bars 21 to 28 is the carried keys' frame and nothing here is read. On, three stretches of the plain
