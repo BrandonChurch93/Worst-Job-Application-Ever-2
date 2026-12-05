@@ -14,7 +14,8 @@ import type { Machine } from './machine-stand'
 //
 // THE SWITCH: off, and with it off `machineEven` gives null, so a cell that asks it draws what it drew before.
 // `thrown`: the clear lid over its cap is a part on trial; where it is false this file says nothing of a lid that flies off.
-export const EVEN: { on: boolean; thrown: boolean } = { on: false, thrown: true }
+// `spun`: a turn of the hull under the kick is a move on trial; where it is false (as committed) the hull keeps its heading all the way.
+export const EVEN: { on: boolean; thrown: boolean; spun: boolean } = { on: false, thrown: true, spun: false }
 
 // The clock a caller hands in: the scene frame of a bar.beat of the 53-bar cut, and the frame of the 55-bar cut on the same place of the music
 // (the kit reads what the body has lost, and its idle time, by that frame).
@@ -317,6 +318,13 @@ const unit = (u: number): number => Math.min(1, Math.max(0, u))
 const slid = (k: number, frames: number, sharp = 3): number => 1 - (1 - unit(k / frames)) ** sharp
 // A knock: most of it on the first frame, whole on the second, then gone smoothly over `down`.
 const knock = (k: number, down: number): number => (k <= 0 ? 0 : k < 1 ? 0.7 * k : k < 2 ? 0.7 + 0.3 * (k - 1) : 1 - ease((k - 2) / down))
+// THE TURN UNDER THE KICK (on trial, see the switch): the kick in the eye turns the hull as it skids, nose up the page: `turn` is how many
+// degrees stand so many frames after the kick (none on the kick's own frame, the most on the frame after, less on each frame after
+// that). It staggers and fires turned so, and it squares up to its old heading as a move of its own, between so many frames before the beat
+// its first rocket comes down on and so many. With the turn the kick knocks its place `sets` pixels to its left, whole on the frame after,
+// so that every foot finds a foothold at the turned stand; the squaring up takes that back from `back` frames before the same beat (later
+// than the turn starts back, so that each foot is lifted to its new foothold and none is dragged there).
+const SPUN = { at: '30.2+', turn: [[0, 0], [1, 6], [2, 9.4], [3, 12.7], [4, 15.7], [5, 18.2], [6, 20.1], [7, 21.2], [8, 21.7], [9, 22]], squares: ['31.1', -7, -1], sets: 9, back: -5 } as const
 // A level struck low: there on the first frame, held, then back.
 const dipped = (k: number, held: number, back: number): number => (k <= 0 ? 0 : k < 1 ? k : k <= held ? 1 : 1 - ease((k - held) / back))
 
@@ -528,8 +536,11 @@ function first(c: Beats, asked: number): EvenBody {
   }
   const stamped = WALK.sinks * bounced(n - stomps[0]!.beat, WALK.every, WALK.dies) * (1 - unit((n - stomps[1]!.starts) / 3))
   fore += WALK.pitch * steps + keyed(n - stomps[0]!.beat, WALK.nods) + keyed(n - stomps[1]!.beat, WALK.ends)
-  const x = wx + bx * late, y = wy + by * late
-  return { x: whole(x), y: whole(y), heading, shove: { x: whole(bx * slide), y: whole(by * slide) }, lean: whole(lean), tip: [whole(fore), whole(left)], sag: whole(sag + WALK.dips * steps + stamped), eye, lamps, walked: whole(walked), turret: whole(BAY.open * bay + cannon), old, calm: whole(calm), shed, carriage }
+  // the turn on trial: how much of it stands on this frame
+  const spins = n - c.at(SPUN.at), square = (from: number): number => (EVEN.spun ? 1 - ease((n - c.at(SPUN.squares[0]) - from) / (SPUN.squares[2] - from)) : 0)
+  const spun = keyed(spins, SPUN.turn) * square(SPUN.squares[1]), set = SPUN.sets * unit(spins) * square(SPUN.back)
+  const x = wx + bx * late + lx * set, y = wy + by * late + ly * set
+  return { x: whole(x), y: whole(y), heading: heading + (spun * Math.PI) / 180, shove: { x: whole(bx * slide), y: whole(by * slide) }, lean: whole(lean), tip: [whole(fore), whole(left)], sag: whole(sag + WALK.dips * steps + stamped), eye, lamps, walked: whole(walked), turret: whole(BAY.open * bay + cannon), old, calm: whole(calm), shed, carriage }
 }
 
 // The frames the heavy shots leave on: its legs back start on them.
@@ -825,13 +836,27 @@ export function evenStance(c: Beats, n: number, him?: { x: number; y: number } |
 // (`DRAGS`: for each foot where it stands on the beat and where it has stopped, or leaves the floor, so many frames after; from the body's
 // place on the beat, page pixels; read off the posed figure).
 const DRAGS = { at: BURSTS.at, frames: 4, air: [0], feet: [[-173.1, 179.8, -159.2, 146.7, 4], [-216.5, -142.6, -213.6, -161.9, 4], [195, 192.2, 161.2, 179.6, 4], [180.8, -193.5, 199.3, -181.3, 2]] } as const
+// With the turn under the kick on (on trial), the feet do not scrape from the kick on: the turning hull lifts each to a new foothold first, and
+// all four scrape together only from `after` frames after the kick to the skid's end; that is the skid it says then (`feet`: each from the
+// body's place on those frames; read off the posed figure). The footholds it finds before are said with the footfalls (`falls`, as there):
+// those of the turn, the four of its stagger back and the four forward, turned, and the six of its squaring up.
+const TURNED = {
+  after: 6, feet: [[-208, 88.6], [-114.1, -199.1], [116.1, 233.8], [264.5, -112.5]],
+  falls: [
+    ['30.2+', 2, 0, -129, 177], ['30.2+', 2, 1, -81, -162], ['30.2+', 4, 0, -96, 127], ['30.2+', 4, 2, 226, 277], ['30.2+', 5, 3, 389, -70], ['30.2+', 6, 1, 20, -158],
+    ['30.3', 9, 1, 88, -158], ['30.3', 10, 0, -7, 130], ['30.3', 10, 3, 466, -72], ['30.3', 12, 2, 317, 274],
+    ['30.3', 19, 0, -57, 130], ['30.3', 19, 2, 268, 274], ['30.3', 20, 1, 38, -158], ['30.3', 20, 3, 417, -72],
+    ['31.1', -5, 1, -3, -163], ['31.1', -5, 2, 277, 273], ['31.1', -4, 0, -47, 175], ['31.1', -3, 1, -52, -113], ['31.1', -3, 3, 378, -120], ['31.1', -2, 2, 326, 226]
+  ]
+} as const
 export interface Skid { at: string; from: number; until: number; by: { x: number; y: number }; air: readonly number[]; feet: readonly { from: { x: number; y: number }; to: { x: number; y: number }; until?: number }[] }
 export function evenSkids(c: Beats): Skid[] {
   const burst = c.at(DRAGS.at), a = evenBody(c, burst), z = evenBody(c, burst + DRAGS.frames)
   return [
     ...SKIDS.map((s) => {
-      const from = c.at(s.at), until = s.to ? c.at(s.to) : from + s.frames!, a = evenBody(c, from), z = evenBody(c, until), by = { x: z.x - a.x, y: z.y - a.y }
-      return { at: s.at, from, until, by, air: s.air ?? [], feet: s.feet.map(([dx, dy]) => ({ from: { x: a.x + dx, y: a.y + dy }, to: { x: z.x + dx, y: z.y + dy } })) }
+      const turned = EVEN.spun && s.at === SPUN.at, from = c.at(s.at) + (turned ? TURNED.after : 0), until = s.to ? c.at(s.to) : from + s.frames!, b = evenBody(c, from), z = evenBody(c, until)
+      const a = turned ? { x: b.x + b.shove.x, y: b.y + b.shove.y } : b, by = { x: z.x - a.x, y: z.y - a.y }
+      return { at: s.at, from, until, by, air: s.air ?? [], feet: (turned ? TURNED.feet : s.feet).map(([dx, dy]) => ({ from: { x: a.x + dx, y: a.y + dy }, to: { x: z.x + dx, y: z.y + dy } })) }
     }),
     {
       at: DRAGS.at, from: burst, until: burst + DRAGS.frames, by: { x: whole(z.x - a.x), y: whole(z.y - a.y) }, air: DRAGS.air,
@@ -882,11 +907,13 @@ const LATER: readonly (readonly [at: string, after: number, foot: number, back: 
 export interface Footfall { frame: number; foot: number; on: { x: number; y: number } }
 export function evenFootfalls(c: Beats): Footfall[] {
   const bx = -Math.cos(ENTRY.heading), by = -Math.sin(ENTRY.heading), lx = Math.sin(ENTRY.heading), ly = -Math.cos(ENTRY.heading)
-  const off = fired(c)[1] + BAY.shuts - WALK.early, there = c.at(WALK.to), start = evenBody(c, off)
+  const off = fired(c)[1] + BAY.shuts - WALK.early, there = c.at(WALK.to), sets = EVEN.spun ? SPUN.sets : 0, begun = evenBody(c, off), start = { x: begun.x - lx * sets, y: begun.y - ly * sets }
+  // with the turn under the kick on, the footholds of the turn stand in place of those after the long skid
+  const struck = EVEN.spun ? [...FALLS.filter(([at]) => at !== SKIDS[1]!.to), ...TURNED.falls] : FALLS
   let frame = off
   const said = ([at, after, foot, back, aside]: readonly [string, number, number, number, number]): Footfall => ({ frame: c.at(at) + after, foot, on: { x: whole(ENTRY.x + bx * back + lx * aside), y: whole(ENTRY.y + by * back + ly * aside) } })
   return [
-    ...FALLS.map(said),
+    ...struck.map(said),
     ...TREADS.map(([along, foot, x, y]) => { while (frame < there && evenBody(c, frame).walked < along) frame++; return { frame, foot, on: { x: whole(start.x + x), y: whole(start.y + y) } } }),
     ...LATER.map(said)
   ]

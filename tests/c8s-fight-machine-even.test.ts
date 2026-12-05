@@ -1604,3 +1604,117 @@ describe('the machine of bars 35 to 37, dark, bursting and firing: its moves by 
     } finally { EVEN.on = false }
   })
 })
+
+// THE TURN UNDER THE KICK, on trial: one field of the switch, off as committed. On, the kick of 30.2+ turns the hull as it skids, nose up the
+// page; it staggers and fires turned so, and squares up by itself before its first rocket comes down. Whole frames only: the film has no other.
+describe('the machine of bar 30, turned under the kick: on trial behind its own field', () => {
+  const KICK = clock.at('30.2+'), STOOD = clock.at('30.3'), LANDS = clock.at('31.1'), TURN = 22
+  const turned = <T>(read: () => T): T => { EVEN.spun = true; try { return read() } finally { EVEN.spun = false } }
+  const turn = (n: number): number => ((evenBody(clock, n).heading - Math.PI) * 180) / Math.PI
+
+  it('is off as committed, and off its track from 29.1 to eight frames after 31.1 is the track as it stood before the field was there, by hash', () => {
+    expect(EVEN.spun).toBe(false)
+    const h = createHash('sha256')
+    for (let n = FROM; n <= LANDS + 8; n += 0.5) h.update(JSON.stringify([evenBody(clock, n), evenStance(clock, n)]))
+    expect(h.digest('hex')).toBe('903d32a7e60a4ba1e888730bbc1e7f390468d81bd0b226217feeaa23cf74fa4d')
+  })
+
+  it('turns on the frames after the kick and never before: the most on the first, less on each after, whole nine frames on, held, and squared up by itself before the first rocket comes down; outside those frames it is the same track', () => {
+    const off: unknown[] = [], on: unknown[] = []
+    const outside = [...Array.from({ length: KICK - FROM + 1 }, (_, k) => FROM + k), ...Array.from({ length: OUT - LANDS + 2 }, (_, k) => LANDS - 1 + k)]
+    for (const n of outside) off.push([evenBody(clock, n), evenStance(clock, n)])
+    turned(() => {
+      for (const n of outside) on.push([evenBody(clock, n), evenStance(clock, n)])
+      for (let n = FROM; n <= KICK; n++) expect(turn(n), `frame ${n}`).toBe(0)
+      // the first frame after the kick turns it furthest, each later one less, and it is turned whole on the ninth
+      const steps = Array.from({ length: 9 }, (_, k) => turn(KICK + k + 1) - turn(KICK + k))
+      expect(steps[0]).toBeGreaterThanOrEqual(6)
+      for (let k = 1; k < 9; k++) { expect(steps[k]!, `step ${k}`).toBeGreaterThan(0); expect(steps[k]!, `step ${k}`).toBeLessThan(steps[k - 1]!) }
+      // held turned through its stagger, the lid's bang, its bow and the rockets' leaving
+      for (let n = KICK + 9; n <= LANDS - 7; n++) expect(turn(n), `frame ${n}`).toBeCloseTo(TURN, 9)
+      // it squares up over six frames, a move of its own, no faster than the kick turned it, and stands square on the frame before the rocket
+      for (let n = LANDS - 6; n <= LANDS - 1; n++) { expect(turn(n), `frame ${n}`).toBeLessThan(turn(n - 1)); expect(turn(n - 1) - turn(n), `frame ${n}`).toBeLessThan(6) }
+      for (let n = LANDS - 1; n <= OUT; n++) expect(turn(n), `frame ${n}`).toBe(0)
+      // the kick knocks it nine pixels to its left with the turn, and there it stays while it is turned
+      for (let n = KICK + 1; n <= LANDS - 5; n++) { const b = evenBody(clock, n); EVEN.spun = false; const was = evenBody(clock, n); EVEN.spun = true; expect([b.x + b.shove.x - was.x - was.shove.x, b.y + b.shove.y - was.y - was.shove.y].map((v) => Math.round(v * 1e6) / 1e6 + 0), `frame ${n}`).toEqual([0, 9]) }
+    })
+    expect(on).toEqual(off)
+  })
+
+  it('finds a foothold for every foot turned: all four down where it stands turned, none in a plate, in the pit, by the old hole or in a hole of its own rockets, and none higher than a step lifts it', () => {
+    const holes = evenRockets(clock).filter((r) => r.hole)
+    turned(() => {
+      for (let n = KICK; n <= LANDS; n++) {
+        for (const [i, p] of posed(n).feet.entries()) {
+          for (const q of PILLARS) expect(Math.abs(p[0] - q.x) <= 38 && Math.abs(p[1] - q.y) <= 38, `frame ${n} foot ${i} in the plate of ${q.id}`).toBe(false)
+          expect(Math.abs(p[0] - 960) <= 135 && Math.abs(p[1] - 960) <= 33, `frame ${n} foot ${i} in the pit`).toBe(false)
+          expect(p[0] > 0 && p[0] < 1920 && p[1] > 0 && p[1] < 1152, `frame ${n} foot ${i} on the floor`).toBe(true)
+          expect(p[2], `frame ${n} foot ${i} height`).toBeLessThan(30)
+          expect(Math.hypot(p[0] - 773, p[1] - 460), `frame ${n} foot ${i} by the old hole`).toBeGreaterThanOrEqual(70)
+          if (p[2] < 6) for (const r of holes) if (n >= r.lands) expect(Math.hypot(p[0] - r.to.x, p[1] - r.to.y), `frame ${n} foot ${i} by the hole at ${r.to.x},${r.to.y}`).toBeGreaterThanOrEqual(60)
+        }
+      }
+      // where the skid leaves it, where the stagger takes it back to, and where it stands to fire: every foot on the floor
+      for (const n of [STOOD, STOOD + 13, STOOD + 14, clock.at('30.4'), clock.at('30.4+')]) for (const [i, p] of posed(n).feet.entries()) expect(p[2], `frame ${n} foot ${i}`).toBeLessThan(1.5)
+    })
+  }, 240000)
+
+  it('says every footfall of the turn: each foot that has been lifted is down on the frame and the place said, none comes down unsaid, and from the first rocket on the footfalls are those of the track without the turn', () => {
+    const plain = evenFootfalls(clock)
+    turned(() => {
+      const all = evenFootfalls(clock), said = all.filter((f) => f.frame > KICK && f.frame < LANDS)
+      expect(said.length).toBe(20)
+      expect(all.filter((f) => f.frame <= KICK || f.frame >= LANDS)).toEqual(plain.filter((f) => f.frame <= KICK || f.frame >= LANDS))
+      for (const f of said) {
+        const p = posed(f.frame).feet[f.foot]!
+        expect(p[2], `frame ${f.frame} foot ${f.foot}`).toBeLessThan(1.5)
+        expect(Math.hypot(p[0] - f.on.x, p[1] - f.on.y), `frame ${f.frame} foot ${f.foot}`).toBeLessThan(3)
+        expect(Math.max(...[1, 2, 3, 4, 5, 6].map((k) => posed(f.frame - k).feet[f.foot]![2])), `frame ${f.frame} foot ${f.foot} was lifted`).toBeGreaterThan(3)
+      }
+      const high = [false, false, false, false]
+      for (let n = KICK; n <= LANDS; n++) posed(n).feet.forEach((p, i) => {
+        if (p[2] > 3) high[i] = true
+        else if (p[2] < 0.5 && high[i]) { high[i] = false; expect(all.some((f) => f.foot === i && Math.abs(f.frame - n) <= 1), `frame ${n} foot ${i}`).toBe(true) }
+      })
+      // once the skid is over no foot that stands is carried to another place: a foot on the floor on two frames running has not gone four
+      // pixels between them, squaring up or staggering
+      let most = 0
+      for (let n = STOOD + 1; n <= LANDS; n++) { const was = posed(n - 1).feet, now = posed(n).feet; now.forEach((p, i) => { if (p[2] < 1.5 && was[i]![2] < 1.5) most = Math.max(most, Math.hypot(p[0] - was[i]![0], p[1] - was[i]![1])) }) }
+      if (process.env.ZZ_OUT) appendFileSync(process.env.ZZ_OUT, `turned: the furthest a standing foot goes in a frame after the skid: ${most.toFixed(2)}\n`)
+      expect(most).toBeLessThan(4)
+    })
+  }, 240000)
+
+  it('says the long skid turned as it is: the feet scrape together only once each has found its foothold, six frames after the kick, to the frame the skid ends on', () => {
+    turned(() => {
+      const said = evenSkids(clock), s = said[1]!
+      expect(said.map((k) => k.at)).toEqual(['29.1', '30.2+', '33.4', '36.1'])
+      expect([s.from, s.until]).toEqual([KICK + 6, STOOD])
+      const place = (n: number): { x: number; y: number } => { const b = evenBody(clock, n); return { x: b.x + b.shove.x, y: b.y + b.shove.y } }
+      const a = place(s.from), start = posed(s.from).feet
+      expect([s.by.x, s.by.y].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([Math.round((860 - a.x) * 1e6) / 1e6, 0])
+      start.forEach((p, i) => { expect(Math.hypot(p[0] - s.feet[i]!.from.x, p[1] - s.feet[i]!.from.y), `foot ${i} at the start`).toBeLessThan(2) })
+      for (let n = s.from; n <= s.until; n++) {
+        const b = place(n)
+        posed(n).feet.forEach((p, i) => { expect(p[2], `foot ${i} frame ${n}`).toBeLessThan(1.5); expect(Math.hypot(p[0] - start[i]![0] - b.x + a.x, p[1] - start[i]![1] - b.y + a.y), `foot ${i} frame ${n}`).toBeLessThan(2) })
+      }
+      posed(s.until).feet.forEach((p, i) => expect(Math.hypot(p[0] - s.feet[i]!.to.x, p[1] - s.feet[i]!.to.y), `foot ${i} at the end`).toBeLessThan(2))
+    })
+    // and off it is the skid of four planted feet from the kick on
+    expect(evenSkids(clock)[1]!.from).toBe(KICK)
+  })
+
+  it('has some corner of its body going four pixels a frame or more on the page in every nine frames running, turned, from the kick to the frame its first rocket comes down', () => {
+    turned(() => {
+      let was = seen(KICK), run = 0, longest = 0, ends = KICK
+      for (let n = KICK + 1; n <= LANDS; n++) {
+        const now = seen(n)
+        run = stirs(was, now) >= 4 ? 0 : run + 1
+        if (run > longest) { longest = run; ends = n }
+        expect(run, `frame ${n}`).toBeLessThanOrEqual(8)
+        was = now
+      }
+      if (process.env.ZZ_OUT) appendFileSync(process.env.ZZ_OUT, `TURNED, AT REST BY FOUR PIXELS, frames ${KICK} to ${LANDS}: longest run ${longest} frames, ${ends - longest + 1} to ${ends}\n`)
+    })
+  }, 240000)
+})
