@@ -331,7 +331,7 @@ describe('the legs rule: the arrow has legs in the power-up and in the finish on
     walk(src)
     // Notes 010 and 011 put the figure with arms and legs into the fight from film frame 8717 on: the sky's lightning guard takes his outline in, so that no bolt falls on him.
     expect(takers).toContain('arena/beyond.ts')
-    // The fight scene of change 002 (order 680: he has his arms and legs from the waking of bars 22 and 23 to the end of the fight). The files of the
+    // The fight scene of change 002: he has his arms and legs from the waking of bars 22 and 23 to the end of the fight. The files of the
     // scene that take the figure in are named here one by one, not by their folder: a file that is not in this list fails the test, as before.
     // Round one is not in it: src/cursor/fight/plain.ts and the cells of bars 5 to 16 stay the plain arrow (tests/b-finish-plain.test.ts guards them).
     const fight = [
@@ -347,7 +347,15 @@ describe('the legs rule: the arrow has legs in the power-up and in the finish on
       // His moves of bars 17 to 41, the fight helper's: the keys, the moves and their drawing, in the body's own poses.
       'scenes/fight/kit/fight-hero-keys.ts',
       'scenes/fight/kit/fight-moves.ts',
-      'scenes/fight/kit/fight-hero-draw.ts'
+      'scenes/fight/kit/fight-hero-draw.ts',
+      // His keys with limbs for bars 35 to 41 of the longer fight, and the shelved keys of an earlier plan's bars 42 to 49 that no scene calls, acting's.
+      'cursor/fight/second.ts',
+      'cursor/fight/struggle.ts',
+      // His moves from bar 29 to the end of bar 34 of the longer fight, the fight helper's.
+      'scenes/fight/kit/fight-hero-even.ts',
+      // The two thin cells of bars 29 to 41, wiring's: the beams cell asks the body for his palms, the hero cell for his body.
+      'scenes/fight/n4-bars-029-041/beams.ts',
+      'scenes/fight/n4-bars-029-041/hero.ts'
     ]
     expect([...new Set(takers)].filter((file) => file !== 'arena/beyond.ts' && !fight.includes(file))).toEqual([])
   })
