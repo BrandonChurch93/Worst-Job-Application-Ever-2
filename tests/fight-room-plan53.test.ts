@@ -25,7 +25,7 @@ describe('the room on the cut of 53 bars', () => {
   it('each standing piece is spent once, on its own place of the music', () => {
     const spent: [string, string, number][] = [
       ['pillar.1', '14.4', 0], ['pane.0', '21.1', 4], ['pillar.2', '21.1', 0], ['pillar.0', '32.1', 0], ['pane.1', '34.4', 0],
-      ['pillar.6', '37.4', 0], ['pillar.3', '37.4+', -36], ['pillar.4', '49.3', 0], ['pillar.5', '50.4', 0], ['pillar.7', '52.1', 0]
+      ['pillar.6', '37.4', 0], ['pillar.3', '37.4+', -36], ['pillar.4', '46.1', 0], ['pillar.5', '50.4', 0], ['pillar.7', '52.1', 0]
     ]
     expect(room.ROOM_FALLS.length).toBe(10)
     for (const [id, cue, early] of spent) {
@@ -37,10 +37,11 @@ describe('the room on the cut of 53 bars', () => {
     expect(room.roomStateAt(first('21.1') - 4).down).toEqual(['pillar.1', 'pane.0'])
   })
 
-  it('the guns: gun 2 gone on 31.3, gun 0 gone on 36.2+, guns 1 and 3 dead on 52.3 and 52.4', () => {
+  it('the guns: gun 2 dead on 31.3 and still standing, gun 0 gone on 36.2+, guns 1 and 3 dead on 52.3 and 52.4', () => {
     const g = (cue: string, back = 0) => room.roomStateAt(first(cue) - back).guns!
-    expect(g('31.3', 1)[2].gone).toBe(false)
-    expect(g('31.3')[2].gone).toBe(true)
+    expect(g('31.3', 1)[2].dead).toBe(false)
+    expect(g('31.3')[2].dead).toBe(true)
+    expect([g('31.3')[2].gone, g('52.4')[2].gone, g('52.4')[2].dead]).toEqual([false, false, true])
     expect(g('36.2+', 1)[0].gone).toBe(false)
     expect(g('36.2+')[0].gone).toBe(true)
     expect(g('52.3', 1)[1].dead).toBe(false)
