@@ -22,6 +22,14 @@ const picture = (s: Scene, n: number): string => { const f = s.frameAt(n); retur
 // The room and the sky read the clock that plays, so they have a thin cell in every folder of the new plan and are asked with its frame: what is carried
 // from the 55-bar cut is what lies behind them on the list, with the arrow and the lens.
 const behind = (s: Scene, n: number, ahead: number): string => { const f = s.frameAt(n); return JSON.stringify([f.frame.list.slice(ahead), f.frame.cursors, f.pose]) }
+// Under the second plan the machine is one body of wiring's on every frame (one53.ts). Where the carried cell pushed its body, the one body stands in its
+// place on the list; told back into the carried cell's own shape, the list is the 55-bar cut's again. Hidden, it is no shape of that cut and is left out.
+const ONE = 'fight-machine-one-53'
+const carriedBehind = (s: Scene, n: number, ahead: number, old: number): string => {
+  const f = s.frameAt(n)
+  const list = f.frame.list.slice(ahead).filter((x) => !(x.part === ONE && x.v?.[1] === 0)).map((x) => (x.part === ONE ? { ...x, id: 'fight-machine', part: 'fight-machine', v: [old] } : x))
+  return JSON.stringify([list, f.frame.cursors, f.pose])
+}
 
 describe('the fight scene on the second plan', () => {
   it('takes its length, its sequences and its places from the second clock', async () => {
@@ -47,7 +55,7 @@ describe('the fight scene on the second plan', () => {
     const shown = asked.map((n) => picture(now.scene, n))
     const again = [...asked].reverse().map((n) => picture(now.scene, n)).reverse()
     expect(again).toEqual(shown)
-    const carried = asked.map((n) => behind(now.scene, n, now.ahead(now.contract.newAtOf(n))))
+    const carried = asked.map((n) => carriedBehind(now.scene, n, now.ahead(now.contract.newAtOf(n)), now.contract.atOf(now.plan53.today(n)!.frame).n))
     for (const n of asked) expect(now.scene.frameAt(n).frame.list.length).toBeGreaterThan(now.ahead(now.contract.newAtOf(n)))
     const bare = [now.plan53.at('9.1'), now.plan53.at('11.1'), now.plan53.at('13.1') - 1]
     for (const n of bare) {
@@ -78,5 +86,41 @@ describe('the fight scene on the second plan', () => {
     const said = then.scene.captions().filter((l) => l.from >= then.scene.placeFrame('17.1') && l.from < then.scene.placeFrame('25.1'))
     expect(said.length).toBeGreaterThan(0)
     for (const l of said) expect(lines.find((x) => x.text === l.text && x.from === l.from + 457)).toBeTruthy()
+  })
+
+  it('keeps one machine body on the list of every frame of the second plan, and none of it on the 55-bar cut', async () => {
+    const now = await load('plan53')
+    const fight = await import('../src/scenes/fight')
+    expect(Object.keys(fight.parts)).toContain(ONE)
+    const borders = now.contract.NEW_PICTURE_SPANS.flatMap((s) => [s.first, s.until - 1])
+    const asked = [...new Set([...Array.from({ length: Math.ceil(now.scene.frames / 16) }, (_, i) => i * 16), ...borders, 0.5, now.plan53.at('21.1') - 0.5])].sort((a, b) => a - b)
+    let shown = 0, hidden = 0
+    for (const n of asked) {
+      const list = now.scene.frameAt(n).frame.list
+      const mine = list.filter((s) => s.part === ONE)
+      expect(mine.length, `frame ${n}`).toBe(1)
+      expect(mine[0]!.id).toBe(ONE)
+      expect(mine[0]!.v?.[0]).toBe(n)
+      expect([0, 1]).toContain(mine[0]!.v?.[1])
+      expect(list.some((s) => s.part === 'fight-machine' || s.part === 'fight-machine-53'), `frame ${n}`).toBe(false)
+      if (mine[0]!.v?.[1] === 1) shown++; else hidden++
+    }
+    expect(shown).toBeGreaterThan(100)
+    // In the bars of the new count the one body stands where that count's body stood: its fire comes next on the list.
+    for (const n of [now.plan53.at('9.1'), now.plan53.at('13.1'), now.plan53.at('21.1') - 1]) {
+      const list = now.scene.frameAt(n).frame.list, i = list.findIndex((s) => s.part === ONE)
+      expect(list[i]!.v).toEqual([n, 1])
+      expect(list[i + 1]!.part).toBe('fight-machine-fire-53')
+    }
+    // The machine of bars 29 to 41 is behind its owner's switch, off as committed: no table shows a machine there, and the one body is on the list, hidden.
+    const even = await import('../src/scenes/fight/kit/machine-even')
+    if (!even.EVEN.on) {
+      for (const n of [now.plan53.at('29.1'), now.plan53.at('35.1'), now.plan53.at('42.1') - 1]) expect(now.scene.frameAt(n).frame.list.find((s) => s.part === ONE)!.v).toEqual([n, 0])
+      expect(hidden).toBeGreaterThan(50)
+    }
+    const then = await load('cut55')
+    const old = await import('../src/scenes/fight')
+    expect(Object.keys(old.parts)).not.toContain(ONE)
+    for (let n = 0; n < then.scene.frames; n += 64) expect(then.scene.frameAt(n).frame.list.some((s) => s.part === ONE)).toBe(false)
   })
 })

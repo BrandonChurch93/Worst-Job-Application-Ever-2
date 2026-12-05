@@ -6,6 +6,7 @@ import type { Scene, SceneCaption, SceneCue } from '../types'
 import { BORDERS, GRID, at as frameAt, trackSecondsAt } from './clock'
 import { plan53 } from './clock/now'
 import { FOLDERS, LAYERS, NEW_SPANS, PICTURE_LAYERS, PLAN, SPANS, atOf, newAtOf, type At, type Caption, type Cell, type Layer, type NewSpan, type Span } from './contract'
+import { oneBody, parts as oneParts } from './one53'
 import { wreckOf53 } from './wires53'
 
 // The fight scene: a page of its own, gathered from its grid (contract.ts). Wiring's file: a cell or a kit file that is laid in its place is found here
@@ -42,6 +43,12 @@ for (const [path, kit] of Object.entries(KIT)) {
 // The second plan's parts that no kit file hands over by itself (wires53.ts): made only when that plan plays, under the same two rules.
 if (PLAN === 'plan53') for (const [name, maker] of Object.entries(wreckOf53().parts)) {
   if (!name.startsWith(`${ID}-`)) throw new Error(`the part "${name}" of wires53.ts is not named ${ID}-...`)
+  if (name in parts) throw new Error(`two files make the part "${name}"`)
+  parts[name] = maker
+}
+// The second plan's one machine body (one53.ts): made only when that plan plays, under the same two rules.
+if (PLAN === 'plan53') for (const [name, maker] of Object.entries(oneParts)) {
+  if (!name.startsWith(`${ID}-`)) throw new Error(`the part "${name}" of one53.ts is not named ${ID}-...`)
   if (name in parts) throw new Error(`two files make the part "${name}"`)
   parts[name] = maker
 }
@@ -85,9 +92,11 @@ const newFrameOf = (n: number): ReturnType<Scene['frameAt']> => {
   const old = olden(n)
   const list: DrawList = []
   for (const layer of PICTURE_LAYERS) {
-    const mine = cell(span, layer)
+    const mine = cell(span, layer), from = list.length
     if (mine) mine.draw?.(at, list)
     else if (old) cell(old.span, layer)?.draw?.(old.at, list)
+    // The machine is one body through the whole plan (one53.ts): whichever cut's body the layer pushed gives it its place on the list.
+    if (layer === 'machine') oneBody(list, from, n)
   }
   const panel = KIT['./kit/words.ts']?.panel
   const words = cell(span, 'words')
