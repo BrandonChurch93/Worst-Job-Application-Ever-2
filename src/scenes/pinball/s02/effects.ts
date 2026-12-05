@@ -150,6 +150,12 @@ const PAPER = { down: 5, share: 0.5, gone: 0.6, whole: 0.95, hangs: 6 }
 // Absent or false, or a stand-in for the switch file that does not carry it: the paper hangs out and the bolt lives its life, as before.
 const tail = ((): boolean => { try { return (switches as Record<string, unknown>).kickTailOffHim === true } catch { return false } })()
 const TAIL = { on: tail, frames: 2 }
+// THE KICK'S FLASH OFF HIM: a word of its own, kickFlashOffHim, read softly as the one above is and needing no other word. With it the flash
+// of the triple kick is drawn through `frames` frames from the kick (its own frame and the one after: one picture of the film) and no longer;
+// what is drawn of it is drawn as before, so the kick's own picture is untouched. Absent or false, or a stand-in for the switch file that
+// does not carry it: the flash lives its life, as before.
+const quiet = ((): boolean => { try { return (switches as Record<string, unknown>).kickFlashOffHim === true } catch { return false } })()
+const QUIET = { on: quiet, frames: 2 }
 // In the rattle the cups strike every other frame: a bolt is thrown only on a blow this many frames or more after the last bolt, so that the storm
 // is flashes with dark between and not one glare brighter than he is (the sheet critic on pass 2; the thunder's own rule in cues.ts).
 const BOLT = { least: 10 }
@@ -349,7 +355,7 @@ export const draw: Draw = (c, out) => {
   }
   flash(HIT.knock.id, frame('knock'), HIT.knock.size, HIT.knock.flash)
   burst(HIT.knock.id, frame('knock'), HIT.knock, true)
-  flash(HIT.kick.id, frame('tripleKick'), HIT.kick.size, HIT.kick.flash)
+  if (!(QUIET.on && n >= frame('tripleKick') + QUIET.frames)) flash(HIT.kick.id, frame('tripleKick'), HIT.kick.size, HIT.kick.flash)
   flash(HIT.crack.id, crack, LESS.crack.on ? LESS.crack.size : HIT.crack.size, HIT.crack.flash, false, OVER.on)
   burst(HIT.crack.id, crack, LESS.crack.on ? { ...HIT.crack, spark: LESS.crack.spark } : HIT.crack)
   const land = frame('streetLand'), ground = ballAt(land)
