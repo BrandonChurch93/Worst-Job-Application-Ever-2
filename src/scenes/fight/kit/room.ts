@@ -1455,19 +1455,36 @@ function reading(NEW: boolean, C: typeof clock) {
     })
     return { rings, rocks: rocks.slice(0, ROCK_BODIES) }
   }
-  // The blows of the 55-bar cut's own list: none. (The 53-bar cut's lists stand with its rows.) With none, nothing of this film changes.
-  const ROOM_BLOWS: readonly RoomBlow[] = [
-    ...ROOM_DRIVES.filter((d) => d.on && d.blow !== false).map((d) => ({ ...(d.blow || {}), at: exact(d.at) + Math.max(0, d.after ?? 0), x: d.x, y: d.y })),
+  // THE THROW OVER THE HOLE, a trial of his acting that is off unless asked: the stamp of 33.4+ throws him off the floor from (402,623), he is in the
+  // air for ten frames and comes down eleven frames on at (426.5,774.1), sliding three frames to (431.9,799.7). `on`: false, the rows above stand as
+  // they are. true: the rides named in `instead` give way to the rows here: dust where he leaves the floor, on the stamp's own frame, dust where he
+  // lands, on the frame he lands, and low dust with his slide; none rises under him while he is in the air, and no rock anywhere.
+  const ROOM_THROWN: { readonly on: boolean; readonly instead: readonly string[]; readonly drives: readonly RoomDrive[]; readonly rides: readonly RoomRide[] } = {
+    on: false,
+    instead: ['his skid clear'],
+    drives: [
+      { name: 'he is thrown', on: true, at: '33.4+', x: 402, y: 623, deep: 0, turn: 0, holds: '34.1', back: '34.2', blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
+      { name: 'he lands thrown', on: true, at: '33.4+', after: 11, x: 426.5, y: 774.1, deep: 0, turn: 0, holds: '34.1', back: '34.2', blow: { dust: { reach: 90 }, rocks: false } }
+    ],
+    rides: [
+      { name: 'his slide to the crouch', on: true, from: '33.4+', to: '34.1', after: 11, frames: 3, a: { x: 426.5, y: 774.1 }, b: { x: 431.9, y: 799.7 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } }
+    ]
+  }
+  // The blows of the rows, with the throw's rows or without them. (The 55-bar cut's own list: none. With none, nothing of that film changes.)
+  const roomBlowsOf = (thrown: boolean): readonly RoomBlow[] => ((drives: readonly RoomDrive[], rides: readonly RoomRide[]): readonly RoomBlow[] => [
+    ...drives.filter((d) => d.on && d.blow !== false).map((d) => ({ ...(d.blow || {}), at: exact(d.at) + Math.max(0, d.after ?? 0), x: d.x, y: d.y })),
     ...(ROOM_PIN.on ? ((P: typeof ROOM_PIN, foot = PILLARS.find((p) => p.id === P.id)!): RoomBlow[] => [
       { at: exact(P.dust.at), x: foot.x, y: foot.y, rocks: false, dust: { top: P.dust.top, drops: P.dust.drops, from: P.dust.from, reach: P.dust.reach, wide: P.dust.wide, lasts: P.dust.lasts } },
       { at: exact(P.chips.at), x: foot.x, y: foot.y, dust: { top: P.dust.top, drops: P.dust.drops, from: P.dust.from, reach: P.dust.reach, wide: P.dust.wide, lasts: P.dust.lasts },
         rocks: { top: P.chips.top, count: P.chips.count, start: P.chips.start, out: P.chips.out, high: P.chips.high, size: P.chips.size, flies: P.chips.flies, large: { count: 0, size: [28, 38] } } }
     ])(ROOM_PIN) : []),
-    ...ROOM_RIDES.filter((r) => r.on).flatMap((r) => {
+    ...rides.filter((r) => r.on).flatMap((r) => {
       const t0 = exact(r.from) + (r.after ?? 0), t1 = r.frames ? t0 + r.frames : exact(r.to), steps = Math.max(1, Math.floor((t1 - t0) / r.every))
       return Array.from({ length: steps + 1 }, (_, i) => ({ ...r.blow, at: t0 + ((t1 - t0) * i) / steps, x: r.a.x + ((r.b.x - r.a.x) * i) / steps, y: r.a.y + ((r.b.y - r.a.y) * i) / steps }))
     })
-  ]
+  ])(thrown && NEW ? [...ROOM_DRIVES, ...ROOM_THROWN.drives] : ROOM_DRIVES,
+    thrown && NEW ? [...ROOM_RIDES.filter((r) => !ROOM_THROWN.instead.includes(r.name)), ...ROOM_THROWN.rides] : ROOM_RIDES)
+  const ROOM_BLOWS: readonly RoomBlow[] = roomBlowsOf(ROOM_THROWN.on)
   function roomRocksAt(n: number): RoomRock[] | undefined {
     const own = roomOwnRocksAt(n)
     if (!ROOM_BLOWS.length) return own
@@ -1669,17 +1686,18 @@ function reading(NEW: boolean, C: typeof clock) {
 
   return {
     roomTime, roomRise, ROOM_FALLS, ROOM_GUNS, ROOM_IDS, ROOM_LAVA, roomLavaAt, ROOM_FLOOR, ROOM_HITS, ROOM_DUST, ROOM_HULL, ROOM_DRIVES, ROOM_PIN,
-    ROOM_RIDES, roomDriven, ROOM_HEAVES, roomDustAt, roomSlabsAt, ROOM_ROCKS, ROOM_BLOW, roomBlowsAt, ROOM_BLOWS, roomRocksAt, roomDownAt,
-    roomStateAt, roomLow, roomFades, ROOM_LIGHT, roomDusk, ROOM_HIS_LIGHT, ROOM_SHADOW, roomShadowOf, roomShadow, roomHisLight, ROOM_SIGHT, roomEye,
-    formShapes, roomLightSet, inSight
+    ROOM_RIDES, roomDriven, ROOM_HEAVES, roomDustAt, roomSlabsAt, ROOM_ROCKS, ROOM_BLOW, roomBlowsAt, ROOM_BLOWS, ROOM_THROWN, roomBlowsOf,
+    roomRocksAt, roomDownAt, roomStateAt, roomLow, roomFades, ROOM_LIGHT, roomDusk, ROOM_HIS_LIGHT, ROOM_SHADOW, roomShadowOf, roomShadow,
+    roomHisLight, ROOM_SIGHT, roomEye, formShapes, roomLightSet, inSight
   }
 }
 // The reading of the cut that plays, and the names the other files know it by.
 const NOW = reading(NEW, clock)
 export const {
   roomTime, roomRise, ROOM_FALLS, ROOM_GUNS, ROOM_IDS, ROOM_LAVA, roomLavaAt, ROOM_FLOOR, ROOM_HITS, ROOM_DUST, ROOM_HULL, ROOM_DRIVES, ROOM_PIN,
-  ROOM_RIDES, roomDriven, ROOM_HEAVES, roomDustAt, roomSlabsAt, ROOM_ROCKS, ROOM_BLOW, roomBlowsAt, ROOM_BLOWS, roomRocksAt, roomDownAt, roomStateAt,
-  roomLow, roomFades, ROOM_LIGHT, roomDusk, ROOM_HIS_LIGHT, ROOM_SHADOW, roomShadowOf, roomShadow, roomHisLight, ROOM_SIGHT, roomEye
+  ROOM_RIDES, roomDriven, ROOM_HEAVES, roomDustAt, roomSlabsAt, ROOM_ROCKS, ROOM_BLOW, roomBlowsAt, ROOM_BLOWS, ROOM_THROWN, roomBlowsOf,
+  roomRocksAt, roomDownAt, roomStateAt, roomLow, roomFades, ROOM_LIGHT, roomDusk, ROOM_HIS_LIGHT, ROOM_SHADOW, roomShadowOf, roomShadow,
+  roomHisLight, ROOM_SIGHT, roomEye
 } = NOW
 
 // THE FRAMES THE CUT OF 53 BARS CARRIES OVER FROM THE 55-BAR CUT. In the sequences named in `in` the cut of 53 bars has no acting of its own: he, the

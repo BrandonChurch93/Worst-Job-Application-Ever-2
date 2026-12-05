@@ -489,4 +489,34 @@ describe('the corner guns wear the stuff of the machine itself', () => {
     // Four guns, each with its cradle, its body and its base.
     expect([kit.limb, kit.gunBody, kit.gunBase].map((m) => worn(m) >= 4)).toEqual([true, true, true])
   })
+
+  it('the throw over the hole is off as kept; asked, his skid dust gives way to dust where he leaves the floor, where he lands and with his slide, and none rises under him in the air', () => {
+    const T = room.ROOM_THROWN, stamp = clock.exact('33.4+')
+    expect(T.on).toBe(false)
+    expect(JSON.stringify(room.ROOM_BLOWS)).toBe(JSON.stringify(room.roomBlowsOf(false)))
+    const said = (list: readonly { at: number; x: number; y: number }[]): string[] => list.map((b) => JSON.stringify(b)).sort()
+    const less = (a: string[], b: string[]): string[] => { const rest = [...b]; return a.filter((s) => { const i = rest.indexOf(s); if (i < 0) return true; rest.splice(i, 1); return false }) }
+    const off = said(room.roomBlowsOf(false)), on = said(room.roomBlowsOf(true))
+    // Without the throw his skid clear rises on the stamp's frame and three frames on. With it the second of the two is gone and nothing else is.
+    const gone = less(off, on).map((s) => JSON.parse(s) as { at: number; x: number; y: number })
+    expect(gone.map((b) => [b.at - stamp, b.x, b.y])).toEqual([[3, 395, 636]])
+    // What the throw brings: the landing's dust on the frame he lands, low dust with the slide from that frame to its last, and no rock.
+    const more = less(on, off).map((s) => JSON.parse(s) as { at: number; x: number; y: number; rocks?: unknown; dust?: { reach?: number } })
+    expect(more.map((b) => [b.at - stamp, b.x, b.y, b.dust?.reach]).sort((a, b) => a[0]! - b[0]! || b[3]! - a[3]!)).toEqual([[11, 426.5, 774.1, 90], [11, 426.5, 774.1, 60], [14, 431.9, 799.7, 60]])
+    expect(more.every((b) => b.rocks === false)).toBe(true)
+    // Where he leaves the floor the dust is the same either way, on the stamp's own frame.
+    const leaves = (list: readonly { at: number; x: number; y: number }[]): number => list.filter((b) => b.at === stamp && b.x === 402 && b.y === 623).length
+    expect([leaves(room.roomBlowsOf(false)), leaves(room.roomBlowsOf(true))]).toEqual([1, 1])
+    // Nothing of the throw's rows is born on the ten frames he is in the air, and no slab is driven by them.
+    const rows = [...T.drives.map((d) => clock.exact(d.at) + (d.after ?? 0)), ...T.rides.map((r) => clock.exact(r.from) + (r.after ?? 0))]
+    expect(rows.every((f) => f === stamp || f >= stamp + 11)).toBe(true)
+    expect(room.roomBlowsOf(true).filter((b) => b.at > stamp && b.at < stamp + 11 && Math.hypot(b.x - 415, b.y - 700) < 160)).toEqual([])
+    expect(T.drives.every((d) => d.deep === 0)).toBe(true)
+    // The rings of the frames before he lands are those of the kept room, but for the one that is gone.
+    const rings = (list: readonly unknown[], n: number): string[] => room.roomBlowsAt(list as never, n).rings.map((r) => JSON.stringify(r)).sort()
+    for (const n of [stamp - 1, stamp, stamp + 1, stamp + 2]) expect(rings(room.roomBlowsOf(true), n)).toEqual(rings(room.roomBlowsOf(false), n))
+    // The room's first answer to his landing stands on the frame he lands, not before.
+    const lands = (n: number): boolean => room.roomBlowsAt(room.roomBlowsOf(true) as never, n).rings.some((r) => r.x === 426.5 && r.y === 774.1)
+    expect([lands(stamp + 10), lands(stamp + 11), lands(stamp + 12)]).toEqual([false, true, true])
+  })
 })
