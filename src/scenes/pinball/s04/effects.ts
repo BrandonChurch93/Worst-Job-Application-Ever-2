@@ -197,6 +197,14 @@ export const E = {
   // wall's face, `dustUp` balls over the floor, `dustHalf` balls to either side, falling no further than the wall is high. Only where the wall
   // runs across the page (the kit's fall lies along a line across it); the wall itself does not move (T130 b).
   wallDust: false, dustUp: 1, dustHalf: 0.6, dustOut: 0.08, dustLevel: 1.5, dustFrames: 8, dustAcross: 0.8,
+  // HIS FIRE STAYS SMALL BETWEEN THE TWO CLICKS OF A DOUBLE CLICK (switch `smallBetween`, off as committed: off, his fire is whole from the
+  // second click on, as before). On, where the take lays the two clicks as a double click (see `doubleClick`), the second click knocks his fire
+  // to `knock` of its cap as every other blow does, and it stays there until the third click throws him: the fire grows once, at the throw.
+  smallBetween: false,
+  // THE RING GOES DARK BETWEEN THE TWO CLICKS OF A DOUBLE CLICK (switch `ringGap`, off as committed: off, the ring of the second click dies over
+  // `flipDies` frames, as before). On, in a double click the second click's ring dies inside the first half of the frames between the two
+  // clicks and the flipper's top carries no ring through the second half: the ring is lit once for each click, with frames of no ring between.
+  ringGap: false,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
   scorch: 90,
   // The stand-ins' own: the jet's width and length in balls.
@@ -346,7 +354,7 @@ export const draw: Draw = (at, out) => {
       const rest = E.offSteel ? steels.find((name) => n >= f(name) && n < f(name) + stand(f(name))) : undefined, held = rest ? n - f(rest) : 0
       const past = turned > -Infinity ? struck(turned) : was
       const knocked = hit > -Infinity && hit !== f(N.click2) ? E.knock + (1 - E.knock) * over(Math.max(0, n - hit - stand(hit)), E.knockFrames) : 1
-      fx.burn(out, { n, ball, was: held ? (back: number) => past(back + held) : past, lit, most: cap * knocked * room, ...(E.standSmall && n >= f(N.stop) && n < f(N.click2) ? { stand: E.standShare } : {}), ...soft, ...glass })
+      fx.burn(out, { n, ball, was: held ? (back: number) => past(back + held) : past, lit, most: cap * knocked * room * (E.smallBetween && doubled && n >= f(N.click2) ? E.knock : 1), ...(E.standSmall && n >= f(N.stop) && n < f(N.click2) ? { stand: E.standShare } : {}), ...soft, ...glass })
       if (n >= f(N.stop)) spray()
       for (const x of more) if (steely(x)) spray(x.name)
     }
@@ -560,6 +568,7 @@ export const draw: Draw = (at, out) => {
     const c2 = n - f(N.click2), c3 = n - f(N.click3), bat = { flipper: RIGHT, deg: trackAt('flipper.5', n), n }
     if (c3 >= 0 && c3 < E.flipDies) fx.flipperRing(out, { ...bat, state: 'lit', k: 1 - c3 / E.flipDies })
     else if (!doubled && c3 >= -E.tell && c3 < 0) fx.flipperRing(out, { ...bat, state: 'flicker', k: (c3 + E.tell) / E.tell })
+    else if (E.ringGap && doubled && c2 >= 0) { const dies = Math.min(E.flipDies, (f(N.click3) - f(N.click2)) / 2); if (c2 < dies) fx.flipperRing(out, { ...bat, state: 'lit', k: 1 - c2 / dies, wide: E.thin * 2.2 }) }
     else if (c2 >= 0 && c2 < E.flipDies) fx.flipperRing(out, { ...bat, state: 'lit', k: 1 - c2 / E.flipDies, wide: E.thin * 2.2 })
     else if (c2 >= -E.tell && c2 < 0) fx.flipperRing(out, { ...bat, state: 'flicker', k: (c2 + E.tell) / E.tell })
   }
