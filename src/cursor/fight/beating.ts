@@ -257,7 +257,7 @@ const BAT = { x: mix(SWIPE.x, LAND.x, AHEAD / REACH), y: mix(SWIPE.y, LAND.y, AH
 const ABOVE = { ...BAT, h: BAT.h + FALLS * (BATTED - WHEN.falls) * FRAMES, point: BAT.point - TURNS } as const
 
 const E = BEATING_PLACE.seesaw, FAR = BEATING_PLACE.far, CORNER = BEATING_PLACE.corner
-const INCH = 26, PEEK = 0.25, LEANS2 = 32, CUTS = 3, FLOPS2 = 3, KNOCKED = 0.4, SLIDES = 0.6, FACES = 12, RISE = 1300, EIGHTHS = 7, UNSEEN = beat(18, 3)
+const INCH = 26, PEEK = 0.25, LEANS2 = 32, CUTS = 9, FLOPS2 = 3, KNOCKED = 0.4, SLIDES = 0.6, FACES = 12, RISE = 1300, EIGHTHS = 7, UNSEEN = beat(18, 3)
 const AROUND = BASE - CURSOR
 const LAIN = { x: K.x, y: K.y, h: F, point: WHEELED + ROLLS, up: 0 } as const
 const DARTS = { h: STANDS + Math.max(0, -stood(AROUND + 90 - LEANS2)), point: AROUND + 90 - LEANS2, up: 1 } as const
@@ -268,6 +268,10 @@ const ran = (b: number): { x: number; y: number } => {
   const d = ((b - GOES) / (TIPPED - GOES)) * (LEG1 + LEG2)
   return d <= LEG1 ? { x: mix(K.x, CORNER.x, d / LEG1), y: mix(K.y, CORNER.y, d / LEG1) } : { x: mix(CORNER.x, FAR.x, (d - LEG1) / LEG2), y: mix(CORNER.y, FAR.y, (d - LEG1) / LEG2) }
 }
+const banks: PlainKey[] = Array.from({ length: 2 * CUTS + 1 }, (_, i) => {
+  const n = i - CUTS, b = CUT + n / FRAMES, u = 1 - Math.abs(n) / CUTS
+  return { b, ...(n === 0 ? CORNER : ran(b)), ...DARTS, point: DARTS.point + LEANS2 * u * u * (3 - 2 * u) }
+})
 const TOWARD = (Math.atan2(FAR.y - BEATING_PLACE.near.y, BEATING_PLACE.near.x - FAR.x) * 180) / Math.PI
 const FLAT = { h: F, up: 0 } as const
 const STEADY = { x: E.x, y: E.y, h: STANDS, point: AROUND + 90 + FACES, up: 1 } as const
@@ -302,9 +306,7 @@ export const SEESAW: readonly PlainKey[] = [
   { b: PEEKED + (2 * GLANCE[0] + GLANCE[1] - 2 + SLACK) / FRAMES, ...PEEKS },
   { b: WHEN.dazed + 0.85, x: K.x, y: K.y, ...DARTS, ease: 'in' },
   { b: GOES, x: K.x, y: K.y, ...DARTS },
-  { b: CUT - CUTS / FRAMES, ...ran(CUT - CUTS / FRAMES), ...DARTS },
-  { b: CUT, ...CORNER, ...DARTS, point: DARTS.point + 2 * LEANS2 },
-  { b: CUT + CUTS / FRAMES, ...ran(CUT + CUTS / FRAMES), ...DARTS },
+  ...banks,
   { b: TIPPED, ...FAR, ...DARTS },
   { b: TIPPED + FLOPS2 / FRAMES, x: mix(FAR.x, E.x, KNOCKED), y: mix(FAR.y, E.y, KNOCKED), ...FLAT, h: F + 10, point: AROUND + TOWARD - 180 },
   { b: TIPPED + (FLOPS2 + SLACK) / FRAMES, x: mix(FAR.x, E.x, KNOCKED), y: mix(FAR.y, E.y, KNOCKED), ...FLAT, h: F + 10, point: AROUND + TOWARD + 180 },

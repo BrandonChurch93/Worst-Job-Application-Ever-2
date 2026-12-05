@@ -729,6 +729,43 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(pace(end - STEP)).toBeGreaterThan(12)
   })
 
+  it('15.4 to 16.3: on every picture of his run no point of his outline, his far end among them, steps more than twice as far as his place does, and none steps against the way his place goes; nearing the corner he comes up from his running lean to straight over nine pictures, his far end slowing, and goes back into it over nine more, his far end quickening, by no more than six degrees a picture', () => {
+    const go = shot(T.goes), end = shot(T.sags), pictures = Math.round((end - go) * FRAMES)
+    const place = (b: number): [number, number] => [at(b)[0], at(b)[1] - at(b)[2]]
+    const seen = (b: number): [number, number][] => edges(heroBeating(b).state.pose).map((c) => [c.x, c.y - c.z])
+    const points = (b: number): number => keyAt(BEATING, b).point
+    const start = seen(go), spot = place(go)
+    const reach = (i: number): number => Math.hypot(start[i]![0] - spot[0], start[i]![1] - spot[1])
+    const far = start.reduce((most, _, i) => (reach(i) > reach(most) ? i : most), 0)
+    const even = Math.hypot(place(go + 2 * STEP)[0] - place(go + STEP)[0], place(go + 2 * STEP)[1] - place(go + STEP)[1])
+    const leans = points(go + STEP)
+    let turned = 1
+    for (let n = 2; n < pictures; n++) if (across(go + n * STEP, SPOT.corner.x, SPOT.corner.y) < across(go + turned * STEP, SPOT.corner.x, SPOT.corner.y)) turned = n
+    let least = Infinity, most = 0, slowest = 0, fastest = 0
+    for (let n = 1; n <= pictures; n++) {
+      const b = go + n * STEP, here = place(b), was = place(b - STEP), run: [number, number] = [here[0] - was[0], here[1] - was[1]], step = Math.hypot(run[0], run[1])
+      expect(step).toBeGreaterThan(12)
+      const now = seen(b), before = seen(b - STEP)
+      now.forEach((c, i) => {
+        const moved: [number, number] = [c[0] - before[i]![0], c[1] - before[i]![1]]
+        expect(Math.hypot(moved[0], moved[1])).toBeLessThanOrEqual(2 * step)
+        expect(moved[0] * run[0] + moved[1] * run[1]).toBeGreaterThanOrEqual(0)
+      })
+      const ends = Math.hypot(now[far]![0] - before[far]![0], now[far]![1] - before[far]![1])
+      if (ends < least) { least = ends; slowest = n }
+      if (ends > most) { most = ends; fastest = n }
+      expect(Math.abs(points(b) - points(b - STEP))).toBeLessThanOrEqual(6)
+      if (Math.abs(n - turned) >= 10) expect(points(b)).toBeCloseTo(leans, 6)
+      else if (Math.abs(n - turned) <= 7) expect(Math.abs(points(b) - leans)).toBeGreaterThan(1)
+    }
+    expect(Math.abs((((leans % 360) + 360) % 360) - 90)).toBeGreaterThan(25)
+    expect(Math.abs((((points(go + turned * STEP) % 360) + 360) % 360) - 90)).toBeLessThan(1)
+    expect(least).toBeLessThan(0.75 * even)
+    expect(most).toBeGreaterThan(1.25 * even)
+    expect(slowest).toBeLessThan(turned)
+    expect(fastest).toBeGreaterThan(turned)
+  })
+
   it('16.3: at the far end he is thrown flat and slides back along the slab toward its near end, fast at first, a body length in all, turning half round on the floor until his tip points at the near end; then he stands, leaning that way, with no pose kept longer than eight pictures between the hit and his standing', () => {
     const hit = shot(T.sags), line = Math.hypot(SPOT.far.x - SPOT.near.x, SPOT.far.y - SPOT.near.y)
     for (let n = 0; n < 3; n++) {
