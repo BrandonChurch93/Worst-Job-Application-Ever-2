@@ -17,10 +17,11 @@ const PLAN = 'take-plan-jar.json'
 export const jarPlan = (file = PLAN) => Object.fromEntries(Object.entries(JSON.parse(readFileSync(new URL('../../src/scenes/pinball/' + file, import.meta.url), 'utf8'))).map(([k, v]) => [k, v.v]))
 
 // at: the last catch (its time t, his angle round the door th), the door's middle c, its circle's radius r, the sense of its turning, the floor under
-// him z, the door's name id, the lap's number k. Q: the span's own numbers.
+// him z, the door's name id, the lap's number k; word: true where the caller lays the lap behind a word of its own, which then stands for this
+// plan's (left out, this plan's word and the environment's alone decide). Q: the span's own numbers.
 export const jar = (H, at, Q, planFile = PLAN) => {
   const J = jarPlan(planFile)
-  if (!J.theJar && !process.env.TAKE_JAR) return null
+  if (!J.theJar && !process.env.TAKE_JAR && at.word !== true) return null
   const { L, S, P, g, fps, R, legs, causes, notes, name, sub, len, unit, root1, f3 } = H
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1]
   const deg = 180 / Math.PI
