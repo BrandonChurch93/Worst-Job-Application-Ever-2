@@ -549,10 +549,12 @@ export const wingThin = (n: number): boolean => {
 // and up the table), and lies there; no corner of it goes under the floor. leanHeld: the upper clamp holds for `lean` frames, not `held`:
 // the wing swings round the post as far as in `held`, and its foot is kicked up ahead of him to level by the last of them, so that he
 // passes under it.
+// wingThrow: as the clamp lets go the wing is thrown upward by `throw` pixels a frame, not `lift`, so that its glass passes over him and
+// not through him; with wingLands it still lies flat on the same frame.
 // wingOwn: a wing drawn alone (torn away, gone, or the stump) is drawn in its OWN glass. With it off such a wing is drawn in the glass of
 // wing 0 moved as if it were its own, which stands a quarter turn or more from where the wing stood; off keeps that, so that nothing
 // drawn before changes.
-export const WEAR = { bent: 'wingBent', hangs: 'wingHangs', cap: 'capOff', gone: 'wingGone', gold: 'goldStrike', square: 13 * DEG, tip: 7 * DEG, shares: [0.6, 1], droop: 9 * DEG, kick: 10 * DEG, more: 1.5, most: 34 * DEG, beat: 0.6, die: 14, over: 4, behind: 45 * DEG, home: 9 * DEG, rise: 15, side: [-3.2, 1.6] as [number, number], slow: 2.5, fall: 900, tumble: 0.42, held: 2, yaw: [0.4, 0.17] as [number, number], roll: [0.3, 0.38] as [number, number], lift: 4.5, drag: 0.1, stump: 0.3, slant: 0.13, askew: [16 * DEG, 20 * DEG] as [number, number], lean: 4, down: 14, shard: [27, 14, 8] as [number, number, number], lies: [-2.3, -0.2] as [number, number], thud: 'flipperThud' }
+export const WEAR = { bent: 'wingBent', hangs: 'wingHangs', cap: 'capOff', gone: 'wingGone', gold: 'goldStrike', square: 13 * DEG, tip: 7 * DEG, shares: [0.6, 1], droop: 9 * DEG, kick: 10 * DEG, more: 1.5, most: 34 * DEG, beat: 0.6, die: 14, over: 4, behind: 45 * DEG, home: 9 * DEG, rise: 15, side: [-3.2, 1.6] as [number, number], slow: 2.5, fall: 900, tumble: 0.42, held: 2, yaw: [0.4, 0.17] as [number, number], roll: [0.3, 0.38] as [number, number], lift: 4.5, drag: 0.1, stump: 0.3, slant: 0.13, askew: [16 * DEG, 20 * DEG] as [number, number], lean: 4, down: 14, shard: [27, 14, 8] as [number, number, number], lies: [-2.3, -0.2] as [number, number], thud: 'flipperThud', throw: 26 }
 /** The marked wing, 0 to 3, or -1 on a take that names no mark. */
 const wornWing = (): number => {
   const name = [WEAR.gold, WEAR.gone, WEAR.hangs, WEAR.bent].find((x) => has(x))
@@ -705,13 +707,14 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  wingLands: the gone wing lies flat on the floor, at a set place, on the frame of the take's next thud (off: it falls at the kit's own rate);
  *  leanHeld: the gone wing stays on its upper clamp for four frames and is kicked up level before it flies (off: two frames, leaning);
  *  wingOwn: a wing drawn alone is drawn in its own glass (off: in the first wing's glass, as until now);
+ *  wingThrow: the gone wing is thrown upward harder as it tears, so that it passes over him (off: the kit's own lift);
  *  platesDrop: a plate of the boardroom's bank that a blow of the take strikes sinks into its slot and stays down (off: every plate stands);
  *  goldDoors: the golden doors' two leaves give inward under his blow and kick outward as the striker that throws him back, then swing shut
  *  (off: the leaves stand shut);
  *  paneBurst: the pane of the beach's case that he goes through bursts into shards that fly, fall and lie (off: the case whole);
  *  palmFelled: the palm in the beach's case tips over along his way and lies (off: the palm stands);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false, wingBent: false, wingHangs: false, capOff: false, platesDrop: false, goldDoors: false, paneBurst: false, palmFelled: false, wingGone: false, wingLag: false, seatOneWing: false, wingSlant: false, wingShard: false, noStump: false, wingLands: false, leanHeld: false, wingOwn: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false, wingBent: false, wingHangs: false, capOff: false, platesDrop: false, goldDoors: false, paneBurst: false, palmFelled: false, wingGone: false, wingLag: false, seatOneWing: false, wingSlant: false, wingShard: false, noStump: false, wingLands: false, leanHeld: false, wingOwn: false, wingThrow: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1142,7 +1145,7 @@ const whirl: PartMaker = {
         if (x > held) {
           hung(held - 1, tear.was)
           tear.v.copy(tear.at).sub(tear.was).divideScalar(pace)
-          const up = WEAR.lift
+          const up = KIT_SWITCH.wingThrow ? WEAR.throw : WEAR.lift
           const high = tear.at.z - w.home.z
           // The fall: the kit's own, or (wingLands) the one that lays it flat on the frame of the take's name `thud` (a take without that
           // name after the wing's: `down` frames after the wing's name).
