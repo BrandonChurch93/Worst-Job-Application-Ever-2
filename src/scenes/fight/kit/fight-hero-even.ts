@@ -38,7 +38,7 @@
 // 33.4 is aimed at a place of the page its keeper measured (the thigh plate). THE BARREL of 34.2+ is read from the striker too (`evenBarrel`,
 // found the same way): his chest is on one place along its underside from the contact to the stop.
 import { OUTLINE, UNIT } from '../../../cursor/contract'
-import { POSES, STAND, mixPose, type StandPose } from '../../../cursor/stand/rig'
+import { POSES, STAND, jawOf, mixPose, reachOf, shoulderOf, type StandPose } from '../../../cursor/stand/rig'
 import type { DrawList } from '../../../stage/types'
 import type { At } from '../contract'
 import { at, today } from '../clock/plan53'
@@ -276,20 +276,44 @@ const cleared = (p: StandPose): StandPose => raised({ ...p,
 // Where a shape's middle is from the middle of its feet: across the page, down the page, up.
 const middleOf = (p: StandPose): V3 => points({ ...p, x: 0, y: 0, ground: 0, tip: UP * p.rise, scale: SCALE }).middle
 
+// HIS ARMS ARE NOT STRETCHED: the longest arm on the stand kit's own pose sheet, shoulder to wrist in his own measures, is the most any arm of
+// his is long here. A pose with a longer arm has that hand drawn in along the arm until it is that long; nothing else of the pose is changed.
+export const EVEN_ARM_MOST: number = Math.max(...Object.values(POSES).flatMap((p) => reachOf(p)))
+function kitArms(p: StandPose): StandPose {
+  let q = p
+  for (let pass = 0; pass < 8; pass++) {
+    const r = reachOf(q)
+    if (r[0] <= EVEN_ARM_MOST && r[1] <= EVEN_ARM_MOST) return q
+    const j = jawOf(q)
+    const drawn = ([0, 1] as const).map((i): V3 => {
+      const h = q.hands[i]
+      if (r[i] <= EVEN_ARM_MOST) return [h[0], h[1], h[2]]
+      const s = shoulderOf(q, i), w = j ? j.wrists[i] : h, by = 1 - (EVEN_ARM_MOST - 0.01) / r[i]
+      return [h[0] + (s[0] - w[0]) * by, h[1] + (s[1] - w[1]) * by, h[2] + (s[2] - w[2]) * by]
+    })
+    q = { ...q, hands: [drawn[0]!, drawn[1]!] }
+  }
+  return q
+}
+// Where his raised fist meets the helm on 29.1, by the hull's measures: low on the helm's front end, on its skin, on the middle line. (The
+// point of the same name in the stand-in's table lies inside the helm where the machine's kit reads it.)
+const CHIN = [164, 0, 128] as const
 function bars29and30(k: Laid): readonly [number, number] {
   // AS CARRIED up to 28.4+: the crouch of 28.3, held. From the next frame he is gone from it, low, left to right, at the leaned chin.
   const wake = points(heroAt(carried(LEAP))!.pose).feet
   k.put('28.3', 'crouch', wake[0], wake[1], 0, 1, 'smooth')
   k.hold('28.4+')
   // 29.1 the flying uppercut lands under the leaned chin.
-  const chin = on('29.1', BODY.chin), u = k.feetFor('upper', 1, 'top', chin)
+  const chin = on('29.1', CHIN), u = k.feetFor('upper', 1, 'top', chin)
   // One line, gathering speed over seven frames and then even to the fist: no frame of the leap is slower than the one before it by half.
   const way = (t: number, high: number): [number, number, number] => [wake[0] + (u[0] - wake[0]) * t, wake[1] + (u[1] - wake[1]) * t, u[2] * high]
+  // (his first frame off the carried crouch is a shift of four pixels toward the machine, so that his middle never goes back as the leap begins)
+  k.put(['28.4+', 1], 'crouch', wake[0] + 4, wake[1], 0, 1, 'line')
   k.put(['28.4+', 7], 'upWind', ...way(0.344, 0.3), 1, 'in', { lean: -0.9 })
   k.put(['29.1', -2], 'upWind', ...way(0.836, 0.8), 1, 'line', { lean: -0.9 })
   k.strike('29.1', 'upper', u[0], u[1], u[2], 1, 2)
   hit('29.1', 'punch', chin)
-  blows.push({ at: '29.1', limb: 'top', point: BODY.chin })
+  blows.push({ at: '29.1', limb: 'top', point: CHIN })
   // He goes on up behind his fist and shuts both hands on a fitting of the helm's brow. From there to the frame he lets go his hands are on
   // it and he goes where the helm goes: his body lies along the helm's face, is carried out by his own rise, and twice more is thrown out
   // from his hands as the hull heaves under him and falls back against the face, further the second time. At the top of the second he lets
@@ -333,9 +357,10 @@ function bars29and30(k: Laid): readonly [number, number] {
   // draws further back and comes in further and faster than the time before. The third is not held: he is gone from it on the next frame.
   let last = first
   for (const [i, [name, wind, blow]] of ([['29.3+', 'windR', 'airR'], ['29.4', 'windL', 'airL'], ['29.4+', 'windR', 'airR']] as const).entries()) {
-    const face = on(name, BODY.face), f = k.feetFor(blow, 1, 'fist', face)
+    // the fist's arm at the kit's length: he is that much nearer the helm, the fist on the same place
+    const face = on(name, BODY.face), thrown = kitArms(MOVES[blow]), f = k.feetFor(thrown, 1, 'fist', face)
     k.put([name, -6], wind, f[0] - LUNGES[i]!, f[1], f[2], 1, name === '29.3+' ? 'line' : 'smooth', HANG)
-    k.strike(name, blow, f[0], f[1], f[2], 1, i < 2 ? 2 : 0)
+    k.strike(name, thrown, f[0], f[1], f[2], 1, i < 2 ? 2 : 0)
     hit(name, 'punch', face)
     blows.push({ at: name, limb: 'fist', point: BODY.face })
     last = f
@@ -691,8 +716,10 @@ const ACROSS: Partial<StandPose> = { hip: [-3, 14], lean: -0.12, hands: [[6, 33,
 const BITES: Partial<StandPose> = { feet: [[-24, 0], [14, 0]] }
 const GRIP = 36 // how far before his feet he holds the middle of the loose piece, pixels
 const HELD: Partial<StandPose> = { ...BITES, hands: [[19, 64, 8], [27, 58, 10]] }
-const TURNS_FROM = 2 // the frames after the tear on which his turn with the piece begins
-const GLASS: V3 = [1592, 550, 180] // the right glass, and how high the piece goes through it (the height RECKONED, not measured)
+const CATCHES = 2 // the frames after the tear on which both his fists are on the loose piece
+const TURNS_FROM = 4 // the frames after the tear on which his turn with the piece begins
+const GLASS_ON = 1 // the frames after 34.4 on which the piece's middle is at the right glass: the first frame the room shows the pane broken
+const GLASS: V3 = [1592, 550, 100] // the right glass's middle on the floor, and how high the piece goes through it: under the pane's top, which the room's body shows about 151 up
 const TUMBLE = 0.55 // the piece's turn end over end in flight, radians a frame
 const RISES = 16, PACE = [35, 18] as const // the frames of his rise to the barrel, and its pace on the first and the last of them (shares of the way)
 // Places on the floor round the planted hull, by the hull's own measures on the frame of the stamp (ahead of its middle, to its left): where he
@@ -760,7 +787,7 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
   k.put(['33.3', 16], 'kneel', kn[0], kn[1], 0, 1, 'line', { ...ACROSS, hands: [[3, 31.5, 44.5], [17, 25.5, 46.5]], lean: -0.34 })
   k.put(['33.4', -SHOT - 3], 'kneel', kn[0], kn[1], 0, 1, 'line', { ...ACROSS, hip: [-3, 13], hands: [[2, 31, 40], [16, 25, 42]], lean: 0.02 })
   // The ball leaves his palms: his arms go straight behind it. 33.4 it is on the plate.
-  k.put(['33.4', -SHOT], 'kneel', kn[0], kn[1], 0, 1, 'in', { ...ACROSS, hands: [[8, 34, 65], [22, 28, 67]], lean: -0.2, strain: 1 })
+  k.put(['33.4', -SHOT], 'kneel', kn[0], kn[1], 0, 1, 'line', { ...ACROSS, hands: [[8, 34, 65], [22, 28, 67]], lean: -0.2, strain: 1 })
   shots.push({ leaves: at('33.4') - SHOT, lands: at('33.4'), to: plate })
   hit('33.4', 'blast', plate)
   // Its kick sets him back up the page, his arms giving. The raised foot comes down where he knelt: he is up and out from under it and stands
@@ -816,7 +843,8 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
     return { ...HELD, hands: [[HELD.hands![0][0] + dx, HELD.hands![0][1] + dz, HELD.hands![0][2]], [HELD.hands![1][0] + dx, HELD.hands![1][1] + dz, HELD.hands![1][2]]] }
   }
   const half = Math.round((at('34.3+') - at('34.3') - TURNS_FROM) / 2)
-  k.put(['34.3', TURNS_FROM], 'catchBoth', 0, 0, 0, 1, 'out', grips(fo(['34.3', TURNS_FROM]), 1))
+  k.put(['34.3', CATCHES], 'catchBoth', 0, 0, 0, 1, 'out', grips(fo(['34.3', CATCHES]), 1))
+  k.put(['34.3', TURNS_FROM], 'catchBoth', 0, 0, 0, 1, 'line', grips(fo(['34.3', TURNS_FROM]), 1))
   k.put(['34.3', TURNS_FROM + half], 'catchBoth', 0, 0, 0, -1, 'line', grips(fo(['34.3', TURNS_FROM + half]), -1))
   k.put(['34.3+', -1], 'catchBoth', 0, 0, 0, 1, 'line', grips(fo(['34.3+', -1]), 1))
   k.put('34.3+', 'both', 0, 0, 0, 1, 'line', BITES)
@@ -835,7 +863,9 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
   k.put('35.1', 'guard', 0, 0, 0, 1, 'smooth', GUARDS)
 }
 
-const KEYS: readonly Key[] = lay(evenHull, (k) => bars33and34(k, bars31and32(k, bars29and30(k))), at)
+const KEYS: readonly Key[] = lay(evenHull, (k) => bars33and34(k, bars31and32(k, bars29and30(k))), at).map((key) => ({ ...key, p: kitArms(key.p) }))
+// A frame between two keys: its arms are held to the same length.
+const posedAt = (n: number): StandPose | null => { const p = sample(KEYS, n, evenHull); return p ? kitArms(p) : null }
 
 // ---- THE STIRS of bars 24 to 26 (a TRIAL behind a switch: the second argument of `heroEvenAt`, `stirs` of the cells' argument) ----
 // Off (as it is unless asked), every frame of bars 21 to 28 is the carried keys' frame and nothing here is read. On, three stretches of the plain
@@ -925,7 +955,7 @@ export function heroEvenAt(n: number, stirs = false): HeroState | null {
     const t = today(n), old = t ? heroAt(t.frame) : null
     return stirs && old ? stirred(n, old) : old
   }
-  const pose = sample(KEYS, n, evenHull)
+  const pose = posedAt(n)
   return pose ? { pose, plain: null, limbs: 1, crater: true, wear: 3, lowArm: false, spent: false } : null
 }
 
@@ -956,7 +986,7 @@ export function heroEvenShots(n: number): { x: number; y: number; z: number; u: 
   const out: { x: number; y: number; z: number; u: number; lands: number }[] = []
   for (const s of shots) {
     if (n < s.leaves || n > s.lands) continue
-    const p = sample(KEYS, s.leaves, evenHull)
+    const p = posedAt(s.leaves)
     if (!p) continue
     const from = points(p).guard, u = (n - s.leaves) / (s.lands - s.leaves)
     out.push({ x: from[0] + (s.to[0] - from[0]) * u, y: from[1] + (s.to[1] - from[1]) * u, z: from[2] + (s.to[2] - from[2]) * u, u, lands: s.lands })
@@ -975,7 +1005,8 @@ export function heroEvenGlow(n: number): number {
  *  level, running on round the circle as it goes end over end; roll: radians about its own length; lit: 0 to 1, full on the frame after the
  *  tear, half on the next, out from the third.
  *  In his fists (the frame after the tear to 34.3+) its middle is GRIP before his feet at the height of his hands and goes round him once as he
- *  turns; from 34.3+ it flies in one line at the right glass at three times the pace it had in the turn, end over end. */
+ *  turns; from 34.3+ it flies in one line at the right glass, about three times the pace it had in the turn, end over end, and its middle is
+ *  at the glass on the frame the room breaks it. */
 export function evenCannon(n: number): { x: number; y: number; z: number; turn: number; tip: number; roll: number; lit: number } | null {
   const tear = at('34.3'), goes = at('34.3+'), from = tear + TURNS_FROM
   if (n <= tear || n >= at('35.1')) return null
@@ -986,14 +1017,18 @@ export function evenCannon(n: number): { x: number; y: number; z: number; turn: 
   const b = evenBarrel(tear), lifted = b ? Math.atan2(b.mouth[2] - b.pivot[2], Math.hypot(b.mouth[0] - b.pivot[0], b.mouth[1] - b.pivot[1])) : 0
   if (n <= goes) {
     const round = 2 * Math.PI * unit((n - from) / (goes - from)), h = held(n)
-    return { x: h[0], y: h[1], z: h[2], turn: Math.PI + round, tip: lifted * (1 - unit((n - tear) / (TURNS_FROM + 3))), roll: 0, lit: unit(1 - (n - tear - 1) / 2) }
+    return { x: h[0], y: h[1], z: h[2], turn: Math.PI + round, tip: lifted * (1 - unit((n - tear) / (CATCHES + 3))), roll: 0, lit: unit(1 - (n - tear - 1) / 2) }
   }
-  const h = held(goes), pace = 3 * ((2 * Math.PI * GRIP) / (goes - from)), way: V3 = [GLASS[0] - h[0], GLASS[1] - h[1], GLASS[2] - h[2]], l = Math.hypot(way[0], way[1], way[2]), d = pace * (n - goes)
+  // one even pace from his hands, such that its middle is at the glass on the frame the glass breaks and on no frame before
+  const h = held(goes), way: V3 = [GLASS[0] - h[0], GLASS[1] - h[1], GLASS[2] - h[2]], l = Math.hypot(way[0], way[1], way[2]), pace = l / (at('34.4') + GLASS_ON - goes), d = pace * (n - goes)
   return { x: h[0] + (way[0] / l) * d, y: h[1] + (way[1] / l) * d, z: h[2] + (way[2] / l) * d, turn: 3 * Math.PI, tip: TUMBLE * (n - goes), roll: 0, lit: 0 }
 }
 
 /** Every blow he lands in bars 29 and 30, by its place of the clock (frames of the 53-bar cut): for whoever draws a flash there. */
 export const EVEN_CONTACTS: readonly Contact[] = contacts
+/** Where and when the thrown piece is at the right glass: the floor point, its height there, and the frame (of the 53-bar cut). For whoever
+ *  breaks the pane or frames it: the pane should be whole on the frame before and broken on this one. */
+export const EVEN_GLASS: { readonly page: readonly [number, number]; readonly up: number; readonly frame: number } = { page: [GLASS[0], GLASS[1]], up: GLASS[2], frame: at('34.4') + GLASS_ON }
 /** The blows HE lands, each with the limb that lands and the point of the machine it lands on (the machine's own measures). */
 export const EVEN_BLOWS: readonly { at: string; limb: Limb; point: readonly [number, number, number] }[] = blows
 /** What strikes HIM in bars 31 and 32 and what he breaks with his body, by its place of the clock (frames of the 53-bar cut): the rocket on his
