@@ -121,7 +121,13 @@ const COAL = { wisp: 0.002, glow: 0.002 }
 // them; 0: the light rides without sparks; the kit keeps a smallest burst of its own); `light`: the share of HARD's light on what stands by
 // that the flash keeps (0: from its place in front of him it lights neither his arrow nor a cup's lid); `size`: the flash's size as a share
 // of HARD's. At 1 everywhere the light is as it was.
-const RIMS = { walls: lit, cups: lit, crack: lit, names: ['wallTop.1', 'wallTop'], id: 985, out: 0.6, flat: 0.2, near: 2, spark: { cups: 1, walls: 1 }, light: 1, size: 1 }
+// THE SMALLER LIGHTS: a second word of the scene, rimLightsSmall, read softly as rimLights is. With it the three numbers are those of `small`:
+// a cup's light keeps the kit's smallest burst of sparks, a wall's light rides without sparks, and the flash lights nothing that stands by,
+// so that the light at his rim shows about a third of his width and none of it lies on his arrow. Absent or false, or a stand-in for the
+// switch file that does not carry it: the numbers of `full`, the light as it was. It does nothing where rimLights is off.
+const small = ((): boolean => { try { return (switches as Record<string, unknown>).rimLightsSmall === true } catch { return false } })()
+const SIZES = { full: { spark: { cups: 1, walls: 1 }, light: 1, size: 1 }, small: { spark: { cups: 0.3, walls: 0 }, light: 0, size: 1 } }
+const RIMS = { walls: lit, cups: lit, crack: lit, names: ['wallTop.1', 'wallTop'], id: 985, out: 0.6, flat: 0.2, near: 2, ...(small ? SIZES.small : SIZES.full) }
 // OUT MEANS OUT (T131 ix): the take's fire track says he is out from his landing on the Street. With this the thread of smoke thins from
 // streetLand and is gone `frames` after it, the last wisp of a ball just put out; nothing of it reaches my border. `thread`: the kit's name for
 // the thread in the draw list. `on`: off, the thread rides to my border, as before.
