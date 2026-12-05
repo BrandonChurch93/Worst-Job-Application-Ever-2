@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import * as cut55 from '../src/scenes/fight/clock'
 import { at, today } from '../src/scenes/fight/clock/plan53'
-import { EVEN_ARC, EVEN_BLOWS, EVEN_BROW, EVEN_CONTACTS, EVEN_CREST, EVEN_GLASS, EVEN_HOLDS, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenLidOn, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, heroEvenRim, evenTopFace, evenHelmOn, EVEN_OWN_HELM, EVEN_ARM_MOST, EVEN_OPEN_MOST, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
+import { EVEN_ARC, EVEN_OVER_TOP, type EvenTrials, EVEN_BLOWS, EVEN_BROW, EVEN_CONTACTS, EVEN_CREST, EVEN_GLASS, EVEN_HOLDS, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenLidOn, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, heroEvenRim, evenTopFace, evenHelmOn, EVEN_OWN_HELM, EVEN_ARM_MOST, EVEN_OPEN_MOST, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
 import { heroAt } from '../src/scenes/fight/kit/fight-hero-keys'
 import { LENGTH, SCALE, onPage } from '../src/scenes/fight/kit/fight-moves'
 import { POSES, STAND, jawOf, reachOf, shoulderOf, type StandPose } from '../src/cursor/stand/rig'
@@ -374,6 +374,7 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
       expect(pace, `frame ${n}`).toBeLessThan(20)
       if (n <= e.lands - 3) expect(a[1], `frame ${n}`).toBeLessThan(c[1])
       expect(heroEvenAt(n)!.pose.ground).toBe(0)
+      expect(feet(n)[2], `frame ${n}`).toBeLessThan(15)
       expect(p3(heroEvenPoints(n)!.head)[2], `frame ${n}`).toBeGreaterThan(90)
     }
     const heads = (a: number, b: number): number => { const p = feet(a), q = feet(b); return Math.atan2(q[0] - p[0], p[1] - q[1]) }
@@ -424,6 +425,99 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(heroEvenLimb(at('31.4'), 'hands')![0]).toBeGreaterThan(spot(at('31.4'))[0])
     // nothing of him is under the floor anywhere in bars 31 and 32
     for (let n = at('31.1'); n < at('33.1'); n++) { const p = heroEvenPoints(n)!; expect(Math.min(p.middle[2], p.head[2], p.feet[2]), `frame ${n}`).toBeGreaterThan(-1) }
+  })
+
+  it('the leap\'s switch touches its own frames alone: off, asked by name or not asked, he is the same on every frame; on, with a look back of three frames, of nine or none, he is the same up to the frame he is up after the third and from the frame before the twelfth, and another on every frame between; a look back turns him on its own frames alone and moves no place of his', () => {
+    const { from, to } = EVEN_OVER_TOP, st = (n: number, tried: EvenTrials) => heroEvenAt(n, false, false, false, false, tried)
+    expect([from, to]).toEqual([evenFalls()[2]!.lands + 14, evenFalls()[11]!.lands - 1])
+    for (let n = at('21.1'); n < at('35.1'); n++) for (const off of [{ leap: false }, { looks: 9 }, { leap: false, looks: 3 }] as const) expect(st(n, off), `frame ${n}`).toEqual(heroEvenAt(n))
+    for (const looks of [0, 3, 9] as const) {
+      const on = { leap: true, looks } as const
+      for (let n = at('21.1'); n < at('35.1'); n++) if (n <= from || n >= to) expect(st(n, on), `frame ${n}`).toEqual(heroEvenAt(n)); else expect(st(n, on), `frame ${n}`).not.toEqual(heroEvenAt(n))
+      // the pull of the hose and its capped form are read on the leap's frames as on any other: his place is the same with them
+      for (let n = from + 1; n < to; n++) for (const [pulled, capped] of [[true, false], [false, true]] as const) { const a = heroEvenAt(n, false, false, pulled, capped, on)!.pose, b = st(n, on)!.pose; expect([a.x, a.y, a.ground, a.hip, a.lean], `frame ${n}`).toEqual([b.x, b.y, b.ground, b.hip, b.lean]) }
+    }
+    // the look back left out is the look of three
+    for (let n = from; n <= to; n++) expect(st(n, { leap: true }), `frame ${n}`).toEqual(st(n, { leap: true, looks: 3 }))
+    // each look back alone: he faces back on its own frames and on no other (the three frames after the run's second stride; from the frame after
+    // its first to the frame before its third); his shoes' place is the same on every frame (to a millionth of a pixel), and he is the same up
+    // to the frame before it and from the run's third stride on
+    const back = (n: number, tried: EvenTrials): boolean => st(n, tried)!.pose.toes[0]! < 0
+    for (const [looks, first, last] of [[3, from + 8, from + 10], [9, from + 3, from + 11]] as const) {
+      const on = { leap: true, looks } as const, none = { leap: true, looks: 0 } as const
+      for (let n = from; n <= to; n++) {
+        expect(back(n, on), `frame ${n}`).toBe(n >= first && n <= last)
+        expect(back(n, none), `frame ${n}`).toBe(false)
+        expect(st(n, on)!.pose.x, `frame ${n}`).toBeCloseTo(st(n, none)!.pose.x, 6)
+        expect(st(n, on)!.pose.y, `frame ${n}`).toBeCloseTo(st(n, none)!.pose.y, 6)
+        if (n < first || n >= from + 12) expect(st(n, on), `frame ${n}`).toEqual(st(n, none))
+      }
+    }
+  })
+
+  it('with the leap\'s switch on he leaps the fallen top on his run of bar 31: off the floor for five frames and no other, over its ridge at the middle, every point of him over 10 clear of its face, his shoes 15 or more off its edge where they leave the floor and where they come down; the pace, his point, the eleventh, the twelfth and one track as on the run round it', () => {
+    const falls = evenFalls(), k = falls[2]!, e = falls[10]!, t = falls[11]!, { from, to } = EVEN_OVER_TOP, off = from + 17, down = off + 6
+    // the face written here on its own, as in the test of the run round it, and how far across it a place lies from its ridge
+    const across = (x: number, y: number): number => 0.425 * (x - 435.9) - 0.905 * (y - 300.6)
+    const face = (x: number, y: number): number | null => {
+      const along = 0.905 * (x - 435.9) + 0.425 * (y - 300.6), a = across(x, y)
+      if (along < 0 || along > 86 || a > 50.6 || a < -23.8) return null
+      return a >= 0 ? 65.2 - 0.468 * a : 65.2 + 2.13 * a
+    }
+    const lines: string[] = []
+    for (const looks of [3, 0, 9] as const) {
+      const on = { leap: true, looks } as const, st = (n: number): StandPose => heroEvenAt(n, false, false, false, false, on)!.pose
+      const feet = (n: number): P3 => { const q = st(n); return [q.x, q.y, p3(heroEvenPoints(n, false, on)!.feet)[2]] }
+      const shoes = (n: number): P3[] => { const q = st(n); return q.feet.map((f) => p3(onPage(q, f[0], f[1], 0))) }
+      const mid = (n: number): P3 => p3(heroEvenPoints(n, false, on)!.middle), step = (n: number): number => { const a = mid(n), c = mid(n - 1); return Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) }
+      // every point of him the run round it is read by: his outline with thirty points more on each side, both arms and both legs along their lines, his hands, his shoes and the toe of each
+      const all = (n: number): P3[] => {
+        const q = st(n), at2 = (v: readonly number[]): P3 => p3(onPage(q, v[0]!, v[1]!, v[2] ?? 0)), along = (a: P3, b: P3): P3[] => Array.from({ length: 13 }, (_, j): P3 => [a[0] + ((b[0] - a[0]) * j) / 12, a[1] + ((b[1] - a[1]) * j) / 12, a[2] + ((b[2] - a[2]) * j) / 12])
+        return [...heroEvenRim(n, 30, false, on)!.map(p3), ...([0, 1] as const).flatMap((i) => along(at2(shoulderOf(q, i)), at2(q.hands[i]))), ...q.feet.flatMap((f) => [...along(at2(q.hip), at2(f)), [at2(f)[0] + 14, at2(f)[1], at2(f)[2]] as P3])]
+      }
+      const least = (n: number): number => Math.min(...all(n).map((v) => { const f = face(v[0], v[1]); return f === null ? Infinity : v[2] - f }))
+      // from two frames after he is up to the frame before the twelfth: the pace, his point and the way up the page as on the run round it
+      for (let n = from + 2; n <= to; n++) {
+        const a = feet(n), c = feet(n - 1), pace = Math.hypot(a[0] - c[0], a[1] - c[1])
+        expect(pace, `frame ${n}`).toBeGreaterThan(8)
+        expect(pace, `frame ${n}`).toBeLessThan(20)
+        if (n <= e.lands - 3) expect(a[1], `frame ${n}`).toBeLessThan(c[1])
+        expect(p3(heroEvenPoints(n, false, on)!.head)[2], `frame ${n}`).toBeGreaterThan(90)
+        // off the floor on the five frames of the leap, both shoes over 40 up, and on no other frame of the run
+        if (n > off && n < down) for (const s of shoes(n)) expect(s[2], `frame ${n}`).toBeGreaterThan(40)
+        else expect(feet(n)[2], `frame ${n}`).toBeLessThan(15)
+      }
+      // he is higher on each frame to the middle of the leap and lower on each frame from it; at the middle both shoes are over 76 up and he is over the ridge, within 5 of (483,308)
+      for (let n = off + 1; n <= down; n++) { if (n <= off + 3) expect(feet(n)[2], `frame ${n}`).toBeGreaterThan(feet(n - 1)[2]); else expect(feet(n)[2], `frame ${n}`).toBeLessThan(feet(n - 1)[2]) }
+      for (const s of shoes(off + 3)) expect(s[2]).toBeGreaterThan(76)
+      expect(Math.hypot(feet(off + 3)[0] - 483, feet(off + 3)[1] - 308)).toBeLessThan(5)
+      // where his shoes leave the floor they are 15 or more off the steep side's edge, and where they come down, both flat on the floor, 15 or more off the broad side's
+      expect(across(feet(off)[0], feet(off)[1])).toBeLessThan(-23.8 - 15)
+      expect(across(feet(down)[0], feet(down)[1])).toBeGreaterThan(50.6 + 15)
+      for (const s of shoes(down)) expect(s[2]).toBeCloseTo(0, 6)
+      // no point of him is nearer the top's face than 10 on any frame from the frame he is up to the frame before the twelfth, and on the frame he comes down none is over the place it lies on
+      for (let n = from; n <= to; n++) expect(least(n), `frame ${n}`).toBeGreaterThan(10)
+      expect(least(down)).toBe(Infinity)
+      // the eleventh comes down before him, 60 or more ahead of his shoes and within 10 of them across; the twelfth lands beside him
+      expect(e.x - feet(e.lands)[0]).toBeGreaterThan(60)
+      expect(Math.abs(e.y - feet(e.lands)[1])).toBeLessThan(10)
+      expect(Math.hypot(feet(t.lands - 1)[0] - t.x, feet(t.lands - 1)[1] - t.y)).toBeLessThan(22)
+      // his size and length as on every other frame, and one track
+      let longest = 0
+      for (let n = from + 1; n <= to; n++) {
+        const q = st(n)
+        expect(q.scale, `frame ${n}`).toBe(SCALE)
+        expect(q.stretch, `frame ${n}`).toBeGreaterThanOrEqual(LENGTH.least)
+        expect(q.stretch, `frame ${n}`).toBeLessThanOrEqual(LENGTH.most)
+        expect(step(n), `frame ${n}`).toBeLessThan(45)
+        longest = Math.max(longest, step(n))
+      }
+      const heads = (a: number, b: number): number => { const p = feet(a), q = feet(b); return Math.atan2(q[0] - p[0], p[1] - q[1]) }
+      const paces = Array.from({ length: to - from - 1 }, (_, j) => { const a = feet(from + 2 + j), c = feet(from + 1 + j); return Math.hypot(a[0] - c[0], a[1] - c[1]) })
+      lines.push(`  a look back of ${looks}: pace ${Math.min(...paces).toFixed(1)} to ${Math.max(...paces).toFixed(1)}; the longest step of his middle ${longest.toFixed(1)}; the least any point of him is over the top's face on ${Array.from({ length: 7 }, (_, j) => `${off + j} ${least(off + j) === Infinity ? 'not over it' : least(off + j).toFixed(1)}`).join(', ')}; his shoes up on ${Array.from({ length: 7 }, (_, j) => `${off + j} ${feet(off + j)[2].toFixed(1)}`).join(', ')}; his shoes leave the floor ${(-23.8 - across(feet(off)[0], feet(off)[1])).toFixed(1)} off the steep edge and come down ${(across(feet(down)[0], feet(down)[1]) - 50.6).toFixed(1)} off the broad edge; the eleventh ${(e.x - feet(e.lands)[0]).toFixed(1)} ahead, ${Math.abs(e.y - feet(e.lands)[1]).toFixed(1)} across; the twelfth ${Math.hypot(feet(t.lands - 1)[0] - t.x, feet(t.lands - 1)[1] - t.y).toFixed(1)} the frame before; his line turns ${(Math.abs(heads(t.lands - 9, t.lands - 5) - heads(t.lands - 16, t.lands - 11)) * 180 / Math.PI).toFixed(1)} degrees between the frames the run round it is asked 15 on`)
+    }
+    expect(k.lands + 14).toBe(from)
+    prints.push([`THE LEAP over the fallen top, its switch on (plan53; he is up on ${from}, takes off on ${off}, is down on ${down}; the twelfth lands on ${t.lands})`, ...lines, ''].join('\n'))
   })
 
   it('no point of his outline, his hands or his shoes is under the floor from the frame after the uppercut to the bar line of 35', () => {

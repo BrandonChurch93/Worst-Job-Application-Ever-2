@@ -624,6 +624,16 @@ const RUNS_BY: readonly P2[] = [[362, 405], [366, 322], [394, 256], [458, 226]]
 const STRIDES = [2, 7, 12, 17, 22, 26] as const // the frames after he is up on which a stride of that run is keyed
 // Between two strides: his legs passing, his body reared back, an arm thrown up before his point.
 const REARS: StandPose = { ...mixPose(MOVES.runA, MOVES.runB, 0.5), lean: -0.12, hands: [[30, 56, 8], [-22, 34, 4]] }
+// THE LEAP (a trial): the stride of that run he takes off on (counted from 0) and the frames he is in the air; how far along the fallen top's
+// ridge he crosses it, how far off its steep edge his shoes leave the floor and how far off its broad edge they come down, how high the leap
+// lifts him at the middle, his lean on each frame in the air, the place his run-up goes by and the place his run goes by after it.
+const LEAPT = { stride: 3, air: 6, along: 45.8, clear: [15.2, 15.4], high: 78, leans: [-0.15, -0.15, -0.8, -0.8, -0.55], by: [380, 425], on: [530, 246] } as const
+// How he comes down from it: upright, both shoes under him, his rear hand kept by his side (clear of the top's edge behind him).
+const LEAPT_DOWN: Partial<StandPose> = { lean: -0.2, hands: [[24, 46, 8], [-10, 38, 4]], feet: [[-12, 0], [14, 0]], pitch: [0, 0] }
+// THE LOOK BACK (of the leap's trial), by its length in frames: the first and the last frame after he is up on which he is turned to look
+// behind him (the three frames after the run's second stride; from the frame after its first to the frame before its third), and his lean then.
+const LOOKS = { 3: [STRIDES[1] + 1, STRIDES[1] + 3], 9: [STRIDES[0] + 1, STRIDES[2] - 1] } as const
+const LOOKS_LEAN = -0.1
 // How the twelfth throws him: how far beyond its place he is on the frame before and on its own frame, how high his shoes are on its own frame and how far his
 // middle is over that frame's on each frame after, where on the fallen top he comes down, and how far along he is on each frame.
 const THROWN_ON = { away: [-0.375, 0.927], before: 20, on: 40, high: 50, down: 16, lands: 90, stops: 103, slides: 4, reach: 52,
@@ -670,7 +680,7 @@ const pinned = (n: number, still = false): Partial<StandPose> => {
 // Where his pose is laid for his palms to be under a place of the page.
 const pinnedAt = (sole: V3): readonly [number, number] => [sole[0] - PALMS * SCALE, sole[1]]
 
-function bars31and32(k: Laid, stood: readonly [number, number]): readonly [number, number] {
+function bars31and32(k: Laid, stood: readonly [number, number], looks?: 0 | 3 | 9): readonly [number, number] {
   const falls = evenFalls(), knock = nearest(falls, NEAR.knock), throws = nearest(falls, NEAR.throws)
   const w = (f: number): When => ['31.1', f - at('31.1')]
   const run = (i: number): Move => (i % 2 ? 'runB' : 'runA')
@@ -698,7 +708,37 @@ function bars31and32(k: Laid, stood: readonly [number, number]): readonly [numbe
   const b0 = beyond(THROWN_ON.before), b1 = beyond(THROWN_ON.on), runs: readonly P2[] = [[rose[0], rose[1]], ...RUNS_BY, b0]
   const place = (f: number): P2 => onLine(runs, (f - up0) / (t - 1 - up0))
   k.put(w(up0), 'crouch', rose[0], rose[1], 0, 1, 'smooth')
-  STRIDES.forEach((j, i) => {
+  if (looks !== undefined) {
+    // THE TRIAL (`leap`): he runs up to the steep side of the fallen top, takes off on a stride, goes over it in one arc, his knees drawn up,
+    // and is down beyond its broad side on a stride, upright; he runs on to the same place before the twelfth. The strides before the take-off
+    // and the last one are on the frames the kept run has them. `looks`: on those frames of the run-up every key is turned to face back the way
+    // he came, and he is turned on the first and the last of them, each where the run without the look has him on that frame.
+    const s = up0 + STRIDES[LEAPT.stride], down = s + LEAPT.air
+    const over = (across: number): P2 => [TOP.from[0] + TOP.runs[0] * LEAPT.along + TOP.runs[1] * across, TOP.from[1] + TOP.runs[1] * LEAPT.along - TOP.runs[0] * across]
+    const a0 = -(TOP.steep[0] + LEAPT.clear[0]), a1 = TOP.broad[0] + LEAPT.clear[1]
+    const up: readonly P2[] = [[rose[0], rose[1]], LEAPT.by, over(a0)], on: readonly P2[] = [over(a1), LEAPT.on, b0]
+    const where = (f: number): P2 => (f <= s ? onLine(up, (f - up0) / (s - up0)) : f >= down ? onLine(on, (f - down) / (t - 1 - down)) : over(a0 + ((a1 - a0) * (f - s)) / LEAPT.air))
+    const look = looks ? ([up0 + LOOKS[looks][0], up0 + LOOKS[looks][1]] as const) : null, back = (f: number): boolean => look !== null && f >= look[0] && f <= look[1]
+    const keyed: [number, Move | StandPose, Partial<StandPose>, P2?][] = []
+    let strides = 0
+    for (const j of STRIDES) {
+      const f = up0 + j
+      if (f === s) { keyed.push([f, run(strides++), {}], [down, run(strides++), LEAPT_DOWN], [down + 1, REARS, {}]) }
+      else if (f < s || (f > down + 1 && f < t - 1)) { keyed.push([f, run(strides++), {}]); if (f + 2 < (f < s ? s : t - 1)) keyed.push([f + 2, REARS, {}]) }
+    }
+    const between = (f: number): P2 => {
+      const a = Math.max(up0, ...keyed.map((key) => key[0]).filter((g) => g < f)), b = Math.min(...keyed.map((key) => key[0]).filter((g) => g > f)), pa = where(a), pb = where(b), u = (f - a) / (b - a)
+      return [pa[0] + (pb[0] - pa[0]) * u, pa[1] + (pb[1] - pa[1]) * u]
+    }
+    if (look) keyed.push(...look.filter((f) => !keyed.some((key) => key[0] === f)).map((f): [number, StandPose, Partial<StandPose>, P2] => [f, REARS, {}, between(f)]))
+    keyed.sort((a, b) => a[0] - b[0])
+    let next = 0
+    for (let f = up0 + 1; f < t - 1; f++) {
+      const key = keyed[next], p = (key && key[0] === f && key[3]) || where(f)
+      if (f > s && f < down) { const v = (f - s) / LEAPT.air; k.put(w(f), 'tuck', p[0], p[1], 4 * LEAPT.high * v * (1 - v), 1, 'line', { lean: LEAPT.leans[f - s - 1]! }) }
+      else if (key && key[0] === f) { next++; if (back(f)) k.put(w(f), key[1], p[0], p[1], 0, -1, 'line', { ...key[2], lean: LOOKS_LEAN }); else k.put(w(f), key[1], p[0], p[1], 0, 1, 'line', key[2]) }
+    }
+  } else STRIDES.forEach((j, i) => {
     const a2 = place(up0 + j), b2 = place(up0 + j + 2)
     k.put(w(up0 + j), run(i), a2[0], a2[1], 0, 1, 'line')
     if (up0 + j + 2 < t - 1) k.put(w(up0 + j + 2), REARS, b2[0], b2[1], 0, 1, 'line')
@@ -1067,13 +1107,21 @@ const keysBetween = (keys: readonly Key[], from: number, to: number): readonly [
 /** The frames between which the arc's trial is read (neither is changed by it): the last frame he holds the brow and the first fist's beat. */
 export const EVEN_ARC = { from: EVEN_HOLDS.to, to: at('29.3+') } as const
 const ARC_KEYS = keysBetween(trialLay((k) => { bars29and30(k, true) }), EVEN_ARC.from, EVEN_ARC.to)
+/** The frames between which the trial of the leap over the fallen top is read (neither is changed by it): the frame he is up after the third
+ *  of the twelve has thrown him, and the frame before the twelfth lands. */
+export const EVEN_OVER_TOP = { from: nearest(evenFalls(), NEAR.knock).lands + KNOCKED.up, to: nearest(evenFalls(), NEAR.throws).lands - 1 } as const
+const leapKeys = (looks: 0 | 3 | 9): ReturnType<typeof keysBetween> => keysBetween(trialLay((k) => { bars31and32(k, bars29and30(k), looks) }), EVEN_OVER_TOP.from, EVEN_OVER_TOP.to)
+const LEAP_KEYS = { 0: leapKeys(0), 3: leapKeys(3), 9: leapKeys(9) } as const
 /** The trials that are asked for by name, each off unless asked. `arc`: from the frame after he lets go of the brow to the frame before the
- *  first fist lands he goes over an arc with one top; off, he falls to the first wind-up, slower on every frame. */
-export interface EvenTrials { arc?: boolean }
+ *  first fist lands he goes over an arc with one top; off, he falls to the first wind-up, slower on every frame. `leap`: on his run of bar 31
+ *  he leaps over the fallen top; off, he runs round it on the floor. `looks` (read where `leap` is on): for how many frames of the run-up he
+ *  is turned to look behind him, 3 where it is left out, 9, or 0 for none. */
+export interface EvenTrials { arc?: boolean; leap?: boolean; looks?: 0 | 3 | 9 }
 const NO_TRIALS: EvenTrials = {}
 // The keys a trial has for a frame: null where no trial that is on covers it.
 const triedAt = (n: number, tried: EvenTrials, pulled: boolean): readonly Key[] | null =>
-  tried.arc === true && n > EVEN_ARC.from && n < EVEN_ARC.to ? ARC_KEYS[pulled ? 1 : 0] : null
+  tried.arc === true && n > EVEN_ARC.from && n < EVEN_ARC.to ? ARC_KEYS[pulled ? 1 : 0]
+    : tried.leap === true && n > EVEN_OVER_TOP.from && n < EVEN_OVER_TOP.to ? LEAP_KEYS[tried.looks ?? 3][pulled ? 1 : 0] : null
 // A frame between two keys: its arms are held to the same length. `thrown`: the trial's keys are read on the frames they cover. `pulled`:
 // the keys with the slack pulled out are read, and the frame's own hose is pulled the same way. `capped` (read where `pulled` is off): the
 // frame with no pull, drawn as tight as the frame with the pull is, or as near to it as his other arm bears.
@@ -1276,8 +1324,8 @@ interface Body {
 const BODY_KIT = Object.values(import.meta.glob<Body>('./hero.ts', { eager: true }))[0] ?? {}
 
 /** The hero layer of a frame of bars 21 to 34 of the 53-bar cut: `a.n` is the acted frame of that cut. `a.thrown`, `a.pulled` and `a.capped` are the
- *  three trials' switches of `heroEvenAt`, and `a.arc` is the trial of that name (see `EvenTrials`); left out, all are off. */
-export function drawHeroEven(a: { n: number; stirs?: boolean; thrown?: boolean; pulled?: boolean; capped?: boolean; arc?: boolean }, out: DrawList): void {
+ *  three trials' switches of `heroEvenAt`, and `a.arc`, `a.leap` and `a.looks` are the trials of those names (see `EvenTrials`); left out, all are off. */
+export function drawHeroEven(a: { n: number; stirs?: boolean; thrown?: boolean; pulled?: boolean; capped?: boolean; arc?: boolean; leap?: boolean; looks?: 0 | 3 | 9 }, out: DrawList): void {
   if (a.n <= LEAP) {
     const t = today(a.n)
     if (!t || a.n < at('21.1')) return
@@ -1289,7 +1337,7 @@ export function drawHeroEven(a: { n: number; stirs?: boolean; thrown?: boolean; 
     BODY_KIT.heroShape({ ...lain, stretch: Math.min(LENGTH.most, Math.max(LENGTH.least, lain.stretch * s.pose.stretch)) }, { limbs: 0, fist: 1, wear: s.wear, leftArmLow: s.lowArm, spent: s.spent }, out)
     return
   }
-  const s = heroEvenAt(a.n, false, a.thrown === true, a.pulled === true, a.capped === true, { arc: a.arc === true })
+  const s = heroEvenAt(a.n, false, a.thrown === true, a.pulled === true, a.capped === true, { arc: a.arc === true, leap: a.leap === true, looks: a.looks })
   if (!s) return
   // The crater of his power-up has been under his waking place since 27.3+ (the carried bars' 23.3+).
   BODY_KIT.heroCrater?.(a.n - at('27.3+'), out)
@@ -1299,4 +1347,4 @@ export function drawHeroEven(a: { n: number; stirs?: boolean; thrown?: boolean; 
   BODY_KIT.heroShape(own as StandPose, { limbs: 1, fist: 1, wear: s.wear, leftArmLow: s.lowArm, spent: s.spent }, out)
 }
 /** Where he is in a frame of bars 21 to 34 of the 53-bar cut. */
-export const spotHeroEven = (a: { n: number; stirs?: boolean; thrown?: boolean; arc?: boolean }): { x: number; y: number; z: number } | null => heroEvenSpot(a.n, a.stirs, a.thrown === true, { arc: a.arc === true })
+export const spotHeroEven = (a: { n: number; stirs?: boolean; thrown?: boolean; arc?: boolean; leap?: boolean; looks?: 0 | 3 | 9 }): { x: number; y: number; z: number } | null => heroEvenSpot(a.n, a.stirs, a.thrown === true, { arc: a.arc === true, leap: a.leap === true, looks: a.looks })
