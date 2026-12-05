@@ -263,7 +263,9 @@ describe('the room on the cut of 53 bars', () => {
       expect(near(frame), `rocks ${frame}`).toBeGreaterThan(near(frame - 1))
     }
     // His own falls and take-offs, and the low dust with his tumble out of pillar 0 to his rest on 3114.
-    const his: [number, number, number][] = [[2992, 298, 602], [3012, 472, 360], [3018, 537, 282], [3095, 141, 390], [3098, 130, 399], [3101, 121, 407], [3104, 114, 416], [3107, 108, 424], [3111, 101, 432], [3114, 98, 437], [3173, 112, 470]]
+    const his: [number, number, number][] = [[2994, 312, 522], [3095, 161, 390], [3098, 142, 399], [3101, 127, 407], [3104, 116, 416], [3107, 109, 424], [3111, 101, 432], [3114, 98, 437], [3173, 112, 470]]
+    // He runs past the fallen top on the floor: no dust where he once took off and landed, on those frames or the frame after.
+    expect([at(3012, 472, 360), at(3013, 472, 360), at(3018, 537, 282), at(3019, 537, 282)]).toEqual([false, false, false, false])
     for (const [frame, x, y] of his) expect([at(frame - 1, x, y), at(frame, x, y)], `his dust ${frame}`).toEqual([false, true])
     expect(room.ROOM_DRIVES.filter((d) => /^his (fall|tumble)/.test(d.name)).every((d) => d.deep === 0)).toBe(true)
     // The knock on 31.1+ and the throw on 31.3: the slab under each goes down on the burst with dust; the slab under the thirteenth is held to 32.4.

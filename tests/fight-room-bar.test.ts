@@ -123,3 +123,23 @@ describe("the room's own lava body and the health bar's rectangle", () => {
     expect(body(mid)).toEqual(off)
   })
 })
+
+describe('the same switch under the cut of 55 bars', () => {
+  it('the rectangle is back on the same frame of the last ease of the lens, which sits 229 frames later there, and the frames from it on are as with the switch off', async () => {
+    vi.resetModules()
+    vi.doMock('../src/scenes/fight/clock/plan.json', () => ({ default: { plan: 'cut55' } }))
+    const old = await import('../src/scenes/fight/kit/room')
+    const last = 5828
+    expect(old.ROOM_BAR.free).toBe(false)
+    expect(old.ROOM_BAR.until).toBe(room.ROOM_BAR.until + 229)
+    let from = 0
+    while (old.roomLavaAt(from) === undefined) from++
+    for (let n = 0; n <= last; n++) expect('bar' in old.roomStateAt(n), `frame ${n}`).toBe(false)
+    const off = Array.from({ length: last + 1 - old.ROOM_BAR.until }, (_, i) => old.roomStateAt(old.ROOM_BAR.until + i))
+    old.ROOM_BAR.free = true
+    try {
+      for (let n = 0; n <= last; n++) expect(old.roomStateAt(n).bar === true, `frame ${n}`).toBe(n >= from && n < old.ROOM_BAR.until)
+      off.forEach((state, i) => expect(old.roomStateAt(old.ROOM_BAR.until + i), `frame ${old.ROOM_BAR.until + i}`).toEqual(state))
+    } finally { old.ROOM_BAR.free = false }
+  })
+})

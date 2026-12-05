@@ -928,7 +928,7 @@ export const ROOM_LAVA = {
 // border) to the scene's last frame the rectangle is cut as ever, so the change back falls in the lens's fastest move and the last frames are as ever. With the bar drawn the rectangle is cut on every frame. false: the
 // body is made as ever, with the old text. `free` is read when the body is made. The keep-out round the Submit button is the same either way, and no
 // other lava body is made through it.
-export const ROOM_BAR = { free: false as boolean, until: two(5818, 5590) }
+export const ROOM_BAR = { free: false as boolean, until: two(5819, 5590) }
 export function roomBarFreeAt(n: number, free: boolean = ROOM_BAR.free): boolean {
   return free && !SCREEN.bar && roomLavaAt(n) !== undefined && n < ROOM_BAR.until
 }
@@ -1149,12 +1149,12 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // (the top, its place and its frame are the wreck's).
   { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { clear: { x: 483, y: 308 }, dust: { reach: 200 }, rocks: { count: 9, open: 1.9, large: { count: 0, size: [28, 38] } } } },
   { name: 'top of pillar 0 lands', on: true, at: '32.1', after: 25, x: 101, y: 325, deep: 4, turn: 0.5, holds: '32.2', back: '32.2+', blow: { dust: { reach: 160 }, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
-  // His own falls and take-offs in bars 31 and 32 (his keys' places, frames counted from 31.1 and from 32.1): a small puff where he comes down on a
-  // knee and a hand after the knock, where he takes off over the fallen top and where he lands past it; where he first meets the floor out of
-  // pillar 0, and low dust with him as he rolls to his rest; a small puff where he leaves the floor for his dart. No slab moves, no rock.
-  ...([['31.1', 20, 298, 602, 60], ['31.1', 40, 472, 360, 50], ['31.1', 46, 537, 282, 60], ['32.1', 9, 141, 390, 80], ['32.4', 1, 112, 470, 50]] as const)
+  // His own falls and take-offs in bars 31 and 32 (his keys' places, frames counted from 31.1 and from 32.1): a small puff where he comes down on the
+  // floor after the knock; where he first meets the floor out of pillar 0, and low dust with him as he rolls to his rest; a small puff where he
+  // leaves the floor for his dart. His run past the fallen top is on the floor and raises none. No slab moves, no rock.
+  ...([['31.1', 22, 312, 522, 60], ['32.1', 9, 161, 390, 80], ['32.4', 1, 112, 470, 50]] as const)
     .map(([at, after, x, y, reach], i): RoomDrive => ({ name: `his fall or take-off ${i + 1}`, on: true, at, after, x, y, deep: 0, turn: 0, holds: at, back: at, blow: { dust: { reach }, rocks: false } })),
-  ...([[12, 130, 399], [15, 121, 407], [18, 114, 416], [21, 108, 424], [25, 101, 432], [28, 98, 437]] as const)
+  ...([[12, 142, 399], [15, 127, 407], [18, 116, 416], [21, 109, 424], [25, 101, 432], [28, 98, 437]] as const)
     .map(([after, x, y], i): RoomDrive => ({ name: `his tumble ${i + 1}`, on: true, at: '32.1', after, x, y, deep: 0, turn: 0, holds: '32.1', back: '32.1', blow: { dust: { reach: 60, lasts: 1 }, rocks: false } })),
   // The slam of 32.4+ drives him down under the sole: his slab is down on the contact's own frame, as deep as under the first slam, and stays down.
   // The dust starts as a ring at the edge of the sole's print (its middle at (446,544), 54 by 50) and runs out from there.
