@@ -1,4 +1,4 @@
-// scratch, unread, drawn in part only: would replace src/scenes/pinball/s05/effects.ts (md5 bbbe5b478963422279689e1dbbe6c130); under this line the trial as it stands in work; it needs the effects kit's pair with the field for the fire's end at his rim
+// scratch, unread, drawn in part only: would replace src/scenes/pinball/s05/effects.ts (md5 bbbe5b478963422279689e1dbbe6c130); under this line the trial as it stands in work; its trial words lapBlowsSeen, knockOnBat and gateSparksAfter are in no committed switch file, so all three are off
 // PINBALL SCENE, THE COMET, the effects layer. The effects are the effects builder's (kit/fx.ts); this cell calls them, at the levels and ages
 // ../kit/s05-fx.ts gives for the frame. Each thing that breaks is its own call, so each is off alone by its switch (../kit/s05-shape.ts, Breaks).
 // A call the kit has not built yet draws nothing and need not change when it is built. What breaks and what pays (shards, the flash, the gold flood,
@@ -15,7 +15,7 @@ import { glassOf } from '../kit/poses-2'
 import { SPEND_OVER, spending, spentLean, sub, unit, type V3 } from '../kit/seat'
 import { lens } from './lens'
 import * as switches from '../switches'
-import { floorZ, table } from '../../../table/layout'
+import { COS25, FLIP_REACH, SIN25, floorZ, table, tierAt } from '../../../table/layout'
 
 export const calls = (n: number): FxCall[] => fx(n, spanTake)
 // The kit's place of a ball: x and y of its middle, z the height it rests at.
@@ -164,17 +164,35 @@ const BOUT_ID = 60
 // way he leaves. NOTHING OVER HIS GLASS: the flash is cut clear of his ball by the kit; the sparks are a burst round their place, so they are
 // laid only where the place of contact lies at his side as the lens sees it (`side`: the most of the contact's arrow that may lie along the
 // line from the lens to him); before him or beyond him they would fly across his glass and are left out.
-const LAPS = { word: 'lapBlowsSeen', turn: 0.2, side: 0.5, blows: [
-  { name: 'plateFall', size: 0.55, sparks: 0.8, thrown: false },
-  { name: 'plateWire', size: 0.35, sparks: 0.4, thrown: false },
-  { name: 'jarKick', size: 0.55, sparks: 0.8, thrown: false },
-  { name: 'jarCorner', size: 0.45, sparks: 0.5, thrown: false },
-  { name: 'jarPane', size: 0.45, sparks: 0.5, thrown: false },
-  { name: 'jarPalm', size: 0.35, sparks: 0.4, thrown: false },
-  { name: 'jarGuide', size: 0.35, sparks: 0.4, thrown: false },
-  { name: 'goldStrike', size: 0.55, sparks: 0.8, thrown: false },
-  { name: 'doorBat', size: 0.55, sparks: 0.8, thrown: true }
+// `level`: the flash's brightness, under the bout's own blows; `light`, `reach`: the share of its light thrown on what stands round it and how
+// far in balls, so a contact his glass hides is still seen on the thing struck. No sparks are laid in this table as it stands (`sparks` nought
+// on every row): on the pictures drawn a burst at his side crossed his glass.
+// `part`: the table's own name of the thing struck, where it has one that stands still: the light then sits on his rim toward the nearest
+// point of that part, on the plate and on the wire themselves; an empty name: the place is read off his way as above.
+const LAPS = { word: 'lapBlowsSeen', turn: 0.2, side: 0.5, level: 1.4, light: 0.5, reach: 2, blows: [
+  { name: 'plateFall', size: 0.4, sparks: 0, thrown: false, part: 'corporate.boardroom.drop' },
+  { name: 'plateWire', size: 0.3, sparks: 0, thrown: false, part: 'corporate.top.guide.left' },
+  { name: 'jarKick', size: 0.4, sparks: 0, thrown: false, part: '' },
+  { name: 'jarCorner', size: 0.35, sparks: 0, thrown: false, part: '' },
+  { name: 'jarPane', size: 0.35, sparks: 0, thrown: false, part: '' },
+  { name: 'jarPalm', size: 0.3, sparks: 0, thrown: false, part: '' },
+  { name: 'jarGuide', size: 0.3, sparks: 0, thrown: false, part: '' },
+  { name: 'goldStrike', size: 0.4, sparks: 0, thrown: false, part: '' },
+  { name: 'doorBat', size: 0.4, sparks: 0, thrown: true, part: '' }
 ] } as const
+// The point of a named part of the table nearest to a place on the floor: the table's drop plates whose name begins with `part` and its walls
+// and wires of that name. Nothing so named: nothing.
+const nearestOn = (part: string, p: { x: number; y: number }): { x: number; y: number } | undefined => {
+  if (part === '') return undefined
+  const pin = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v))
+  const found: { x: number; y: number }[] = []
+  for (const t of table.targets) if (t.id.startsWith(part)) found.push({ x: pin(p.x, t.box[0], t.box[0] + t.box[2]), y: pin(p.y, t.box[1], t.box[1] + t.box[3]) })
+  for (const w of table.segs) if (w.id === part) {
+    const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], t = pin(((p.x - w.a[0]) * dx + (p.y - w.a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1)
+    found.push({ x: w.a[0] + dx * t, y: w.a[1] + dy * t })
+  }
+  return found.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]
+}
 const lapsOn = (): boolean => (switches as Record<string, unknown>)[LAPS.word] === true
 // EVERY FLASH OF THE BOUT ON ITS CONTACT AND SMALLER THAN HE (ruling T131 i), a trial behind a word of its own (`word`). `off`: the place of contact
 // in balls from his middle, at his rim; `most`: the largest flash against the kit's. A striker that stops or turns him (`before`) is before him on
@@ -191,13 +209,25 @@ const overOn = (): boolean => (switches as Record<string, unknown>)[OVER.word] =
 // the kit's flare, `level` its brightness), `low` of a ball under his middle; `sparks` their size (none at nought); `dust` the level of a pale
 // puff off the struck thing (none at nought), `wide` its half width in balls, `life` its frames. The flipper's is dull: dust and no sparks.
 // `ahead`: the share of the contact's reach before him on his way at which it is laid.
-// THE FLIPPER's KNOCK AT THE FOOT OF HIS RIM AND LARGER, a trial behind a word of its own (KNOCK_FOOT's `word`): where he lands on the bat's
-// top. Off, or a scene without the word: the knock stands as in the table.
+// THE FLIPPER's KNOCK ON THE BAT ITSELF, a trial behind a word of its own (KNOCK_BAT's `word`): the light sits where his rim meets the dead
+// bat: on his rim toward the nearest point of the nearest flipper's bat as it lies at rest, at the height of the bat's top (`top`, balls over
+// the floor), not before him on his way. `size`, `level`: as in the table. No puff of dust with it: at the bat's end the puff lay across his
+// glass and hid the light. Off, or a scene without the word: the knock stands as in the table.
 const KNOCKS = [
   { word: 'flipperThudSeen', name: 'flipperThud', size: 0.45, level: 1.6, low: 0.4, ahead: 1, sparks: 0, dust: 2, wide: 0.6, life: 8 },
   { word: 'globeKnockSeen', name: 'globeKnock', size: 0.5, level: 2, low: 0, ahead: 1, sparks: 0.5, dust: 0, wide: 0, life: 0 }
 ] as const
-const KNOCK_FOOT = { word: 'knockAtRimFoot', name: 'flipperThud', size: 0.9, level: 2, low: 0.5, ahead: 0 }
+const KNOCK_BAT = { word: 'knockOnBat', name: 'flipperThud', size: 0.55, level: 2, top: 0.46 }
+// The point of the nearest flipper's bat, at rest, nearest to a place on the floor: on the bat's middle line from its pivot to its far end.
+const nearestBat = (p: { x: number; y: number }): { x: number; y: number } | undefined => {
+  const found: { x: number; y: number }[] = []
+  for (const f of table.flippers) {
+    const dx = (f.side === 'left' ? 1 : -1) * FLIP_REACH * COS25, dy = FLIP_REACH * SIN25
+    const t = Math.max(0, Math.min(1, ((p.x - f.pivot[0]) * dx + (p.y - f.pivot[1]) * dy) / (dx * dx + dy * dy)))
+    found.push({ x: f.pivot[0] + dx * t, y: f.pivot[1] + dy * t })
+  }
+  return found.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]
+}
 const KNOCK_ID = 28
 // THE SMOKE COMES OUT OF THE CHUTE HE WENT DOWN, a trial behind a word of its own (`word`): on a take whose drain's gate stands well above the
 // chute, the puff laid at the gate hangs between the flippers, far from where he was last seen. On: it leaves the place of his last frame on
@@ -289,6 +319,9 @@ const strikeAt = (): number => (has(TOP.name) ? spanTake.frameOf(TOP.name) : roo
 const RISER = { size: 0.6, from: 0.4, to: 0.8, light: 0.6 }
 // The gate of Corporate's drain: the sparks of his blow on it, as the ramp's throw has them; none born within `clear` balls of his middle (none on his glass's rim); all gone in `gone` frames.
 const GATE = { sparks: 0.6, quick: 3, clear: 0.9, gone: 4 }
+// THE GATE's SPARKS COME AFTER HE IS GONE, a trial behind a word of its own (`word`): on the frames he is seen going down nothing of the burst
+// lies over him; the sparks are born on the frame he is in the pipe. Off, or a scene without the word: on the gate's own frame as before.
+const GATE_AFTER = { word: 'gateSparksAfter' }
 // The puff out of the drain's mouth after he has gone in: `puff` its level, `far` how far it is thrown in balls, `life` its frames.
 const MOUTH = { puff: 1, far: 0.8, life: 6 }
 // THE MOUTH IS NOT EMPTY AFTER HIM (the critic's read of pass 10's drop: a burst, then an empty chute), a trial behind a word of its own:
@@ -515,19 +548,24 @@ export const draw: Draw = (a, out) => {
     const f = at(B.name), p = spanTake.ballAt(f), stand = standOf(f), came = wayOf(f), goes = wayOf(f + stand + 1)
     const cl = Math.hypot(came.x, came.y) || 1, gl = Math.hypot(goes.x, goes.y) || 1
     const turn = { x: came.x / cl - goes.x / gl, y: came.y / cl - goes.y / gl }, tl = Math.hypot(turn.x, turn.y)
-    const to = B.thrown ? { x: -goes.x / gl, y: -goes.y / gl } : tl >= LAPS.turn ? { x: turn.x / tl, y: turn.y / tl } : { x: came.x / cl, y: came.y / cl }
+    const on = nearestOn(B.part, p), ol = on ? Math.hypot(on.x - p.x, on.y - p.y) : 0
+    const to = on && ol > 0 ? { x: (on.x - p.x) / ol, y: (on.y - p.y) / ol } : B.thrown ? { x: -goes.x / gl, y: -goes.y / gl } : tl >= LAPS.turn ? { x: turn.x / tl, y: turn.y / tl } : { x: came.x / cl, y: came.y / cl }
     const touch = { x: p.x + to.x * CONTACT.off, y: p.y + to.y * CONTACT.off, z: p.z }
     const el = eye ? Math.hypot(eye.x - p.x, eye.y - p.y) || 1 : 1
     const along = eye ? Math.abs((to.x * (eye.x - p.x) + to.y * (eye.y - p.y)) / el) : 1
-    kit.blow(out, { id, at: touch, age: heldAge(n, f), size: Math.min(B.size, CONTACT.most), level: SLING.level, light: SLING.light, clear: [b] })
-    if (along <= LAPS.side) kit.sparks(out, { id: id + 1, at: touch, age: n - f, quick: SLING.quick, size: B.sparks, clear: SLING.clear, frames: SLING.gone + stand })
+    kit.blow(out, { id, at: touch, age: heldAge(n, f), size: Math.min(B.size, CONTACT.most), level: LAPS.level, light: LAPS.light, reach: LAPS.reach, clear: [b] })
+    if (B.sparks > 0 && along <= LAPS.side) kit.sparks(out, { id: id + 1, at: touch, age: n - f, quick: SLING.quick, size: B.sparks, clear: SLING.clear, frames: SLING.gone + stand })
   }
   // The two knocks of the end (see KNOCKS): the striker is before him on the way he came.
   for (const [k, row] of KNOCKS.entries()) {
     if ((switches as Record<string, unknown>)[row.word] !== true || !has(row.name)) continue
-    const K = row.name === KNOCK_FOOT.name && (switches as Record<string, unknown>)[KNOCK_FOOT.word] === true ? { ...row, ...KNOCK_FOOT } : row
+    const onBat = row.name === KNOCK_BAT.name && (switches as Record<string, unknown>)[KNOCK_BAT.word] === true
+    const K = onBat ? { ...row, size: KNOCK_BAT.size, level: KNOCK_BAT.level, dust: 0 } : row
     const f = at(K.name), p = spanTake.ballAt(f), w = wayOf(f), wl = Math.hypot(w.x, w.y) || 1, id = BLOW_ID + KNOCK_ID + k * 3
-    const flat = { x: p.x + (w.x / wl) * CONTACT.off * K.ahead, y: p.y + (w.y / wl) * CONTACT.off * K.ahead, z: p.z - K.low }
+    const bat = onBat ? nearestBat(p) : undefined, bl = bat ? Math.hypot(bat.x - p.x, bat.y - p.y) : 0
+    const flat = bat && bl > 0
+      ? { x: p.x + ((bat.x - p.x) / bl) * CONTACT.off, y: p.y + ((bat.y - p.y) / bl) * CONTACT.off, z: floorZ(tierAt(p.y)) + KNOCK_BAT.top }
+      : { x: p.x + (w.x / wl) * CONTACT.off * K.ahead, y: p.y + (w.y / wl) * CONTACT.off * K.ahead, z: p.z - K.low }
     // Beyond him from the lens his glass would hide it and only a ring would stand round him: there it is laid at his crown's height (see OVER).
     const hid = eye !== undefined && (flat.x - p.x) * (p.x - eye.x) + (flat.y - p.y) * (p.y - eye.y) > 0
     const touch = hid ? { ...flat, z: p.z + OVER.lift } : flat
@@ -557,7 +595,7 @@ export const draw: Draw = (a, out) => {
   }
   // The gate's blow (rulings T91 C 29 and the critic's read of sheet 8e644086: even rounds on him read as rings): sparks broken off the gate where
   // his glass strikes it, thrown outward, none born over his glass, gone in the blow's four frames. No flare and no halo: his glass is seen at the mouth.
-  kit.sparks(out, { id: BLOW_ID + 16, at: { ...blowAt(EV.drain) }, age: n - spanTake.frameOf(EV.drain), quick: GATE.quick, size: GATE.sparks, clear: GATE.clear, frames: GATE.gone })
+  kit.sparks(out, { id: BLOW_ID + 16, at: { ...blowAt(EV.drain) }, age: n - ((switches as Record<string, unknown>)[GATE_AFTER.word] === true && has(EV.cutRide) ? at(EV.cutRide) : spanTake.frameOf(EV.drain)), quick: GATE.quick, size: GATE.sparks, clear: GATE.clear, frames: GATE.gone })
   // HE IS GONE UNDER THE FLOOR AND THE MOUTH SAYS SO (ruling T130 a, 5): on a take of the batted way the picture stays on the table for the
   // frames after he has gone in; a puff of his fire's smoke comes back out of the mouth, thrown up the way he came, from the frame he is in the pipe.
   if (slung() && has(EV.cutRide)) {
