@@ -1,6 +1,6 @@
 import type { Emitter, PartMaker } from '../../../real/types'
 import type { Draw, Spot, Where } from '../contract'
-import { HIT, HOT, HULL, LEFT, OLD, ROCKET, SHED, act, arc, ease, glint, pointOf, rocket, sparks, type Flame, type Stance, type Stand } from './machine-acts'
+import { BORES, HIT, HOT, HULL, LEFT, OLD, ROCKET, SHED, act, arc, ease, glint, pointOf, rocket, sparks, type Flame, type Stance, type Stand } from './machine-acts'
 import { bound53, parts } from './machine-beating'
 import type { Machine } from './machine-stand'
 
@@ -10,10 +10,11 @@ import type { Machine } from './machine-stand'
 // posed figure (a skid: the feet scrape with it) and the levels of its eye and lamps. Nothing is added, taken away or coloured.
 //
 // THE CLOCK IS HANDED IN: this file imports no clock. A place is written as bar.beat of the 53-bar cut and asked of the clock it is given.
-// KEYED SO FAR: bars 29 to 34. The later bars wait for their rows; outside the keyed bars the function answers with the nearest keyed frame.
+// KEYED SO FAR: bars 29 to 36 and bar 37 to its third beat. The later bars wait for their rows; outside the keyed bars the function answers with the nearest keyed frame.
 //
 // THE SWITCH: off, and with it off `machineEven` gives null, so a cell that asks it draws what it drew before.
-export const EVEN: { on: boolean } = { on: false }
+// `thrown`: the clear lid over its cap is a part on trial; where it is false this file says nothing of a lid that flies off.
+export const EVEN: { on: boolean; thrown: boolean } = { on: false, thrown: true }
 
 // The clock a caller hands in: the scene frame of a bar.beat of the 53-bar cut, and the frame of the 55-bar cut on the same place of the music
 // (the kit reads what the body has lost, and its idle time, by that frame).
@@ -24,7 +25,8 @@ export interface Beats {
 export type V3 = [number, number, number]
 
 // ---- WHERE IT COMES FROM: the bars before leave it braced, leaned back over planted feet, on this stand ----
-const ENTRY = { x: 700, y: 535, heading: LEFT, from: '29.1', until: '35.1' } as const
+// `turns`: the beat its first moves end on; from there to `until` the moves are those of the bars it goes dark, bursts and fires in.
+const ENTRY = { x: 700, y: 535, heading: LEFT, from: '29.1', turns: '35.1', until: '37.3' } as const
 
 // ---- WHAT EACH OF HIS BLOWS DOES TO IT (no two alike) ----
 // 29.1, a blow from below under the chin while it is leaned back: DRIVEN. The whole figure skids one foothold straight back, its feet scraping,
@@ -219,8 +221,53 @@ const CANNON = { rises: ['34.1', '34.2'], strikes: '34.2+', met: 3, falls: [0, 0
 const ROUNDS: readonly { from: string; after: number; to: string; by: readonly [number, number]; every: number; turn: number; on: number; off: number; short?: number; nose?: number }[] = [
   { from: SLAM.lands, after: 1, to: PIN.heaved, by: [0.035, 0.035], every: 18, turn: 0, on: 5, off: 2, nose: 0.03 },
   { from: PIN.heaved, after: 2, to: PLATE.at, by: [0.05, 0.02], every: 16, turn: 2.36, on: 4, off: 4, short: 6 },
-  { from: CANNON.tears, after: 2, to: ENTRY.until, by: [0.04, 0.018], every: 14, turn: -0.59, on: 4, off: 0 }
+  { from: CANNON.tears, after: 2, to: ENTRY.turns, by: [0.04, 0.018], every: 14, turn: -0.59, on: 4, off: 0 }
 ]
+// ---- BAR 35 TO 37.3: ITS LIGHTS GO OUT; IT BURSTS; WHAT STANDS UP OUT OF THE BURST FIRES AND COMES ON ----
+// BAR 35. Nobody strikes it. The stagger it was left in goes on: its top still goes round off plumb, less and less (down to `rolls` radians by
+// `stills`). Its lamps go out group by group (`out`: the beat, the frames after it, the groups, and whether the eye goes with them), each
+// with a flicker (`flickers`: [frames after, share of the level], straight between). From `whitens` the core under the glass goes white over
+// `over` frames, the going round dies over `fades` and the hull TREMBLES from side to side, a little and then more (`trembles`, radians).
+const DARK = {
+  rolls: 0.014, stills: '35.4',
+  out: [{ at: '35.1', after: 1, lamps: [3], eye: false }, { at: '35.2', after: 0, lamps: [0, 1], eye: false }, { at: '35.3', after: 0, lamps: [2, 4], eye: true }],
+  flickers: [[-1, 1], [0, 0.25], [2, 0.8], [4, 0.1], [7, 0.5], [9, 0.05], [12, 0.25], [15, 0]],
+  whitens: '35.4', over: 8, fades: 10, trembles: [0.004, 0.012]
+} as const
+// 36.1, THE BURST: on the beat the lid and the wings are still on it, under whoever has his hand there; from the frame after they fly off (the
+// kit's own burst, by the seconds since the beat) and every lamp and the eye come on at once, hot, and settle (`lamps`, `eye`: [frames
+// after, level]). The hull is slammed down on its legs by it (`jolt` pixels, nose down by `nose`, back up over `over`) and its legs, which
+// stood as the stamp left them, find their footing: over `plants` frames they go over to the standing ones while the body gives `sets`
+// pixels to its left, which takes its left forefoot and right hind foot off the floor and sets them down again.
+const BURSTS = { at: '36.1', jolt: 14, nose: 0.05, over: 8, plants: 8, legs: 4, sets: -13, eye: [[0, 0], [1, 3.2], [6, 3.2], [14, 2]], lamps: [[0, 0], [1, 1.6], [5, 1.6], [12, 1]] } as const
+// SIX HEAVY SHOTS out of the three bores under its nose, each on an arc (`high`: pixels, and by the pixel of its way over the floor) to a
+// place of the floor it comes down on `flight` frames later: the beat its landing is counted from, the frames after, page x, page y. `bores`:
+// which bore each leaves (0 its right, 1 the middle, 2 its left). The bores come alight before the first (`lit`), the one that fires flares to
+// `flash`; after the last they cool to `cools`. Each shot KICKS the hull: nose up by `nose`, over to the far side of the bore by `rolls`, down
+// on its legs by `sinks`, gone over `over` frames. `mouth`: where a bore's mouth is at rest (ahead of the hull's middle, to its side for the
+// outer two, over the floor). A shot leaves along the bore, straight ahead and fast, out from under the helm, and only then bends toward
+// its place (`leads`: how far ahead of the mouth its way over the floor is drawn out; `quick`: how soon, the share of that still to go
+// falling by this power of the flight left; `bends`: the same for how late it sets off toward its place, which it then nears evenly), so
+// one that comes down behind the machine goes up before its face and back over its crown, not through it, and comes down steeply.
+const SHOTS = {
+  flight: 40, high: [220, 0.35], mouth: [120, 28.3, 91], leads: 170, quick: 14, bends: 8,
+  lands: [['36.3', 0, 1316, 369], ['36.3', 12, 1283, 771], ['36.3', 24, 457, 701], ['36.3', 36, 1115, 895], ['36.4+', 5, 1004, 258], ['37.1', 3, 676, 269]],
+  bores: [0, 2, 1, 0, 2, 1], warms: 8, lit: BORES.full, flash: 3, cools: 0.3, cooled: 10,
+  nose: -0.035, rolls: 0.015, sinks: 5, over: 6
+} as const
+// IT GIVES GROUND AS IT FIRES, and then comes on. Its way is straight back along its line in legs of half a foothold, each `frames` long
+// (eased in and out over `eases`), on each of which two of its feet are lifted and set down a foothold on: one under each shot, from the
+// frame the shot leaves. Where the last of them stops, the hull rocks back over its hind legs (`rocks`: radians nose up, gone over `over`
+// frames). Then a leg FORWARD (`comes`: the beat, the frames after it, how long), ending on the last keyed frame. (Six legs back and no
+// more: a seventh would set its left hind foot on the rim of the hole its own fourth shot opens.)
+const BACKS = { leg: FOOTHOLD / 2, frames: 8, eases: 2, rocks: -0.04, over: 5, comes: [['37.3', -9, 9]] } as const
+// Between its last shot and its last leg it does not stand: it PAWS THE FLOOR. On each of `stamps` its left forefoot and its right hind foot
+// come down: over the `frames` before, the body goes `by` pixels to its left or back to its right, turn about, which takes that pair off the
+// floor and sets it down again on the stamp's frame. (`frames`, `late`: the first figure where it goes to its left, the second where it
+// comes back to its right, which takes a frame more and ends a frame later.) Each stamp throws the nose down (`nose`: radians, the first
+// stamp and the last, harder each time) and the hull down on its legs by `sinks`, gone over `over` frames. Its last leg forward takes the
+// body back onto its line. Meanwhile its bores come alight again one by one (`lights`, each over `lit` frames).
+const PAWS = { stamps: ['36.4+', '37.1', '37.1+', '37.2', '37.2+'], by: 13, frames: [6, 7], late: [0, 1], eases: 1, nose: [0.03, 0.05], sinks: 5, over: 5, lights: ['37.1', '37.2', '37.2+'], lit: 6 } as const
 // The cannon by the figure's own number for it (read off the posed figure on the stand of this bar; the test holds it): from `upright` the
 // barrel swings down by the square of the share of `swing` done, a quarter turn in all, about a pivot that goes back and down as it swings;
 // the deck it stands on slopes down toward the nose by `deck`, so upright it stands that much short of plumb. `pivot`: ahead of the hull's
@@ -282,7 +329,14 @@ export interface EvenBody {
   // what it has lost: the frames since the thigh plate left the leg (null: it is on), and whether the cannon is on its seat
   shed: number | null
   carriage: boolean
+  // from the bar its lights go out in: whether it has burst, the seconds since it burst (below nought: not yet), the core's level and its
+  // white, and the levels of its three bores (its right, the middle, its left)
+  form?: { stage: 0 | 1; burst: number; core: number; white: number; bores: readonly [number, number, number] }
 }
+// The core's level while it is calm (the kit's own).
+const CORE = 0.3
+// The frames of a second: the kit is told its burst in seconds.
+const FPS = 60
 const whole = (v: number): number => Math.round(v * 1e6) / 1e6 + 0
 // A walk's share of its way after `k` of `frames`: one pace, eased in over `ramp` frames and out over `out`.
 const paced = (k: number, frames: number, ramp: number, out = ramp): number => {
@@ -330,7 +384,11 @@ const STOPS = ((): { over: number; along: number } => {
 // The frames the rockets leave on, the first and the last.
 const fired = (c: Beats): [number, number] => { const a = c.at(VOLLEY.leaves); return [a, a + VOLLEY.apart * VOLLEY.lands.length] }
 export function evenBody(c: Beats, asked: number): EvenBody {
-  const n = Math.min(Math.max(asked, c.at(ENTRY.from)), c.at(ENTRY.until))
+  const turns = c.at(ENTRY.turns)
+  return asked > turns ? second(c, Math.min(asked, c.at(ENTRY.until)), first(c, turns)) : first(c, asked)
+}
+function first(c: Beats, asked: number): EvenBody {
+  const n = Math.min(Math.max(asked, c.at(ENTRY.from)), c.at(ENTRY.turns))
   const heading = ENTRY.heading, bx = -Math.cos(heading), by = -Math.sin(heading)
   let far = 0, slide = 0, sunk = 0, late = 0
   for (const s of SKIDS) {
@@ -446,6 +504,60 @@ export function evenBody(c: Beats, asked: number): EvenBody {
   return { x: whole(x), y: whole(y), heading, shove: { x: whole(bx * slide), y: whole(by * slide) }, lean: whole(lean), tip: [whole(fore), whole(left)], sag: whole(sag + WALK.dips * steps + stamped), eye, lamps, walked: whole(way * gone), turret: whole(BAY.open * bay + cannon), old, calm: whole(calm), shed, carriage }
 }
 
+// The frames the heavy shots leave on: its legs back start on them.
+const shot = (c: Beats): number[] => SHOTS.lands.map(([at, after]) => c.at(at) + after - SHOTS.flight)
+// The body from the bar its lights go out in: `b` is the body as the last frame of its first moves leaves it.
+function second(c: Beats, n: number, b: EvenBody): EvenBody {
+  const turns = c.at(ENTRY.turns), k = n - turns, burst = c.at(BURSTS.at), since = n - burst, whitens = c.at(DARK.whitens)
+  const bx = -Math.cos(b.heading), by = -Math.sin(b.heading), lx = Math.sin(b.heading), ly = -Math.cos(b.heading)
+  // its top goes on round off plumb from where it was, less and less; then it trembles until it bursts
+  const off = Math.hypot(b.tip[0], b.tip[1]), toward = Math.atan2(b.tip[1], b.tip[0]) + (2 * Math.PI * k) / ROUNDS[2]!.every
+  const round = (off + (DARK.rolls - off) * unit(k / (c.at(DARK.stills) - turns))) * (1 - ease((n - whitens) / DARK.fades))
+  let fore = round * Math.cos(toward), left = round * Math.sin(toward)
+  if (n > whitens && n < burst) left += (DARK.trembles[0] + (DARK.trembles[1] - DARK.trembles[0]) * ((n - whitens) / (burst - whitens)) ** 2) * Math.cos(Math.PI * (n - whitens))
+  // the burst slams it down; each shot kicks it
+  fore += BURSTS.nose * knock(since, BURSTS.over)
+  const leaves = shot(c), last = leaves[leaves.length - 1]!
+  let kicks = 0
+  leaves.forEach((at, i) => { const u = knock(n - at, SHOTS.over); kicks += u; fore += SHOTS.nose * u; left += SHOTS.rolls * (1 - SHOTS.bores[i]!) * u })
+  // its legs find their footing in the burst; then its way back, leg by leg, and its leg forward
+  const planted = ease(since / BURSTS.plants), comes = BACKS.comes.map(([at, after, frames]) => [c.at(at) + after, frames] as const)
+  let back = 0
+  for (const at of leaves) back += BACKS.leg * paced(n - at, BACKS.frames, BACKS.eases)
+  for (const [at, frames] of comes) back -= BACKS.leg * paced(n - at, frames, BACKS.eases)
+  const calm = Math.max(b.calm, ease(since / BURSTS.legs)), stands = b.old === null || calm >= 1
+  // between its last shot and its last leg it paws the floor: the body goes over to one side and back, each time setting a pair of feet down
+  // on the stamp's frame; each stamp throws the nose down and the hull down on its legs
+  let side = 0, stamps = 0
+  fore += BACKS.rocks * knock(n - last - BACKS.frames, BACKS.over)
+  PAWS.stamps.forEach((at, i) => {
+    const on = c.at(at), u = knock(n - on, PAWS.over)
+    side += (i % 2 ? -1 : 1) * paced(n - on - PAWS.late[i % 2]! + PAWS.frames[i % 2]!, PAWS.frames[i % 2]!, PAWS.eases)
+    stamps += u
+    fore += (PAWS.nose[0] + ((PAWS.nose[1] - PAWS.nose[0]) * i) / (PAWS.stamps.length - 1)) * u
+  })
+  for (const [at, frames] of comes) side -= (PAWS.stamps.length % 2) * paced(n - at, frames, BACKS.eases)
+  const sag = b.sag * (1 - unit(k / BURSTS.over)) + BURSTS.jolt * knock(since, BURSTS.over) + SHOTS.sinks * kicks + PAWS.sinks * stamps
+  // the lamps go out group by group and the eye with the last; all come on in the burst
+  const lamps = [...b.lamps]
+  let eye = b.eye
+  for (const o of DARK.out) { const level = keyed(n - c.at(o.at) - o.after, DARK.flickers); for (const g of o.lamps) lamps[g] = lamps[g]! * level; if (o.eye) eye *= level }
+  if (since > 0) { lamps.fill(keyed(since, BURSTS.lamps)); eye = keyed(since, BURSTS.eye) }
+  // the core whitens; the bores come alight before the first shot, flare as they fire, cool, and come alight again one by one
+  const white = since >= 0 ? 1 : ease((n - whitens) / DARK.over), warm = burst + SHOTS.warms
+  const bores = [0, 1, 2].map((i) => {
+    const lit = SHOTS.lit * ease((n - warm) / (leaves[0]! - warm)), flare = leaves.reduce((most, at, j) => (SHOTS.bores[j] === i ? Math.max(most, knock(n - at + 2, 4)) : most), 0)
+    const cool = ease((n - last - 4) / SHOTS.cooled), again = ease((n - c.at(PAWS.lights[i]!)) / PAWS.lit)
+    return whole(lit + (SHOTS.flash - SHOTS.lit) * flare * (lit > 0 ? 1 : 0) + (SHOTS.cools - SHOTS.lit) * cool + (SHOTS.lit - SHOTS.cools) * again)
+  }) as [number, number, number]
+  return {
+    x: whole(b.x + bx * back + lx * (BURSTS.sets * planted + PAWS.by * side)), y: whole(b.y + by * back + ly * (BURSTS.sets * planted + PAWS.by * side)), heading: b.heading, shove: { x: 0, y: 0 }, lean: 0,
+    tip: [whole(fore), whole(left)], sag: whole(sag), eye, lamps, walked: b.walked, turret: b.turret, old: stands ? null : b.old, calm: stands ? 1 : whole(calm),
+    shed: b.shed === null ? null : b.shed + k, carriage: b.carriage,
+    form: { stage: since > 0 ? 1 : 0, burst: since >= 0 ? since / FPS : -1, core: whole(CORE + (1 - CORE) * white), white: whole(white), bores }
+  }
+}
+
 // ---- WHERE A POINT OF THE HULL IS under the tip, the lean and the sink (each law read off the posed figure; the test holds them to it) ----
 // The tip turns the body about a point of its own middle line; its own long axis runs down toward the nose by the deck's slope.
 const TIP = { pivot: 55.9, slope: 0.13 } as const
@@ -533,14 +645,76 @@ export function evenDeck(c: Beats, n: number, x: number, y: number): { high: num
 }
 // What of the clear lid lies over a page place on a frame, over the lid's own reach (it is wider and longer than the flat of the plate): how
 // high its top is over the floor there, which point of it that is (ahead of the middle, to its left, its height at rest), and whether the
-// place is over the letters' box. Null where the lid is not over that place.
+// place is over the letters' box. Null where the lid is not over that place, and on every frame after the one it bursts on: the lid has
+// left the hull (`evenThrown` follows it).
 export function evenLid(c: Beats, n: number, x: number, y: number): { high: number; fore: number; left: number; rest: number; word: boolean } | null {
+  if (n > c.at(BURSTS.at)) return null
   const [fore, left, high] = sheet(c, n, x, y, CAP.lid), R = CAP.reach
   if (fore < R.from || fore > R.to || Math.abs(left) > R.half) return null
   // past the straight of an end and of a side at once: inside the corner's round or not on the lid
   const along = Math.max(R.from + R.round - fore, fore - (R.to - R.round), 0), aside = Math.max(Math.abs(left) - (R.half - R.round), 0)
   if (Math.hypot(along, aside) > R.round) return null
   return { high: whole(high), fore: whole(fore), left: whole(left), rest: whole(DECK.high + CAP.lid - DECK.slope * fore), word: lettered(fore, left) }
+}
+
+// ---- THE LID THROWN OFF IN THE BURST: where it is on a frame, and how near a point of the room is to it ----
+// The lid is a slab: `half` its length and its width from its middle, its four corners rounded by `round`, `thick` through. On the hull it
+// lies over the plate, its long side along the hull's length: `at` is the middle of its underside at rest (ahead of the hull's middle, to
+// its left, over the floor), tilted down toward the nose with the deck by `slope`. It is hinged along its long side on the hull's right.
+// From the frame it bursts on the figure throws it, by the seconds since: the hinge goes `back` pixels a second along the deck and `up`
+// off the deck, pulled down again by `pull` a second each second, while the slab turns `nods` radians a second about the line across it
+// through the hinge's middle (its fore end dipping, its hind end rising) and then `rolls` radians a second about the hinge's line (its free
+// side rising first); it is seen for `seen` frames after the burst. (The figure's own numbers for its flight, in pixels; the test holds
+// this law to the figure's slab.) It rides the hull while it flies: where the burst slams the hull down, the lid goes down with it.
+const THROWN = { half: [94.6, 34.85], round: 30.64, thick: 3.83, at: [10.25, 0, 132.26], slope: 0.1305, back: 99.58, up: 574.5, pull: 651.1, rolls: 7, nods: 4.5, seen: 77 } as const
+// The way back from the room to the hull's measures at rest on a frame: the hull is moved whole, so four of its points give it.
+function rested(c: Beats, n: number): (x: number, y: number, z: number) => V3 {
+  const o = evenHull(c, n, 0, 0, 0), cols = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const).map((e) => { const p = evenHull(c, n, e[0], e[1], e[2]); return [p[0] - o[0], p[1] - o[1], p[2] - o[2]] as V3 })
+  const [p, q, r] = cols as [V3, V3, V3]
+  const cross = (i: V3, j: V3): V3 => [i[1] * j[2] - i[2] * j[1], i[2] * j[0] - i[0] * j[2], i[0] * j[1] - i[1] * j[0]], dot = (i: V3, j: V3): number => i[0] * j[0] + i[1] * j[1] + i[2] * j[2]
+  const all = dot(p, cross(q, r))
+  return (x, y, z) => { const d: V3 = [x - o[0], y - o[1], z - o[2]]; return [dot(d, cross(q, r)) / all, dot(p, cross(d, r)) / all, dot(p, cross(q, d)) / all] }
+}
+export interface Thrown {
+  // page pixels and height over the floor: the middle of the hinge's line, the middle of the slab, and the eight corners of the box the slab
+  // fills (its underside's four, then its top's four, each round: fore right, fore left, hind left, hind right as it lay on the hull)
+  hinge: V3
+  middle: V3
+  corners: readonly V3[]
+  // the point of the slab nearest a point of the room (a page place and a height), and how far that is from it (nought: the point is in the slab)
+  near(x: number, y: number, z: number): { at: V3; far: number }
+}
+// THE THROWN LID ON A FRAME: from the frame of the burst (on which it still lies on the hull) to the last frame it is seen on. Null before
+// and after, and wherever the lid's own switch is off.
+export function evenThrown(c: Beats, n: number): Thrown | null {
+  const k = n - c.at(BURSTS.at)
+  if (!EVEN.thrown || k < 0 || k > THROWN.seen) return null
+  const t = k / FPS, T = THROWN, ca = Math.cos(T.slope), sa = Math.sin(T.slope), cr = Math.cos(T.rolls * t), sr = Math.sin(T.rolls * t), cy = Math.cos(T.nods * t), sy = Math.sin(T.nods * t)
+  // the deck's own three ways in the hull's measures: along it toward the nose, across it to the hull's left, and off it
+  const along: V3 = [ca, 0, -sa], off: V3 = [sa, 0, ca], flown = -T.back * t, risen = T.up * t - (T.pull * t * t) / 2
+  const hinge: V3 = [T.at[0] + along[0] * flown + off[0] * risen, T.at[1] - T.half[1], T.at[2] + along[2] * flown + off[2] * risen]
+  // a point of the slab by its own measures (along its length, across it from its middle, up through it) to the hull's measures and back
+  const out = (u: number, v: number, w: number): V3 => {
+    const d = v + T.half[1], x = u * cy + w * sy, z = -u * sy + w * cy, y = d * cr - z * sr, h = d * sr + z * cr
+    return [hinge[0] + along[0] * x + off[0] * h, hinge[1] + y, hinge[2] + along[2] * x + off[2] * h]
+  }
+  const room = (p: V3): V3 => { const q = evenHull(c, n, p[0], p[1], p[2]); return [whole(q[0]), whole(q[1]), whole(q[2])] }
+  const back = rested(c, n)
+  return {
+    hinge: room(hinge),
+    middle: room(out(0, 0, T.thick / 2)),
+    corners: [0, T.thick].flatMap((w) => ([[1, -1], [1, 1], [-1, 1], [-1, -1]] as const).map(([i, j]) => room(out(i * T.half[0], j * T.half[1], w)))),
+    near: (px, py, pz) => {
+      const r = back(px, py, pz), e: V3 = [r[0] - hinge[0], r[1] - hinge[1], r[2] - hinge[2]]
+      const x = e[0] * along[0] + e[2] * along[2], h = e[0] * off[0] + e[2] * off[2], d = e[1] * cr + h * sr, z = -e[1] * sr + h * cr
+      const u = x * cy - z * sy, w = x * sy + z * cy, v = d - T.half[1]
+      // the nearest point of a slab with round corners: the nearest of its straight core, then out toward the point by the round at most
+      const iu = Math.min(Math.max(u, T.round - T.half[0]), T.half[0] - T.round), iv = Math.min(Math.max(v, T.round - T.half[1]), T.half[1] - T.round)
+      const gap = Math.hypot(u - iu, v - iv), share = gap > T.round ? T.round / gap : 1
+      const nu = iu + (u - iu) * share, nv = iv + (v - iv) * share, nw = Math.min(Math.max(w, 0), T.thick)
+      return { at: room(out(nu, nv, nw)), far: whole(Math.hypot(u - nu, v - nv, w - nw)) }
+    }
+  }
 }
 
 // ---- THE HELM: is a point of the room inside it, and how far under its skin ----
@@ -610,7 +784,8 @@ export function evenStance(c: Beats, n: number, him?: { x: number; y: number } |
     ...(him ? { him: { x: him.x, y: him.y } } : {}),
     // what it has lost is said here, not read by the kit off a frame of the other cut; the look's own time runs on from the first keyed frame
     state: { frame: (c.today(c.at(ENTRY.from))?.frame ?? c.at(ENTRY.from)) + Math.min(Math.max(n, c.at(ENTRY.from)), c.at(ENTRY.until)) - c.at(ENTRY.from), shed: b.shed === null ? null : { since: b.shed, to: PLATE.to }, carriage: b.carriage, shut: false, bare: 0 },
-    states: { glass: 1, eye: b.eye, lamps: b.lamps, sag: b.sag, ...(tips ? { tip: b.tip } : {}) }
+    ...(b.form?.stage ? { stage: b.form.stage } : {}),
+    states: { glass: 1, eye: b.eye, lamps: b.lamps, sag: b.sag, ...(tips ? { tip: b.tip } : {}), ...(b.form ? { guard: false, core: b.form.core, white: b.form.white, bores: b.form.bores, ...(b.form.burst >= 0 ? { burst: b.form.burst } : {}) } : {}) }
   }
 }
 
@@ -650,14 +825,28 @@ const TREADS: readonly (readonly [along: number, foot: number, x: number, y: num
   [206.25, 1, -370, -20], [206.25, 2, 5, 322], [212.75, 0, -368, 264], [212.75, 3, 7, -78], [237, 1, -415, -26], [237, 2, -40, 315],
   [241.5, 0, -359, 312], [241.5, 3, 15, -29]
 ]
+// THE FOOTFALLS FROM ITS BURST ON, the same way: the two feet its legs lift as they find their footing in the burst; a pair under each
+// shot, a foothold back each time, turn about; the left forefoot and the right hind foot on each stamp as it paws; and those two again a
+// foothold forward on its last leg.
+const LATER: readonly (readonly [at: string, after: number, foot: number, back: number, aside: number])[] = [
+  ['36.1', 7, 0, -159, 294], ['36.1', 7, 3, 216, -47],
+  ['36.3', -34, 1, -165, 9], ['36.3', -34, 2, 210, 351], ['36.3', -22, 0, -118, 294], ['36.3', -22, 3, 257, -47],
+  ['36.3', -10, 1, -125, 9], ['36.3', -10, 2, 250, 351], ['36.3', 2, 0, -78, 294], ['36.3', 2, 3, 297, -47],
+  ['36.4+', -29, 1, -85, 9], ['36.4+', -29, 2, 290, 351], ['37.1', -31, 0, -38, 294], ['37.1', -31, 3, 337, -47],
+  ['36.4+', 0, 0, -39, 344], ['36.4+', 0, 3, 336, 3], ['37.1', 0, 0, -39, 294], ['37.1', 0, 3, 336, -48], ['37.1+', 0, 0, -39, 344], ['37.1+', 0, 3, 336, 3],
+  ['37.2', 0, 0, -39, 294], ['37.2', 0, 3, 336, -48], ['37.2+', 0, 0, -39, 344], ['37.2+', 0, 3, 336, 3],
+  ['37.3', -1, 0, -87, 294], ['37.3', -1, 3, 287, -47]
+]
 export interface Footfall { frame: number; foot: number; on: { x: number; y: number } }
 export function evenFootfalls(c: Beats): Footfall[] {
   const bx = -Math.cos(ENTRY.heading), by = -Math.sin(ENTRY.heading), lx = Math.sin(ENTRY.heading), ly = -Math.cos(ENTRY.heading)
   const off = fired(c)[1] + BAY.shuts, there = c.at(WALK.to), start = evenBody(c, off)
   let frame = off
+  const said = ([at, after, foot, back, aside]: readonly [string, number, number, number, number]): Footfall => ({ frame: c.at(at) + after, foot, on: { x: whole(ENTRY.x + bx * back + lx * aside), y: whole(ENTRY.y + by * back + ly * aside) } })
   return [
-    ...FALLS.map(([at, after, foot, back, aside]) => ({ frame: c.at(at) + after, foot, on: { x: whole(ENTRY.x + bx * back + lx * aside), y: whole(ENTRY.y + by * back + ly * aside) } })),
-    ...TREADS.map(([along, foot, x, y]) => { while (frame < there && evenBody(c, frame).walked < along) frame++; return { frame, foot, on: { x: whole(start.x + x), y: whole(start.y + y) } } })
+    ...FALLS.map(said),
+    ...TREADS.map(([along, foot, x, y]) => { while (frame < there && evenBody(c, frame).walked < along) frame++; return { frame, foot, on: { x: whole(start.x + x), y: whole(start.y + y) } } }),
+    ...LATER.map(said)
   ]
 }
 // THE FRAMES THE EYE GUTTERS ON after the kick, for whoever throws sparks off it: the frame, and the eye's place on it (page pixels, height).
@@ -702,7 +891,7 @@ function flies(n: number, r: Rocket, out: Flame[]): void {
 // kit's own burst where it sat (from the frame after the blast) and the glint that rides it to where it comes to lie.
 export function evenFire(c: Beats, n: number): Flame[] {
   const out: Flame[] = [], [fires, spent] = fired(c)
-  if (n < fires || n >= c.at(ENTRY.until)) return out
+  if (n < fires || n >= c.at(ENTRY.turns)) return out
   const all = evenRockets(c)
   if (n <= spent) out.push({ kind: 'glow', at: all[0]!.from, colour: HOT, power: 0.5, reach: 260 })
   for (const r of all) flies(n, r, out)
@@ -758,6 +947,42 @@ export function evenStrikes(c: Beats): { at: string; frame: number; with: 'rocke
   })
 }
 
+// THE SIX HEAVY SHOTS, for whoever draws them: places and frames only. Each leaves a bore's mouth (where the hull has it on that frame) and
+// comes down on its place of the floor `flight` frames later. `at(n)` on a frame of its flight (the frame it leaves to the frame it lands,
+// both in): where it is (page pixels, height), how far it has `come` from the mouth in a straight line, its `heading` over the page
+// (radians: the angle of its way over the floor, by page y against page x), and its `climb` (how much it rises for each pixel it goes
+// over the floor: under nought when it falls). Null on any other frame.
+export interface Shot {
+  leaves: number
+  lands: number
+  bore: number
+  from: Spot
+  to: Spot
+  at(n: number): { x: number; y: number; z: number; come: number; heading: number; climb: number } | null
+}
+export function evenShots(c: Beats): Shot[] {
+  const leaves = shot(c)
+  return SHOTS.lands.map(([, , x, y], i) => {
+    const bore = SHOTS.bores[i]!, start = leaves[i]!, side = (bore - 1) * SHOTS.mouth[1]
+    const m = evenHull(c, start, SHOTS.mouth[0], side, SHOTS.mouth[2]), ahead = evenHull(c, start, SHOTS.mouth[0] + SHOTS.leads, side, SHOTS.mouth[2])
+    const far = Math.hypot(x - m[0], y - m[1]), top = SHOTS.high[0] + SHOTS.high[1] * far, ax = ahead[0] - m[0], ay = ahead[1] - m[1]
+    return {
+      leaves: start, lands: start + SHOTS.flight, bore, from: { x: whole(m[0]), y: whole(m[1]), z: whole(m[2]) }, to: { x, y, z: 0 },
+      at: (n) => {
+        if (n < start || n > start + SHOTS.flight) return null
+        // over the floor: out ahead of the mouth at once, and from there over to its place, late at first and then evenly; over it:
+        // straight down from the mouth's height, and an arc on top
+        const u = (n - start) / SHOTS.flight, out = 1 - (1 - u) ** SHOTS.quick, outs = SHOTS.quick * (1 - u) ** (SHOTS.quick - 1)
+        const share = u * (1 - (1 - u) ** SHOTS.bends), shares = 1 - (1 - u) ** SHOTS.bends + u * SHOTS.bends * (1 - u) ** (SHOTS.bends - 1)
+        const fx = m[0] + ax * out, fy = m[1] + ay * out
+        const p: V3 = [(1 - share) * fx + share * x, (1 - share) * fy + share * y, m[2] * (1 - u) + 4 * top * u * (1 - u)]
+        const dx = (1 - share) * ax * outs + shares * (x - fx), dy = (1 - share) * ay * outs + shares * (y - fy), dz = -m[2] + 4 * top * (1 - 2 * u)
+        return { x: whole(p[0]), y: whole(p[1]), z: whole(p[2]), come: whole(Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2])), heading: whole(Math.atan2(dy, dx)), climb: whole(dz / Math.hypot(dx, dy)) }
+      }
+    }
+  })
+}
+
 // ---- FOR THE THIN CELLS ----
 export interface EvenMachine {
   // The frames it is keyed on: from `from` to before `until`.
@@ -779,6 +1004,8 @@ export interface EvenMachine {
   stamps: readonly { at: string; frame: number; on: V3 }[]
   barrel(n: number): Barrel | null
   torn: { at: string; frame: number; gone: number; pivot: V3 }
+  shots: readonly Shot[]
+  thrown(n: number): Thrown | null
 }
 // The machine of these bars for a cell: null while the switch is off. `gaze` is where its eye and turret look (the caller's; unset, straight ahead).
 export function machineEven(c: Beats, gaze?: (n: number) => { x: number; y: number } | null): EvenMachine | null {
@@ -805,6 +1032,8 @@ export function machineEven(c: Beats, gaze?: (n: number) => { x: number; y: numb
     sole: (n) => evenSole(c, n),
     stamps: evenStamps(c),
     barrel: (n) => evenBarrel(c, n),
-    torn: evenTorn(c)
+    torn: evenTorn(c),
+    shots: evenShots(c),
+    thrown: (n) => evenThrown(c, n)
   }
 }

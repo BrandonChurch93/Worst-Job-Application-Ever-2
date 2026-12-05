@@ -1,7 +1,7 @@
-// The machine struck and striking back in bars 29 to 34 of the 53-bar cut (src/scenes/fight/kit/machine-even.ts). Proved by numbers, on the posed figure and on the
+// The machine struck and striking back in bars 29 to 37 of the 53-bar cut (src/scenes/fight/kit/machine-even.ts). Proved by numbers, on the posed figure and on the
 // file's own laws; nothing here is drawn. The clock handed in is a stand-in for the 53-bar cut's: its bars 29 to 32 play what bars 25 to 28 of the
 // 55-bar cut play, a whole number of frames later (the four bars the new cut has more before them), and its bars 33 and 34 what bars 31 and 32
-// play (two bars more), so every place is asked by bar and beat.
+// play (two bars more), and its bars 35 to 37 what bars 34 to 36 play (one bar more), so every place is asked by bar and beat.
 // With ZZ_OUT set the rows about each blow are written to that file (for a report; never kept in the tree).
 import './setup'
 import { createHash } from 'node:crypto'
@@ -13,15 +13,15 @@ import { makeBoss } from '../src/boss/look1/index'
 import * as cut55 from '../src/scenes/fight/clock'
 import { atOf } from '../src/scenes/fight/contract'
 import { act, pointOf } from '../src/scenes/fight/kit/machine-acts'
-import { EVEN, EVEN_POINTS, EVEN_RIDES, EVEN_STRIKES, EVEN_STRUCK, FOOTHOLD, evenBarrel, evenBody, evenBucks, evenDeck, evenFire, evenFootfalls, evenGutters, evenHelm, evenHull, evenLid, evenPlate, evenRockets, evenSkids, evenSole, evenStamps, evenStance, evenStrikes, evenTorn, machineEven, type Beats, type V3 } from '../src/scenes/fight/kit/machine-even'
+import { EVEN, EVEN_POINTS, EVEN_RIDES, EVEN_STRIKES, EVEN_STRUCK, FOOTHOLD, evenBarrel, evenBody, evenBucks, evenDeck, evenFire, evenFootfalls, evenGutters, evenHelm, evenHull, evenLid, evenPlate, evenRockets, evenShots, evenSkids, evenSole, evenStamps, evenStance, evenStrikes, evenThrown, evenTorn, machineEven, type Beats, type EvenBody, type V3 } from '../src/scenes/fight/kit/machine-even'
 import type { Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineStates } from '../src/scenes/fight/kit/machine-states'
 import * as before from '../src/scenes/fight/s3-bars-017-024/machine'
 
 // [whole frames later, and the part of a frame the new cut's own map of the track lies off the old one's]
-const MORE = [cut55.at('13.1') - cut55.at('9.1'), 0.1972] as const, LESS = [229, -0.4026] as const, LATER = 33
-const old = (name: string): readonly [string, readonly [number, number]] => { const [bar, beat] = name.split('.'); return Number(bar) < LATER ? [`${Number(bar) - 4}.${beat}`, MORE] : [`${Number(bar) - 2}.${beat}`, LESS] }
-const clock: Beats = { at: (name) => { const [was, more] = old(name); return Math.round(cut55.exact(was) + more[0] + more[1]) }, today: (frame) => ({ frame: frame - (frame < clock.at('33.1') ? MORE[0] : LESS[0]) }) }
+const MORE = [cut55.at('13.1') - cut55.at('9.1'), 0.1972] as const, LESS = [229, -0.4026] as const, LEAST = [114, 0.29] as const, LATER = 33, LAST = 35
+const old = (name: string): readonly [string, readonly [number, number]] => { const [bar, beat] = name.split('.'); return Number(bar) < LATER ? [`${Number(bar) - 4}.${beat}`, MORE] : Number(bar) < LAST ? [`${Number(bar) - 2}.${beat}`, LESS] : [`${Number(bar) - 1}.${beat}`, LEAST] }
+const clock: Beats = { at: (name) => { const [was, more] = old(name); return Math.round(cut55.exact(was) + more[0] + more[1]) }, today: (frame) => ({ frame: frame - (frame < clock.at('33.1') ? MORE[0] : frame < clock.at('35.1') ? LESS[0] : LEAST[0]) }) }
 // The bars keyed; the frames the laws of the struck hull are held on (to the beat its walk starts); the frame its own blow is up from.
 const FROM = clock.at('29.1'), END = clock.at('35.1'), UNTIL = clock.at('31.1'), UP = clock.at('32.3')
 // Bars 33 and 34: the foot is thrown off, the leg is blasted, the foot stamps; the cannon strikes, stops, and is torn off.
@@ -147,9 +147,9 @@ describe('the machine of bars 29 and 30, struck: its moves by numbers', () => {
       for (const name of ['chin', 'eye', 'face'] as const) expect(far(point(n, name), point(n - 1, name)), `frame ${n} ${name}`).toBeLessThan(n === clock.at('29.4+') + 1 ? 120 : n < UP ? 60 : 100)
     }
     // it is never asked to stand taller than it stands: the hull sinks on its legs and comes up to its standing height, no higher
-    for (let n = FROM; n <= END; n++) expect(evenBody(clock, n).sag, `frame ${n} sinks`).toBeGreaterThanOrEqual(0)
+    for (let n = FROM; n <= clock.at('37.3'); n++) expect(evenBody(clock, n).sag, `frame ${n} sinks`).toBeGreaterThanOrEqual(0)
     expect(evenBody(clock, FROM - 30)).toEqual(evenBody(clock, FROM))
-    expect(evenBody(clock, END + 30)).toEqual(evenBody(clock, END))
+    expect(evenBody(clock, clock.at('37.3') + 30)).toEqual(evenBody(clock, clock.at('37.3')))
   })
 
   it('answers each of his blows: still or reeling slowly before it, gone on the frame after it at least three times as fast, away from him, and no two answers alike', () => {
@@ -621,7 +621,7 @@ describe('the machine of bars 30 to 32, striking back: its moves by numbers', ()
   })
 
   it('says every footfall of that walk: each foot that has been lifted is down on the frame and the place said, and none comes down unsaid', () => {
-    const off = Math.max(...rockets.map((r) => r.leaves)) + 4, said = evenFootfalls(clock).filter((f) => f.frame > off)
+    const off = Math.max(...rockets.map((r) => r.leaves)) + 4, said = evenFootfalls(clock).filter((f) => f.frame > off && f.frame <= UP)
     expect(said.length).toBe(26)
     for (const f of said) {
       const p = posed(f.frame).feet[f.foot]!
@@ -1210,4 +1210,307 @@ describe('the machine of bars 33 and 34, pinned, blasted and clubbing: its moves
     }
     out([`34.3 (frame ${TEARS}), the cannon torn off: its pivot on that frame (${torn.pivot[0].toFixed(1)}, ${torn.pivot[1].toFixed(1)}) ${torn.pivot[2].toFixed(1)} up; gone from the hull on frame ${torn.gone}`])
   }, 240000)
+})
+
+// Bars 35 to 37: the lamps go out, the lid is burst off, the three bores fire and it comes on. The last keyed frame, and the frame of the burst.
+const OUT = clock.at('37.3'), BURST = clock.at('36.1')
+
+describe('the machine of bars 35 to 37, dark, bursting and firing: its moves by numbers', () => {
+  const lit = (o: THREE.Object3D): boolean => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return false; return true }
+  // The clear slab of the lid on the figure, and the eight corners of the box it fills, in the room, in the order the file names them.
+  const pane = (): THREE.Mesh => {
+    let found: THREE.Mesh | null = null
+    machine().look.object.traverse((o) => { const mesh = o as THREE.Mesh, stuff = mesh.material as THREE.Material; if (mesh.isMesh && !Array.isArray(stuff) && stuff.transparent && stuff.opacity < 0.1 && mesh.geometry.type === 'ExtrudeGeometry') found = mesh })
+    return found!
+  }
+  const slab = (): V3[] => {
+    const mesh = pane()
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+    const b = mesh.geometry.boundingBox!
+    return [b.min.z, b.max.z].flatMap((w) => ([[1, -1], [1, 1], [-1, 1], [-1, -1]] as const).map(([i, j]) => page(new THREE.Vector3(i > 0 ? b.max.x : b.min.x, j > 0 ? b.max.y : b.min.y, w).applyMatrix4(mesh.matrixWorld))))
+  }
+  const mid = (ps: readonly V3[]): V3 => [0, 1, 2].map((k) => ps.reduce((sum, p) => sum + p[k]!, 0) / ps.length) as unknown as V3
+  // Every solid part of the posed figure that is shown: no lamp, no glow, no glass, nothing that lies flat on the floor.
+  const solid = (): THREE.Mesh[] => {
+    const out: THREE.Mesh[] = []
+    machine().look.object.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh || mesh.geometry instanceof THREE.CircleGeometry || mesh.geometry instanceof THREE.PlaneGeometry) return
+      const stuff = mesh.material as THREE.Material
+      if (Array.isArray(stuff) || stuff.transparent || !(stuff instanceof THREE.MeshStandardMaterial) || !lit(mesh)) return
+      out.push(mesh)
+    })
+    return out
+  }
+  const ways = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [1, 1, 1], [1, 1, -1], [1, -1, 1], [1, -1, -1], [-1, 1, 1], [-1, 1, -1], [-1, -1, 1], [-1, -1, -1]].map((d) => new THREE.Vector3(d[0], d[1], d[2]).normalize())
+  const ray = new THREE.Raycaster()
+  // how far a point of the room is from the nearest solid part, looked for along fourteen lines out of it (both faces of every part count)
+  const clear = (x: number, y: number, z: number): number => {
+    const parts = solid(), sides = parts.map((p) => (p.material as THREE.Material).side)
+    parts.forEach((p) => { (p.material as THREE.Material).side = THREE.DoubleSide })
+    try {
+      let least = Infinity
+      for (const d of ways) { ray.set(new THREE.Vector3(x - 960, 540 - y, z), d); const hit = ray.intersectObjects(parts, false)[0]; if (hit && hit.distance < least) least = hit.distance }
+      return least
+    } finally { parts.forEach((p, i) => { (p.material as THREE.Material).side = sides[i]! }) }
+  }
+  const tell = (row: string): void => { if (process.env.ZZ_OUT) appendFileSync(process.env.ZZ_OUT, row + '\n') }
+
+  it('goes dark where it stands in bar 35: it does not step or sink; its lamps go out group by group, each with the same flicker, the eye with the last; its top goes round off plumb less and less; then the core under the glass goes white and the hull trembles from side to side, more on every frame, to the frame of the burst', () => {
+    for (let n = END; n < BURST; n++) expect(evenBody(clock, n), `frame ${n}`).toMatchObject({ x: 700, y: 704, heading: Math.PI, shove: { x: 0, y: 0 }, sag: 0, turret: 0 })
+    const goes: readonly (readonly [number, readonly number[], boolean])[] = [[clock.at('35.1') + 1, [3], false], [clock.at('35.2'), [0, 1], false], [clock.at('35.3'), [2, 4], true]]
+    const flicker = [[0, 0.25], [2, 0.8], [4, 0.1], [7, 0.5], [9, 0.05], [12, 0.25]] as const
+    for (const [from, groups, eye] of goes) {
+      // the levels of the group as shares of what they burn at: its lamps, and the eye where it goes with them
+      const level = (n: number): number[] => { const b = evenBody(clock, n); return [...groups.map((g) => b.lamps[g]!), ...(eye ? [b.eye / 2] : [])] }
+      for (let n = END; n < from; n++) for (const v of level(n)) expect(v, `frame ${n}`).toBeCloseTo(1, 6)
+      for (const [k, share] of flicker) for (const v of level(from + k)) expect(v, `frame ${from + k}`).toBeCloseTo(share, 6)
+      for (let n = from + 15; n <= BURST; n++) for (const v of level(n)) expect(v, `frame ${n}`).toBeCloseTo(0, 9)
+    }
+    // the core: as it stands to 35.4, brighter and whiter on each of the next eight frames, full and white from there to the burst
+    const whitens = clock.at('35.4')
+    for (let n = END + 1; n <= whitens; n++) expect(evenBody(clock, n).form, `frame ${n}`).toMatchObject({ stage: 0, burst: -1, core: 0.3, white: 0, bores: [0, 0, 0] })
+    for (let n = whitens + 1; n <= whitens + 8; n++) {
+      const a = evenBody(clock, n - 1).form!, b = evenBody(clock, n).form!
+      expect(b.core, `frame ${n}`).toBeGreaterThan(a.core)
+      expect(b.white, `frame ${n}`).toBeGreaterThan(a.white)
+    }
+    for (let n = whitens + 8; n < BURST; n++) expect(evenBody(clock, n).form, `frame ${n}`).toMatchObject({ stage: 0, burst: -1, core: 1, white: 1, bores: [0, 0, 0] })
+    // the stagger it was left in dies: less on every frame to 35.4
+    const size = (n: number): number => Math.hypot(...evenBody(clock, n).tip)
+    for (let n = END + 1; n <= whitens; n++) {
+      expect(size(n), `frame ${n}`).toBeLessThan(size(n - 1))
+      expect(size(n), `frame ${n}`).toBeGreaterThan(0.0139)
+    }
+    // the tremble: from ten frames after 35.4 the top is over to one side on one frame and to the other on the next, no nose in it, further each time
+    for (let n = whitens + 10; n < BURST; n++) {
+      const now = evenBody(clock, n).tip, was = evenBody(clock, n - 1).tip
+      expect(now[0], `frame ${n}`).toBeCloseTo(0, 6)
+      expect(Math.abs(now[1]), `frame ${n}`).toBeGreaterThanOrEqual(0.004)
+      expect(Math.abs(now[1]), `frame ${n}`).toBeLessThanOrEqual(0.012)
+      if (n > whitens + 10) {
+        expect(Math.sign(now[1]), `frame ${n}`).toBe(-Math.sign(was[1]))
+        expect(Math.abs(now[1]), `frame ${n}`).toBeGreaterThan(Math.abs(was[1]))
+      }
+    }
+    expect(evenBody(clock, BURST).tip).toEqual([0, 0])
+  })
+
+  it('bursts on 36.1: on the beat it is dark, level and whole; on the frame after every lamp and the eye are on at once, hot, the hull is slammed down on its legs with its nose down and comes up again; its legs find their footing a little to its left, and it stands so, lamps and eye settled, when the first shot leaves', () => {
+    const at = (n: number): EvenBody => evenBody(clock, n)
+    expect(at(BURST)).toMatchObject({ x: 700, y: 704, sag: 0, eye: 0, tip: [0, 0], form: { stage: 0, burst: 0, core: 1, white: 1 } })
+    for (const v of at(BURST).lamps) expect(v).toBeCloseTo(0, 9)
+    // the kit is told the seconds since the beat on every frame from it, and that the lid is off from the frame after
+    for (let n = BURST; n <= OUT; n++) {
+      expect(at(n).form!.burst, `frame ${n}`).toBeCloseTo((n - BURST) / 60, 5)
+      expect(at(n).form!.stage, `frame ${n}`).toBe(n > BURST ? 1 : 0)
+      expect(evenStance(clock, n).states, `frame ${n}`).toMatchObject({ glass: 1, guard: false, burst: at(n).form!.burst })
+      expect(evenStance(clock, n).stage, `frame ${n}`).toBe(n > BURST ? 1 : undefined)
+    }
+    for (let n = BURST + 1; n <= BURST + 5; n++) for (const v of at(n).lamps) expect(v, `frame ${n}`).toBeCloseTo(1.6, 6)
+    for (let n = BURST + 6; n <= BURST + 12; n++) for (const [i, v] of at(n).lamps.entries()) expect(v, `frame ${n}`).toBeLessThan(at(n - 1).lamps[i]!)
+    for (let n = BURST + 12; n <= BURST + 16; n++) for (const v of at(n).lamps) expect(v, `frame ${n}`).toBeCloseTo(1, 6)
+    for (let n = BURST + 1; n <= BURST + 6; n++) expect(at(n).eye, `frame ${n}`).toBeCloseTo(3.2, 6)
+    for (let n = BURST + 7; n <= BURST + 14; n++) expect(at(n).eye, `frame ${n}`).toBeLessThan(at(n - 1).eye)
+    for (let n = BURST + 14; n <= BURST + 16; n++) expect(at(n).eye, `frame ${n}`).toBeCloseTo(2, 6)
+    // slammed down: most of the way on the first frame, all of it and the nose furthest down on the second, up again by the tenth
+    expect(at(BURST + 1).sag).toBeGreaterThan(9)
+    expect(at(BURST + 1).sag).toBeLessThan(14)
+    expect(at(BURST + 2).sag).toBeCloseTo(14, 6)
+    expect(at(BURST + 2).tip[0]).toBeCloseTo(0.05, 6)
+    for (let n = BURST + 3; n <= BURST + 10; n++) {
+      expect(at(n).sag, `frame ${n}`).toBeLessThanOrEqual(at(n - 1).sag)
+      expect(at(n).tip[0], `frame ${n}`).toBeLessThanOrEqual(at(n - 1).tip[0])
+      expect(at(n).tip[1], `frame ${n}`).toBe(0)
+    }
+    const leaves = evenShots(clock)[0]!.leaves
+    for (let n = BURST + 10; n <= leaves; n++) expect(at(n), `frame ${n}`).toMatchObject({ x: 700, y: 691, sag: 0, tip: [0, 0], heading: Math.PI })
+    // it goes over to its left, never back, and no way along its line
+    for (let n = BURST + 1; n <= BURST + 10; n++) {
+      expect(at(n).x, `frame ${n}`).toBeCloseTo(700, 6)
+      expect(at(n).y, `frame ${n}`).toBeLessThanOrEqual(at(n - 1).y)
+    }
+    // the legs it was left on are let go four frames after the beat, and by the tenth all four feet are on the floor where its footfalls say
+    expect(at(BURST + 3).old).not.toBeNull()
+    expect(at(BURST + 4).old).toBeNull()
+    const feet = posed(BURST + 10).feet
+    for (const p of feet) expect(p[2]).toBeLessThan(1)
+    for (const f of evenFootfalls(clock).filter((q) => q.frame > BURST && q.frame <= BURST + 10)) expect(Math.hypot(feet[f.foot]![0] - f.on.x, feet[f.foot]![1] - f.on.y), `foot ${f.foot}`).toBeLessThan(3)
+  })
+
+  it('says where the thrown lid is on every frame it is seen: the eight corners of its slab are the figure\'s own to a pixel, from the frame of the burst, on which it still lies on the hull, to the last frame the figure shows it; it says how near a point of the room is to the slab; and with the lid\'s own switch off it says nothing', () => {
+    expect(EVEN.thrown).toBe(true)
+    let worst = 0
+    for (const k of [0, 1, 2, 3, 5, 8, 12, 20, 30, 45, 60, 77]) {
+      const n = BURST + k
+      posed(n)
+      expect(lit(pane()), `frame ${n}`).toBe(true)
+      const real = slab(), said = evenThrown(clock, n)!
+      expect(said.corners.length).toBe(8)
+      said.corners.forEach((c, i) => { const d = far(c, real[i]!); worst = Math.max(worst, d); expect(d, `frame ${n} corner ${i}`).toBeLessThan(1) })
+      // the middle is in the slab; a point 25 off the middle of its top face is 25 from it, and the nearest point of the slab is that middle
+      expect(far(said.middle, mid(real)), `frame ${n}`).toBeLessThan(1)
+      expect(said.near(said.middle[0], said.middle[1], said.middle[2]).far, `frame ${n}`).toBeCloseTo(0, 6)
+      const top = mid(said.corners.slice(4)), under = mid(said.corners.slice(0, 4)), thick = far(top, under)
+      const off = [0, 1, 2].map((i) => top[i]! + (25 * (top[i]! - under[i]!)) / thick), near = said.near(off[0]!, off[1]!, off[2]!)
+      expect(near.far, `frame ${n}`).toBeCloseTo(25, 1)
+      expect(far(near.at, top), `frame ${n}`).toBeLessThan(0.1)
+    }
+    tell(`the thrown lid, frames ${BURST} to ${BURST + 77}: its said corners lie within ${worst.toFixed(2)} pixels of the figure's slab on the frames tried`)
+    // before the burst there is no thrown lid; after its last frame the figure hides it and the file says nothing
+    expect(evenThrown(clock, BURST - 1)).toBeNull()
+    expect(evenThrown(clock, BURST + 78)).toBeNull()
+    posed(BURST + 78)
+    expect(lit(pane())).toBe(false)
+    EVEN.thrown = false
+    try { for (const k of [0, 5, 77]) expect(evenThrown(clock, BURST + k)).toBeNull() } finally { EVEN.thrown = true }
+    // the lid that lies shut on the hull is answered for to the frame of the burst, and from the frame after there is none
+    const lay = evenThrown(clock, BURST)!.middle
+    expect(evenLid(clock, BURST, lay[0], lay[1])).not.toBeNull()
+    for (const n of [BURST + 1, BURST + 40, OUT]) { const p = evenHull(clock, n, 10, 0, 132); expect(evenLid(clock, n, p[0], p[1]), `frame ${n}`).toBeNull() }
+  }, 240000)
+
+  it('fires six heavy shots out of its three bores, each from the lit mouth of its bore on the frame it leaves to its place of the floor forty frames on; says where each is on every frame of its flight, how far it has come, which way it goes over the page and how steeply it climbs or falls; and no shot is in the body or within eight pixels of a solid part of it once it has left', () => {
+    const shots = evenShots(clock)
+    const lands = [clock.at('36.3'), clock.at('36.3') + 12, clock.at('36.3') + 24, clock.at('36.3') + 36, clock.at('36.4+') + 5, clock.at('37.1') + 3]
+    const places = [[1316, 369], [1283, 771], [457, 701], [1115, 895], [1004, 258], [676, 269]], bores = [0, 2, 1, 0, 2, 1]
+    expect(shots.map((s) => [s.leaves, s.lands, s.bore])).toEqual(lands.map((n, i) => [n - 40, n, bores[i]]))
+    expect(shots.map((s) => [s.to.x, s.to.y, s.to.z])).toEqual(places.map(([x, y]) => [x, y, 0]))
+    const mouths = (): V3[] => {
+      const out: V3[] = []
+      machine().look.object.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh && mesh.geometry instanceof THREE.CircleGeometry && Math.abs(mesh.geometry.parameters.radius - 27) < 0.01) out.push(page(mesh.getWorldPosition(new THREE.Vector3()))) })
+      return out
+    }
+    const nearest: string[] = []
+    for (const [i, s] of shots.entries()) {
+      const from: V3 = [s.from.x, s.from.y, s.from.z]
+      expect(s.at(s.leaves - 1), `shot ${i}`).toBeNull()
+      expect(s.at(s.lands + 1), `shot ${i}`).toBeNull()
+      const first = s.at(s.leaves)!, last = s.at(s.lands)!
+      expect(far([first.x, first.y, first.z], from), `shot ${i}`).toBeLessThan(0.001)
+      expect(first.come, `shot ${i}`).toBeCloseTo(0, 3)
+      expect([last.x, last.y, last.z], `shot ${i}`).toEqual([s.to.x, s.to.y, 0])
+      expect(last.climb, `shot ${i}`).toBeLessThan(0)
+      // it leaves the mouth of its own bore: one of the three lit mouths of the posed figure is there, the outer two either side of the middle one
+      posed(s.leaves)
+      const lamps = mouths()
+      expect(lamps.length).toBe(3)
+      expect(Math.min(...lamps.map((l) => far(l, from))), `shot ${i}`).toBeLessThan(0.5)
+      const glow = evenBody(clock, s.leaves).form!.bores
+      expect(glow[s.bore], `shot ${i}`).toBeCloseTo(3, 6)
+      glow.forEach((v, b) => { if (b !== s.bore) expect(v, `shot ${i} bore ${b}`).toBeLessThan(2.9) })
+      let least = Infinity, on = 0, highest = 0
+      for (let n = s.leaves + 1; n <= s.lands; n++) {
+        const q = s.at(n)!
+        expect(q.come, `shot ${i} frame ${n}`).toBeCloseTo(far([q.x, q.y, q.z], from), 3)
+        highest = Math.max(highest, q.z)
+        if (n < s.lands) {
+          expect(q.z, `shot ${i} frame ${n}`).toBeGreaterThan(0)
+          // its way and its climb are those of the path it is on: by the places a twentieth of a frame before and after
+          const a = s.at(n - 0.05)!, b = s.at(n + 0.05)!, dx = (b.x - a.x) / 0.1, dy = (b.y - a.y) / 0.1, dz = (b.z - a.z) / 0.1, over = Math.hypot(dx, dy)
+          if (over > 0.5) {
+            const turn = q.heading - Math.atan2(dy, dx)
+            expect(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))), `shot ${i} frame ${n} heading`).toBeLessThan(0.02)
+            expect(Math.abs(q.climb - dz / over), `shot ${i} frame ${n} climb`).toBeLessThan(0.02 * Math.max(1, Math.abs(q.climb)))
+          }
+        }
+        posed(n)
+        const hold = evenHelm(clock, n, q.x, q.y, q.z)
+        expect(hold === null || !hold.shell, `shot ${i} frame ${n} in the helm's steel`).toBe(true)
+        const room = clear(q.x, q.y, q.z)
+        if (room < least) { least = room; on = n }
+        expect(room, `shot ${i} frame ${n} from the body`).toBeGreaterThanOrEqual(8)
+      }
+      expect(highest, `shot ${i}`).toBeGreaterThan(s.from.z + 100)
+      nearest.push(`shot ${i} (bore ${s.bore}, leaves ${s.leaves}, lands ${s.lands} at ${s.to.x},${s.to.y}): highest ${highest.toFixed(0)}, nearest solid part ${least.toFixed(0)} pixels on ${on}`)
+    }
+    // the bores' mouths lie across the hull: bore 0 to its right, bore 2 to its left (with its heading here, up and down the page)
+    expect(shots[0]!.from.y).toBeLessThan(shots[2]!.from.y)
+    expect(shots[2]!.from.y).toBeLessThan(shots[1]!.from.y)
+    tell('the six heavy shots: ' + nearest.join('; '))
+  }, 480000)
+
+  it('says every footfall from the burst on: each foot that has been lifted is down on the frame and the place said, and none comes down unsaid; a foot that stands does not slide, but for the three that are driven over the floor in the four frames after the burst, each less than its bound', () => {
+    const said = evenFootfalls(clock).filter((f) => f.frame > BURST)
+    expect(said.length).toBe(26)
+    for (const f of said) {
+      const p = posed(f.frame).feet[f.foot]!
+      expect(p[2], `frame ${f.frame} foot ${f.foot}`).toBeLessThan(1.5)
+      expect(Math.hypot(p[0] - f.on.x, p[1] - f.on.y), `frame ${f.frame} foot ${f.foot}`).toBeLessThan(3)
+      expect(Math.max(...[1, 2, 3, 4, 5, 6].map((k) => posed(f.frame - k).feet[f.foot]![2])), `frame ${f.frame} foot ${f.foot} was lifted`).toBeGreaterThan(3)
+    }
+    const high = [false, false, false, false], driven = [0, 0, 0, 0]
+    let was = posed(BURST).feet
+    for (let n = BURST + 1; n <= OUT; n++) {
+      const now = posed(n).feet
+      now.forEach((p, i) => {
+        if (p[2] > 3) high[i] = true
+        else if (p[2] < 0.5 && high[i]) { high[i] = false; expect(said.some((f) => f.foot === i && Math.abs(f.frame - n) <= 1), `frame ${n} foot ${i}`).toBe(true) }
+        const slid = Math.hypot(p[0] - was[i]![0], p[1] - was[i]![1])
+        if (n <= BURST + 4) { if (p[2] < 3.5 && was[i]![2] < 3.5) driven[i] += slid }
+        else if (p[2] < 0.5 && was[i]![2] < 0.5) expect(slid, `frame ${n} foot ${i} slides`).toBeLessThan(1.5)
+      })
+      was = now
+    }
+    expect(driven[1]).toBeLessThan(24)
+    expect(driven[2]).toBeLessThan(40)
+    expect(driven[3]).toBeLessThan(26)
+    tell(`the footfalls from the burst on: ${said.map((f) => `${f.frame} foot ${f.foot} (${f.on.x.toFixed(0)}, ${f.on.y.toFixed(0)})`).join('; ')}; driven over the floor on the four frames after the burst, feet 0 to 3: ${driven.map((d) => d.toFixed(1)).join(', ')} pixels`)
+  }, 240000)
+
+  it('keeps every foot on the floor, out of every pillar\'s plate, out of the pit and off the rim of every hole the floor has by then, its own shots\' among them, on every frame from 35.1 to the last', () => {
+    const holes = evenRockets(clock).filter((r) => r.hole), shots = evenShots(clock)
+    for (let n = END; n <= OUT; n++) {
+      for (const [i, p] of posed(n).feet.entries()) {
+        for (const q of PILLARS) expect(Math.abs(p[0] - q.x) <= 38 && Math.abs(p[1] - q.y) <= 38, `frame ${n} foot ${i} in the plate of ${q.id}`).toBe(false)
+        expect(Math.abs(p[0] - 960) <= 135 && Math.abs(p[1] - 960) <= 33, `frame ${n} foot ${i} in the pit`).toBe(false)
+        expect(p[0] > 0 && p[0] < 1920 && p[1] > 0 && p[1] < 1152, `frame ${n} foot ${i} on the floor`).toBe(true)
+        expect(p[2], `frame ${n} foot ${i} height`).toBeLessThan(30)
+        expect(Math.hypot(p[0] - 773, p[1] - 460), `frame ${n} foot ${i} by the old hole`).toBeGreaterThanOrEqual(70)
+        if (p[2] < 6) {
+          for (const r of holes) expect(Math.hypot(p[0] - r.to.x, p[1] - r.to.y), `frame ${n} foot ${i} by the hole at ${r.to.x},${r.to.y}`).toBeGreaterThanOrEqual(60)
+          // a heavy shot's hole is wider: its rim lies 61 from its middle (55 for the fourth), from the frame the shot comes down
+          shots.forEach((s, k) => { if (n >= s.lands) expect(Math.hypot(p[0] - s.to.x, p[1] - s.to.y), `frame ${n} foot ${i} by the hole at ${s.to.x},${s.to.y}`).toBeGreaterThanOrEqual(k === 3 ? 55 : 61) })
+        }
+      }
+    }
+  }, 240000)
+
+  it('is where its laws say on every frame from 35.1 to the last, dark, slammed down by the burst, kicked by each shot, backing and coming on, and the kit is told the time of its look on every frame', () => {
+    const worst = POINTS.map(() => 0), then = clock.today(FROM)!.frame
+    for (let n = END; n <= OUT; n++) {
+      const got = posed(n).points
+      POINTS.forEach((p, i) => { const d = far(got[i]!, evenHull(clock, n, p[0]!, p[1]!, p[2]!)); worst[i] = Math.max(worst[i]!, d); expect(d, `frame ${n} point ${i}`).toBeLessThan(2) })
+      expect(evenStance(clock, n).state!.frame, `frame ${n}`).toBe(then + n - FROM)
+    }
+    tell(`the hull's law against the figure, frames ${END} to ${OUT}, worst pixels by point: ${worst.map((d) => d.toFixed(3)).join(' ')}`)
+    // past its last keyed frame it stays as that frame has it
+    expect(evenBody(clock, OUT + 30)).toEqual(evenBody(clock, OUT))
+    expect(evenStance(clock, OUT + 30).state!.frame).toBe(then + OUT - FROM)
+  }, 240000)
+
+  it('has some corner of its body going four pixels a frame or more on the page in every nine frames running, from the burst to its last keyed frame', () => {
+    let was = seen(BURST), run = 0, longest = 0, ends = BURST
+    for (let n = BURST + 1; n <= OUT; n++) {
+      const now = seen(n)
+      run = stirs(was, now) >= 4 ? 0 : run + 1
+      if (run > longest) { longest = run; ends = n }
+      expect(run, `frame ${n}`).toBeLessThanOrEqual(8)
+      was = now
+    }
+    tell(`at rest by four pixels, frames ${BURST} to ${OUT}: longest run ${longest} frames, ${ends - longest + 1} to ${ends}`)
+  }, 240000)
+
+  it('gives a cell its shots, its thrown lid and its footfalls with the rest, and is keyed to 37.3', () => {
+    EVEN.on = true
+    try {
+      const m = machineEven(clock)!, shots = evenShots(clock)
+      expect([m.from, m.until]).toEqual([FROM, OUT])
+      expect(m.shots.map((s) => [s.leaves, s.lands, s.bore, s.from, s.to])).toEqual(shots.map((s) => [s.leaves, s.lands, s.bore, s.from, s.to]))
+      for (const [i, s] of shots.entries()) for (const n of [s.leaves - 1, s.leaves, s.leaves + 13, s.lands, s.lands + 1]) expect(m.shots[i]!.at(n), `shot ${i} frame ${n}`).toEqual(s.at(n))
+      for (const n of [BURST - 1, BURST, BURST + 9, BURST + 77, BURST + 78]) expect(m.thrown(n)?.corners ?? null, `frame ${n}`).toEqual(evenThrown(clock, n)?.corners ?? null)
+      expect(m.footfalls).toEqual(evenFootfalls(clock))
+      expect(m.stand(OUT)).toMatchObject({ x: evenBody(clock, OUT).x, y: evenBody(clock, OUT).y, heading: Math.PI })
+    } finally { EVEN.on = false }
+  })
 })
