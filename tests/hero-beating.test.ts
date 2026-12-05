@@ -115,6 +115,24 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(at(T.click)[2] - at(hit)[2]).toBeLessThan(0)
   })
 
+  it('first knock: he comes over the button without slowing, draws back from it and up, waits there a few pictures, and drops onto it in three; from his way in to the blow no stretch of over eight pictures passes with every corner of him under four page pixels a picture', () => {
+    const over = shot(beat(9, 2)), press = shot(T.click), hit = shot(T.flung)
+    const off = (b: number): number => across(b, PLACES.button[0], PLACES.button[1])
+    expect(gone(over - 2 * STEP, over - STEP)).toBeGreaterThan(8)
+    let top = over, waits = 0
+    for (let b = over; b <= press; b += STEP) if (at(b)[2] > at(top)[2] + 1e-9) top = b
+    expect(at(top)[2] - at(over)[2]).toBeGreaterThan(30)
+    expect(off(top) - off(over)).toBeGreaterThan(10)
+    expect(keyAt(BEATING, over).point - keyAt(BEATING, top).point).toBeGreaterThan(20)
+    for (let b = top; b < press; b += STEP) if (gone(b, b + STEP) < 0.05) waits++
+    expect(waits).toBeGreaterThanOrEqual(3)
+    expect(waits).toBeLessThanOrEqual(8)
+    expect(at(press - 3 * STEP)[2] - at(press)[2]).toBeGreaterThan(40)
+    expect(off(press)).toBeLessThan(off(top))
+    expect(off(press + 6 * STEP) - off(press)).toBeGreaterThan(3)
+    expect(rests(shot(beat(9, 1), 1), hit)).toBeLessThanOrEqual(8)
+  })
+
   it('first knock: the picture after the blow is his fastest of the flight, no step is under 25 px and each is lower on the page; his path is one arc with no corner that rises above the lid on his first two pictures, stands 15 px or more above the straight way and 12 px or more page-left of it on his first four, is within 4 px of it across the page from the fifth, and comes down onto it at the floor; he spins the same way at one rate, more than half a turn, and meets the floor a quarter beat after the blow standing on his tip', () => {
     const hit = shot(T.flung), land = shot(T.down), n = Math.round((land - hit) * FRAMES)
     expect(T.down - T.flung).toBe(0.25)

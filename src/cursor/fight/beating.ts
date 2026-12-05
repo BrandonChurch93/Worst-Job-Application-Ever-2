@@ -37,6 +37,10 @@ const OVER = { x: P.button[0] + 70, y: P.button[1] + 30, h: P.button[2] + 62, po
 const PRESS = { ...OVER, x: OVER.x + 6, h: OVER.h - 20 } as const
 const EYES = { ...OVER, h: OVER.h - 8, point: OVER.point + 35 } as const
 const CRINGE = { ...OVER, h: OVER.h - 16, point: OVER.point + 50 } as const
+const COCKS = 6, AWAY = Math.hypot(OVER.x - P.button[0], OVER.y - P.button[1])
+const drawn = (by: number): { x: number; y: number } => ({ x: OVER.x + (by * (OVER.x - P.button[0])) / AWAY, y: OVER.y + (by * (OVER.y - P.button[1])) / AWAY })
+const REARED = { ...OVER, ...drawn(14), h: OVER.h + 40, point: OVER.point - 30 } as const
+const STARTS = { ...OVER, ...drawn(12), h: EYES.h, point: OVER.point - 15 } as const
 const UPRIGHT = CURSOR + 360
 const STANDS = 15
 const SLAM = BEATING_PLACE.slam, FELL = BEATING_PLACE.fell
@@ -78,11 +82,12 @@ const tries = (n: number, up: number, turn: number): PlainKey => ({ b: REST + n 
 export const BLOW1: readonly PlainKey[] = [
   { ...IN },
   { b: beat(9, 1.6), x: P.rim[0], y: P.rim[1], h: P.rim[2] + 60, point: 60, up: 1 },
-  { b: beat(9, 2), ...OVER, ease: 'out' },
-  { b: WHEN.click - 0.12, ...OVER },
+  { b: beat(9, 2), ...OVER },
+  { b: beat(9, 2) + COCKS / FRAMES, ...REARED },
+  { b: WHEN.click - 0.12, ...REARED },
   { b: WHEN.click, ...PRESS },
   { b: WHEN.click + 0.1, ...PRESS },
-  { b: WHEN.click + 0.22, ...OVER, h: EYES.h, ease: 'smooth' },
+  { b: WHEN.click + 0.22, ...STARTS },
   { b: WHEN.click + 0.36, ...EYES, ease: 'smooth' },
   { b: FLUNG - STILL, ...CRINGE, ease: 'out' },
   { b: FLUNG, ...CRINGE },
