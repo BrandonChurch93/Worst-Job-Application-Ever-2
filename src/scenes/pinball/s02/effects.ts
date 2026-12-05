@@ -70,8 +70,9 @@ const PAID = { on: true as boolean, life: 24, burst: 3 }
 const THROWN = { on: false as boolean, high: 1, way: 0.1, lead: 2 }
 // A SMALL HARD FLASH WITH SPARKS (the sheet critic on SEEN and EDGE: a soft bloom as wide as he is lit the floor and the cup more than him):
 // on the lone cup blows and on the last cup blow before the triple kick the flash is `size` (under half his width), at `level`, its light on
-// what stands by lowered to `light`, and a small burst of sparks (`spark`, `burst` frames) is born at its place. `on`: off, as before.
-const HARD = { on: false as boolean, size: 0.3, level: 1.6, light: 0.15, spark: 0.3, burst: 6 }
+// what stands by lowered to `light`, and a small burst of sparks (`spark`, `burst` frames) is born at its place. On a lone blow it is lifted as
+// far as `high`, the lid's rim, where the lens sees it when he strikes the cup's far side (lower, the lid hid it). `on`: off, as before.
+const HARD = { on: false as boolean, size: 0.3, level: 1.6, light: 0.15, spark: 0.3, burst: 6, high: 1.15 }
 // THE FLASH ON THE PICTURE THAT SHOWS THE TOUCH (T131 aa), for the storm's blows: he touches a cup between two frames, and on the blow's own frame he may be most of
 // his width past the place. Where the flash would lie farther than `rim` from his middle across the table on the blow's own frame (his own
 // radius in the table's measure; his middle rides that high over his floor), it is drawn along the line to his middle until it is on his rim,
@@ -216,7 +217,7 @@ export const draw: Draw = ({ n }, out) => {
     const look = h.n >= storm ? { size: HIT.cup.storm.size[0] + (top - HIT.cup.storm.size[0]) * g, level: HIT.cup.storm.level[0] + (HIT.cup.storm.level[1] - HIT.cup.storm.level[0]) * g } : lone ? { size: LONE.size, level: HIT.cup.level } : HIT.cup
     // Where the flash lies: off the cup's rim toward the touch; with SEEN, drawn along the line to his middle on the blow's own frame until it is on his rim.
     const own = ballAt(h.n), mid = { x: own.x, y: own.y, z: own.z + SEEN.rim }
-    const p = { x: cup.c[0] + (dx / d) * reach, y: cup.c[1] + (dy / d) * reach, z: b.z + HIT.cup.high[0] + ((EDGE.on && h.n < storm ? Math.min(EDGE.high, HIT.cup.high[1]) : HIT.cup.high[1]) - HIT.cup.high[0]) * lift }
+    const p = { x: cup.c[0] + (dx / d) * reach, y: cup.c[1] + (dy / d) * reach, z: b.z + HIT.cup.high[0] + ((hard && h.n < storm ? HARD.high : EDGE.on && h.n < storm ? Math.min(EDGE.high, HIT.cup.high[1]) : HIT.cup.high[1]) - HIT.cup.high[0]) * lift }
     const gap = Math.hypot(mid.x - p.x, mid.y - p.y, mid.z - p.z), pull = SEEN.on && h.n >= storm && Math.hypot(mid.x - p.x, mid.y - p.y) > SEEN.rim ? 1 - SEEN.rim / gap : 0
     const place = { x: p.x + (mid.x - p.x) * pull, y: p.y + (mid.y - p.y) * pull, z: p.z + (mid.z - p.z) * pull }
     if (n < h.n + HIT.cup.flash) fx.blow(out, { id: HIT.cup.id + i, at: place, age: n - h.n, size: hard ? HARD.size : look.size, frames: HIT.cup.flash, level: hard ? HARD.level : look.level, light: hard ? HARD.light : HIT.cup.light })

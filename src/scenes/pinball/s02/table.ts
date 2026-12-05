@@ -95,13 +95,19 @@ export const takeFrame = (n: number): number => {
 // THE TABLE is the parts kit's (kit/table-parts.ts): the old table's shapes with every moving part where the take has it: the left dead flipper
 // knocked at try2Pass, the right Street slingshot kicking on slingCrack, the firehouse's door shut ON him on houseSlam. Mine on top of it is only what
 // the cups do with weight on each blow: hop, lean away from him, throw the lid. The light is the table lights' (kit/table-lights.ts), whole.
+// THE LID SEEN TO JUMP (the sheet critic on the lone cup blows: the lid did not jump on the pictures after the blow): on a cup's blow before the
+// storm its hop and its lid's throw are this many times the old machine's. `on`: off, the old machine's own, as before.
+const JUMP = { on: false as boolean, hop: 4, lid: 4 }
+// The frame of the blow a cup last gave him at or before n (none: minus infinity).
+const lastBlow = (id: string, n: number): number => Math.max(-Infinity, ...cupBlows().filter((c) => c.n <= n && (c.all || c.id === id)).map((c) => c.n))
 export const draw: Draw = ({ n }, out) => {
   const b = ballAt(n)
   for (const s of tableShapes(partsAt(n), { levels: tableLevels(n), website: roomLevel(n) })) {
     const cup = cups.find((c) => s.id === `bumper.${c.id}`)
     if (!cup) { out.push(s); continue }
     const t = sinceCup(cup.id, n), live = t < CUPS.up + CUPS.down
-    out.push({ ...s, v: [t, live ? Math.max(cupHop(t), 1e-3) : 0, Math.abs(cupRock(t)), Math.atan2(-(cup.c[1] - b.y), cup.c[0] - b.x), t < CUPS.flash ? 1 : 0, cupLid(t)] })
+    const lone = JUMP.on && lastBlow(cup.id, n) < frame('stormStart')
+    out.push({ ...s, v: [t, live ? Math.max(cupHop(t) * (lone ? JUMP.hop : 1), 1e-3) : 0, Math.abs(cupRock(t)), Math.atan2(-(cup.c[1] - b.y), cup.c[0] - b.x), t < CUPS.flash ? 1 : 0, cupLid(t) * (lone ? JUMP.lid : 1)] })
   }
   all(out, takeFrame(n))
 }
