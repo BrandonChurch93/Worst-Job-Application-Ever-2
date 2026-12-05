@@ -1105,21 +1105,30 @@ export const VIEW06_UNSEEN: boolean = (SWITCHES as unknown as Record<string, unk
 // (the third film picture after a blow's stand: the blow and two film pictures of his leaving are seen before it)
 const leaving = (take: Take, blow: number): number => afterBlow(take, blow) + 4
 // The nearer picture: the lens stands in ONE place south of the bats and only turns. His spot in the picture (across, down) is not
-// fixed: it runs straight between knots set on named frames, so that on a blow's frame and the two film pictures after it the lens
-// all but stands and HE moves in the picture, and the lens catches him up after. A plain sum over the take, no memory.
+// fixed: it runs straight between knots set on named frames and on the film pictures after them. On the two film pictures after a kick
+// the lens all but stands and HE moves in the picture; after that the lens catches him up in even steps while he goes on across the
+// picture, so that no film picture's turn is more than three times the one before it and the picture's roll stays at or under two
+// and a half degrees a film picture. Each slingshot is whole on its kick and the two film pictures after; the turned cap of the drain
+// tube south of the apron stays under the picture's foot; the steel ball stays outside the picture. A plain sum over the take, no memory.
 const NEARER = {
   stand: [8, Y2 + 15.25, G2 + 5.5] as V3, fov: 18,
-  // his spot on the cut in, on a kick, on the second film picture after it, the same two for the second kick and for the top wall, and
-  // `late` film pictures after the top wall, from where it is held
-  cutIn: [0.42, 0.3], kick: [0.3, 0.3], afterKick: [0.65, 0.3], kick2: [0.6, 0.35], afterKick2: [0.4, 0.2], topWall: [0.5, 0.3],
-  afterTopWall: [0.65, 0.35], last: [0.75, 0.3], late: 6
+  // his spot on the cut in
+  cutIn: [0.42, 0.3],
+  // his spot on a kick's frame and on each film picture after it, as far as the next blow: the first kick, then the second
+  kick: [[0.287, 0.301], [0.467, 0.353], [0.622, 0.351], [0.684, 0.357], [0.726, 0.353]],
+  kick2: [[0.75, 0.343], [0.639, 0.248], [0.547, 0.194], [0.513, 0.26], [0.507, 0.28]],
+  // his spot on the top wall, on the second film picture after it, and `late` film pictures after it, from where it is held
+  topWall: [0.5, 0.3], afterTopWall: [0.65, 0.35], last: [0.75, 0.3], late: 6
 }
 // (film pictures after a frame: the film shows the scene's even n)
 const picturesAfter = (frame: number, count: number): number => (frame % 2 === 0 ? frame : frame - 1) + 2 * count
+// (a row of spots laid on a frame and the film pictures after it, as far as `until`)
+const row = (frame: number, spots: number[][], until: number): [number, number[]][] =>
+  spots.map((s, i): [number, number[]] => [i === 0 ? frame : picturesAfter(frame, i), s]).filter(([f], i) => i === 0 || f < until)
 const nearerStand = (take: Take, n: number, cutIn: number): View => {
   const kick = at(take, 'signKick'), kick2 = at(take, 'signKick2'), top = at(take, 'wallTop2')
   const knots: [number, number[]][] = [
-    [cutIn, NEARER.cutIn], [kick, NEARER.kick], [picturesAfter(kick, 2), NEARER.afterKick], [kick2, NEARER.kick2], [picturesAfter(kick2, 2), NEARER.afterKick2],
+    [cutIn, NEARER.cutIn], ...row(kick, NEARER.kick, kick2), ...row(kick2, NEARER.kick2, top),
     [top, NEARER.topWall], [picturesAfter(top, 2), NEARER.afterTopWall], [picturesAfter(top, NEARER.late), NEARER.last]
   ]
   let spot = knots[0]![1]
