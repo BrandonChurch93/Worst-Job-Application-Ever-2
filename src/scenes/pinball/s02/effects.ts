@@ -117,7 +117,11 @@ const COAL = { wisp: 0.002, glow: 0.002 }
 // and no longer; `cups`: the lone cup blows before the storm, in place of the flash on the lid's
 // rim; `crack`: the slingshot's crack, in place of OVER's flash and of NEAR's (the crack's own sparks stay). `near`: the light is brought so
 // many balls toward the lens along its own line of sight: the same place in the picture, in front of a cup that stands nearer than he does.
-const RIMS = { walls: lit, cups: lit, crack: lit, names: ['wallTop.1', 'wallTop'], id: 985, out: 0.6, flat: 0.2, near: 2 }
+// How large the light shows beside him, in numbers: `spark`: the size of HARD's sparks at a cup and at a wall, as a share (1: as HARD has
+// them; 0: the light rides without sparks; the kit keeps a smallest burst of its own); `light`: the share of HARD's light on what stands by
+// that the flash keeps (0: from its place in front of him it lights neither his arrow nor a cup's lid); `size`: the flash's size as a share
+// of HARD's. At 1 everywhere the light is as it was.
+const RIMS = { walls: lit, cups: lit, crack: lit, names: ['wallTop.1', 'wallTop'], id: 985, out: 0.6, flat: 0.2, near: 2, spark: { cups: 1, walls: 1 }, light: 1, size: 1 }
 // OUT MEANS OUT (T131 ix): the take's fire track says he is out from his landing on the Street. With this the thread of smoke thins from
 // streetLand and is gone `frames` after it, the last wisp of a ball just put out; nothing of it reaches my border. `thread`: the kit's name for
 // the thread in the draw list. `on`: off, the thread rides to my border, as before.
@@ -231,11 +235,11 @@ export const draw: Draw = (c, out) => {
     const r = [(e[0] + 960) / BALL - p[0]!, (540 - e[1]) / BALL - p[1]!, e[2] / BALL - p[2]!], far = Math.hypot(r[0]!, r[1]!, r[2]!) || 1, k = Math.min(RIMS.near, far / 2) / far
     return { x: p[0]! + r[0]! * k, y: p[1]! + r[1]! * k, z: p[2]! + r[2]! * k, k: 1 - k }
   }
-  const rimLight = (id: number, m: number, way: { x: number; y: number }, frames: number, sparks: boolean, burst = HARD.burst): void => {
-    if (n < m || n >= m + Math.max(frames, sparks ? burst : 0)) return
+  const rimLight = (id: number, m: number, way: { x: number; y: number }, frames: number, sparks: number, burst = HARD.burst): void => {
+    if (n < m || n >= m + Math.max(frames, sparks > 0 ? burst : 0)) return
     const { k, ...place } = onRim(way)
-    if (n < m + frames) fx.blow(out, { id, at: place, age: n - m, size: HARD.size * k, frames, level: HARD.level, light: HARD.light })
-    if (sparks) fx.sparks(out, { id, at: place, age: n - m, quick: HIT.quick, size: HARD.spark * k, frames: burst })
+    if (n < m + frames) fx.blow(out, { id, at: place, age: n - m, size: HARD.size * k * RIMS.size, frames, level: HARD.level, light: HARD.light * RIMS.light })
+    if (sparks > 0) fx.sparks(out, { id, at: place, age: n - m, quick: HIT.quick, size: HARD.spark * k * sparks, frames: burst })
   }
   const flash = (id: number, m: number, size: number, frames: number, foot = false, over = false): void => {
     if (n < m || n >= m + frames) return
@@ -244,7 +248,7 @@ export const draw: Draw = (c, out) => {
     // The thing lies against the turn it gave him: the turn is his heading after the blow less his heading before it.
     const b = ballAt(m), v0 = ballAt(m - 1), v1 = ballAt(m + 1)
     const tx = v1.vx - v0.vx, ty = v1.vy - v0.vy, t = Math.hypot(tx, ty)
-    if (over && RIMS.crack && t > 1e-6) { rimLight(id, m, { x: -tx / t, y: -ty / t }, frames, false); return }
+    if (over && RIMS.crack && t > 1e-6) { rimLight(id, m, { x: -tx / t, y: -ty / t }, frames, 0); return }
     const near = over && NEAR.on, spot = near ? NEAR : over ? OVER : undefined
     const k = t > 1e-6 ? (spot ? spot.off : HIT.off) / t : 0
     fx.blow(out, { id, at: { x: b.x - tx * k, y: b.y - ty * k, z: b.z + (spot ? spot.high : HIT.high) }, age: n - m, size: near ? Math.min(size, NEAR.size) : size, frames, ...(spot ? { level: spot.level } : {}), ...(near ? { light: NEAR.light } : {}) })
@@ -275,7 +279,7 @@ export const draw: Draw = (c, out) => {
     if (!cup || h.n >= kick || n < h.n || n >= h.n + (hard ? Math.max(HIT.cup.flash, HARD.burst) : HIT.cup.flash)) return
     if (RIMS.cups && hard && h.n < storm) {
       const o = ballAt(h.n), q = Math.hypot(cup.c[0] - o.x, cup.c[1] - o.y) || 1
-      rimLight(HIT.cup.id + i, h.n, { x: (cup.c[0] - o.x) / q, y: (cup.c[1] - o.y) / q }, HIT.cup.flash, true)
+      rimLight(HIT.cup.id + i, h.n, { x: (cup.c[0] - o.x) / q, y: (cup.c[1] - o.y) / q }, HIT.cup.flash, RIMS.spark.cups)
       return
     }
     const b = touch(h.n, (q) => Math.hypot(q.x - cup.c[0], q.y - cup.c[1]))
@@ -316,7 +320,7 @@ export const draw: Draw = (c, out) => {
     let stand = 0
     while (stand < HIT.wall.flash) { const q = ballAt(m + stand + 1); if (Math.hypot(q.x - o.x, q.y - o.y, q.z - o.z) > 1e-3) break; stand++ }
     const lit = Math.max(2, stand)
-    if (t > 1e-6) rimLight(RIMS.id + i, m, { x: -tx / t, y: -ty / t }, lit, true, lit)
+    if (t > 1e-6) rimLight(RIMS.id + i, m, { x: -tx / t, y: -ty / t }, lit, RIMS.spark.walls, lit)
   })
   flash(HIT.knock.id, frame('knock'), HIT.knock.size, HIT.knock.flash)
   burst(HIT.knock.id, frame('knock'), HIT.knock, true)
