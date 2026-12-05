@@ -1,4 +1,4 @@
-// scratch, unread, drawn in part only: would replace src/scenes/pinball/s05/effects.ts (md5 bbbe5b478963422279689e1dbbe6c130); under this line the trial as it stands in work; its trial words lapBlowsSeen, knockOnBat and gateSparksAfter are in no committed switch file, so all three are off
+// scratch, unread, drawn in part only: would replace src/scenes/pinball/s05/effects.ts (md5 bbbe5b478963422279689e1dbbe6c130); under this line the trial as it stands in work; its trial words lapBlowsSeen, knockOnBat, gateSparksAfter and puffFarSide are in no committed switch file, so all four are off
 // PINBALL SCENE, THE COMET, the effects layer. The effects are the effects builder's (kit/fx.ts); this cell calls them, at the levels and ages
 // ../kit/s05-fx.ts gives for the frame. Each thing that breaks is its own call, so each is off alone by its switch (../kit/s05-shape.ts, Breaks).
 // A call the kit has not built yet draws nothing and need not change when it is built. What breaks and what pays (shards, the flash, the gold flood,
@@ -69,6 +69,12 @@ const handedOn = (): boolean => (switches as Record<string, unknown>)[CARRY.word
 // kit's white flash of a step, by its shape's name: not drawn while this is on (one light at the blow, not two).
 const CLIMB = { word: 'climbSpends', floor: 'window.', from: 2, level: 2, light: 0.3, quick: 3, clear: 0.2, gone: 4, flares: [[0.42, 0.16, 3], [0.4, -0.14, 2], [0.46, 0, 1], [0.38, 0.1, 2]] as const, up: 0.2, base: 0.8, step: 0.05, less: 0.6, curve: 0.5, streak: 5, lag: 0.2, slip: 6 / 1e3, door: 1, rays: 0.4, raysLife: 4, leaf: { ahead: 0.9, up: 0.7, size: 0.4, light: 0.6, wide: 0.5, dust: 2, frames: 8, back: 1.6, puff: 1.6, puffLife: 4, behind: 0.8 }, begun: 0.5, band: 0.55, shy: 0.06, least: 0.2, short: 1.2, id: 30, flash: '.flash.step' }
 const climbOn = (): boolean => (switches as Record<string, unknown>)[CLIMB.word] === true
+// THE DOOR'S GREY PUFF ON THE FAR SIDE OF HIM, a trial behind a word of its own (`word`), off unless a scene's switch file sets it true: the puff
+// of the door's blow starts `ahead` balls before him on his way in, at the leaf he strikes, and its front runs `far` balls on along that way,
+// so it stands between him and the door and none of it lies over his glass as the lens at the foot of the table sees him. Off: the puff
+// starts behind him and runs back toward that lens, as before.
+const FARPUFF = { word: 'puffFarSide', ahead: 0.9, far: 0.6 }
+const farPuffOn = (): boolean => (switches as Record<string, unknown>)[FARPUFF.word] === true
 // HIS LIGHT WHILE THE PLATE OVER THE DOORS HIDES HIM (ruling T125 ii), a trial behind a word of its own (`word`), read only with the climb's
 // trial on: a tongue of his flame upright over `tongue` (levels by frame, from `lead` frames before the first glass floor's name), its
 // middle on his crown or `over` balls above the plate's edge,
@@ -508,7 +514,8 @@ export const draw: Draw = (a, out) => {
     if (slung()) kit.sparks(out, { id: BLOW_ID + 22, at: edge, age: n - f, quick: SLING.quick, size: hardOn() ? HARD.sparks : SLING.sparks, clear: SLING.clear, frames: SLING.gone + standOf(f) })
     kit.dust(out, { id: BLOW_ID + CLIMB.id + 3, from: { x0: edge.x - L.wide, x1: edge.x + L.wide, y: edge.y, z: edge.z }, age: n - f, level: L.dust, grit: true, frames: L.frames, drop: L.up + 0.5 })
     // Dust off the place his rim meets the leaf, flung back along his way in (ruling T125 kk 3).
-    kit.snuff(out, { id: BLOW_ID + CLIMB.id + 4, at: { x: p.x - (w.x / wl) * L.behind, y: p.y - (w.y / wl) * L.behind, z: p.z - 0.5 }, way: { x: -w.x, y: -w.y }, age: n - f, far: L.back, level: L.puff, frames: L.puffLife })
+    if (farPuffOn()) kit.snuff(out, { id: BLOW_ID + CLIMB.id + 4, at: { x: p.x + (w.x / wl) * FARPUFF.ahead, y: p.y + (w.y / wl) * FARPUFF.ahead, z: p.z - 0.5 }, way: { x: w.x, y: w.y }, age: n - f, far: FARPUFF.far, level: L.puff, frames: L.puffLife })
+    else kit.snuff(out, { id: BLOW_ID + CLIMB.id + 4, at: { x: p.x - (w.x / wl) * L.behind, y: p.y - (w.y / wl) * L.behind, z: p.z - 0.5 }, way: { x: -w.x, y: -w.y }, age: n - f, far: L.back, level: L.puff, frames: L.puffLife })
   }
   // The ramp's throw (rulings T73 a, T76 b): a flash at the ramp's lip, a thing there and no lift of the whole picture's light.
   // It stands round his glass as a halo and goes with him, nothing of it over him (he is at the lip on that frame: his arrow is read in it), and is
