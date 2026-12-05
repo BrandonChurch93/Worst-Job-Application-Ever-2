@@ -132,36 +132,57 @@ const HELM_LAMP = { group: 4, on: '29.4', low: 0.2, held: 3, back: 6 } as const
 const BAY = { opens: ['30.4', '30.4+'], bangs: 3, open: 0.14, shuts: 4, mouth: [-147, 0, 66], braces: ['30.3', 14], sets: 10, braced: 12, jolt: 5, over: 8, shudder: 3, eye: 2.8, back: 8 } as const
 // Twelve fall on the room, each on its own frame: the beat it is counted from, the frames after that beat, page x, page y. They leave in this
 // order, one a frame. The third and the last of the twelve are the two that fall beside him and at his heels: they are keyed on their own beats.
+// From the sixth on they fall farthest from him first, so that the line of bursts walks across the room at him.
 // The thirteenth is for him: it comes down last and bursts in the air, on `last`. A rocket's hump is as high as its flight is long (`high`:
 // pixels, and pixels by the square of its frames); only in its last `glow` frames does it light the floor under it.
+// A burst's LIGHT (its ball, its white core, the light it throws) is spent in `dies` frames; its smoke and its mark go on as the kit has them,
+// and nothing is left glowing where it fell. A burst on the floor stands on the floor as the kit lifts it; the burst in the air is round its own place.
 const VOLLEY = {
   leaves: '30.4+', apart: 1,
   lands: [
-    ['31.1', 0, 1465, 563], ['31.1', 10, 1782, 740], ['31.1+', 0, 408, 674], ['31.1', 20, 82, 987], ['31.1', 25, 77, 203], ['31.1', 30, 1838, 237],
-    ['31.1', 35, 1318, 197], ['31.1', 40, 1269, 716], ['31.1', 45, 1121, 474], ['31.1', 50, 1831, 82], ['31.1', 55, 593, 228], ['31.3', 0, 521, 211]
+    ['31.1', 0, 1465, 563], ['31.1', 10, 1782, 740], ['31.1+', 0, 408, 674], ['31.1', 20, 82, 987], ['31.1', 25, 77, 203], ['31.1', 30, 1831, 82],
+    ['31.1', 35, 1838, 237], ['31.1', 40, 1318, 197], ['31.1', 45, 1269, 716], ['31.1', 50, 1121, 474], ['31.1', 55, 593, 228], ['31.3', 0, 521, 211]
   ],
   last: { lands: '31.4+', to: [483, 308, 115] },
-  high: [400, 0.25], glow: 6
+  high: [400, 0.25], glow: 6, dies: 8
 } as const
 
 // ---- 31.1 TO 32.4+: IT COMES FOR HIM ----
 // It sets off on the frame the lid of its bay is shut, while its own rockets are still coming down, so that the one aimed at where it stood
 // falls well behind it, and walks to the stand its blow is struck from. It walks in LEGS: its way is cut at the places in `halts` (pixels
 // along it; places where all four feet stand). On each leg its feet are lifted and set down a foothold on, under the built pace (eased in and
-// out over `eases` frames); at each halt it stands `halt` frames, its knees taking its weight (`dips` pixels, back up over `over` frames).
+// out over `eases` frames); at each halt it stands `halt` frames, its knees taking its weight (`dips` pixels, back up over `over` frames) and
+// its nose pitching down with the stop (`pitch`).
+// ITS LAST TWO LEGS ARE STAMPED ON THE BEATS (`stomps`): each is walked at its own `pace` (pixels a frame; eased in and out over `eases`
+// frames) so as to end `after` frames after the beat `on`, at `to` pixels along the way (the last: at its end), which sets its last two feet
+// down ON the beat and the two before them on the frame before. The first ends short of a stop, the second stops dead. Between the two the
+// hull takes its own footfall: it sinks on its legs and bounces (`sinks`, once every `every` frames, dying over `dies`), and its nose goes by
+// `nods`: [frames after the beat, radians nose down], straight between: thrown down, rocked back up past level and held there, gathered, and
+// thrown down again into the second, which it takes with the shorter nod `ends`.
 // The last leg ends on the frame its right forefoot leaves the floor: it does not stand there.
-const WALK = { to: '32.2+', stand: { x: 660, y: 704 }, halts: [44.5, 73, 101.5, 146, 173, 218], halt: 6, eases: 3, dips: 4, over: 5 } as const
-// The foot RISES SLOWLY from `up`, at one speed, and is at its full height `still` frames before it falls; the legs' lamps and the eye rise
-// from `waits`; on `lands` the falling sole meets him in the air, and on the frame after it is down ON HIM, the lamps at rest, and stays
-// there: the pin. He lies under it, so the sole does not reach the floor: it rests `PIN.high` over it (the height asked of the kit's own held
+const WALK = {
+  to: '32.3', stand: { x: 660, y: 704 }, halts: [44.5, 73, 101.5, 146, 173], halt: 6, eases: 3, dips: 5, over: 5, pitch: 0.06,
+  stomps: [{ on: '32.2', after: 2, to: 218, pace: 3.8, eases: [3, 1.5] }, { on: '32.3', after: 0, to: Infinity, pace: 3.6, eases: [3, 0] }],
+  sinks: 9, every: 7, dies: 16,
+  nods: [[0, 0], [1, 0.05], [2, 0.075], [5, 0], [8, -0.075], [15, -0.075], [18, 0], [21, 0.03], [28, 0]], ends: [[0, 0], [1, 0.04], [2, 0.05], [8, 0]]
+} as const
+// The foot RISES from `up`, slowly and steadily, and is at its full height `still` frames before `lands` (`soon`: while the legs come over
+// from the walk's to the borrowed move's own, the first [share] of the rise, the move is run a little ahead of the clock, most at the start
+// ([by]), so that the foot never goes faster than the walk went); the legs' lamps and the eye rise
+// from `waits`; from `falls` frames before `lands` the sole COMES DOWN, faster on every frame; on `lands` it meets him in the air, and on the
+// frame after it is down ON HIM, the lamps at rest, and stays there: the pin. He lies under it, so the sole does not reach the floor: it rests `PIN.high` over it (the height asked of the kit's own held
 // foot; the sole's middle then reads 36 over the floor).
 // `over`: the old frames the legs take from where the walk left them to the borrowed move's own. `lamps`: the groups of the legs' lamps.
-const SLAM = { up: WALK.to, still: 8, waits: '32.3', lands: '32.4+', over: 6, lamps: [0, 1], lit: 1.3, eye: 2.5, drops: 3 } as const
-// THE PIN, 32.4+ to 33.2+: the foot bears down on him twice (the hull sinks on its legs a little more each time, the legs' lamps and the eye
-// rising with it; the raised foot itself is held where he holds it). On `heaved` he throws it off: the frame after, the foot is thrown up
+const SLAM = { up: WALK.to, still: 8, falls: 7, soon: [0.66, 0.3], waits: '32.3', lands: '32.4+', over: 6, lamps: [0, 1], lit: 1.3, eye: 2.5, drops: 3 } as const
+// THE PIN, 32.4+ to 33.2+: the foot BEARS DOWN on him in steps, on the beats `presses`: each time the sole comes `down` pixels lower over `in`
+// frames and is shoved back up by `shoved` over the `out` frames after; so it ends lower than it began. THE HULL THROWS ITS WEIGHT ON THE FOOT
+// each time, and once as the foot comes down on him: `nods` is [frames after, radians nose down], straight between: the nose goes down
+// with the step, is borne slowly back, and is heaved up again in two frames, hung there for the next.
+// Under the first two (`bears`) the hull sinks on its legs a little more each time, the legs' lamps and the eye rising with it.
+// On `heaved` he throws it off: the frame after, the foot is thrown up
 // (fastest on that frame), the frame after that it is at its full height again, and the hull, thrown up by its right shoulder, tips nose up
 // and over to its left on three feet, the sink gone, the eye knocked dim; it does not stand again: it totters there, the foot up.
-const PIN = { high: 33.2, bears: ['33.1', '33.1+'], by: 5, over: 6, lit: 0.4, eye: 0.6, heaved: '33.2+', dim: 1, held: 3, back: 6 } as const
+const PIN = { high: 33.2, bears: ['33.1', '33.1+'], by: 5, over: 6, lit: 0.4, eye: 0.6, heaved: '33.2+', dim: 1, held: 3, back: 6, presses: ['33.1', '33.1+', '33.2'], down: 6, in: 3, shoved: 4, out: 8, nods: [[0, 0], [1, 0.035], [2, 0.07], [9, 0.05], [11, -0.01], [14, 0]] } as const
 // 33.4, a blast from the side into the thigh plate of the leg it stands on (the left foreleg; the right is in the air): THE PLATE BURSTS OFF.
 // It is on the leg on the contact frame and off it on the next, thrown to `to` (page pixels) by the kit's own flight; the knees' lamps gutter;
 // the hull is DRIVEN one foothold back on three scraping feet, the fourth still raised, lurching over the struck leg as its knee gives.
@@ -258,15 +279,16 @@ export interface EvenBody {
   carriage: boolean
 }
 const whole = (v: number): number => Math.round(v * 1e6) / 1e6 + 0
-// A walk's share of its way after `k` of `frames`: one pace, eased in and out over `ramp` frames.
-const paced = (k: number, frames: number, ramp: number): number => {
-  const top = 1 / (frames - ramp)
+// A walk's share of its way after `k` of `frames`: one pace, eased in over `ramp` frames and out over `out`.
+const paced = (k: number, frames: number, ramp: number, out = ramp): number => {
+  const top = 1 / (frames - (ramp + out) / 2)
   if (k <= 0) return 0
   if (k >= frames) return 1
   if (k < ramp) return (top * k * k) / (2 * ramp)
-  if (k > frames - ramp) return 1 - (top * (frames - k) * (frames - k)) / (2 * ramp)
+  if (k > frames - out) return 1 - (top * (frames - k) * (frames - k)) / (2 * out)
   return top * (k - ramp / 2)
 }
+const sooner = (u: number): number => { const x = unit(u) / SLAM.soon[0]; return x >= 1 ? unit(u) : SLAM.soon[0] * (x + SLAM.soon[1] * x * (1 - x)) }
 // A share that climbs at one speed where `ease` would have it climb smoothly: what to hand `ease` to get `u` back.
 const even = (u: number): number => 0.5 - Math.sin(Math.asin(1 - 2 * unit(u)) / 3)
 // A number keyed on frames: held before the first key and after the last, straight between two.
@@ -341,14 +363,19 @@ export function evenBody(c: Beats, asked: number): EvenBody {
   const calls = ease((n - c.at(BAY.opens[0])) / (fires - c.at(BAY.opens[0]))) * (1 - ease((n - spent) / BAY.back))
   const braced = ease((n - c.at(BAY.braces[0]) - BAY.braces[1]) / BAY.sets) * (1 - ease((n - spent) / BAY.back))
   const shudders = n > fires && n < spent ? (BAY.shudder / 2) * (1 - Math.cos(Math.PI * (n - fires))) : 0
-  // its own blow: the foot up from `up`, waiting; two frames of fall, the first of them the contact; then it rests on him until he throws it
-  // off: up in two frames, up while it is struck and driven, and down in two frames on the floor, a foothold back
-  const up = c.at(SLAM.up), lands = c.at(SLAM.lands), heaved = c.at(PIN.heaved), stamps = c.at(STAMP.at), top = OLD.slam(0), hit = HIT.lifted(0), held = HIT.lifted(PIN.high)
-  const old = n < up ? null : n < lands - 1 ? OLD.rear(0) + (OLD.rear(1) - OLD.rear(0)) * even((n - up) / (lands - SLAM.still - up)) : keyed(n, [[lands - 1, top], [lands, hit - 1], [lands + 1, held], [heaved, held], [heaved + 1, hit - 1], [heaved + 2, top], [stamps - 2, top], [stamps - 1, hit - 1], [stamps, hit]])
+  // its own blow: the foot up from `up`; it comes down over the frames before the contact, as far as the borrowed blow's first frame of fall;
+  // then it rests on him, borne down and shoved back, until he throws it off: up in two frames, up while it is struck and driven, and down in
+  // two frames on the floor, a foothold back
+  const up = c.at(SLAM.up), lands = c.at(SLAM.lands), heaved = c.at(PIN.heaved), stamps = c.at(STAMP.at), top = OLD.slam(0), hit = HIT.lifted(0), falls = lands - SLAM.falls
+  const pressed = (f: number): number => HIT.lifted(PIN.high - PIN.presses.reduce((sum, beat) => sum + PIN.down * unit((f - c.at(beat)) / PIN.in) - PIN.shoved * unit((f - c.at(beat) - PIN.in) / PIN.out), 0))
+  const old = n < up ? null : n < falls ? OLD.rear(0) + (OLD.rear(1) - OLD.rear(0)) * even(sooner((n - up) / (lands - SLAM.still - up)))
+    : n <= lands + 1 ? keyed(n, [[falls, top], [lands, hit - 1], [lands + 1, pressed(lands + 1)]])
+      : n <= heaved ? pressed(n) : keyed(n, [[heaved, pressed(heaved)], [heaved + 1, hit - 1], [heaved + 2, top], [stamps - 2, top], [stamps - 1, hit - 1], [stamps, hit]])
   const calm = old === null ? (lean > 0 ? unit(1 - lean / LEVELS.legs) : 0) : unit(1 - (old - OLD.rear(0)) / SLAM.over)
   const waits = ease((n - c.at(SLAM.waits)) / (c.at(SLAM.lands) - c.at(SLAM.waits))) * (1 - unit((n - c.at(SLAM.lands)) / SLAM.drops))
-  // the pin: it bears down twice, and all of it is gone two frames after he throws the foot off
+  // the pin: the hull sinks under its first two steps, and all of it is gone two frames after he throws the foot off; its nose lurches with each
   const bears = (ease((n - c.at(PIN.bears[0])) / PIN.over) + ease((n - c.at(PIN.bears[1])) / PIN.over)) * (1 - unit((n - heaved) / 2))
+  for (const f of [lands + 1, ...PIN.presses.map((beat) => c.at(beat))]) fore += keyed(n - f, PIN.nods) * (1 - unit((n - heaved) / 2))
   // the blast on the standing leg, and the stamp
   const blast = c.at(PLATE.at), shed = n > blast ? n - blast : null
   // the cannon: up out of the bay, upright; the fall; the dead stop; gone from the frame after it is torn
@@ -384,17 +411,25 @@ export function evenBody(c: Beats, asked: number): EvenBody {
   for (const a of ALONG) along += a.by * ease((n - c.at(a.at) - a.after) / a.frames)
   // the walk to the stand of its own blow, from where the last skid left it
   const x0 = ENTRY.x + bx * (far + along) + lx * aside, y0 = ENTRY.y + by * (far + along) + ly * aside
-  const way = Math.hypot(WALK.stand.x - x0, WALK.stand.y - y0), cuts = [0, ...WALK.halts, way], off = spent + BAY.shuts
-  const pace = (c.at(WALK.to) - off - WALK.halt * WALK.halts.length) / way
+  const way = Math.hypot(WALK.stand.x - x0, WALK.stand.y - y0), cuts = [0, ...WALK.halts], off = spent + BAY.shuts, free = cuts[cuts.length - 1]!
+  // the two stamped legs, each ending by its beat; the legs before them share the frames that are left, all at one pace
+  const stomps = WALK.stomps.map((s, i) => {
+    const from = i ? WALK.stomps[i - 1]!.to : free, leg = Math.min(s.to, way) - from, frames = leg / s.pace + (s.eases[0] + s.eases[1]) / 2, ends = c.at(s.on) + s.after
+    return { leg, frames, starts: ends - frames, eases: s.eases, beat: c.at(s.on) }
+  })
+  const pace = free / (stomps[0]!.starts - off - (WALK.halt + WALK.eases) * WALK.halts.length)
   let gone = 0, steps = 0
   for (let i = 1, starts = off; i < cuts.length; i++) {
-    const leg = cuts[i]! - cuts[i - 1]!, frames = leg * pace
+    const leg = cuts[i]! - cuts[i - 1]!, frames = leg / pace + WALK.eases
     gone += (leg / way) * paced(n - starts, frames, WALK.eases)
-    if (i < cuts.length - 1) steps += knock(n - starts - frames, WALK.over)
+    steps += knock(n - starts - frames, WALK.over)
     starts += frames + WALK.halt
   }
+  for (const s of stomps) gone += (s.leg / way) * paced(n - s.starts, s.frames, s.eases[0], s.eases[1])
+  const stamped = WALK.sinks * bounced(n - stomps[0]!.beat, WALK.every, WALK.dies) * (1 - unit((n - stomps[1]!.starts) / 3))
+  fore += WALK.pitch * steps + keyed(n - stomps[0]!.beat, WALK.nods) + keyed(n - stomps[1]!.beat, WALK.ends)
   const x = x0 + (WALK.stand.x - x0) * gone + bx * late, y = y0 + (WALK.stand.y - y0) * gone + by * late
-  return { x: whole(x), y: whole(y), heading, shove: { x: whole(bx * slide), y: whole(by * slide) }, lean: whole(lean), tip: [whole(fore), whole(left)], sag: whole(sag + WALK.dips * steps), eye, lamps, walked: whole(way * gone), turret: whole(BAY.open * bay + cannon), old, calm: whole(calm), shed, carriage }
+  return { x: whole(x), y: whole(y), heading, shove: { x: whole(bx * slide), y: whole(by * slide) }, lean: whole(lean), tip: [whole(fore), whole(left)], sag: whole(sag + WALK.dips * steps + stamped), eye, lamps, walked: whole(way * gone), turret: whole(BAY.open * bay + cannon), old, calm: whole(calm), shed, carriage }
 }
 
 // ---- WHERE A POINT OF THE HULL IS under the tip, the lean and the sink (each law read off the posed figure; the test holds them to it) ----
@@ -591,7 +626,14 @@ function flies(n: number, r: Rocket, out: Flame[]): void {
     out.push({ kind: 'bar', from: p(ROCKET.body), to: p(0), wide: ROCKET.wide, colour: ROCKET.dark, k: 1 }, { kind: 'puff', at: p(0), r: ROCKET.nose, colour: HOT, k: 1, add: true })
     if (r.lands - n <= VOLLEY.glow) out.push({ kind: 'glow', at: p(0), colour: HOT, power: 0.6, reach: 500 })
   }
-  if (n >= r.lands) rocket(n, r.to, r.to, r.lands, 0, out, r.hole ? undefined : r.lands)
+  if (n < r.lands) return
+  // the kit's burst on this frame, all of it but its light; and the light of the kit's burst, run through in fewer frames
+  const lit = (f: Flame): boolean => f.kind === 'glow' || (f.kind === 'puff' && f.add === true), all: Flame[] = [], quick: Flame[] = []
+  rocket(n, r.to, r.to, r.lands, 0, all, r.hole ? undefined : r.lands)
+  for (const f of all) if (!lit(f)) out.push(f)
+  if (n - r.lands >= VOLLEY.dies) return
+  rocket(r.lands + ((n - r.lands) * ROCKET.blast) / VOLLEY.dies, r.to, r.to, r.lands, 0, quick, r.lands)
+  for (const f of quick) if (lit(f)) out.push(r.hole || f.kind !== 'puff' ? f : { ...f, at: r.to })
 }
 // What burns on a frame: the rockets, and the bay's own light on the hull while they leave; and, with the plate that bursts off the leg, the
 // kit's own burst where it sat (from the frame after the blast) and the glint that rides it to where it comes to lie.
