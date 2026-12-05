@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD. It would stand as tests/scene-pinball-s03-street.test.ts, a new file: it replaces none, and the test of sequence 3's calls that stands in tests is not touched by it. It is run by nothing where it lies (its name ends in no test ending and its imports are written for the tests folder). Below this line the file is the test as run in scratch (md5 4bf892b8f70d989310b24bbd7f2044c2 on my machine): sequence 3 of the pinball scene on a take that lays the Street without the firehouse. It asks the names file softly which story the take tells; on a take that lays the firehouse's slam inside the sequence one test runs and the other 22 do not. On the Street it asks, first, that he is seen on every frame and half frame (a pointer from the scene, on the page, his whole disc inside the picture, his flat side to the lens, his look never scaled, squashed or bent), then that nothing stops him but a named contact, that he keeps his speed, that he points, jabs and clicks on the film's frames, that no bat moves before his click, that the firehouse and Student Loans do nothing, that every named contact is lit on its own frame and no frame is lit without one, that his fire, the ring, the scorch trail and the sounds hang on names of the take. It has no switch of its own. It reads the scene's switch file softly: it asks that nine words this sequence reads as on are on, and it asks a flash on the Street's blows and the steel ball's only where the word streetBlowsLit is on. One of its tests, the list of bats that hang dead, fails beside the table trial that lies in this folder (the list there is typed for one bat) and passes with that list reckoned from the bat the take lands him on.
+// SCRATCH, UNREAD. It would stand as tests/scene-pinball-s03-street.test.ts, a new file: it replaces none, and the test of sequence 3's calls that stands in tests is not touched by it. It is run by nothing where it lies (its name ends in no test ending and its imports are written for the tests folder). Below this line the file is the test as run in scratch (md5 0f43a3ed424fd3e36b8ccef0d4e777af on my machine): sequence 3 of the pinball scene, 25 tests. Four run on every take, so the file is never green with nothing run: which story the take tells (the firehouse's slam inside the sequence, or the Street's blows on him; a take that tells neither fails), he seen on every frame and half frame (a pointer from the scene, on the page, in front of the lens, his flat side to the lens), his look never scaled, squashed or bent, and the sequence's border. The other 21 run only on a take that lays the Street without the firehouse. There it asks that his whole disc is inside the picture on every frame and half frame; that his point turns no more than 40 degrees from one frame to the next but on three frames named as open faults (the last Street blow before the top wall, the top wall, his click), each of which must still be over 40, so that a cured frame fails the test until its name is struck; that nothing stops him but a named contact, that he keeps his speed, that he points, jabs and clicks on the film's frames, that no bat moves before his click, that the firehouse and Student Loans do nothing, that every named contact is lit on its own frame and no frame is lit without one, that his fire, the ring, the scorch trail and the sounds hang on names of the take. It has no switch of its own. It reads the scene's switch file softly: it asks that nine words this sequence reads as on are on and that the word streetStruckRide is on for the bound on his turn, and it asks a flash on the Street's blows and the steel ball's only where the word streetBlowsLit is on. One of its tests, the list of bats that hang dead, fails beside the older table trial in this folder (the list there is typed for one bat) and passes beside the newer one, which reckons that list from the bat the take lands him on.
 import { describe, expect, it } from 'vitest'
 import { has, span, at as takeAt } from '../src/scenes/pinball/clock'
 import * as NAMES from '../src/scenes/pinball/kit/s03-names'
@@ -16,8 +16,9 @@ import type { CameraPose, DrawList } from '../src/stage/types'
 
 // Sequence 3 of the pinball scene on a take that lays the Street without the firehouse: the calls of its layers, read against the take.
 // No frame is typed: every frame is a name of the take, or a named length from one. The names file is read softly, so this file loads beside
-// a names file that knows nothing of the Street; there, and on a take that lays the firehouse's slam inside the sequence, the Street's tests
-// do not run and the one test of the story says which story the take tells.
+// a names file that knows nothing of the Street. FOUR TESTS RUN ON EVERY TAKE, so the file is never green with nothing run: which story the
+// take tells (it fails where the take tells neither), he seen on every frame and half frame, his look never sized, the sequence's border.
+// The Street's tests run only on a take that lays the Street; on a take that lays the firehouse's slam inside the sequence they stand aside.
 type Named = { name: string; n: number }
 const soft = NAMES as unknown as { street?: () => boolean; streetBlowsNamed?: () => Named[]; steelBlow?: () => number | null; fireFrom?: () => number }
 const onStreet = soft.street?.() === true
@@ -35,29 +36,28 @@ const ids = (n: number): string[] => drawn(n).map((s) => s.id)
 const flare = (n: number): boolean => ids(n).some((i) => /^pinball-fx\.flare/.test(i))
 // The film's picture, the size the checks below are reckoned in.
 const WIDE = 960, HIGH = 540
+// The most his point may turn from one whole frame to the next, in degrees, and a word of the scene's switch file read softly.
+const TURN = 40
+const word = (w: string): boolean => (SWITCHES as unknown as Record<string, unknown>)[w] === true
 type Pointer = { x: number; y: number; z?: number; onPage?: boolean; scale?: number; squash?: number; bend?: number; strain?: number; face?: { x: number; y: number; z: number } }
 const shownAt = (n: number): { pointer: Pointer | undefined; pose: CameraPose; middle: [number, number, number] } => {
   const f = scene.frameAt(n), pointer = f.frame.cursors?.[0] as Pointer | undefined
   return { pointer, pose: f.pose as CameraPose, middle: pointer ? [pointer.x - 960, 540 - pointer.y, (pointer.z ?? 0) + ROOM.ball / 2 + 1] : [0, 0, 0] }
 }
 
-describe('pinball scene, sequence 3: which story the take tells', () => {
-  it('the take lays the firehouse\'s slam inside the sequence, or it names the Street\'s blows on him here', () => {
+describe('pinball scene, sequence 3 on every take', () => {
+  it('the take tells one of two stories: it lays the firehouse\'s slam inside the sequence, or it names the Street\'s blows on him here; a take that tells neither fails', () => {
     if (onStreet) expect(blows().length).toBeGreaterThan(0)
-    else expect(has(EVENTS.slam)).toBe(true)
+    else { expect(has(EVENTS.slam)).toBe(true); expect(inside(takeAt(EVENTS.slam))).toBe(true) }
   })
-})
-
-describe.runIf(onStreet)('pinball scene, sequence 3 on the Street: he is seen', () => {
-  it('HE IS SEEN ON EVERY PICTURE: the scene hands a pointer on every frame and half frame, on the page, his whole disc inside the picture, his flat side to the lens', () => {
+  it('HE IS SEEN ON EVERY PICTURE: the scene hands a pointer on every frame and half frame, on the page, in front of the lens, his flat side to the lens', () => {
+    expect(halves.length).toBeGreaterThan(0)
     for (const n of halves) {
       const { pointer, pose, middle } = shownAt(n)
       expect(pointer, `frame ${n}`).toBeDefined()
       expect(pointer!.onPage, `frame ${n}`).not.toBe(false)
       expect(pointer!.face, `frame ${n}`).toBeDefined()
-      const p = project(pose, middle, WIDE, HIGH), r = (p.pxPerUnit * ROOM.ball) / 2
-      expect(p.depth, `frame ${n}`).toBeGreaterThan(0)
-      expect(Math.min(p.x - r, WIDE - p.x - r, p.y - r, HIGH - p.y - r), `frame ${n}: his disc against the picture's edge`).toBeGreaterThanOrEqual(0)
+      expect(project(pose, middle, WIDE, HIGH).depth, `frame ${n}`).toBeGreaterThan(0)
       // How far his flat side is turned to the lens: 1 square on, 0 edge on.
       const f = pointer!.face!, e = [pose.eye[0] - middle[0], pose.eye[1] - middle[1], pose.eye[2] - middle[2]] as const
       const turned = Math.abs(f.x * e[0] + f.y * e[1] + f.z * e[2]) / (Math.hypot(...e) || 1) / (Math.hypot(f.x, f.y, f.z) || 1)
@@ -71,6 +71,39 @@ describe.runIf(onStreet)('pinball scene, sequence 3 on the Street: he is seen', 
       expect(pointer!.squash ?? 1, `frame ${n}`).toBe(1)
       expect(pointer!.bend ?? 0, `frame ${n}`).toBe(0)
       expect(pointer!.strain ?? 0, `frame ${n}`).toBe(0)
+    }
+  })
+  it('the sequence starts on the take\'s border; a stand-in ends early, never late', () => {
+    expect(span('s03').from).toBe(first)
+    expect(until).toBeLessThanOrEqual(span('s03').until)
+    expect(until).toBeGreaterThan(first)
+  })
+})
+
+describe.runIf(onStreet)('pinball scene, sequence 3 on the Street: he is seen', () => {
+  // (On a take that lays the firehouse inside the sequence his disc is over the picture's edge on the frames the leaf holds him down, so
+  // this bound is asked on the Street only, where nothing holds him.)
+  it('HIS WHOLE DISC IS INSIDE THE PICTURE on every frame and half frame', () => {
+    for (const n of halves) {
+      const { pose, middle } = shownAt(n)
+      const p = project(pose, middle, WIDE, HIGH), r = (p.pxPerUnit * ROOM.ball) / 2
+      expect(Math.min(p.x - r, WIDE - p.x - r, p.y - r, HIGH - p.y - r), `frame ${n}: his disc against the picture's edge`).toBeGreaterThanOrEqual(0)
+    }
+  })
+  // HIS POINT COMES ROUND, IT DOES NOT SNAP. The turn of his point from one whole frame to the next, as the lens of each frame seats him.
+  // Three frames are OPEN FAULTS, named by the take's own names: the last of the Street's blows on him before the top wall, the top wall,
+  // and his click. Each of them is asked to be STILL over the bound: when one is cured this test fails until its name is struck from the
+  // list, so the list can only shrink. The bound holds only with the ride through the blows on (the word streetStruckRide), which is asked.
+  it('HIS POINT TURNS NO MORE THAN 40 DEGREES A FRAME but on three named frames, the open faults: the last Street blow before the top wall, the top wall, his click', () => {
+    expect(word('streetStruckRide'), 'streetStruckRide').toBe(true)
+    const open = [blows().at(-1)!.n, at('wall'), at('click')]
+    expect(new Set(open).size).toBe(3)
+    for (const f of open) expect(inside(f) && f > first, `open fault ${f}`).toBe(true)
+    const tipAt = (n: number): readonly number[] => seatAt(n, shownAt(n).pose.eye as [number, number, number])!.tip
+    const turn = (n: number): number => { const a = tipAt(n - 1), b = tipAt(n); return (Math.acos(Math.max(-1, Math.min(1, a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!))) * 180) / Math.PI }
+    for (const n of frames.slice(1)) {
+      if (open.includes(n)) expect(turn(n), `frame ${n}: an open fault, struck from the list when cured`).toBeGreaterThan(TURN)
+      else expect(turn(n), `frame ${n}`).toBeLessThanOrEqual(TURN)
     }
   })
   it('no act of his is unseen and nothing holds him: he rides until he turns his point to the bat, on the steel ball\'s blow and not before', () => {
@@ -99,10 +132,6 @@ describe.runIf(onStreet)('pinball scene, sequence 3 on the Street: the take has 
     for (let i = 1; i < order.length; i++) expect(order[i]!, `place ${i} of the order`).toBeGreaterThanOrEqual(order[i - 1]!)
     expect(at('click')).toBeLessThan(until)
     if (named('bank')) expect(at('bank')).toBeGreaterThan(at('click'))
-  })
-  it('the sequence starts on the take\'s border; a stand-in ends early, never late', () => {
-    expect(span('s03').from).toBe(first)
-    expect(until).toBeLessThanOrEqual(span('s03').until)
   })
   it('NOTHING STOPS HIM BUT A BLOW: he moves on every frame the take\'s clock runs, and the clock stands only from a named contact\'s own frame, four frames at the most', () => {
     const step = (n: number): number => Math.hypot(ballAt(n + 1).x - ballAt(n).x, ballAt(n + 1).y - ballAt(n).y, ballAt(n + 1).z - ballAt(n).z)
