@@ -118,7 +118,9 @@ void main() {
 // `side`: looking down, from where round his rim its weak side begins to show and where it is whole (1 the favoured side, -1 opposite it);
 // The option kitfx.pale: his fire and its glow end between these two distances from his middle, in balls, as the lens sees him (his rim is at
 // 0.5); `lamp`: the share of the fire's own light that is left at pale 1 (it colours the floor that is seen through him).
-const PALE = { rim: [0.5, 0.58] as [number, number], lamp: 0 }
+// `light`: the colour of the fire's own light where a call gives kitfx.lamp beside pale (at pale 1; between, a mix with the fire's colour): pale and
+// only a little warm, so that the floor round him and the floor seen through him are lit and nothing inside his rim turns orange.
+const PALE = { rim: [0.5, 0.58] as [number, number], lamp: 0, light: [1, 0.95, 0.88] as [number, number, number] }
 // `warm`: the colour its thick takes in place of white gold, by how much the lens looks down, or by the share the option kitfx.warm gives.
 const SOFT = { down: [0.28, 0.5] as const, low: [1.6, 2.03] as const, high: [1.0, 1.6] as const, warm: [1.5, 0.8, 0.18] as const, side: [0.05, 0.4] as const }
 // The option kitfx.skirt: with its share at 0 the faint outer light of the fire that hugs his rim ends between these two distances from his
@@ -480,6 +482,9 @@ void main() {
 const KIT_TRAIL = { wide: [0.26, 0.33] as [number, number], stray: 0.05, glow: 0.25, hot: 0.5, every: 0.16, join: 2 }
 // The short trail (fx.scorch's field burn, T124 m): the share of its width that is left at its far end. Never above 1: T101 a holds its width.
 const KIT_BURN = { thin: 0.35 }
+// The soft trail (fx.scorch's field soft): how dark a smudge's middle is beside a hard piece's; with the short trail, the power its paling
+// toward the far end is raised to at soft 1, so it dies sooner behind him.
+const KIT_SOFT = { deep: '0.9', fade: 1.4 }
 // The gathered crown (kitfx.back): its tongues are born from `up` of the way to the top of his glass, `out` times as far from his middle (at his
 // rim, not inside his glass), and splay `close` less; a small fire's tongues there are at least `size` of their own and `fat` times as wide, so
 // that what rises over his rim is one flame and not a row of tips.
@@ -896,8 +901,10 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     const lampShare = ctx.byId.get('kitfx.lamp')?.v?.[0]
     // The option kitfx.pale: this light lies over him or behind him along his way, which from most lenses is the floor seen through his glass,
     // and it reaches five balls; so it goes by the option's share, standing or moving (SEEN on the old take's catchHeld+2, 5:01 PM MT).
+    // A call that gives kitfx.lamp as well keeps the lamp at that share whatever pale is, and by pale's share its colour goes from the fire's
+    // orange to PALE.light: he and the floor round him are lit, and what is seen through his glass is not tinted orange.
     const paleShare = Math.max(0, Math.min(1, ctx.byId.get('kitfx.pale')?.v?.[0] ?? 0))
-    if (cheap[3]) ctx.light({ x: lx, y: ly, z: lz + (FIRE.lightHigh + (LIGHT_BACK.high - FIRE.lightHigh) * behind) * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power: (lampShare === undefined ? power : power * Math.max(0, Math.min(1, lampShare))) * (paleShare > 0 ? 1 - paleShare * (1 - PALE.lamp) : 1), reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
+    if (cheap[3]) ctx.light({ x: lx, y: ly, z: lz + (FIRE.lightHigh + (LIGHT_BACK.high - FIRE.lightHigh) * behind) * BALL, colour: steel ? LIGHT_STEEL : lampShare !== undefined && paleShare > 0 ? [LIGHT_CLEAR[0]! + (PALE.light[0] - LIGHT_CLEAR[0]!) * paleShare, LIGHT_CLEAR[1]! + (PALE.light[1] - LIGHT_CLEAR[1]!) * paleShare, LIGHT_CLEAR[2]! + (PALE.light[2] - LIGHT_CLEAR[2]!) * paleShare] : LIGHT_CLEAR, power: lampShare !== undefined ? power * Math.max(0, Math.min(1, lampShare)) : paleShare > 0 ? power * (1 - paleShare * (1 - PALE.lamp)) : power, reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
     if (cheap[4]) pools.push([path[0]!, path[1]!, path[2]!, glow * flick * (1 + 0.2 * burst) * (1 + (COMET.pool - 1) * comet), steel, ball])
   }
   // The order they are drawn in: smoke, then the tongues from the oldest, then the embers and the heat. The pieces are moved into that order in place.
@@ -1331,6 +1338,7 @@ uniform float uTime;
 uniform vec3 uClear[4];
 uniform vec3 uSteel[4];
 uniform float uPale;
+uniform float uTrailSoft;
 varying vec2 vUv;
 varying vec4 vP;
 varying vec4 vQ;
@@ -1358,6 +1366,9 @@ void main() {
     // A piece of the scorched trail: a solid ragged burn, black in the middle, with cinders that glow as points and cool to red, then to nothing.
     float grain = fbm(vUv * 3.2 + seed * 17.0);
     float soot = 1.0 - smoothstep(0.3, 0.86, r + (grain - 0.5) * 0.7);
+    // fx.scorch's field soft (0 when left out, and then nothing here changes): by its share a piece is a smudge with no edge, darkest in its
+    // middle and gone before its square ends, so the row reads as soot rubbed into the floor and not as a line drawn on it.
+    if (uTrailSoft > 0.0) { float smudge = 1.0 - smoothstep(0.0, 0.95, r + (grain - 0.5) * 0.3); soot = mix(soot, smudge * ${KIT_SOFT.deep}, uTrailSoft); }
     a = soot * vQ.x;
     float cool = vQ.z;
     float dots = smoothstep(0.6, 0.74, fbm(vUv * 6.0 + seed * 59.0)) * soot;
@@ -1420,7 +1431,7 @@ function buildFloor(group: THREE.Object3D): Floor {
   const mat = new THREE.ShaderMaterial({
     vertexShader: FLOOR_VERT,
     fragmentShader: FLOOR_FRAG,
-    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uPale: { value: 0 }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) } },
+    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uPale: { value: 0 }, uTrailSoft: { value: 0 }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -1660,14 +1671,18 @@ export function poseFire(group: THREE.Object3D, z: Zone, ctx: RealContext): void
   // only right behind him, for `glow` seconds, at `hot` of what they were. So narrow a piece does not reach the next at his speed, so the way
   // between two points is filled with pieces `every` balls apart; the newest are laid first, so it is the oldest end that is left out if the
   // page's count runs out.
+  let trailSoft = 0
   if (trail && trail.v) {
     const v = trail.v
     // The short trail: one number 1 stands after the last point, and then a point's share thins its piece as well as paling it.
     const short = v[2 + v[1]! * 6] === 1
+    // A second number after the points: the soft share (fx.scorch's field soft); none, and the trail is as it was.
+    const softTrail = Math.max(0, Math.min(1, v[3 + v[1]! * 6] ?? 0))
+    trailSoft = softTrail
     for (let j = v[1]! - 1; j >= 0 && n < SCORCH.marks + TRAIL.points; j--) {
       const k = 2 + j * 6
       if (zoneAt(v[k + 2]!) !== z.id) continue
-      const left = v[0]! * v[k + 5]!
+      const left = softTrail > 0 && short ? v[0]! * Math.pow(v[k + 5]!, 1 + (KIT_SOFT.fade - 1) * softTrail) : v[0]! * v[k + 5]!
       // The older neighbour, if the way between the two is one stretch of floor.
       const o = j > 0 ? k - 6 : -1
       const gap = o >= 0 ? Math.hypot(v[o + 1]! - v[k + 1]!, v[o + 2]! - v[k + 2]!) : 0
@@ -1750,6 +1765,7 @@ export function poseFire(group: THREE.Object3D, z: Zone, ctx: RealContext): void
   for (const name of ['aAt', 'aP', 'aQ']) (f.geo.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true
   f.geo.instanceCount = n
   f.mat.uniforms.uTime!.value = made.get(group)?.mat.uniforms.uTime!.value ?? time
+  f.mat.uniforms.uTrailSoft!.value = trailSoft
   const fireOf = made.get(group)?.mat.uniforms
   f.mat.uniforms.uPale!.value = fireOf?.uPale?.value ?? 0
   if (fireOf?.uHero) f.mat.uniforms.uHero!.value.copy(fireOf.uHero.value)

@@ -110,6 +110,7 @@ const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number
   // `pale`, 0 to 1, in a call of burn, comet, jet or coal (T131 ey 1; left out or 0, every picture is as it was): by that share his fire, its
   // glow and the pool on the floor end at his rim as the lens sees him, the fire's own light on the floor goes, and the coal seen in his glass
   // goes, so his glass keeps its own colour. Paper, bolts, wires, steam, coffee and the coal's thread of smoke are left as they are.
+  // With `lamp` given beside it the fire's light stands at that share whatever pale is.
   if ((a.pale ?? 0) > 0) put(out, mark('kitfx.pale', 0, TIER_Y[0]!, 0, [Math.min(1, a.pale!)]))
   // `arrow`, 0 to 1, in a call of burn, comet, jet or coal (T131 ey 2; left out or 0, every picture is as it was): the least share of the kit's
   // white light on his arrow that is kept, standing or moving, for a room whose own lamps are out. The piece gives it by its own names.
@@ -418,7 +419,7 @@ export function fireworks(out: DrawList, a: { id: number; at: { x: number; y: nu
  *  `burn` (T124 m, asked again by piece 3 at 3:11 PM on December 4; left out, the trail as it was): a count of frames above 1. The trail is then
  *  no longer than that behind him, and each point of it is paler and thinner the older it is, to nothing at its far end: a short burn that dies
  *  away, not a line drawn back to where he started. It is never wider than the trail is without it (T101 a). */
-export function scorch(out: DrawList, a: { was: Was; frames: number; left?: number; burn?: number }): void {
+export function scorch(out: DrawList, a: { was: Was; frames: number; left?: number; burn?: number; soft?: number }): void {
   const left = Math.max(0, Math.min(1, a.left ?? 1))
   if (left <= 0 || a.frames < 2) return
   const short = a.burn !== undefined && a.burn > 1
@@ -434,6 +435,9 @@ export function scorch(out: DrawList, a: { was: Was; frames: number; left?: numb
   v[1] = (v.length - 2) / 6
   // One number after the last point tells the floor's maker that the shares also thin the trail; without `burn` the list is as it was.
   if (short) v.push(1)
+  // `soft`, 0 to 1 (left out or 0, the list is as it was): by that share each piece of the trail is a smudge with no edge, and a short trail
+  // dies sooner behind him. Never wider: a smudge ends inside the square of the piece it takes the place of.
+  if ((a.soft ?? 0) > 0) { if (!short) v.push(0); v.push(Math.min(1, a.soft!)) }
   if (v[1]! > 0) put(out, { id: 'kitfx.trail', part: 'table-lights', kind: 'box', x: v[3]!, y: v[4]!, w: 0, h: 0, z0: v[5]!, z1: v[5]!, tone: 'light', v })
 }
 
