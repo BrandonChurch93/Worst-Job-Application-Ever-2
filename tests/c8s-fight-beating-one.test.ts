@@ -524,12 +524,12 @@ describe('the beating, round one: what moves the hull where it stands', () => {
       return hid
     }
     for (let n = starts + A.over + 2; n < hit; n++) rows.push(`${n}: ${hidden(n)}`)
-    GAPE.on = true
+    GAPE.on = true; BARES.on = true
     try {
       const open: string[] = []
       for (let n = starts + A.over + 2; n < hit; n++) { const hid = hidden(n); open.push(`${n}: ${hid}`); expect(hid).toBe(0) }
       console.log(`PRINT points of 65 on the cap's face hidden from the lens, head shut: ${rows.join('; ')}\nPRINT the same, head parting: ${open.join('; ')}`)
-    } finally { GAPE.on = false }
+    } finally { GAPE.on = false; BARES.on = false }
   }, 120000)
   it.skipIf(!lensOf)('with the head parting and the body tipping over its feet by the row `bares`, no point of 65 on the face of the cap is hidden from the lens from two frames before the head is whole to the frame before the blow; the tip is 5 degrees or less and no frame of it steps more than 2 degrees; off, every stance is the one of a table without the row; on, stances differ only from the first frame of the tip to the frame before the blow, and no foot that stands on the floor moves', () => {
     const A = S.gapes!, B = S.bares!, starts = at(S.tells) + S.looks!.turns + S.looks!.holds, hit = at(S.lands), from = at('9.1'), to = at('21.1') - 1, first = hit - B.leads - B.over + 1
