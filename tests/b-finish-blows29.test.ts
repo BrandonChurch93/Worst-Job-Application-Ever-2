@@ -108,6 +108,17 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     // The sparks leave from the floor too, and with nothing handed in the row's own place lies on the floor as well.
     expect(all(s, who(527, 89))[0]!.v[SPARKS + 3]).toBe(floor)
     expect(all(s)[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 4)).toEqual([470, 527, floor])
+    // With the camera handed in, the light lies at the point of the sole's print nearest the lens, not under its middle: the print
+    // reaches the row's `rim` each way, and a lens down the page and to its left sees the lower left corner first.
+    const rim = ROWS.find((r) => r.on === '32.4+')!.rim!
+    const low: Who = { at: { '32.4+': { x: 463, y: 523, z: 89.8 } }, pose: { eye: [408 - 960, 540 - 1054, 104], target: [300 - 960, 540 - 440, 60], fov: 30 } }
+    expect(all(s, low)[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 4)).toEqual([463 - rim[0], 523 + rim[1], floor])
+    expect(all(s, low)[0]!.v.slice(SPARKS + 1, SPARKS + 4)).toEqual([463 - rim[0], 523 + rim[1], floor])
+    // A lens straight over the print's own width sees the near edge at its own place across.
+    const over: Who = { at: low.at, pose: { eye: [470 - 960, 540 - 1054, 104], target: [470 - 960, 0, 60], fov: 30 } }
+    expect(all(s, over)[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 3)).toEqual([470, 523 + rim[1]])
+    // No other row moves with the camera.
+    expect(ROWS.filter((r) => r.rim).map((r) => r.on)).toEqual(['32.4+'])
     // The sparks of the rocket on his arms are out within 8 frames; no other row but the three fists is cut short.
     const r = at('31.4+')
     expect(all(r + 7).length).toBe(1)
