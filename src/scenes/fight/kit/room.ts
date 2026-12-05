@@ -1086,7 +1086,7 @@ function reading(NEW: boolean, C: typeof clock) {
     // below); where the skid ends on 30.3 its hind feet bite and their end of the middle slab is driven down and held until it walks off. `deep` is small
     // there because the whole machine stands on that slab: the place is the middle of the two hind prints (the machine's own measure) and `turn` is set
     // so the slab hinges near the forefeet, which keep the floor. Dust and a few rocks rise at each hind print. He is thrown through pillar 0 on 32.1: dust and rocks at its foot. The slam of 32.4+ stamps him
-    // flat under the landed sole at (444,561): his slab is driven down and held tilted under the pin, and settles in dust when he heaves the foot off on 33.2+. He blasts the
+    // flat under the landed sole, his middle at (442,548): his slab is driven down and held tilted under the pin, and settles in dust when he heaves the foot off on 33.2+. He blasts the
     // standing leg on 33.4: the hull is driven a foothold back on three feet (the ride below) and its thigh plate comes down at (680,1010) eighteen
     // frames on, a small puff. The raised foot comes down a foothold back on 33.4+ and stamps the same slab down, held to the bar line.
     { name: 'skid ends', on: true, at: '30.3', x: 1048.5, y: 568, deep: 12, turn: 0.18, holds: '31.3', back: '32.1', blow: false },
@@ -1145,17 +1145,20 @@ function reading(NEW: boolean, C: typeof clock) {
     { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { clear: { x: 483, y: 308 }, dust: { reach: 200 }, rocks: { count: 9, open: 1.9, large: { count: 0, size: [28, 38] } } } },
     { name: 'top of pillar 0 lands', on: true, at: '32.1', after: 25, x: 101, y: 325, deep: 4, turn: 0.5, holds: '32.2', back: '32.2+', blow: { dust: { reach: 160 }, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
     // His own falls and take-offs in bars 31 and 32 (his keys' places, frames counted from 31.1 and from 32.1): a small puff where he comes down on the
-    // floor after the knock; where he first meets the floor out of pillar 0, and low dust with him as he rolls to his rest; a small puff where he
+    // floor after the knock; where he first meets the floor out of pillar 0, and low dust with him as he rolls to his rest, each on a frame a part of
+    // him is on the floor (his roll leaves it twice); a small puff where he
     // leaves the floor for his dart. His run past the fallen top is on the floor and raises none. No slab moves, no rock.
-    ...([['31.1', 22, 312, 522, 60], ['32.1', 9, 161, 390, 80], ['32.4', 1, 112, 470, 50]] as const)
+    ...([['31.1', 22, 312, 522, 60], ['32.1', 9, 157, 390, 80], ['32.4', 1, 112, 470, 50]] as const)
       .map(([at, after, x, y, reach], i): RoomDrive => ({ name: `his fall or take-off ${i + 1}`, on: true, at, after, x, y, deep: 0, turn: 0, holds: at, back: at, blow: { dust: { reach }, rocks: false } })),
-    ...([[12, 142, 399], [15, 127, 407], [18, 116, 416], [21, 109, 424], [25, 101, 432], [28, 98, 437]] as const)
+    ...([[12, 140, 399], [15, 126, 407], [20, 107, 421], [23, 104, 428], [25, 101, 432], [28, 98, 437]] as const)
       .map(([after, x, y], i): RoomDrive => ({ name: `his tumble ${i + 1}`, on: true, at: '32.1', after, x, y, deep: 0, turn: 0, holds: '32.1', back: '32.1', blow: { dust: { reach: 60, lasts: 1 }, rocks: false } })),
     // The slam of 32.4+ drives him down under the sole: his slab is down on the contact's own frame, as deep as under the first slam, and stays down.
     // The dust starts as a ring at the edge of the sole's print (its middle at (446,544), 54 by 50) and runs out from there.
-    { name: 'stamped flat', on: true, at: '32.4+', after: -1, x: 444, y: 561, deep: 22, turn: 0.5, holds: '33.2+', back: '33.3', blow: { dust: false } },
+    // He lies flat under the sole with his middle at (442,548): the slab is that deep under his middle. The dust of the heave rises from there on the
+    // frame the sole lifts and he sits up, one frame after 33.2+.
+    { name: 'stamped flat', on: true, at: '32.4+', after: -1, x: 442, y: 548, deep: 22, turn: 0.5, holds: '33.2+', back: '33.3', blow: { dust: false } },
     { name: 'dust round the sole', on: true, at: '32.4+', x: 446, y: 544, deep: 0, turn: 0, holds: '32.4+', back: '32.4+', blow: { dust: { from: 40, ahead: 0, reach: 150 }, rocks: false } },
-    { name: 'heaved off', on: true, at: '33.2+', x: 444, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
+    { name: 'heaved off', on: true, at: '33.2+', after: 1, x: 442, y: 548, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
     { name: 'plate lands', on: true, at: '33.4', after: 18, x: 680, y: 1010, deep: 0, turn: 0, holds: '34.1', back: '34.2', blow: { dust: { reach: 60 }, rocks: false } },
     { name: 'stamp', on: true, at: '33.4+', x: 484, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
     // He runs round and leaves the floor at (680,924) on 34.2: a small puff.

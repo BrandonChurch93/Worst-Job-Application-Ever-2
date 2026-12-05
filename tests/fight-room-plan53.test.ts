@@ -168,7 +168,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('bars 29 to 34: the slabs under the skid, the pin and the stamp go down on their beats, are held and come back; pillar 0 leaves on 32.1', () => {
-    const rows: [string, number, number, string, string][] = [['30.3', 1048.5, 568, '31.3', '32.1'], ['32.4+', 444, 561, '33.2+', '33.3'], ['33.4+', 484, 561, '34.1', '34.2']]
+    const rows: [string, number, number, string, string][] = [['30.3', 1048.5, 568, '31.3', '32.1'], ['32.4+', 442, 548, '33.2+', '33.3'], ['33.4+', 484, 561, '34.1', '34.2']]
     for (const [cue, x, y, holds, back] of rows) {
       const slab = room.roomDriven(x, y, 12, 0.5).slab
       expect(heightAt(room.roomSlabsAt(first(cue) - (cue === '32.4+' ? 2 : 1)), slab, x, y), `flat before ${cue}`).toBeCloseTo(0, 5)
@@ -177,7 +177,7 @@ describe('the room on the cut of 53 bars', () => {
       expect(heightAt(room.roomSlabsAt(first(back) + 1), slab, x, y), `flat by ${back}`).toBeCloseTo(0, 5)
     }
     const dust = (cue: string, x: number, y: number) => (room.roomDustAt(first(cue) + 3)?.rings ?? []).some((r) => r.x === x && r.y === y)
-    expect([(room.roomDustAt(first('29.1') + 4)?.rings ?? []).some((r) => r.y === 530 && r.x >= 701 && r.x <= 741), dust('30.3', 1021, 767), dust('30.3', 1076, 369), dust('32.1', 185, 372), dust('33.2+', 444, 561)]).toEqual([true, true, true, true, true])
+    expect([(room.roomDustAt(first('29.1') + 4)?.rings ?? []).some((r) => r.y === 530 && r.x >= 701 && r.x <= 741), dust('30.3', 1021, 767), dust('30.3', 1076, 369), dust('32.1', 185, 372), dust('33.2+', 442, 548)]).toEqual([true, true, true, true, true])
     // The skid's end: both hind prints go down about 12 and the forefeet keep the floor within 3.
     const held = room.roomSlabsAt(first('30.3') + 12), mid = room.roomDriven(1048.5, 568, 12, 0.18).slab
     for (const [x, y] of [[1021, 767], [1076, 369]] as const) { expect(room.roomDriven(x, y, 0, 0).slab).toBe(mid); expect(heightAt(held, mid, x, y)).toBeLessThan(-10); expect(heightAt(held, mid, x, y)).toBeGreaterThan(-14) }
@@ -215,12 +215,14 @@ describe('the room on the cut of 53 bars', () => {
     const at = (frame: number, x: number, y: number) => rings(frame).some((r) => r.x === x && r.y === y)
     expect([at(613, 1000, 612), at(614, 1000, 612)]).toEqual([false, true])
     expect(clock.at('32.4+')).toBe(3186)
-    const slab = room.roomDriven(444, 561, 22, 0.5).slab
-    expect(heightAt(room.roomSlabsAt(3185), slab, 444, 561)).toBeCloseTo(0, 5)
-    expect(heightAt(room.roomSlabsAt(3186), slab, 444, 561)).toBeLessThan(-15)
-    expect(heightAt(room.roomSlabsAt(clock.at('33.2+') - 1), slab, 444, 561)).toBeLessThan(-21)
+    const slab = room.roomDriven(442, 548, 22, 0.5).slab
+    expect(heightAt(room.roomSlabsAt(3185), slab, 442, 548)).toBeCloseTo(0, 5)
+    expect(heightAt(room.roomSlabsAt(3186), slab, 442, 548)).toBeLessThan(-15)
+    expect(heightAt(room.roomSlabsAt(clock.at('33.2+') - 1), slab, 442, 548)).toBeLessThan(-21)
     // The dust of the second slam starts at the edge of the sole's print, on the contact frame, and runs out.
-    expect([at(3185, 446, 544), at(3186, 446, 544), at(3186, 444, 561)]).toEqual([false, true, false])
+    expect([at(3185, 446, 544), at(3186, 446, 544), at(3186, 442, 548)]).toEqual([false, true, false])
+    // The dust of the heave starts on the frame the sole lifts, not on the frame before.
+    expect([at(3243, 442, 548), at(3244, 442, 548)]).toEqual([false, true])
     const sole = (frame: number) => rings(frame).find((r) => r.x === 446 && r.y === 544)!.r
     expect(sole(3186)).toBe(40)
     expect(sole(3190)).toBeGreaterThan(sole(3186) + 50)
@@ -264,7 +266,7 @@ describe('the room on the cut of 53 bars', () => {
       expect(near(frame), `rocks ${frame}`).toBeGreaterThan(near(frame - 1))
     }
     // His own falls and take-offs, and the low dust with his tumble out of pillar 0 to his rest on 3114.
-    const his: [number, number, number][] = [[2994, 312, 522], [3095, 161, 390], [3098, 142, 399], [3101, 127, 407], [3104, 116, 416], [3107, 109, 424], [3111, 101, 432], [3114, 98, 437], [3173, 112, 470]]
+    const his: [number, number, number][] = [[2994, 312, 522], [3095, 157, 390], [3098, 140, 399], [3101, 126, 407], [3106, 107, 421], [3109, 104, 428], [3111, 101, 432], [3114, 98, 437], [3173, 112, 470]]
     // He runs past the fallen top on the floor: no dust where he once took off and landed, on those frames or the frame after.
     expect([at(3012, 472, 360), at(3013, 472, 360), at(3018, 537, 282), at(3019, 537, 282)]).toEqual([false, false, false, false])
     for (const [frame, x, y] of his) expect([at(frame - 1, x, y), at(frame, x, y)], `his dust ${frame}`).toEqual([false, true])
