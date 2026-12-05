@@ -34,7 +34,7 @@ export interface MachineStates {
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
 
 export const LID_SHOWN = { on: true as boolean }
-export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, rimTall: 7, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 20, lean: 0.5, at: -0.32, colour: [0.1, 0.11, 0.11], dark: 0.3 } } as const
+export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, rimTall: 12, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 20, lean: 0.5, at: -0.32, colour: [0.1, 0.11, 0.11], dark: 0.3 } } as const
 export const LID_PARTS = {
   pane: true as boolean,
   rim: true as boolean,

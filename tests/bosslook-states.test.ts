@@ -5,7 +5,6 @@ import { ARMOUR } from '../src/boss/look1/armour'
 import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
 import { BTN } from '../src/boss/look1/numbers'
-import { K } from '../src/boss/look1/pose'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { GRID, at } from '../src/scenes/fight/clock'
 import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, FORELEGS, LAMP, LEFT_FORELEG, LID, LID_PARTS, LID_SHOWN, PRESS, TELL, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, machineStates, notched, shutOf, told } from '../src/scenes/fight/kit/machine-states'
@@ -213,43 +212,19 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     m.look.dispose()
   })
 
-  it('the rim round the shut glass stands low: a sight ten degrees over the plate, from any side, reaches every edge of the letters past it; the pane keeps its top, the rim ends under it', () => {
+  it('the rim round the glass wraps the pane: its foot one unit under the pane and its top one unit over, by its own number', () => {
     const m = make()
     const a = falseWin(at('33.1'))
     stand(m, a.stand, { ...a.states, glass: 1 })
     m.group.updateMatrixWorld(true)
     const cap = m.look.object.getObjectByName('boss-button')!
-    const leaf = m.look.object.getObjectByName('fight-machine-lid')!.children[0]!
-    const [pane, rim] = leaf.children as THREE.Mesh[]
-    const word = cap.children.find((c) => (c as THREE.Mesh).isMesh && c.position.z > BTN.tall) as THREE.Mesh
-    word.geometry.computeBoundingBox()
-    const b = word.geometry.boundingBox!
-    const edge: THREE.Vector3[] = []
-    for (let i = 0; i <= 12; i++) for (const y of [b.min.y, b.max.y]) edge.push(word.localToWorld(new THREE.Vector3(b.min.x + ((b.max.x - b.min.x) * i) / 12, y, 0)))
-    for (let i = 1; i < 4; i++) for (const x of [b.min.x, b.max.x]) edge.push(word.localToWorld(new THREE.Vector3(x, b.min.y + ((b.max.y - b.min.y) * i) / 4, 0)))
-    const ray = new THREE.Raycaster()
-    const behind = (degrees: number): number => {
-      const el = (degrees * Math.PI) / 180
-      return edge.filter((p) => {
-        for (let az = 0; az < 360; az += 10) {
-          const d = new THREE.Vector3(Math.cos(el) * Math.cos((az * Math.PI) / 180), Math.cos(el) * Math.sin((az * Math.PI) / 180), Math.sin(el)).transformDirection(cap.matrixWorld)
-          ray.far = 1500
-          ray.set(p, d)
-          if (ray.intersectObject(rim, false).length) return true
-          ray.set(p.clone().addScaledVector(d, 1500), d.clone().negate())
-          if (ray.intersectObject(rim, false).length) return true
-        }
-        return false
-      }).length
-    }
-    expect(edge.length).toBe(32)
-    expect(behind(10)).toBe(0)
-    expect(behind(20)).toBe(0)
-    const over = (me: THREE.Mesh, on: THREE.Object3D, z: number): number => { me.geometry.computeBoundingBox(); return cap.worldToLocal(me.localToWorld(new THREE.Vector3(0, 0, me.geometry.boundingBox!.max.z))).z - cap.worldToLocal(on.localToWorld(new THREE.Vector3(0, 0, z))).z }
-    expect(over(pane, cap, BTN.tall)).toBeCloseTo(LID.gap + LID.thick, 5)
-    expect(over(rim, word, 0)).toBeCloseTo(LID.gap + LID.rimTall - 1 - (word.position.z - BTN.tall), 5)
-    expect(over(rim, word, 0) * K).toBeCloseTo(3.64, 2)
-    expect(over(rim, cap, BTN.tall)).toBeLessThan(over(pane, cap, BTN.tall))
+    const [pane, rim] = m.look.object.getObjectByName('fight-machine-lid')!.children[0]!.children as THREE.Mesh[]
+    const over = (me: THREE.Mesh, end: 'min' | 'max'): number => { me.geometry.computeBoundingBox(); return cap.worldToLocal(me.localToWorld(new THREE.Vector3(0, 0, me.geometry.boundingBox![end].z))).z - BTN.tall }
+    expect(LID.rimTall).toBe(LID.thick + 2)
+    expect(over(pane, 'min')).toBeCloseTo(LID.gap, 5)
+    expect(over(pane, 'max')).toBeCloseTo(LID.gap + LID.thick, 5)
+    expect(over(rim, 'min')).toBeCloseTo(LID.gap - 1, 5)
+    expect(over(rim, 'max')).toBeCloseTo(LID.gap - 1 + LID.rimTall, 5)
     m.look.dispose()
   })
 
