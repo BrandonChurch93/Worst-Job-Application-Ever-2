@@ -116,6 +116,9 @@ void main() {
 // where the closer ending begins and where it is whole; `low`, `high`: from how far from his middle its light begins to fall and where it is
 // nothing, in his own radii (his rim is 1, the piece's square ends at 2.6 and its own fade begins at 2.03), for a low lens and for one above him;
 // `side`: looking down, from where round his rim its weak side begins to show and where it is whole (1 the favoured side, -1 opposite it);
+// The option kitfx.pale: his fire and its glow end between these two distances from his middle, in balls, as the lens sees him (his rim is at
+// 0.5); `lamp`: the share of the fire's own light that is left at pale 1 (it colours the floor that is seen through him).
+const PALE = { rim: [0.5, 0.58] as [number, number], lamp: 0 }
 // `warm`: the colour its thick takes in place of white gold, by how much the lens looks down, or by the share the option kitfx.warm gives.
 const SOFT = { down: [0.28, 0.5] as const, low: [1.6, 2.03] as const, high: [1.0, 1.6] as const, warm: [1.5, 0.8, 0.18] as const, side: [0.05, 0.4] as const }
 // The option kitfx.skirt: with its share at 0 the faint outer light of the fire that hugs his rim ends between these two distances from his
@@ -151,6 +154,7 @@ uniform float uCrowd;
 uniform float uSoft;
 uniform float uWarm;
 uniform float uSkirt;
+uniform float uPale;
 varying vec2 vUv;
 varying vec4 vP;
 varying vec4 vQ;
@@ -460,6 +464,13 @@ void main() {
   // And no piece is cut by the floor he rolls on: it fades to nothing in the last fifth of a ball over it.
   plane *= smoothstep(0.0, 0.2, vHigh);
   keep *= plane; line *= plane;
+  // The option kitfx.pale (0 on every call that leaves it out, and then nothing here changes): by its share every piece of flame, smoke, ember,
+  // spark, heat and glow ends at his rim as the lens sees it, so his glass keeps its own colour. Paper, bolts, wires, steam and coffee are left.
+  if (uPale > 0.0) {
+    float fiery = (kind > 3.5 && kind < 4.5) || (kind > 5.5 && kind < 7.5) || (kind > 8.5 && kind < 9.5) || kind > 12.5 ? 0.0 : 1.0;
+    float outside = mix(1.0, smoothstep(uBall * ${PALE.rim[0]}, uBall * ${PALE.rim[1]}, off), uPale * fiery);
+    keep *= outside; line *= outside;
+  }
   gl_FragColor = vec4(rgb * keep * (1.0 - line) + vec3(0.07, 0.04, 0.025) * line, a * keep + line * (1.0 - a * keep));
 }`
 
@@ -495,7 +506,7 @@ function build(group: THREE.Object3D, MOST = BALLS * EACH, name = 'pinfx-fire', 
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uLittle: { value: 0 }, uHero: { value: new THREE.Vector3() }, uFloor: { value: new THREE.Vector2(0, 0) }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uBack: { value: new THREE.Vector4(0, 0, 0.1, 0.45) }, uBackRim: { value: new THREE.Vector2(BALL / 2, BALL) }, uSoft: { value: 0 }, uWarm: { value: 0 }, uSkirt: { value: 1 }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
+    uniforms: { uNear: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uLittle: { value: 0 }, uHero: { value: new THREE.Vector3() }, uFloor: { value: new THREE.Vector2(0, 0) }, uBerth: { value: new THREE.Vector2(FIRE.hero[0]! * BALL / 2, FIRE.hero[1]! * BALL / 2) }, uGuard: { value: 0 }, uBehind: { value: FIRE.heroBehind }, uBack: { value: new THREE.Vector4(0, 0, 0.1, 0.45) }, uBackRim: { value: new THREE.Vector2(BALL / 2, BALL) }, uSoft: { value: 0 }, uWarm: { value: 0 }, uSkirt: { value: 1 }, uPale: { value: 0 }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) }, uRoot: { value: vec(ROOT_CLEAR) }, uSmokeLit: { value: vec(FIRE.smokeLit as [number, number, number]) }, uSmokeGrey: { value: vec(FIRE.smokeGrey as [number, number, number]) }, uPaper: { value: vec(STORM.paper as [number, number, number]) }, uBolt: { value: vec(STORM.colour as [number, number, number]) }, uDark: { value: 0 }, uComet: { value: COMET.hot }, uRail: { value: vec(RAIL.colour as [number, number, number]) }, uSteelDim: { value: FIRE.steelDim }, uCrowd: { value: 0 }, uLean: { value: 0 }, uOver: { value: FIRE.over * BALL }, uBall: { value: BALL }, uFoam: { value: vec(CUP.foam as [number, number, number]) }, uRim: { value: COMET.rimLine }, uTall: { value: FIRE.screen }, uColumn: { value: new THREE.Vector3(TOWN.columnClose[0]!, TOWN.columnClose[1]!, TOWN.columnThin) }, uEdge: { value: COMET.edgeHard }, uWay: { value: new THREE.Vector3() } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -841,6 +852,9 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
       put(3, path[0]!, path[1]!, path[2]!, gl > 0.01 ? gx / gl : 0, gl > 0.01 ? gy / gl : 0, gl > 0.01 ? gz / gl : 0, FIRE.corona * BALL / 2, 0, 0.61, 11, level * bow * Math.max(0, 1 - comet * COMET.coronaOut), heldBall ? 1 : 0, moving, FIRE.corona)
       // A white light on the arrow from the camera's side, so the arrow in the burning ball is never a dark mark.
       // Not while the ball stands: there the table's own lamp is on the arrow, and the two together burn its face out.
+      // The option kitfx.arrow, 0 to 1 (left out, the light is as it was): the least share of this light that is kept, standing or not, for a
+      // room whose own lamps are out.
+      const arrowKeep = Math.max(0, Math.min(1, ctx.byId.get('kitfx.arrow')?.v?.[0] ?? 0))
       const h = ctx.byId.get('fx.hero')
       if (h?.v && h.v.length >= 3) {
         const ex = h.v[0]! - h.x
@@ -848,7 +862,7 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
         const ez = h.v[2]! - h.z0
         const el = Math.hypot(ex, ey, ez) || 1
         const off = FIRE.arrowLamp[1]! * BALL / el
-        ctx.light({ x: h.x + ex * off, y: h.y + ey * off, z: h.z0 + ez * off, colour: [1, 1, 1], power: FIRE.arrowLamp[0]! * level * (1 - comet) * (1 - stand), reach: FIRE.arrowLamp[2]! * BALL })
+        ctx.light({ x: h.x + ex * off, y: h.y + ey * off, z: h.z0 + ez * off, colour: [1, 1, 1], power: arrowKeep > 0 ? FIRE.arrowLamp[0]! * (1 - comet) * Math.max(level * (1 - stand), arrowKeep) : FIRE.arrowLamp[0]! * level * (1 - comet) * (1 - stand), reach: FIRE.arrowLamp[2]! * BALL })
       }
     }
     if (steel && dark > 0) put(3, path[0]!, path[1]!, path[2]!, 0, 0, 0, BALL / 2, 0, ball * 0.37, 10, dark * level * FIRE.steelRim, 1, 0, BALL * 0.55)
@@ -880,7 +894,10 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
     // The option kitfx.lamp (T127 bv 2; left out, the lamp is as it was): the share of this light a piece keeps, so the glint it lays on a wet
     // floor under him can be dimmed without touching the flame.
     const lampShare = ctx.byId.get('kitfx.lamp')?.v?.[0]
-    if (cheap[3]) ctx.light({ x: lx, y: ly, z: lz + (FIRE.lightHigh + (LIGHT_BACK.high - FIRE.lightHigh) * behind) * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power: lampShare === undefined ? power : power * Math.max(0, Math.min(1, lampShare)), reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
+    // The option kitfx.pale: this light lies over him or behind him along his way, which from most lenses is the floor seen through his glass,
+    // and it reaches five balls; so it goes by the option's share, standing or moving (SEEN on the old take's catchHeld+2, 5:01 PM MT).
+    const paleShare = Math.max(0, Math.min(1, ctx.byId.get('kitfx.pale')?.v?.[0] ?? 0))
+    if (cheap[3]) ctx.light({ x: lx, y: ly, z: lz + (FIRE.lightHigh + (LIGHT_BACK.high - FIRE.lightHigh) * behind) * BALL, colour: steel ? LIGHT_STEEL : LIGHT_CLEAR, power: (lampShare === undefined ? power : power * Math.max(0, Math.min(1, lampShare))) * (paleShare > 0 ? 1 - paleShare * (1 - PALE.lamp) : 1), reach: FIRE.lightReach * BALL * (1 + (COMET.reach - 1) * comet) })
     if (cheap[4]) pools.push([path[0]!, path[1]!, path[2]!, glow * flick * (1 + 0.2 * burst) * (1 + (COMET.pool - 1) * comet), steel, ball])
   }
   // The order they are drawn in: smoke, then the tongues from the oldest, then the embers and the heat. The pieces are moved into that order in place.
@@ -915,6 +932,8 @@ function fire(group: THREE.Object3D, z: Zone, ctx: RealContext): number[][] {
   b.mat.uniforms.uWarm!.value = Math.max(0, Math.min(1, ctx.byId.get('kitfx.warm')?.v?.[0] ?? 0))
   // The option `kitfx.skirt`, 0 to 1: 1 when the list does not carry it.
   b.mat.uniforms.uSkirt!.value = Math.max(0, Math.min(1, ctx.byId.get('kitfx.skirt')?.v?.[0] ?? 1))
+  // The option `kitfx.pale`, 0 to 1: 0 when the list does not carry it.
+  b.mat.uniforms.uPale!.value = Math.max(0, Math.min(1, ctx.byId.get('kitfx.pale')?.v?.[0] ?? 0))
   const near = ctx.byId.get('kitfx.body')?.v
   if (near && near[0]! > 0 && (near[10] ?? 0) > (near[9] ?? 0)) b.mat.uniforms.uNear!.value.set(near[9]!, near[10]!, 1)
   else b.mat.uniforms.uNear!.value.set(0, 1, 0)
@@ -1288,7 +1307,10 @@ attribute vec4 aP;
 attribute vec4 aQ;
 varying vec2 vUv;
 varying vec4 vP;
+uniform vec3 uHero;
 varying vec4 vQ;
+varying vec3 vSeen;
+varying vec3 vHim;
 void main() {
   // A burnt roof (kind 4) lies square on its deck and keeps aQ.w for itself.
   float turn = aP.w > 3.5 ? 0.0 : aQ.w;
@@ -1298,6 +1320,8 @@ void main() {
   vUv = position.xy;
   vP = aP;
   vQ = aQ;
+  vSeen = (modelViewMatrix * vec4(aAt + vec3(q, 0.0), 1.0)).xyz;
+  vHim = (modelViewMatrix * vec4(uHero, 1.0)).xyz;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(aAt + vec3(q, 0.0), 1.0);
 }`
 
@@ -1306,9 +1330,12 @@ precision highp float;
 uniform float uTime;
 uniform vec3 uClear[4];
 uniform vec3 uSteel[4];
+uniform float uPale;
 varying vec2 vUv;
 varying vec4 vP;
 varying vec4 vQ;
+varying vec3 vSeen;
+varying vec3 vHim;
 ${NOISE}
 void main() {
   float r = length(vUv);
@@ -1366,6 +1393,8 @@ void main() {
     float n = fbm(vUv * 2.2 + seed * 7.0 + vec2(uTime * 0.9, -uTime * 0.6));
     float d = max(0.0, 1.0 - r * (0.9 + 0.35 * n));
     rgb = (vQ.y > 0.5 ? uSteel[2] : uClear[2]) * d * d * (0.6 + 0.4 * d) * vQ.x;
+    // The option kitfx.pale: the pool has a hole where his glass hides it from the lens, so the floor seen through him keeps its own colour.
+    if (uPale > 0.0) rgb *= mix(1.0, smoothstep(${(BALL * 0.5).toFixed(4)}, ${(BALL * 0.58).toFixed(4)}, length(cross(normalize(vSeen), vHim))), uPale);
   }
   gl_FragColor = vec4(rgb, a);
 }`
@@ -1391,7 +1420,7 @@ function buildFloor(group: THREE.Object3D): Floor {
   const mat = new THREE.ShaderMaterial({
     vertexShader: FLOOR_VERT,
     fragmentShader: FLOOR_FRAG,
-    uniforms: { uTime: { value: 0 }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) } },
+    uniforms: { uTime: { value: 0 }, uHero: { value: new THREE.Vector3() }, uPale: { value: 0 }, uClear: { value: FLAME_CLEAR.map(vec) }, uSteel: { value: FLAME_STEEL.map(vec) } },
     transparent: true,
     depthWrite: false,
     depthTest: true,
@@ -1721,5 +1750,8 @@ export function poseFire(group: THREE.Object3D, z: Zone, ctx: RealContext): void
   for (const name of ['aAt', 'aP', 'aQ']) (f.geo.getAttribute(name) as THREE.InstancedBufferAttribute).needsUpdate = true
   f.geo.instanceCount = n
   f.mat.uniforms.uTime!.value = made.get(group)?.mat.uniforms.uTime!.value ?? time
+  const fireOf = made.get(group)?.mat.uniforms
+  f.mat.uniforms.uPale!.value = fireOf?.uPale?.value ?? 0
+  if (fireOf?.uHero) f.mat.uniforms.uHero!.value.copy(fireOf.uHero.value)
   f.mesh.visible = n > 0
 }

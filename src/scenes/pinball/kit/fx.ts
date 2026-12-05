@@ -67,7 +67,7 @@ const add = (out: DrawList, s: Shape): void => {
 const told = (out: DrawList, id: string, at: Shape, level: number): void => put(out, { id, part: 'table-lights', kind: 'box', x: at.x, y: at.y, w: 0, h: 0, z0: at.z0, z1: at.z1, tone: 'light', v: [level] })
 const px = (p: Place): [number, number, number] => [p.x * BALL, p.y * BALL, p.z * BALL + BALL / 2]
 
-interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean; over?: boolean; soft?: boolean; warm?: number; lamp?: number; skirt?: number }
+interface Fire { n: number; clock?: number; ball: Place; was: Was; under?: boolean; over?: boolean; soft?: boolean; warm?: number; lamp?: number; skirt?: number; pale?: number; arrow?: number }
 // HIS FIRE LIES BEHIND HIM, NEVER OVER HIS GLASS (T103 e, T108 b, T109 P1, T114 c): in every fire of his the maker draws no flame inside his rim as
 // the lens sees him (`rim`, `whole`: clear to this many balls from his middle, whole from that), nothing of a flame behind him shows through his
 // glass, and a tongue or a piece of the body that stands more than `near` (gone at the second number) balls nearer the lens than his middle is not
@@ -107,6 +107,13 @@ const fire = (out: DrawList, a: Fire, level: number, lit: number, fourth: number
   // outer light of the fire that hugs his rim. At 0 it ends close to his rim and only the flames stand round him: on a dark ground that light
   // showed as dim ochre folds, a scalloped ring. The flames, their colour and his glass are not changed by it.
   if (a.skirt !== undefined) put(out, mark('kitfx.skirt', 0, TIER_Y[0]!, 0, [Math.max(0, Math.min(1, a.skirt))]))
+  // `pale`, 0 to 1, in a call of burn, comet, jet or coal (T131 ey 1; left out or 0, every picture is as it was): by that share his fire, its
+  // glow and the pool on the floor end at his rim as the lens sees him, the fire's own light on the floor goes, and the coal seen in his glass
+  // goes, so his glass keeps its own colour. Paper, bolts, wires, steam, coffee and the coal's thread of smoke are left as they are.
+  if ((a.pale ?? 0) > 0) put(out, mark('kitfx.pale', 0, TIER_Y[0]!, 0, [Math.min(1, a.pale!)]))
+  // `arrow`, 0 to 1, in a call of burn, comet, jet or coal (T131 ey 2; left out or 0, every picture is as it was): the least share of the kit's
+  // white light on his arrow that is kept, standing or moving, for a room whose own lamps are out. The piece gives it by its own names.
+  if ((a.arrow ?? 0) > 0) put(out, mark('kitfx.arrow', 0, TIER_Y[0]!, 0, [Math.min(1, a.arrow!)]))
   if (ROUGH) put(out, mark('kitfx.cheap', 0, TIER_Y[0]!, 0, [3, 0, 0, 1, 0, 1.6, 1]))
 }
 
@@ -205,7 +212,11 @@ export function coal(out: DrawList, a: Fire & { glow: number }): void {
 // `lift` is under zero (T99 b, T95): the coal's glow stands BEHIND his middle, away from the lens, as its heart does, so that his arrow hides it and
 // is never tinted by it: his arrow is white on every frame.
 const EMBER = { wide: 0.5, level: 0.75, lift: -0.15, low: '0.62', heart: '0.38', heartLift: -0.15, thread: 1, threadWide: 0.45, threadTall: 0.9, threadLean: 0.12, threadMost: 1.5 }
-const ember = (out: DrawList, a: Fire, glow: number): void => {
+const ember = (out: DrawList, a0: Fire, glow0: number): void => {
+  // `pale` (T131 ey 1; left out or 0, nothing here changes): the coal and its heart are an orange glow INSIDE his glass, so they go by its share.
+  const a = a0
+  const glow = (a.pale ?? 0) > 0 ? glow0 * (1 - Math.min(1, a.pale!)) : glow0
+  if (glow <= 0 && (a.pale ?? 0) > 0) return
   const h = px(a.ball)
   const t = a.clock ?? a.n
   const breath = 0.85 + 0.15 * Math.sin(t * 0.61) * Math.sin(t * 0.23 + 1.3)
