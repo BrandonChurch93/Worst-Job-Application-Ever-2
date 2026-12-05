@@ -735,7 +735,15 @@ const RISES = 16, PACE = [35, 18] as const // the frames of his rise to the barr
 // stands clear of the stamping foot; where the stamp has thrown him on its own frame and where his reeling ends; where he coils on the bar
 // line, before the nose; and the way he runs from there, round the outside of the left forefoot and before pillar 3, to the free floor between
 // the left legs, where he leaves the floor.
-const CLEAR = [282, -108] as const, SHOVED = [294.6, -80.8] as const, REELS = [300.5, -68] as const
+const CLEAR = [282, -108] as const, SHOVED = [294.6, -80.8] as const
+// The stamp throws him off the floor and over the crater that lies down the page of him: where he comes down beyond its far rim (the hull's
+// measures, as above), the frames he is in the air, how high his feet's place rides at the top, and his shape on five frames of it: frames
+// after the stamp, hip, lean, his two hands, his two shoes with their lift, and their pitch.
+const THROWN_OVER = { lands: [269, 70], flies: 11, high: 60 } as const
+const OVER = [
+  [0, -2, 28, 0.22, -10, 50, 14, 56, -22, 0, 18, 0, 0, 0], [2, -2, 29, 0.4, -26, 58, 6, 66, -18, 6, 16, 10, 0.4, 0.5], [5, 0, 24, -0.2, -14, 40, 22, 44, -12, 12, 10, 10, 0.6, 0.4],
+  [8, 2, 25, -0.4, -28, 38, 26, 34, -24, 6, 20, 2, 0.3, 0], [11, -6, 17, -0.42, -34, 30, 22, 10, -34, 0, 28, 0, 0, 0]
+] as const
 const BRACES = 3 // the frames before the stamp he is already clear of the foot, set on his feet and waiting for it
 const ROUND: readonly P2[] = [[265, 96], [245, 216], [200, 286], [90, 286], [20, 220]]
 const SINKS = 4 // the frames he sinks on the bar line before he runs
@@ -804,19 +812,24 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
   // back, his shoes scraping, many times the pace he had the frame before; he reels on, shorter on every frame, into a skid.
   const from: readonly [number, number] = [kn[0], kn[1] - 6], planted = at('33.4+')
   const floor = (q: readonly [number, number]): P2 => { const v = evenHull(planted, q[0], q[1], 0); return [v[0], v[1]] }
-  const clear = floor(CLEAR), shoved = floor(SHOVED), reels = floor(REELS), way = ROUND.map(floor), coils = way[0]!
+  const clear = floor(CLEAR), shoved = floor(SHOVED), lands = floor(THROWN_OVER.lands), way = ROUND.map(floor), coils = way[0]!
   k.put(['33.4', 3], 'kneel', from[0], from[1], 0, 1, 'out', { ...ACROSS, hands: [[6, 34, 54], [20, 28, 56]], lean: -0.04 })
   k.put(['33.4', 6], 'crouch', from[0] + (clear[0] - from[0]) * 0.2, from[1] + (clear[1] - from[1]) * 0.2, 0, 1, 'line', { lean: 0.1, hands: [[-8, 40, 6], [16, 44, 8]] })
   k.put(['33.4+', -BRACES - 3], 'runA', from[0] + (clear[0] - from[0]) * 0.6, from[1] + (clear[1] - from[1]) * 0.6, 0, 1, 'line')
   k.put(['33.4+', -BRACES], 'guard', clear[0], clear[1], 0, 1, 'out')
   k.put(['33.4+', -1], 'guard', clear[0], clear[1], 0, 1, 'line', { hip: [MOVES.guard.hip[0], MOVES.guard.hip[1] - 3], lean: -0.12 })
   k.put('33.4+', 'guard', shoved[0], shoved[1], 0, 1, 'line', { hip: [MOVES.guard.hip[0] - 2, MOVES.guard.hip[1] + 2], lean: 0.22, hands: [[-10, 50, 6], [14, 56, 8]] })
-  k.put(['33.4+', 3], 'skid', reels[0], reels[1], 0, 1, 'out')
-  // He turns and runs down the page before the nose. 34.1 he is down in a crouch on the beat, there, facing the hull; he sinks and runs on,
-  // round the outside of the left forefoot and before pillar 3, to the free floor between the left legs.
-  const gets = planted + 3, beat = at('34.1'), legs = beat - gets
-  for (const [j, move] of [[4, 'runB'], [8, 'runA']] as const) k.put(['33.4+', 3 + j], move, reels[0] + (coils[0] - reels[0]) * (j / legs), reels[1] + (coils[1] - reels[1]) * (j / legs), 0, 1, 'line')
-  k.put('34.1', 'crouch', coils[0], coils[1], 0, 1, 'line', { lean: -0.5 })
+  // From the frame after, he is in the air: thrown up and down the page in one arc over the crater of the third rocket, both shoes off the
+  // floor, slower on every frame to the top of it; reared back, then drawn up, then reaching down with his shoes. He comes down beyond the
+  // crater's far rim in a skid and is down in a crouch on the beat of 34.1, there, facing the hull; he sinks and runs on, round the outside of
+  // the left forefoot and before pillar 3, to the free floor between the left legs.
+  const beat = at('34.1')
+  for (let j = 1; j <= THROWN_OVER.flies; j++) {
+    const u = j / THROWN_OVER.flies, i = Math.max(1, OVER.findIndex((r) => r[0] >= j)), a = OVER[i - 1]!, b = OVER[i]!, t = (j - a[0]) / (b[0] - a[0]), m = (c: number): number => a[c]! + (b[c]! - a[c]!) * t
+    k.put(['33.4+', j], 'guard', shoved[0] + (lands[0] - shoved[0]) * u, shoved[1] + (lands[1] - shoved[1]) * u, 4 * THROWN_OVER.high * u * (1 - u), 1, 'line',
+      { hip: [m(1), m(2)], lean: m(3), hands: [[m(4), m(5), 6], [m(6), m(7), 8]], feet: [[m(8), m(9)], [m(10), m(11)]], pitch: [m(12), m(13)] })
+  }
+  k.put('34.1', 'crouch', coils[0], coils[1], 0, 1, 'out', { lean: -0.5 })
   // He leaves the floor RISES frames before the barrel and rises in one line over the flank and the rail to the place over the deck where
   // the barrel comes down, fastest off the floor and slower on every frame, so that it finds him still climbing: its underside on his chest on 34.2+.
   const c = at('34.2+'), meets = evenBarrelOn(c), f0 = chestFeet(k, 'catchBoth', 1, meets, HANG)
