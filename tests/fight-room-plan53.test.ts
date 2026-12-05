@@ -289,10 +289,13 @@ describe('the room on the cut of 53 bars', () => {
     expect([at(2851, 427.7, 572.9), at(2852, 427.7, 572.9), at(2857, 393.7, 572.9)]).toEqual([false, true, true])
     expect(rings(2855).some((r) => r.y === 572.9 && r.x > 393.7 && r.x < 427.7)).toBe(true)
     expect([at(3342, 523, 690), at(3343, 523, 690)]).toEqual([false, true])
-    // The machine's footfalls under the second and third fists and on to the kick: dust on each footfall's own frame.
-    const steps: [number, number, number][] = [[2831, 581, 719], [2831, 956, 378], [2836, 527, 427], [2836, 901, 768], [2845, 581, 759], [2845, 956, 417], [2848, 527, 467], [2848, 901, 808],
+    // The machine's footfalls at its two bucks, under the second and third fists and on to the kick: dust on each footfall's own frame.
+    const steps: [number, number, number][] = [[2782, 581, 669], [2782, 956, 328], [2794, 527, 387], [2794, 901, 728], [2831, 581, 719], [2831, 956, 378], [2836, 527, 427], [2836, 901, 768], [2845, 581, 759], [2845, 956, 417], [2848, 527, 467], [2848, 901, 808],
       [2854, 527, 419], [2854, 901, 760], [2857, 581, 710], [2857, 956, 369], [2871, 532, 711], [2871, 907, 369], [2872, 533, 426], [2893, 582, 711], [2893, 957, 369]]
     for (const [frame, x, y] of steps) expect([at(frame - 1, x, y), at(frame, x, y)], `footfall ${frame} at ${x},${y}`).toEqual([false, true])
+    // The lighter paw after the bucks comes down where the first buck did: a second ring there from its own frame.
+    const there = (frame: number) => rings(frame).filter((r) => r.x === 581 && r.y === 669).length
+    expect([there(2806), there(2807)]).toEqual([1, 2])
     // None of these moves a slab: the floor under him is as the other rows leave it.
     const names = ['he touches down', 'he takes off', 'he lands in a skid', 'he leaves the floor']
     expect(room.ROOM_DRIVES.filter((d) => names.includes(d.name)).map((d) => d.deep)).toEqual([0, 0, 0, 0])
@@ -394,5 +397,18 @@ describe('the crust under tipped slabs, a trial behind its own switch', () => {
     // The slam of 10.2+ and the seesaw of bar 17 are among them.
     expect(room.roomCrustDepth(room.roomSlabsAt(615), room.roomLavaAt(615), true)).toBeLessThan(-40)
     expect(room.roomCrustDepth(room.roomSlabsAt(1374), room.roomLavaAt(1374), true)).toBeLessThan(-50)
+  })
+})
+
+describe('the corner guns wear the stuff of the machine itself', () => {
+  it('the room makes no copies for its guns: it has no switch for them and no maker of them, and the guns of a built room wear the three of the kit', async () => {
+    expect('ROOM_GUN_STUFF' in room).toBe(false)
+    expect('roomGunsOwn' in room).toBe(false)
+    const { lookKit } = await import('../src/boss/look1/kit')
+    const kit = lookKit()
+    const built = room.makeRoom()
+    const worn = (m: THREE.Material) => { let n = 0; built.object.traverse((o) => { if ((o as THREE.Mesh).material === m) n++ }); return n }
+    // Four guns, each with its cradle, its body and its base.
+    expect([kit.limb, kit.gunBody, kit.gunBase].map((m) => worn(m) >= 4)).toEqual([true, true, true])
   })
 })

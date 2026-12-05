@@ -1080,8 +1080,12 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'skid ends', on: true, at: '30.3', x: 1048.5, y: 568, deep: 12, turn: 0.18, holds: '31.3', back: '32.1', blow: false },
   { name: 'left hind foot bites', on: true, at: '30.3', x: 1021, y: 767, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'right hind foot bites', on: true, at: '30.3', x: 1076, y: 369, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
-  // BARS 29 and 30, the machine's footfalls under the second and third fists and on to the kick (the machine's own prints and frames): each time
-  // the feet named come down together, dust at each. Frames are counted from 29.4, 29.4+, 30.1 and 30.1+.
+  // BARS 29 and 30, the machine's footfalls at its two bucks, under the second and third fists and on to the kick (the machine's own prints and
+  // frames): each time the feet named come down together, dust at each (less at the lighter paw after the bucks). Frames are counted from 29.2,
+  // 29.3, 29.4, 29.4+, 30.1 and 30.1+.
+  ...footfalls('first buck', '29.2', 10, [[581, 669], [956, 328]]),
+  ...footfalls('second buck', '29.2', 22, [[527, 387], [901, 728]]),
+  ...footfalls('paw after the bucks', '29.3', 7, [[581, 669], [956, 328]], 70),
   ...footfalls('second fist', '29.4', 2, [[581, 719], [956, 378]]),
   ...footfalls('second fist, second step', '29.4', 7, [[527, 427], [901, 768]]),
   ...footfalls('stagger, first step', '29.4+', 2, [[581, 759], [956, 417]]),
