@@ -192,6 +192,11 @@ export const E = {
   // A BLOW JUST BEFORE THE BORDER IS STILL SEEN (T128 l; switch `blowBefore`, off as committed): a blow the take names within the flash's
   // own frames before this sequence's border keeps its flash on this sequence's first frames, by the thing it strikes, as `returnSeen` lays it.
   blowBefore: false,
+  // THE WALL ANSWERS (T131 hy 1; switch `wallDust`, off as committed): a blow of the kind wall that the take's list brings (see returnSeen)
+  // shakes a thin fall of grit from the wall's top edge over the place of contact, begun on the blow's own frame: the kit's dust, grit, at the
+  // wall's face, `dustUp` balls over the floor, `dustHalf` balls to either side, falling no further than the wall is high. Only where the wall
+  // runs across the page (the kit's fall lies along a line across it); the wall itself does not move (T130 b).
+  wallDust: false, dustUp: 1, dustHalf: 0.6, dustOut: 0.08, dustLevel: 1.5, dustFrames: 8, dustAcross: 0.8,
   // The scorch trail on the Street's floor: how many frames of his way it keeps.
   scorch: 90,
   // The stand-ins' own: the jet's width and length in balls.
@@ -242,7 +247,7 @@ export const standInsAt = (n: number): Fx[] => {
 }
 
 // The numbers of the flipper's blows on click3 and on click2 among the blows' flashes (the list below holds 0 to 7).
-const BLOWS = 8, SAVE = 9, FACE = 10, LAMP = 11, STEEL_OUT = 14, LIP = 16, SPRAY = 20, TORN = 300, MORE = 400
+const BLOWS = 8, SAVE = 9, FACE = 10, LAMP = 11, STEEL_OUT = 14, LIP = 16, SPRAY = 20, TORN = 300, MORE = 400, DUST = 40
 export const draw: Draw = (at, out) => {
   const n = at.n, f = when, ball = ballAt(n), was = (back: number) => ballAt(n - back)
   // The frames since an event; of one the take does not name, E.alight (he comes into this sequence burning: his fire does not wait on a name).
@@ -414,6 +419,14 @@ export const draw: Draw = (at, out) => {
     const id = i < base.length ? i : MORE + 2 * (i - base.length)
     if (!there(name) || size <= 0) return
     const age = after(name)
+    if (E.wallDust && kind === 'wall' && age >= 0 && age < E.dustFrames) {
+      const t = f(name), b = ballAt(t); let still = 0; while (still < 8 && ballAt(t + still).rate === 0) still++
+      const p = ballAt(t - 1), q = ballAt(t + still + 1), tx = q.x - 2 * b.x + p.x, ty = q.y - 2 * b.y + p.y, tl = Math.hypot(tx, ty) || 1
+      if (Math.abs(ty) / tl >= E.dustAcross) {
+        const cx = b.x - (0.5 * tx) / tl, cy = b.y - (0.5 * ty) / tl
+        fx.dust(out, { id: DUST + i, from: { x0: cx - E.dustHalf, x1: cx + E.dustHalf, y: cy + (E.dustOut * ty) / tl, z: b.z + E.dustUp }, age, level: E.dustLevel, grit: true, drop: E.dustUp, frames: E.dustFrames })
+      }
+    }
     // The steel ball's blow (T117 D 3, T48 point 6): its flash stands between the two balls on its own frame and three after, and is gone.
     const frames = steel ? E.steelDies : E.blow
     if (age < 0 || age >= frames) return
