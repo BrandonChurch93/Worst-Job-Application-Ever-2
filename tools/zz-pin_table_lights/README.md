@@ -121,3 +121,5 @@ Added at midday:
 | sheet-plate.py, sheet-flood.py | /tmp | | lay the tiles of the lowered dark blow on the plate and of the flood's steps, off beside on, into labelled sheets (the sheets themselves stay off the repo) |
 | dr19.sh, dr20.sh | /tmp | | as dr18.sh through the door's standing row of the late lens (its files laid from /tmp for the draw only, its words for the door turned on); dr20.sh also lays a table kit from /tmp; restore the tree |
 | sheet-strobe.py, sheet-strobe2.py, sheet-flood2.py | /tmp | | lay the tiles of the strobe trial (off, as built, at full flash) and of the held flood (off beside built) into labelled sheets (the sheets themselves stay off the repo) |
+| wall.sh, zz-wall.test.scratch.ts | /tmp, tests/ | | probe round wallTop on the Street's take: his place and every lit shape of the light kit within eight balls of him, by frame; restores the tree |
+| dr21.sh, lens-fixed346.scratch.ts | /tmp | | as dr16.sh with one fixed view laid as the second sequence's lens for the draw only, to measure the wall's bright upright streak over him on wallTop with the blow's light at full, half, a quarter and none; restores the tree |
