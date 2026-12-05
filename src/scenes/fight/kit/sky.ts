@@ -38,10 +38,11 @@ const OLD: Reader = PLAN !== 'plan53' ? OWN : {
 
 // The sequences of the cut of 53 bars whose frames are carried whole from the 55-bar cut. On a frame of theirs the sky is read by that cut's clock at
 // the frame carried there, so that it is what that cut has on that frame, its drift too. The drift then steps where the carried frames step. A frame
-// carried past that cut's end takes its last frame. -1: not a carried frame.
+// carried past that cut's end takes its last frame. The frames from 28.4a until 29.1 are drawn new and are not carried. -1: not a carried frame.
 const CARRIED: readonly string[] = ['n1', 'n3', 'n5', 'n6']
+const early = (n: number): boolean => n >= plan53.at('28.4a') && n < plan53.at('29.1')
 export function carriedFrame(a: At): number {
-  if (PLAN !== 'plan53' || !CARRIED.includes(a.seq)) return -1
+  if (PLAN !== 'plan53' || !CARRIED.includes(a.seq) || early(a.scene)) return -1
   const there = plan53.today(a.scene)
   return there ? cut55.acted(Math.min(there.frame, cut55.GRID.frames - 1)) : -1
 }
@@ -49,13 +50,13 @@ export function carriedFrame(a: At): number {
 const carriedAt = (n: number): number => {
   if (PLAN !== 'plan53') return -1
   const seq = plan53.sequenceAt(n), there = plan53.today(n)
-  return seq && there && CARRIED.includes(seq.id) ? cut55.acted(Math.min(there.frame, cut55.GRID.frames - 1)) : -1
+  return seq && there && CARRIED.includes(seq.id) && !early(n) ? cut55.acted(Math.min(there.frame, cut55.GRID.frames - 1)) : -1
 }
 
 // The drift alone, on the frames of a new sequence that lie between a carried one and the nearest cut of the lens: there the drift runs on by the
 // clock of the carried frames beside it, so that its step lies on that cut and not inside a shot. Each: the sequence, and the places the stretch runs
 // from and until on the cut of 53 bars. Nothing else of the shape is read by that clock there. null: the drift runs by the frame's own clock.
-const DRIFTS: readonly (readonly [string, string, string])[] = [['n2', '20.1', '21.1'], ['n4', '29.1', '29.3']]
+const DRIFTS: readonly (readonly [string, string, string])[] = [['n2', '20.1', '21.1']]
 export function driftAt(a: At): number | null {
   if (PLAN !== 'plan53') return null
   for (const [seq, from, until] of DRIFTS) {

@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 
-// The sky on the frames the cut of 53 bars carries whole from the 55-bar cut. There the sky's shape is that cut's shape on the carried frame, the drift
-// of its clouds too. Beside two of those spans the drift alone runs on by the carried clock as far as the nearest cut of the lens, so its step lies on
-// that cut. Everywhere else, and on the 55-bar cut itself, the shape is what it was. One figure of the shape is read from the lens: on the frames that
-// are not carried it is asked against the pose the lens cell hands on the frame and stands apart from the sum of the sky's own figures. It has two
-// sums of its own, and on bar 35 it is 0 where the table of the lens has no row and 1 under the row V5-calm.
+// The sky on the frames the cut of 53 bars carries whole from the 55-bar cut. There the sky's shape is that cut's shape on the carried frame, the drift of its
+// clouds too. Beside one of those spans the drift alone runs on by the carried clock as far as the nearest cut of the lens, so its step lies on that cut. The
+// seven frames before 29.1 are drawn new: there the drift runs by their own clock. Everywhere else, and on the 55-bar cut itself, the shape is what it was. One
+// figure of the shape is read from the lens: on the frames that are not carried it is asked against the pose the lens cell hands on the frame and stands apart
+// from the sum of the sky's own figures. It has two sums of its own, and on bar 35 it is 0 where the table of the lens has no row and 1 under the row V5-calm.
 const PLAN = '../src/scenes/fight/clock/plan.json'
 const load = async (plan: 'cut55' | 'plan53' | null) => {
   vi.resetModules()
@@ -14,7 +14,7 @@ const load = async (plan: 'cut55' | 'plan53' | null) => {
   return { now: await import('../src/scenes/fight/clock/now'), sky: await import('../src/scenes/fight/kit/sky'), contract: await import('../src/scenes/fight/contract') }
 }
 const md5 = (s: string): string => createHash('md5').update(s).digest('hex')
-const CARRIED = [['n1', 114, 456], ['n3', 1829, 2742], ['n5', 4229, 4685], ['n6', 4686, 5600]] as const
+const CARRIED = [['n1', 114, 456], ['n3', 1829, 2735], ['n5', 4229, 4685], ['n6', 4686, 5600]] as const
 const LOW = 5, DRIFT = 4
 // The lens cells of the sequences that are not carried, and how low a pose looks, 0 (straight down on the page) to 1 (along the floor), reckoned here
 // from the pose alone; no pose is straight down.
@@ -33,8 +33,9 @@ const lowOf = (pose: Pose | undefined): number => {
   return u * u * (3 - 2 * u)
 }
 const TABLE = import.meta.glob<{ rowAt53?: (n: number) => { id: string } | null }>('../src/scenes/fight/kit/lens53.ts')
-const LENT = [['n2', 1714, 1828], ['n4', 2743, 2799]] as const
-const WHOLE = [[0, 456], [1829, 2742], [4229, 5600]] as const, OTHER = [[457, 1828], [2743, 4228]] as const
+const LENT = [['n2', 1714, 1828]] as const
+const WHOLE = [[0, 456], [1829, 2735], [4229, 5600]] as const, OTHER = [[457, 1828], [2743, 4228]] as const
+const EARLY = [2736, 2742] as const, RING = 3
 const FIGURES = ['storm', 'dark', 'flash', 'ring', 'seconds', 'stroke', 'x', 'y', 'heavy', 'hard'] as const
 
 describe('the fight sky on frames carried from the 55-bar cut', () => {
@@ -72,6 +73,14 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
         if (x[LOW] !== y[LOW]) { off[seq]++; expect(x[LOW], `the lens figure on ${n}`).toBe(0) }
       }
     }
+    for (let n = EARLY[0]; n <= EARLY[1]; n++) {
+      const at = b.contract.newAtOf(n), was = a.contract.atOf(today(n)!.frame)
+      expect(b.sky.carriedFrame(at), `frame ${n}`).toBe(-1)
+      const x = b.sky.skyShape(at).v!, y = a.sky.skyShape(was).v!
+      for (let i = 0; i < 14; i++) if (i !== LOW && i !== DRIFT && i !== RING) expect(x[i], `figure ${i} on ${n}`).toBe(y[i])
+      expect(x[DRIFT], `frame ${n}`).toBe(n / b.now.plan53.GRID.fps)
+      expect(Math.abs(x[RING]! - y[RING]!), `ring on ${n}`).toBeLessThan(0.004)
+    }
     console.log(`frames whose lens figure is not the 55-bar cut's: ${JSON.stringify(off)}`)
   })
 
@@ -108,7 +117,7 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
     }
     expect(rows.length).toBe(2858)
     expect(asked).toBe(2858)
-    expect(lent.length).toBe(115 + 57)
+    expect(lent.length).toBe(115)
     expect(md5(rows.join('\n'))).toBe('14bfcbc6080a4e28f1d9853b77980df6')
     expect([at('35.1'), at('36.1')]).toEqual([3429, 3543])
     expect([held.n2.length, held.n4.length]).toEqual([1372, 1372])
@@ -126,8 +135,8 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
     expect([now.plan53.at('20.1'), now.plan53.at('21.1'), now.plan53.at('29.1'), now.plan53.at('29.3')]).toEqual([1714, 1829, 2743, 2800])
     const drift = (n: number): number => sky.skyShape(contract.newAtOf(n)).v![DRIFT]!
     const step = (n: number): number => Math.round((drift(n) - drift(n - 1)) * fps)
-    expect([step(1714), step(2800), step(5143)]).toEqual([-456, 458, 230])
-    for (let n = 1715; n <= 2799; n++) expect(step(n), `frame ${n}`).toBe(1)
+    expect([step(1714), step(2736), step(5143)]).toEqual([-456, 458, 230])
+    for (let n = 1715; n <= 2800; n++) if (n !== 2736) expect(step(n), `frame ${n}`).toBe(1)
     for (const n of [115, 456, 457, 1713, 2801, 4229, 4686, 5142, 5144, 5599]) expect(step(n), `frame ${n}`).toBe(1)
     expect(step(5600)).toBe(0)
   })
@@ -150,7 +159,13 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
         }
       }
     }
-    expect(told).toBe(2 * (457 + 914 + 1372))
+    expect(told).toBe(2 * (457 + 907 + 1372))
+    for (let i = EARLY[0]; i <= EARLY[1]; i++) for (const n of [i, i + 0.375]) {
+      const x = b.sky.skyAt(n), y = a.sky.skyAt(a.now.cut55.acted(today(n)!.frame))
+      for (const k of FIGURES) if (k !== 'seconds' && k !== 'ring') expect(x[k], `${k} on ${n}`).toBe(y[k])
+      expect(x.seconds, `frame ${n}`).toBe(n / b.now.plan53.GRID.fps)
+      expect(Math.abs(x.ring - y.ring), `ring on ${n}`).toBeLessThan(0.004)
+    }
     expect(today(5600)!.frame).toBe(end + 1)
     const last = a.sky.skyAt(end), past = a.sky.skyAt(end + 1)
     for (const k of FIGURES) if (k !== 'seconds') expect(past[k], k).toBe(last[k])
