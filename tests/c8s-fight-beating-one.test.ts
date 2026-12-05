@@ -6,7 +6,7 @@ import { makeBoss } from '../src/boss/look1/index'
 import { at } from '../src/scenes/fight/clock'
 import { atOf } from '../src/scenes/fight/contract'
 import { BTN, LEG } from '../src/boss/look1/numbers'
-import { MEETS, OLD, SHED, act, pointOf, type Stance } from '../src/scenes/fight/kit/machine-acts'
+import { MEETS, OLD, SHED, SLAM_FOOT, act, pointOf, type Stance } from '../src/scenes/fight/kit/machine-acts'
 import { GAPE, ROUND_ONE, bound53, parts, roundOne, type Tell } from '../src/scenes/fight/kit/machine-beating'
 import { ROARS, machineStates } from '../src/scenes/fight/kit/machine-states'
 
@@ -159,7 +159,7 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     expect(whole.low).toBeLessThan(3)
     expect(Math.hypot(print.x - S.on.x, print.y - S.on.y)).toBeLessThan(10)
     for (let n = hit; n < at(S.lifts[0]); n++) expect(footAt(n).low).toBeLessThan(3)
-    for (let n = at(S.lifts[1]); n <= at(S.sets[0]); n += 7) expect(footAt(n).low).toBeGreaterThan(100)
+    for (let n = at(S.lifts[1]); n <= at(S.sets[0]); n += 7) expect(Math.abs(footAt(n).low - S.waits!.high)).toBeLessThan(2)
     expect(footAt(at(S.sets[1])).low).toBeLessThan(3)
     for (const n of [at(S.walks[1]) + 2, at('10.1'), hit - 1, hit, hit + 1, at(S.lifts[0]), at(S.lifts[1]), at('11.2'), at(S.sets[1])]) for (const name of ['foot.0', 'foot.2', 'foot.3']) expect(footAt(n, name).low).toBeLessThan(3)
   })
@@ -430,6 +430,30 @@ describe('the beating, round one: what moves the hull where it stands', () => {
     expect(one.stance(at(S.lifts[1])).grinds).toBeUndefined()
     expect(roundOne({ lay: { ...ROUND_ONE, slam: { ...S, bears: { ...B, twists: undefined } } } }).stance(lift).grinds).toBeUndefined()
   })
+  it('the lifted foot waits at a height at which every leg reaches: from the blow until the foot is down again every shin ends on its ankle, and on the frame it starts down no solid corner of the machine jumps; at the top of the rise it was made from the far hind shin stands off its ankle', () => {
+    const hit = at(S.lands), down = at(S.sets[0]), last = at(S.sets[1]), W = S.waits!
+    const part = (name: string): THREE.Object3D => f.look.object.getObjectByName(name)!
+    const end = new THREE.Vector3(), ankle = new THREE.Vector3()
+    const off = (i: number): number => {
+      const foot = part(`foot.${i}`)
+      end.set(LEG.b, 0, 0).applyMatrix4(part(`shin.${i}`).matrixWorld)
+      return end.distanceTo(ankle.copy(foot.position).setZ(foot.position.z + LEG.ankle).applyMatrix4(foot.parent!.matrixWorld))
+    }
+    let most = 0, late = 0
+    for (let n = hit; n <= last; n++) {
+      f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true)
+      for (let i = 0; i < 4; i++) { const d = off(i); if (n < down) most = Math.max(most, d); else late = Math.max(late, d) }
+    }
+    expect(most).toBeLessThan(0.5)
+    expect(late).toBeLessThan(6)
+    expect(W.high).toBeLessThan(SLAM_FOOT.top)
+    const tall = roundOne({ lay: { ...ROUND_ONE, slam: { ...S, waits: undefined } } })
+    f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); tall.pose(down - 1, f.m as never); f.room.updateMatrixWorld(true)
+    const far = off(3)
+    console.log(`PRINT ${hit} to ${down - 1}: the most a shin's end stands off its ankle ${most.toFixed(2)}, ${down} to ${last} as the legs come to the calm stand ${late.toFixed(1)}; with the foot waiting at the top of the rise the far hind shin stands off ${far.toFixed(1)}`)
+    expect(far).toBeGreaterThan(10)
+    expect(stillRuns(f, (n) => one.pose(n, f.m as never), down - 2, down, 4)).toEqual([[down - 1, down]])
+  })
   it('as the slam foot rises the hull rears back onto its hind legs, never easing, whole from the top of the rise through the fall and level on the blow: every shin ends on its ankle on every frame from the rise to the blow, and before the fall the knee of the hind leg on the side of the foot never turns 6 degrees or more in a frame', () => {
     const up = at(S.rises), hit = at(S.lands), G = S.gives!, free = up
     const end = new THREE.Vector3(), ankle = new THREE.Vector3(), a = new THREE.Quaternion(), b = new THREE.Quaternion()
@@ -527,7 +551,7 @@ describe('the beating, round one: what moves the hull where it stands', () => {
   it('with no place of him handed in, the stretches on which no solid point of the machine moves 1 or more from the frame before for longer than 8 frames are the ones listed here and no others', () => {
     const rests = stillRuns(f, (n) => one.pose(n, f.m as never), at('9.1'), at('21.1') - 1, 1).filter((r) => r[1] - r[0] + 1 > 8)
     console.log('the machine at rest longer than 8 frames, first to last frame: ' + rests.map((r) => `${r[0]} to ${r[1]} (${r[1] - r[0] + 1})`).join('; '))
-    expect(rests).toEqual([[458, 500], [672, 685], [705, 713], [719, 742], [748, 771], [777, 786], [935, 1200], [1316, 1343], [1382, 1403], [1513, 1528], [1533, 1542], [1547, 1571], [1576, 1751]])
+    expect(rests).toEqual([[458, 500], [673, 685], [705, 713], [719, 742], [748, 771], [777, 785], [935, 1200], [1316, 1343], [1382, 1403], [1513, 1528], [1533, 1542], [1547, 1571], [1576, 1751]])
   }, 120000)
 })
 
