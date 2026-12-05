@@ -1131,17 +1131,29 @@ const nearerStand = (take: Take, n: number, cutIn: number): View => {
   }
   return { eye: NEARER.stand, at: aim(NEARER.stand, ball(take, n), spot[0]!, spot[1]!, NEARER.fov), fov: NEARER.fov, open: 0 }
 }
-const streetFires = (take: Take, n: number): View => {
+// The frames the Street's pictures begin on: the first after the near view, then (with the nearer picture) the nearer one and the bats'.
+const streetFrames = (take: Take): { unseen: boolean; first: number; second: number; post: number; bats: number } => {
   const crack = at(take, 'slingCrack')
   const unseen = VIEW06_UNSEEN && STREET_POST
   // (the cut out of the near view: after the crack and his leaving it, or, with a lead, so many film pictures BEFORE the crack, and never
   // sooner than the third after his blow on the top wall before it)
   const before = BOTH.lead > 0 ? Math.max(leaving(take, at(take, 'wallTop1')), picturesAfter(crack, -BOTH.lead)) : leaving(take, crack)
   const first = unseen ? before : afterBlow(take, crack), second = afterBlow(take, at(take, VIEW06_CUT_LATER ? 'steelHit' : 'wallTop2'))
-  if (n < first) return nearBy(take, n, crack, at(take, 'policeHit'))
+  const post = unseen ? leaving(take, at(take, 'signPost')) : second
+  const bats = unseen ? Math.max(leaving(take, at(take, 'wallTop2')), picturesAfter(at(take, 'steelHit'), -BATS.lead)) : second
+  return { unseen, first, second, post, bats }
+}
+// (the same for a reader outside this file: every cut inside the Street's view, in order; none where the Street is one picture)
+export const streetCuts = (take: Take): number[] => {
+  if (!(VIEW06_BOTH && STREET_FIRES)) return []
+  const f = streetFrames(take)
+  return f.unseen ? [f.first, f.post, f.bats] : [f.first, f.second]
+}
+const streetFires = (take: Take, n: number): View => {
+  const { unseen, first, second, post, bats } = streetFrames(take)
+  if (n < first) return nearBy(take, n, at(take, 'slingCrack'), at(take, 'policeHit'))
   const b = ball(take, n)
   if (unseen) {
-    const post = leaving(take, at(take, 'signPost')), bats = Math.max(leaving(take, at(take, 'wallTop2')), picturesAfter(at(take, 'steelHit'), -BATS.lead))
     const both = n < post ? bothStand() : null
     return keep({ ...(both ?? (n < bats ? nearerStand(take, n, post) : batsStand())), sharp: b }, b)
   }

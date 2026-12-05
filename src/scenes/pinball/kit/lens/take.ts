@@ -23,7 +23,9 @@ export interface Take { frameOf(name: string): number; ballAt(n: number): Ball; 
 // `retired`, so that has() still answers yes for it. Such a name is no place of the take: a row goes on to its next name, as if the take had
 // it no more. The retired names are read off the path's own list of kinds (a path without that list has none).
 const RETIRED: ReadonlySet<string> = new Set(((PATH as unknown as { namesOf?: (kind: string) => { name: string }[] }).namesOf?.('retired') ?? []).map((x) => x.name))
-const first = (row: string): string => row.split('|').find((name) => has(name) && !RETIRED.has(name)) ?? 'out'
+// (a name the take has and has not retired: what a row above asks of each of its names)
+export const lives = (name: string): boolean => has(name) && !RETIRED.has(name)
+const first = (row: string): string => row.split('|').find(lives) ?? 'out'
 export const NAMES = {
   // the cuts: each view begins on one and ends on the next
   in: first('s01'),
@@ -41,6 +43,8 @@ export const NAMES = {
   dark: first('shot4.4|shot4.5|s05'),
   shoulder: first('shot4.5|s05'),
   // span 5 has two cuts, its border and the pipe (shot5.4 is a mark and no cut)
+  // (the border the late views begin on)
+  lateIn: first('s04|s05'),
   flight: first('s05'),
   tube: first('shot5.6|out'),
   out: first('out'),
@@ -183,12 +187,20 @@ export const KICK_CUT_AFTER_STAND: boolean = on('kickCutAfterStand')
 // the cut falls on the SECOND film picture after the kick's stand, so the first one still shows him leaving in the firehouse's near view.
 export const KICK_CUT_LATER: boolean = on('kickCutLater')
 const KICK_CUT = { later: 2 }
+// (a take without the kick has no blow there: the kick's row has then fallen to a border, and the cut falls on that border with no stand)
+export const KICK_NAMED: boolean = NAMES.kick === 'houseKick'
 export const kickCut = (take: Take): number =>
-  KICK_CUT_AFTER_STAND ? afterBlow(take, take.frameOf(NAMES.kick)) + (KICK_CUT_LATER ? KICK_CUT.later : 0) : take.frameOf(NAMES.kick)
+  KICK_CUT_AFTER_STAND && KICK_NAMED ? afterBlow(take, take.frameOf(NAMES.kick)) + (KICK_CUT_LATER ? KICK_CUT.later : 0) : take.frameOf(NAMES.kick)
 // THE TRIPLE KICK'S CUT (ruling T127 bm), its own switch `tripleCutAfterBlow`, off the same way: on, the cups' view holds the triple kick's own
 // frame and the view of the second fall begins on the first film picture after it.
 export const TRIPLE_CUT_AFTER_BLOW: boolean = on('tripleCutAfterBlow')
 export const tripleCut = (take: Take): number => (TRIPLE_CUT_AFTER_BLOW ? afterBlow(take, take.frameOf(NAMES.triple)) : take.frameOf(NAMES.triple))
+// A CUT OF THE LATE VIEWS NEVER FALLS BEFORE THEIR SEQUENCE BEGINS: where the take names such a cut before the border the late views begin
+// on, the cut falls on that border, so that every view before it ends there and no view begins after its own end. The names in the table
+// above are left as the take has them; a take that names these cuts on or after the border reads as before.
+const LATE_CUTS: ReadonlySet<string> = new Set(['wire', 'coil', 'street', 'dark', 'shoulder'])
+export const lateCut = (take: Take, name: Name): number | null =>
+  LATE_CUTS.has(name) ? Math.max(take.frameOf(NAMES[name]), take.frameOf(NAMES.lateIn)) : null
 // THE FIREHOUSE'S CUT (ruling T130 v 2), its own switch `houseCutEarly`, off the same way. The mouth's name may stand one frame before the slam,
 // and the film shows every second frame: the cut then lands on the slam's own picture. On, and where the take names the mouth, the firehouse's
 // view begins a few frames sooner, on an even frame, so that it stands on two film pictures with him coming at the doorway before the slam;

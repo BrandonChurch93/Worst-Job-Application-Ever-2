@@ -1,7 +1,7 @@
 // PINBALL SCENE, THE LENS (pin_lens): where the lens is, where it looks and how wide it sees, at every n of the table's clock, as a plain function of n
 // that keeps no memory. THE TAKE IS THE CLOCK: every cut below is a name of the take (the one table of names is in ./take.ts); no frame is typed here.
 import type { CameraPose } from '../../../../stage/types'
-import { NAMES, door2Cut, houseCut, kickCut, take, tripleCut, type Name, type Take } from './take'
+import { NAMES, door2Cut, houseCut, kickCut, lateCut, take, tripleCut, type Name, type Take } from './take'
 import { poseOf, type View } from './math'
 import * as V from './views'
 import * as GROUND from './views-base'
@@ -44,7 +44,8 @@ export const SHOTS: { view: string; shots: string; from: Name; to: Name; lens: (
 // Which shot holds n (null before the scene, and from the cut to the page on).
 // The frame a cut falls on: its name's frame; the two cuts named on a blow may fall on the first film picture after the blow (./take.ts kickCut
 // and tripleCut, each behind its own switch, off), and the firehouse's cut may fall a few frames before the mouth's name (houseCut, the same way).
-export const cutAt = (take: Take, name: Name): number => (name === 'kick' ? kickCut(take) : name === 'triple' ? tripleCut(take) : name === 'house' ? houseCut(take) : name === 'door2' ? door2Cut(take) : take.frameOf(NAMES[name]))
+// A cut of the late views that the take names before their border falls on the border (./take.ts lateCut).
+export const cutAt = (take: Take, name: Name): number => (name === 'kick' ? kickCut(take) : name === 'triple' ? tripleCut(take) : name === 'house' ? houseCut(take) : name === 'door2' ? door2Cut(take) : lateCut(take, name) ?? take.frameOf(NAMES[name]))
 export const shotAt = (take: Take, n: number): (typeof SHOTS)[number] | null => {
   for (const s of SHOTS) if (n >= cutAt(take, s.from) && n < cutAt(take, s.to)) return s
   return null

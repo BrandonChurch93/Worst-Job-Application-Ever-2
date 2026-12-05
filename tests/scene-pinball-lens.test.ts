@@ -1,12 +1,11 @@
 import fs from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import path from 'node:path'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { SHOTS, cutAt, lensAt, shotAt, take, viewAt } from '../src/scenes/pinball/kit/lens'
-import { BACK_TO_START, KICK_CUT_AFTER_STAND, KICK_CUT_LATER, NAMES, afterBlow, kickCut } from '../src/scenes/pinball/kit/lens/take'
-import { HOLD_PRESS, VIEW06_SIGN } from '../src/scenes/pinball/kit/lens/views'
+import { BACK_TO_START, NAMES, lives } from '../src/scenes/pinball/kit/lens/take'
 import { seen, type V3 } from '../src/scenes/pinball/kit/lens/math'
 import { lens as cell1 } from '../src/scenes/pinball/s01/lens'
 import { atOf } from '../src/scenes/pinball/contract'
-import { has } from '../src/scenes/pinball/clock'
 import { APRON_Y, TIER_Y, floorZ } from '../src/table/layout'
 
 // The lens of the pinball scene (pin_lens): a plain function of n on the take's names.
@@ -30,7 +29,10 @@ describe('the lens of the pinball scene', () => {
     expect(take.frameOf(NAMES[SHOTS[SHOTS.length - 1]!.to])).toBe(out)
     for (let i = 0; i < SHOTS.length; i++) {
       const s = SHOTS[i]!
-      expect(take.frameOf(NAMES[s.to]), s.view).toBeGreaterThanOrEqual(take.frameOf(NAMES[s.from]))
+      // each view ends on or after the frame it begins on, read where its two cuts FALL
+      expect(cutAt(take, s.to), s.view).toBeGreaterThanOrEqual(cutAt(take, s.from))
+      // and by the names alone the same, but for a late cut the take names before the border the late views begin on: that one falls on the border
+      if (take.frameOf(NAMES[s.to]) < take.frameOf(NAMES[s.from])) expect(cutAt(take, s.to), s.view).toBe(take.frameOf(NAMES.lateIn))
       if (i > 0) expect(s.from, s.view).toBe(SHOTS[i - 1]!.to)
     }
   })
@@ -51,40 +53,6 @@ describe('the lens of the pinball scene', () => {
     for (let n = out - 1; n >= first; n -= 7) lensAt(n)
     expect(asked.map((n) => JSON.stringify(lensAt(n)))).toEqual(was)
   })
-  it('throws the firehouse view by the whole frame: a frame of a blow is one picture, never two laid over each other (ruling T112 q)', () => {
-    const far = (a: number, b: number) => {
-      const u = viewAt(take, a)!, v = viewAt(take, b)!
-      return Math.hypot(u.eye[0] - v.eye[0], u.eye[1] - v.eye[1], u.eye[2] - v.eye[2])
-    }
-    for (const blow of [NAMES.slam, NAMES.leaf, NAMES.thump1, NAMES.thump2]) {
-      if (!has(blow)) continue
-      const n = take.frameOf(blow)
-      // the throw comes on the blow's own frame, whole
-      expect(far(n - 0.01, n), blow).toBeGreaterThan(0.05)
-      // and while the frame's shutter is open the lens does not go on with it
-      for (let i = 0; i < 4; i++) expect(far(n + i, n + i + 0.5), `${blow} + ${i}`).toBeLessThan(0.02)
-    }
-  })
-  it('presses in on him through the firehouse hold, by the lens alone, and never past the bound (order 704)', () => {
-    if (!HOLD_PRESS || !has(NAMES.slam) || !has(NAMES.blow3) || !has(NAMES.kick)) return
-    const slam = take.frameOf(NAMES.slam), last = take.frameOf(NAMES.blow3), kick = take.frameOf(NAMES.kick)
-    const rest = middle(slam)
-    const off = (n: number) => {
-      const e = viewAt(take, n)!.eye
-      return Math.hypot(e[0] - rest[0], e[1] - rest[1], e[2] - rest[2])
-    }
-    // one even move in from the slam to the last blow (read two frames before each blow, where no throw lies on the lens)
-    const quiet = [NAMES.thump1, NAMES.thump2, NAMES.blow3].filter((name) => has(name)).map((name) => take.frameOf(name) - 2)
-    for (const n of quiet) expect((off(n) - off(n + 1)) / ((off(slam) - off(last)) / (last - slam)), `the pace on ${n}`).toBeCloseTo(1, 1)
-    expect(off(last)).toBeLessThan(off(slam) * 0.95)
-    // after the last blow the pace dies: each frame's way is less than the one before
-    for (let n = last + 1; n < kick - 1; n++) expect(off(n) - off(n + 1), `the pace on ${n}`).toBeLessThan(off(n - 1) - off(n))
-    // he is never over 41.5 in 100 of the height, his own step on the last blow counted, and he never steps by more than 2
-    for (let n = slam; n < kick; n++) {
-      expect(where(n).ball, `his size on ${n}`).toBeLessThanOrEqual(0.415)
-      if (n > slam) expect(Math.abs(where(n).ball - where(n - 1).ball), `his step on ${n}`).toBeLessThanOrEqual(0.02)
-    }
-  })
   it('is the same lens in a cell as in the kit', () => {
     expect(cell1(atOf(200))).toEqual(lensAt(200))
   })
@@ -93,35 +61,6 @@ describe('the lens of the pinball scene', () => {
     for (let n = take.frameOf(NAMES.launch); n < take.frameOf(NAMES.wire); n++) {
       if (n > take.frameOf(NAMES.tipTouch) && n < take.frameOf(NAMES.office)) continue
       expect(where(n).ahead, `n ${n} (${shotAt(take, n)!.view})`).toBe(true)
-    }
-  })
-  // view 6 where the firehouse has its own view (rulings T117 E, T113 q): close on him, with him at his own pace
-  it.runIf(has('houseMouth') && has('streetLand'))('goes with him from the triple kick to the firehouse\'s mouth: he a fifth of the height and over, the lens never thrown', () => {
-    // (the view's own frames: each of its two cuts may stand off its name behind a switch. With the sign's switch on the lens draws back and
-    // stands for the firehouse's sign, ruling T130 r: he is then an eighth of the height and over, and anywhere inside the picture)
-    const from = cutAt(take, 'triple'), to = cutAt(take, 'house')
-    const least = VIEW06_SIGN ? 0.125 : 0.2, edge = VIEW06_SIGN ? 0.05 : 0.3
-    let before: V3 | null = null
-    for (let n = from; n < to; n++) {
-      const v = viewAt(take, n)!, m = middle(n), w = where(n)
-      const tall = 1 / (2 * Math.hypot(m[0] - v.eye[0], m[1] - v.eye[1], m[2] - v.eye[2]) * Math.tan((v.fov * Math.PI) / 360))
-      expect(tall, `n ${n}: his height in the picture`).toBeGreaterThanOrEqual(least)
-      expect(w.ahead && w.x > edge && w.x < 1 - edge && w.y > edge && w.y < 1 - edge, `n ${n}: he in the middle of the picture`).toBe(true)
-      if (before) expect(Math.hypot(v.eye[0] - before[0], v.eye[1] - before[1], v.eye[2] - before[2]), `n ${n}: the lens's way in one frame, balls`).toBeLessThan(VIEW06_SIGN ? 2 : 1.2)
-      before = v.eye
-    }
-  })
-  // the kick's cut (rulings T127 bb, T131 l 1): on the kick's name, or behind its switches on a film picture after the blow's stand
-  it('lets the kick\'s cut fall on the kick\'s name, or on a film picture after its stand, never on the blow', () => {
-    const kick = take.frameOf(NAMES.kick), cut = kickCut(take)
-    expect(cutAt(take, 'kick')).toBe(cut)
-    if (!KICK_CUT_AFTER_STAND) expect(cut).toBe(kick)
-    else {
-      expect(cut).toBe(afterBlow(take, kick) + (KICK_CUT_LATER ? 2 : 0))
-      expect(cut % 2).toBe(0)
-      expect(cut).toBeGreaterThan(kick)
-      // the firehouse's view holds him in the picture up to the cut
-      for (let n = kick; n < cut; n++) expect(where(n).ahead && where(n).x > 0 && where(n).x < 1, `n ${n}`).toBe(true)
     }
   })
   // back to start (ruling T130 bd 1): only a take that names the two leaps has the three views; on any other they hold no frame
@@ -137,6 +76,167 @@ describe('the lens of the pinball scene', () => {
       if (n > take.frameOf(NAMES.tipTouch)) continue
       const w = where(n)
       expect(w.ahead && w.x > 0 && w.x < 1 && w.y > 0 && w.y < 1, `n ${n} (${shotAt(take, n)!.shots}): he in the picture`).toBe(true)
+    }
+  })
+})
+
+// A KIT READ ANEW: the lens kit's files read fresh on another take's file, or with words of the scene's switches set, or both. Nothing of the
+// scene's own files is changed by it, and the kit read at the head of this file stays as it was read.
+const KEPT_TAKE = path.join(process.cwd(), 'tests', 'takes', 'take-eleventh-pipe.e34e0f1f.json')
+const anew = async (o: { takeFile?: string; words?: Record<string, unknown> }) => {
+  vi.resetModules()
+  if (o.takeFile) {
+    const data = JSON.parse(fs.readFileSync(o.takeFile, 'utf8')) as Record<string, unknown>
+    vi.doMock('../src/scenes/pinball/take.json', () => ({ ...data, default: data }))
+  }
+  if (o.words) {
+    const real = await vi.importActual<Record<string, unknown>>('../src/scenes/pinball/switches')
+    // (a word the switches do not carry reads as not set, as it does of the file itself)
+    vi.doMock('../src/scenes/pinball/switches', () => new Proxy({ ...real, ...o.words }, { has: () => true }))
+  }
+  const kit = await import('../src/scenes/pinball/kit/lens')
+  const names = await import('../src/scenes/pinball/kit/lens/take')
+  const views = await import('../src/scenes/pinball/kit/lens/views')
+  const path = await import('../src/scenes/pinball/kit/path')
+  vi.doUnmock('../src/scenes/pinball/take.json')
+  vi.doUnmock('../src/scenes/pinball/switches')
+  vi.resetModules()
+  const mid = (n: number): V3 => {
+    const b = kit.take.ballAt(n)
+    return [b.x, b.y, b.z + 0.5]
+  }
+  return { ...kit, ...names, ...views, path, mid, at: (n: number) => seen(kit.viewAt(kit.take, n)!, mid(n)) }
+}
+type Kit = Awaited<ReturnType<typeof anew>>
+
+// THE FIREHOUSE. Its tests run on a take that HAS the firehouse: the scene's own take while it has it; where the scene's take has retired it,
+// the older take kept beside the tests, read into a kit of its own. Each asks the take in hand, and a row that has fallen to another name
+// than its own is no blow.
+describe('the lens at the firehouse, on a take that has it', () => {
+  let K: Kit
+  beforeAll(async () => {
+    K = await anew(lives('houseMouth') && lives('houseSlam') && lives('houseKick') ? {} : { takeFile: KEPT_TAKE })
+  })
+  it('is read on a take that has the firehouse', () => {
+    for (const name of ['houseMouth', 'houseSlam', 'houseKick']) expect(K.lives(name), name).toBe(true)
+    expect(K.KICK_NAMED).toBe(true)
+  })
+  it('throws the firehouse view by the whole frame: a frame of a blow is one picture, never two laid over each other', () => {
+    const far = (a: number, b: number) => {
+      const u = K.viewAt(K.take, a)!, v = K.viewAt(K.take, b)!
+      return Math.hypot(u.eye[0] - v.eye[0], u.eye[1] - v.eye[1], u.eye[2] - v.eye[2])
+    }
+    const blows: [string, string][] = [[K.NAMES.slam, 'houseSlam'], [K.NAMES.leaf, 'houseLeaf'], [K.NAMES.thump1, 'houseThump.1'], [K.NAMES.thump2, 'houseThump.2']]
+    let asked = 0
+    for (const [blow, own] of blows) {
+      if (blow !== own) continue
+      asked++
+      const n = K.take.frameOf(blow)
+      // the throw comes on the blow's own frame, whole
+      expect(far(n - 0.01, n), blow).toBeGreaterThan(0.05)
+      // and while the frame's shutter is open the lens does not go on with it
+      for (let i = 0; i < 4; i++) expect(far(n + i, n + i + 0.5), `${blow} + ${i}`).toBeLessThan(0.02)
+    }
+    expect(asked).toBeGreaterThan(0)
+  })
+  it('presses in on him through the firehouse hold, by the lens alone, and never past the bound', () => {
+    if (!K.HOLD_PRESS) return
+    const slam = K.take.frameOf(K.NAMES.slam), last = K.take.frameOf(K.NAMES.blow3), kick = K.take.frameOf(K.NAMES.kick)
+    const rest = K.mid(slam)
+    const off = (n: number) => {
+      const e = K.viewAt(K.take, n)!.eye
+      return Math.hypot(e[0] - rest[0], e[1] - rest[1], e[2] - rest[2])
+    }
+    // one even move in from the slam to the last blow (read two frames before each blow, where no throw lies on the lens)
+    const quiet = [K.NAMES.thump1, K.NAMES.thump2, K.NAMES.blow3].filter((name) => K.lives(name)).map((name) => K.take.frameOf(name) - 2)
+    for (const n of quiet) expect((off(n) - off(n + 1)) / ((off(slam) - off(last)) / (last - slam)), `the pace on ${n}`).toBeCloseTo(1, 1)
+    expect(off(last)).toBeLessThan(off(slam) * 0.95)
+    // after the last blow the pace dies: each frame's way is less than the one before
+    for (let n = last + 1; n < kick - 1; n++) expect(off(n) - off(n + 1), `the pace on ${n}`).toBeLessThan(off(n - 1) - off(n))
+    // he is never over 41.5 in 100 of the height, his own step on the last blow counted, and he never steps by more than 2
+    for (let n = slam; n < kick; n++) {
+      expect(K.at(n).ball, `his size on ${n}`).toBeLessThanOrEqual(0.415)
+      if (n > slam) expect(Math.abs(K.at(n).ball - K.at(n - 1).ball), `his step on ${n}`).toBeLessThanOrEqual(0.02)
+    }
+  })
+  // view 6 where the firehouse has its own view: close on him, with him at his own pace
+  it('goes with him from the triple kick to the firehouse\'s mouth: he a fifth of the height and over, the lens never thrown', () => {
+    expect(K.lives('streetLand')).toBe(true)
+    // (the view's own frames: each of its two cuts may stand off its name behind a switch. With the sign's switch on the lens draws back and
+    // stands for the firehouse's sign: he is then an eighth of the height and over, and anywhere inside the picture)
+    const from = K.cutAt(K.take, 'triple'), to = K.cutAt(K.take, 'house')
+    const least = K.VIEW06_SIGN ? 0.125 : 0.2, edge = K.VIEW06_SIGN ? 0.05 : 0.3
+    let before: V3 | null = null
+    for (let n = from; n < to; n++) {
+      const v = K.viewAt(K.take, n)!, m = K.mid(n), w = K.at(n)
+      const tall = 1 / (2 * Math.hypot(m[0] - v.eye[0], m[1] - v.eye[1], m[2] - v.eye[2]) * Math.tan((v.fov * Math.PI) / 360))
+      expect(tall, `n ${n}: his height in the picture`).toBeGreaterThanOrEqual(least)
+      expect(w.ahead && w.x > edge && w.x < 1 - edge && w.y > edge && w.y < 1 - edge, `n ${n}: he in the middle of the picture`).toBe(true)
+      if (before) expect(Math.hypot(v.eye[0] - before[0], v.eye[1] - before[1], v.eye[2] - before[2]), `n ${n}: the lens's way in one frame, balls`).toBeLessThan(K.VIEW06_SIGN ? 2 : 1.2)
+      before = v.eye
+    }
+  })
+  // the kick's cut: on the kick's name, or behind its switches on a film picture after the blow's stand
+  it('lets the kick\'s cut fall on the kick\'s name, or on a film picture after its stand, never on the blow', () => {
+    const kick = K.take.frameOf(K.NAMES.kick), cut = K.kickCut(K.take)
+    expect(K.cutAt(K.take, 'kick')).toBe(cut)
+    if (!K.KICK_CUT_AFTER_STAND) expect(cut).toBe(kick)
+    else {
+      expect(cut).toBe(K.afterBlow(K.take, kick) + (K.KICK_CUT_LATER ? 2 : 0))
+      expect(cut % 2).toBe(0)
+      expect(cut).toBeGreaterThan(kick)
+      // the firehouse's view holds him in the picture up to the cut
+      for (let n = kick; n < cut; n++) expect(K.at(n).ahead && K.at(n).x > 0 && K.at(n).x < 1, `n ${n}`).toBe(true)
+    }
+  })
+})
+
+// THE STREET IN PICTURES, on the scene's own take with its words set on in a kit read anew (the scene's switches are not touched).
+describe('the lens on the Street in pictures, on the scene\'s take with its words on', () => {
+  let K: Kit, OFF: Kit
+  beforeAll(async () => {
+    OFF = await anew({ words: { view06Sign: true, view06Both: true, view06Unseen: false } })
+    K = await anew({ words: { view06Sign: true, view06Both: true, view06Unseen: true } })
+  })
+  it('gives the kick\'s row no stand on a take without the kick: the cut falls on the border the row fell to', () => {
+    if (K.KICK_NAMED) return
+    expect(K.kickCut(K.take)).toBe(K.take.frameOf(K.NAMES.kick))
+  })
+  it('does nothing on a take without the Street\'s names; on one with them no cut inside the view falls on a blow\'s film picture or the two after', () => {
+    const from = K.cutAt(K.take, 'triple'), to = K.cutAt(K.take, 'house')
+    const cuts = K.streetCuts(K.take)
+    if (!K.STREET_POST) {
+      // the nearer picture's word changes no frame of the view
+      expect(cuts).toEqual(OFF.streetCuts(OFF.take))
+      for (let n = from; n < to; n++) expect(JSON.stringify(K.viewAt(K.take, n)), `n ${n}`).toBe(JSON.stringify(OFF.viewAt(OFF.take, n)))
+      return
+    }
+    expect(cuts.length).toBe(3)
+    const blows = K.path.namesOf('blow').filter((x) => K.lives(x.name)).map((x) => K.take.frameOf(x.name)).filter((n) => n >= from && n < to)
+    expect(blows.length).toBeGreaterThan(0)
+    for (const c of cuts) {
+      expect(c % 2, `the cut on ${c} is a film picture`).toBe(0)
+      expect(c > from && c < to, `the cut on ${c} lies inside the view`).toBe(true)
+      for (const b of blows) {
+        const shown = b % 2 === 0 ? b : b + 1
+        expect(c === shown || c === shown + 2 || c === shown + 4, `the cut on ${c} against the blow on ${b}`).toBe(false)
+      }
+    }
+  })
+  it('has him whole on every film picture of the Street, and the steel ball whole or not seen at all, never half', () => {
+    if (!K.STREET_POST) return
+    const from = K.cutAt(K.take, 'triple'), to = K.cutAt(K.take, 'house')
+    const steel = (K.path as unknown as { steelAt?: (id: string, n: number) => { x: number; y: number; z?: number } | null }).steelAt
+    for (let n = from % 2 === 0 ? from : from + 1; n < to; n += 2) {
+      const v = K.viewAt(K.take, n)!
+      const w = K.at(n), ry = w.ball / 2, rx = ry * (9 / 16)
+      expect(w.ahead && w.x - rx >= 0 && w.x + rx <= 1 && w.y - ry >= 0 && w.y + ry <= 1, `n ${n}: he whole in the picture`).toBe(true)
+      const s = steel?.('steel.1', n)
+      if (!s) continue
+      const q = seen(v, [s.x, s.y, (s.z ?? floorZ(2)) + 0.5]), qy = q.ball / 2, qx = qy * (9 / 16)
+      const whole = q.ahead && q.x - qx >= 0 && q.x + qx <= 1 && q.y - qy >= 0 && q.y + qy <= 1
+      const unseen = !q.ahead || q.x + qx < 0 || q.x - qx > 1 || q.y + qy < 0 || q.y - qy > 1
+      expect(whole || unseen, `n ${n}: the steel ball whole or unseen`).toBe(true)
     }
   })
 })
