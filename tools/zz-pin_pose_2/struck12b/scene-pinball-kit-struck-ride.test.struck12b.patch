@@ -1,0 +1,96 @@
+The new test file for struckRide, second cut, whole: tests/scene-pinball-kit-struck-ride.test.ts. It stands in place of the patch under struck12. Lay with patch -p1 at the root.
+--- /dev/null
++++ b/tests/scene-pinball-kit-struck-ride.test.ts
+@@ -0,0 +1,92 @@
++import { describe, expect, it } from 'vitest'
++import take from '../src/scenes/pinball/take.json'
++import { at, has } from '../src/scenes/pinball/clock'
++import { ballAt } from '../src/scenes/pinball/kit/path'
++import { glassOf, held, ride, struckRide } from '../src/scenes/pinball/kit/poses-2'
++import { dot, len, shown, unit, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
++
++// STRUCK ON THE RIDE, the kit's word for a row of blows: what it promises, asked on the take that is laid. No frame is typed here: the blows are the
++// take's own, from the first after the knock of the second try (where the take has it; else from the Street's border) to the border of the last piece.
++const deg = (a: V3, b: V3): number => (Math.acos(Math.max(-1, Math.min(1, dot(unit(a), unit(b))))) * 180) / Math.PI
++const from = has('streetLand') ? at('streetLand') : at('s03'), until = at('s05')
++const blows = [...new Set((take.names as { n: number; kind: string }[]).filter((x) => x.kind === 'blow' && x.n >= from && x.n < until).map((x) => x.n))].sort((a, b) => a - b)
++const path = (n: number): V3 => glassOf(ballAt(n)).at
++// Two lenses: one that stands high over the table, one that goes with him at a slant and swings from side to side.
++const eyes: readonly ((n: number) => V3)[] = [() => [0, -200, 2600], (n) => { const g = path(n); return [g[0] + 400 * Math.sin(n / 17), g[1] - 700, g[2] + 900] }]
++// A leg on which he RIDES between its two blows: read as the word reads his heading (over three frames behind him), the ball is moving on every
++// frame of it and its heading never turns sharply with no blow named. A stop, a hold or a catch between two blows is another act's stretch, and a
++// word that is handed the blows alone cannot know of it.
++const heading = (n: number): V3 => { const a = path(n - 3), z = path(n); return [z[0] - a[0], z[1] - a[1], z[2] - a[2]] }
++const keeps = (b: number, next: number): boolean => {
++  for (let n = b + 3; n < next; n++) if (len(heading(n)) <= 0.5 || (n + 1 < next && deg(heading(n), heading(n + 1)) > 30)) return false
++  return true
++}
++// The legs with room: this blow and the one before it each six frames or more from the next, the path keeping its way on both.
++const legs = blows.map((b, i) => ({ b, next: blows[i + 1] ?? until, back: i === 0 ? Infinity : b - blows[i - 1]!, kept: i === 0 || keeps(blows[i - 1]!, b) }))
++const roomy = legs.filter((x) => x.next - x.b >= 6 && x.back >= 6 && x.kept && keeps(x.b, x.next))
++
++describe('struck on the ride', () => {
++  it('has blows to ride through on this take', () => {
++    expect(blows.length).toBeGreaterThan(0)
++    expect(roomy.length).toBeGreaterThan(0)
++  })
++
++  it('no frame turns his point more than 45 degrees, where the blows are six frames apart or more', () => {
++    for (const eye of eyes) {
++      const seat = (n: number): Seat => struckRide(n, glassOf(ballAt(n)), eye(n), blows, path)
++      for (const { b, next } of roomy) for (let n = b - 1; n < next - 1; n++) expect(deg(seat(n).tip, seat(n + 1).tip), `blow ${b}, frame ${n} to ${n + 1}`).toBeLessThanOrEqual(45)
++    }
++  })
++
++  it('the plain ride on the same blows turns him right about in one frame somewhere, or the take has no blow that sends him back', () => {
++    const eye = eyes[0]!
++    const plain = (n: number): Seat => { const last = blows.filter((b) => b <= n).pop(); return ride(n, glassOf(ballAt(n)), eye(n), { ...(last === undefined ? {} : { since: last }), path }) }
++    const way = (a: number, z: number): V3 => { const p = path(a), q = path(z); return [q[0] - p[0], q[1] - p[1], q[2] - p[2]] }
++    const back = roomy.filter(({ b }) => len(way(b - 3, b)) > 3 && len(way(b, b + 3)) > 3 && deg(way(b - 3, b), way(b, b + 3)) > 150)
++    for (const { b } of back) {
++      let most = 0
++      for (let n = b - 1; n < b + 6; n++) most = Math.max(most, deg(plain(n).tip, plain(n + 1).tip))
++      expect(most, `blow ${b}`).toBeGreaterThan(90)
++    }
++  })
++
++  it('he is point first again on the frame before the next blow, and each blow throws him off his line on its own frame', () => {
++    for (const eye of eyes) {
++      for (const { b, next } of roomy) {
++        const g = glassOf(ballAt(next - 1)), last = struckRide(next - 1, g, eye(next - 1), blows, path)
++        // (seven frames or more: the heading is read over three frames behind him, clear of the blow)
++        if (next - b >= 7 && len(g.v) > 1 && shown(ride(next - 1, g, eye(next - 1)), g, eye(next - 1)) > 0.61) expect(deg(last.tip, g.v), `before ${next}`).toBeLessThan(5)
++        const on = glassOf(ballAt(b))
++        expect(deg(struckRide(b, on, eye(b), blows, path).tip, struckRide(b, on, eye(b), blows, path, { bare: true }).tip), `blow ${b}`).toBeGreaterThan(15)
++      }
++    }
++  })
++
++  it('before the first blow he is the seat handed in, and the first blow takes him from it', () => {
++    const eye = eyes[0]!, first = blows[0]!
++    const before = (n: number): Seat => held(n, glassOf(ballAt(n)), eye(n), [0, 0, 0])
++    for (let n = first - 4; n < first; n++) expect(struckRide(n, glassOf(ballAt(n)), eye(n), blows, path, { before: before(n) })).toEqual(before(n))
++    expect(struckRide(first, glassOf(ballAt(first)), eye(first), blows, path, { before: before(first), bare: true })).toEqual(before(first))
++    const next = blows[1] ?? until
++    for (let n = first - 1; n < Math.min(next, first + 8) - 1; n++) {
++      const a = struckRide(n, glassOf(ballAt(n)), eye(n), blows, path, { before: before(n) }), z = struckRide(n + 1, glassOf(ballAt(n + 1)), eye(n + 1), blows, path, { before: before(n + 1) })
++      if (next - first >= 6) expect(deg(a.tip, z.tip), `frame ${n} to ${n + 1}`).toBeLessThanOrEqual(45)
++    }
++  })
++
++  it('is a seat and no size: any frame alone, part frames too, the blows in any order, his face to the lens', () => {
++    for (const eye of eyes) {
++      for (let n = from - 3; n < until; n += 0.7) {
++        const g = glassOf(ballAt(n)), s = struckRide(n, g, eye(n), blows, path)
++        expect(Object.keys(s).sort()).toEqual(['face', 'shift', 'tip'])
++        for (const v of [...s.tip, ...s.face, ...s.shift]) expect(Number.isFinite(v)).toBe(true)
++        expect(len(s.tip)).toBeCloseTo(1, 6)
++        expect(len(s.face)).toBeCloseTo(1, 6)
++        expect(Math.abs(dot(s.tip, s.face))).toBeLessThan(1e-6)
++        expect(shown(s, g, eye(n))).toBeGreaterThan(0.55)
++        expect(struckRide(n, g, eye(n), [...blows].reverse(), path)).toEqual(s)
++        expect(struckRide(n, g, eye(n), blows.map((b) => ({ n: b })), path)).toEqual(s)
++      }
++    }
++  })
++})

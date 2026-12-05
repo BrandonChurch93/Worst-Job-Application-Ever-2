@@ -1,0 +1,21 @@
+The kit's test reads its two kept takes from the one folder of kept takes, by the names they have there. Laid after the patch under stand12b. Lay with patch -p1 at the root.
+--- a/tests/scene-pinball-kit-poses-2.test.ts
++++ b/tests/scene-pinball-kit-poses-2.test.ts
+@@ -7,6 +7,6 @@
+ import { ballAt } from '../src/scenes/pinball/kit/path'
+ import { add, aimed, cross as cross3, dot, kept, len, mul, seatPose, shown, sub, unit, type Glass, type Seat, type V3 } from '../src/scenes/pinball/kit/seat'
+-import hammering from './takes/pinball-take-hammer.json'
+-import holding from './takes/pinball-take-hold.json'
++import hammering from './takes/take-eleventh-pipe.e34e0f1f.json'
++import holding from './takes/take.4291d163.json'
+ 
+ // THE TAKE IS ASKED FIRST (T127 qq): what a test says of a stretch it says only on a take that has the stretch.
+@@ -16,6 +16,6 @@
+ // house retired from the take, or a take that hammers him where the test is of the hold), the test asks a take kept beside the tests that has it, read by the
+ // same clock, path and stand. So no test of the house is passed over on any take, and each asks what it asked.
+-//   tests/takes/pinball-take-hold.json     a take that HOLDS him: the leaf lands, then every stretch between two blows is six frames or more
+-//   tests/takes/pinball-take-hammer.json   a take that HAMMERS him: the first thump on the landing's own frame, the blows nearer than six frames
++//   tests/takes/take.4291d163.json                 a take that HOLDS him: the leaf lands, then every stretch between two blows is six frames or more
++//   tests/takes/take-eleventh-pipe.e34e0f1f.json   a take that HAMMERS him: the first thump on the landing's own frame, the blows nearer than six frames
+ type Stage = { HOUSE: typeof HOUSE; QUICK_BLOWS: readonly number[]; rough3: typeof rough3; leafFoot: typeof leafFoot; ballAt: typeof ballAt; at: typeof at; has: typeof has }
+ // The leaf's quick blows: every thump but the last.
