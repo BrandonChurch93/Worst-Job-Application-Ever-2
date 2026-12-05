@@ -37,9 +37,10 @@ const ACT = {
 // without that word: he looks back to the crack, and the knock and the crack alone throw him.
 // The scene's word, read softly: absent, false, or a stand-in for the switch file that does not carry it, all count as off.
 const struckWord = (): boolean => { try { return (switches as Record<string, unknown>).struckFromCrack === true } catch { return false } }
-const AHEAD = { on: struckWord(), since: 'slingCrack', blows: ['streetLand', 'landPost', 'wallTop.1', 'slingCrack', 'wallTop'] }
+// `turn`: the frames over which his point comes round after a blow (fewer: he is on his way out of it sooner; the pose kit's own is 6).
+const AHEAD = { on: struckWord(), since: 'slingCrack', blows: ['streetLand', 'landPost', 'wallTop.1', 'slingCrack', 'wallTop'], turn: 6 }
 // The pose kit's word for a row of blows, where the kit laid carries it.
-type Struck = (n: number, glass: ReturnType<typeof glassOf>, eye: V3, blows: readonly number[], path: (n: number) => V3, opts?: { before?: Seat }) => Seat
+type Struck = (n: number, glass: ReturnType<typeof glassOf>, eye: V3, blows: readonly number[], path: (n: number) => V3, opts?: { before?: Seat; turn?: number }) => Seat
 const struck = (poses2 as { struckRide?: Struck }).struckRide
 // The acts of this span, by the pose brief's numbers: thrown flat at each blow (2.1), pinned to the glass (2.3), act 2 the swing back to a thing: his
 // point comes onto the LEFT dead Office flipper, the one he knocks, and stays back on it as he falls (2.4 and 2.5; T33, point 5: it hangs on the
@@ -121,7 +122,7 @@ export const seatAt = (at: At): Seat => {
   if (act === 'back') return knocked(back, n, late(), { ring: ACT.back.ring })
   // With AHEAD, from its first blow on: the pose kit's word, handed the look back's seat of this frame as the seat he is taken from.
   const list = ahead()
-  if (struck && list.length > 0 && n >= list[0]!) return struck(n, glass, eye, list, way, { before: back })
+  if (struck && list.length > 0 && n >= list[0]!) return struck(n, glass, eye, list, way, { before: back, turn: AHEAD.turn })
   // 3.1's crossing, in the same view: the crack gives him his quarter turn; he goes across to the firehouse's front point first along his way.
   const over = ride(n, glass, eye, { path: way, ease: 3 })
   return knocked(mixSeat(back, over, smooth(clamp((n - crack + 1) / ACT.across.turn))), n, late(), { ring: ACT.across.ring })
