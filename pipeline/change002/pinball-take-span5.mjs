@@ -14,6 +14,9 @@
 import { readFileSync } from 'node:fs'
 import { bout, save } from './pinball-take-bout.mjs'
 import { ending } from './pinball-take-end.mjs'
+import { lap, doorEnd } from './pinball-take-door5.mjs'
+import { plates } from './pinball-take-plates.mjs'
+import { jar } from './pinball-take-jar.mjs'
 
 // The plan's numbers: called as it always was the span reads its first plan and lays the first take's span bit for bit; called with a plan's file name
 // as a third word it reads that plan (take-plan-span5-sling.json: the door's sling and the pipe's bend that gives, both behind that plan's switches).
@@ -182,7 +185,7 @@ export const span5 = (H, at, planFile = PLAN) => {
     const sense = Q.slingSense === 0 ? Math.sign(own) : Q.slingSense
     let vOut = Q.slingOut * P.full
     // where the last turn begins: at the strike, or (the backhand) where the next wing takes him
-    let t0 = tStrike, th0 = thIn, z0 = Q.slingHigh ? zStrike : zTop, back = null, saved = null
+    let t0 = tStrike, th0 = thIn, z0 = Q.slingHigh ? zStrike : zTop, back = null, saved = null, end5 = null
     // where the wing lets him go: the one place on its circle from which, thrown along the circle at that speed, he rolls to the drain's head
     const shot = (d) => {
       const th = th0 + sense * d
@@ -263,6 +266,30 @@ export const span5 = (H, at, planFile = PLAN) => {
       z0 = zTop
       back = { fling: { t: tA, th: A.th, p: A.X, v: A.v }, sling: { t: tB, p: F, share: dot(sub(F, L.table.slings.find((x) => x.id === Q.backOn).a), unit(sub(L.table.slings.find((x) => x.id === Q.backOn).c, L.table.slings.find((x) => x.id === Q.backOn).a))) / len(sub(L.table.slings.find((x) => x.id === Q.backOn).c, L.table.slings.find((x) => x.id === Q.backOn).a)), v: B.w, pace: B.vB }, catch: { t: tC, th: thC, p: B.C, v: B.vC, against }, stops: [[tStrike, Q.backStrikeStop], [tC, Q.backCatchStop]], first: { t0: tStrike, t1: tA, c: door, r, th: [{ t: tStrike, a: [thIn, wS, (wA - wS) / (2 * A.Tc), 0] }], w0: wS, w1: wA, wingBehind: Math.asin(R / r) } }
       notes.push(['span 5, THE BACKHAND: let go at degrees', f3(A.th * deg), 'frames after the strike', f3(A.Tc * fps), 'at', f3(vA), 'onto', Q.backOn, 'part of its face', f3(back.sling.share), 'frames after the strike', f3(A.T * fps), 'kicked back degrees off its square', Q.backOff, 'at', f3(B.vB), 'parts of full', f3(B.vB / P.full), 'balls', f3(len(sub(B.C, F))), 'frames', f3(B.T * fps), 'meets the door\'s circle at degrees', f3(((thC * deg) + 360) % 360), 'part of his way against the turning', f3(against)])
+      // 5.4e THE DOOR'S NEW END (behind the plan's switch hqDoor5, on only in take-plan-span5-door.json; rulings T131 em, et, gd, gh, ic, io): the door
+      // does not let him go after the catch. Lap 1 (pinball-take-door5.mjs), then the laps other files fly, called here in the order of the plan's
+      // list laps (each word a call imported above: plates, jar; each lays its own legs, names and stands and hands back its catch and its round),
+      // then the saves, the gold blow on HQ's golden doors and the way out on the door's wing onto the end of the dead left flipper, all from the
+      // plan named in door5Plan. The bout, the save and the last turn below are not laid. The floors' names are laid here and in that file, one on
+      // each catch in rising order and the roof's on the gold blow, so the pay-out behind him is not named here.
+      if (Q.hqDoor5) {
+        const D = read(Q.door5Plan)
+        if (D.firstFloor) name(D.firstFloor, tC, 'cue', D.floorsOn)
+        const at5 = { c: door, r, sense, z: zTop, id: 'corporate.revolving', head, n: 1 }
+        const one = lap(H, { ...at5, t: tC, th: thC, k: 2 }, D)
+        back.bout = [...one.rounds]
+        let cur = { t: one.t, th: one.th }
+        const calls = { plates, jar }
+        for (const [i, word] of (D.laps ?? []).entries()) {
+          if (!calls[word]) throw new Error('The door\'s new end knows no lap by the word ' + word)
+          const x = calls[word](H, { c: door, r, sense, z: zTop, id: 'corporate.revolving', t: cur.t, th: cur.th, k: 2 + back.bout.length, word: true }, Q)
+          if (!x) throw new Error('The lap ' + word + ' was not laid')
+          back.bout.push(x.round)
+          if ((D.lapFloors ?? [])[i]) name(D.lapFloors[i], x.t, 'cue', D.floorsOn)
+          cur = { t: x.t, th: x.th }
+        }
+        end5 = doorEnd(H, { ...at5, t: cur.t, th: cur.th, k: 2 + back.bout.length }, D)
+      }
       // 5.4c THE BOUT (behind the plan's switch hqBout, on only in take-plan-span5-bout.json; ruling T129 c): after the catch the door does not let him
       // go; the rounds of pinball-take-bout.mjs run from the catch and the last turn begins on the last round's catch
       if (Q.hqBout) {
@@ -281,6 +308,17 @@ export const span5 = (H, at, planFile = PLAN) => {
         back.save = { bats: saved.bats, track: saved.track, flipper: saved.flipper }
       }
     }
+    if (end5) {
+      // the door's new end has flown him down to the level of the drain's head; its one record is the door's last turn
+      uGate = end5.drain.u
+      tGate = end5.t
+      vGate = end5.drain.v[1]
+      name('drainIn', tGate, 'blow', 'corporate.gate')
+      const first5 = end5.bats[0].flipper
+      back.save = { bats: [], rows: end5.bats, tracks: end5.tracks, flipper: first5, track: end5.tracks[first5.index] }
+      slung = { r, thIn, sense, own, tSling: end5.fling.t, vEnd: end5.drain.v, hit: 'nothing', beside: end5.drain.miss, turn: end5.turn, back, door5: { gold: end5.gold, take: end5.take, fling: end5.fling, thud: end5.thud, quarters: end5.quarters } }
+      notes.push(['span 5, THE DOOR\'S NEW END: laps', back.bout.length, 'bats', end5.bats.length, 'the gold blow on frame', frame(end5.gold.t), 'the thud on', frame(end5.thud.t), 'drainIn', frame(tGate), 'balls beside the drain\'s head there', f3(end5.drain.miss), 'the door\'s one record runs frames', frame(end5.turn.t0), 'to', frame(end5.turn.t1), 'in pieces', end5.turn.th.length])
+    } else {
     let dOut = null
     for (let d = 0.02; d < 2 * Math.PI; d += 0.01) { const a = shot(d - 0.01), b = shot(d); if (a.ok && b.ok && a.miss * b.miss <= 0) { dOut = root1((x) => shot(x).miss, d - 0.01, d); break } }
     if (dOut === null) throw new Error('No place on the door\'s circle throws him at Corporate\'s drain')
@@ -322,6 +360,7 @@ export const span5 = (H, at, planFile = PLAN) => {
     // for the door's own turning track (the take's generator lays it): his angle round the post through the turn, as the carried leg has it
     slung = { r, thIn, sense, own, dOut, W, T, vIn, vOut, tSling, tPay, vEnd, hit: hit8 ? hit8.th.id : 'nothing', turn: { t0, t1: tSling, c: door, r, th: [{ t: t0, a: [th0, w0, (w1 - w0) / (2 * T), 0] }], w0, w1, wingBehind: Math.asin(R / r) }, ...(back ? { back } : {}) }
     notes.push(['span 5, THE SLING: balls from the post', f3(r), 'he strikes at degrees round it', f3(thIn * 180 / Math.PI), 'his own pace along the circle', f3(own), 'sense', sense, 'degrees round', f3(dOut * 180 / Math.PI), 'balls round', f3(dOut * r), 'frames', f3(T * fps), 'pace at the start', f3(vIn), 'of full', f3(vIn / P.full), 'at the throw', f3(vOut), 'thrown at', W.X.map(f3), 'way', W.v.map(f3), 'degrees off straight down', f3(Math.atan2(W.v[0], W.v[1]) * 180 / Math.PI), 'doorSling', frame(tSling), 'at frames', f3(tSling * fps), 'frames to the gate', f3(W.u * fps), 'drainIn', frame(tGate), 'at frames', f3(tGate * fps), 'pace at the gate', f3(len(vEnd)), 'down the page', f3(vEnd[1]), 'he passes', slung.hit, 'frames from hqStrike to drainIn', f3((tGate - tStrike) * fps), 'window.1', frame(t1), 'windowsRoof', frame(tPay)])
+    }
   } else {
   // 5.4 the revolving door: it turns against him while he pushes through its reach, the frames the plan gives it; then it is torn off its post (doorTorn).
   // He sinks onto the carpet as he pushes through; with breakDoor off the door is not seen torn and this way cannot be shown.

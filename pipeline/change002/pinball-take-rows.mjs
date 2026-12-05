@@ -795,6 +795,7 @@ said.push(['to the ramp\'s foot: rim', f3(rim5.gap), 'the mirror parts from the 
 
 const saved = s5.slung && s5.slung.back ? s5.slung.back.save : undefined
 if (saved) tracks['flipper.' + saved.flipper.index] = saved.track
+if (saved && saved.tracks) for (const [k, v] of Object.entries(saved.tracks)) tracks['flipper.' + k] = v
 if (s5.slung && P.doorAgain && P.doorFollow) {
   // the door's track through every carry of span 5, in the order of time: a wing stands behind his middle from each catch to each letting go, and between two carries the door turns on in the one sense, its rate changing evenly
   const back = s5.slung.back
@@ -803,13 +804,18 @@ if (s5.slung && P.doorAgain && P.doorFollow) {
   let tFrom = tSpin
   let from = W.thOut - W.thIn + seat + rates[2] * P.doorFade * (1 - Math.exp(-(tSpin - tThrow) / P.doorFade))
   let rate = 0
+  let wingOff = 0
   const said = []
   turns.forEach((q, i) => {
     if (!(q.w0 > 0) || !(q.w1 > 0) || q.t0 < tFrom) throw new Error('The door\'s carry ' + (i + 1) + ' runs back or lies before the one ahead of it')
     const lead = q.t0 - tFrom
     const want = q.th[0].a[0] - q.wingBehind - P.doorWingAt / deg
     const even = ((rate + q.w0) * lead) / 2
-    const gain = even + ((((want - from - even + quarter / 2) % quarter) + quarter) % quarter) - quarter / 2
+    // a record that asks for the wing of the record before it is led in by the whole turn, so that the one wing stands behind him on both
+    const step = q.sameWing ? 4 * quarter : quarter
+    const aim = q.sameWing ? want + wingOff : want
+    const gain = even + ((((aim - from - even + step / 2) % step) + step) % step) - step / 2
+    wingOff = from + gain - want
     const piece = [from, rate, (3 * gain - (2 * rate + q.w0) * lead) / (lead * lead), ((rate + q.w0) * lead - 2 * gain) / (lead * lead * lead)]
     for (let j = 0; j <= 16; j++) { const u = (lead * j) / 16; if (piece[1] + 2 * piece[2] * u + 3 * piece[3] * u * u < -1e-9) throw new Error('Before its carry ' + (i + 1) + ' the door would turn back') }
     tracks.door.push({ t: tFrom, a: piece })
