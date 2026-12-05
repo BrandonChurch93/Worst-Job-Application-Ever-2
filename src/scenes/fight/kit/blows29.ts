@@ -58,11 +58,13 @@ export const EVEN_ID = { blast: 'fight-even-blast', palms: 'fight-even-palms', s
 //   31.4+ the rocket on his crossed forearms: where the two bodies' owners have it (STATED to me). Its sparks are out within 8 frames.
 //   32.1  he meets the pillar and it stops half of him: the flash at his height on the pillar; no place in the row. He comes to it
 //         backward, to the left along the page's width (the row's own way).
-//   32.4+ the sole on him: as the machine's owner measured it (STATED to me). The light lies ON THE FLOOR there (`floor` px over it),
-//         whatever height is handed in, so none of it stands above him. The handed place is the middle of the sole; the sole's print
-//         on the floor reaches `rim` px each way from it along the page's width and its height (the box of the sole, STATED to me by
-//         the machine's owner), and with the camera handed in the light lies at the point of that print's edge nearest the lens, so
-//         it is not drawn over the foot. With no camera it lies under the middle.
+//   32.4+ the sole on him: as the machine's owner measured it (STATED to me). ON ITS OWN FRAME the sole meets his raised hands in the
+//         air, and the white stands there, at the handed place and height, for that one frame. FROM THE NEXT FRAME he is flat under
+//         it and the light lies ON THE FLOOR (`floor` px over it) for `frames` frames, so no white stands above him: a second white
+//         and its sparks. The handed place is the middle of the sole; the sole's print on the floor reaches `rim` px each way from
+//         it along the page's width and its height (the box of the sole, STATED to me by the machine's owner), and with the camera
+//         handed in the floor's light lies at the point of that print's edge nearest the lens, so it is not drawn over the foot.
+//         With no camera it lies under the middle.
 //   34.2+ the barrel across his chest; 34.3 the tear at the pivot: no place in the row.
 // THE THREE FISTS GROW: the white of each is `GROW` times as wide as the white of the fist before it, on both of its frames, so the
 // third reads as the hardest (PICKED; to be set on a strip in motion). `flash` in a row: its white's two sizes, in place of the small one.
@@ -77,7 +79,7 @@ export const ROWS: readonly Row[] = [
   { on: '30.2+', him: false, way: [1, 0], stand: null },
   { on: '31.4+', him: true, frames: 8, way: [-0.82, -0.57], stand: { x: 483, y: 308, z: 115 } },
   { on: '32.1', him: true, way: [-1, 0], stand: null },
-  { on: '32.4+', him: true, floor: 2, rim: [27, 25], way: [0, 1], stand: { x: 470, y: 527, z: 89 } },
+  { on: '32.4+', him: true, frames: 8, floor: 2, rim: [27, 25], way: [0, 1], stand: { x: 470, y: 527, z: 89 } },
   { on: '34.2+', him: true, way: [-1, 0], stand: null },
   { on: '34.3', him: false, way: [1, 0], stand: null }
 ]
@@ -128,9 +130,15 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
   for (const row of ROWS) {
     const given = who.at?.[row.on], mid = given ?? row.stand
     if (!mid) continue
-    const at = row.rim && who.pose ? { ...mid, ...nearest(mid, row.rim, who.pose.eye) } : mid
-    const from = given?.from ?? { x: at.x - row.way[0] * OFF, y: at.y - row.way[1] * OFF }
-    strikes.push({ frame: f(row.on), x: at.x, y: at.y, z: row.floor ?? at.z, from, him: row.him, frames: row.frames, flash: row.flash ?? SEEN_SMALL })
+    const way = (p: { x: number; y: number }): { x: number; y: number } => given?.from ?? { x: p.x - row.way[0] * OFF, y: p.y - row.way[1] * OFF }
+    if (row.floor === undefined) {
+      strikes.push({ frame: f(row.on), x: mid.x, y: mid.y, z: mid.z, from: way(mid), him: row.him, frames: row.frames, flash: row.flash ?? SEEN_SMALL })
+      continue
+    }
+    // A blow that drives him to the floor: one frame of white at the contact in the air, then the floor's own light from the frame after.
+    const at = row.rim && who.pose ? nearest(mid, row.rim, who.pose.eye) : mid
+    strikes.push({ frame: f(row.on), x: mid.x, y: mid.y, z: mid.z, from: way(mid), him: row.him, frames: 1, flash: row.flash ?? SEEN_SMALL })
+    strikes.push({ frame: f(row.on) + 1, x: at.x, y: at.y, z: row.floor, from: way(at), him: row.him, frames: row.frames, flash: row.flash ?? SEEN_SMALL })
   }
   // THE KNOCKS: a rocket that moves him is a blow on him: its white carries no lamp and is small on its frame. It travels from its
   // burst toward him; where neither a `from` nor his middle is handed in, the way the volley comes (PICKED, the rocket's row).
