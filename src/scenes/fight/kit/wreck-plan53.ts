@@ -25,7 +25,7 @@ export const LEDGER53: readonly LedgerBreak[] = [
   { thing: 'pillar', index: 6, id: 'pillar.6', x: 1397, y: 722, at: '37.4', end: 'down', by: 'bars 29 to 41, as their page has it' },
   // (36 frames after the swept beam strikes the floor: the frame its trench passes the pillar's foot, as the old film cuts this pillar.)
   { thing: 'pillar', index: 3, id: 'pillar.3', x: 563, y: 925, at: '37.4+~36', end: 'down', by: 'the swept beam, as it passes the foot of the pillar' },
-  { thing: 'pillar', index: 4, id: 'pillar.4', x: 1384, y: 352, at: '49.3', end: 'down', by: 'the far feet of the machine, driven up the room' },
+  { thing: 'pillar', index: 4, id: 'pillar.4', x: 1384, y: 352, at: '46.1', end: 'down', by: 'as the 55 bars have it, on their own place' },
   { thing: 'pillar', index: 5, id: 'pillar.5', x: 1775, y: 373, at: '50.4', end: 'down', by: 'the body of the machine, carried up the furrow' },
   { thing: 'pillar', index: 7, id: 'pillar.7', x: 1802, y: 712, at: '52.1', end: 'down', by: 'the burst of the hull' },
   { thing: 'gun', index: 1, id: 'gun.1', x: 1831, y: 82, at: '52.3', end: 'dead', by: 'a piece of the hull' },
