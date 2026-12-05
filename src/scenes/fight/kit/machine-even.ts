@@ -3,6 +3,7 @@ import type { Draw, Spot, Where } from '../contract'
 import { HIT, HOT, HULL, LEFT, OLD, ROCKET, SHED, act, arc, ease, glint, pointOf, rocket, sparks, type Flame, type Stance, type Stand } from './machine-acts'
 import { bound53, parts } from './machine-beating'
 import type { Machine } from './machine-stand'
+import { capTrialAt } from './machine-states'
 
 // THE MACHINE STRUCK AND STRIKING BACK, bars 29 to 41 of the 53-bar cut: one file, one function for the thin cells of those bars.
 // It CALLS the figure of the kit (machine-acts.ts) and changes nothing of it. What moves is what the figure has: its place, its lean (the old body's
@@ -512,7 +513,7 @@ export function evenStance(c: Beats, n: number, him?: { x: number; y: number } |
     ...(him ? { him: { x: him.x, y: him.y } } : {}),
     // what it has lost is said here, not read by the kit off a frame of the other cut; the look's own time runs on from the first keyed frame
     state: { frame: (c.today(c.at(ENTRY.from))?.frame ?? c.at(ENTRY.from)) + Math.min(Math.max(n, c.at(ENTRY.from)), c.at(ENTRY.until)) - c.at(ENTRY.from), shed: b.shed === null ? null : { since: b.shed, to: PLATE.to }, carriage: b.carriage, shut: false, bare: 0 },
-    states: { glass: 1, eye: b.eye, lamps: b.lamps, sag: b.sag, ...(tips ? { tip: b.tip } : {}) }
+    states: { glass: 1, eye: b.eye, lamps: b.lamps, sag: b.sag, ...(tips ? { tip: b.tip } : {}), ...capTrialAt(n) }
   }
 }
 
