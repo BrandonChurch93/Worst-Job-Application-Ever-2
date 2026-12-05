@@ -21,10 +21,10 @@ export const calls = (n: number): FxCall[] => fx(n, spanTake)
 // The kit's place of a ball: x and y of its middle, z the height it rests at.
 const placeOf = (b: BallAt): kit.Place => ({ x: b.x, y: b.y, z: b.z - 0.5 })
 // The event he caught fire on, in sequence 3: the kit counts the age of his fire from it. A take names that frame in one of two ways; the
-// earliest of the names the take carries is the frame, so a name the take keeps for a later frame never puts his fire out or lights it anew.
-// A take with neither name: his fire is as old as the scene.
+// earliest of the names the take carries on or before the frame asked is the frame, so a name the take keeps for a later frame never puts
+// his fire out or lights it anew. A take with neither name so placed: his fire is as old as the scene.
 const LIT = ['steelHit.1', 'houseKick'] as const
-const litAge = (n: number): number => { const lit = LIT.filter((name) => has(name)).map((name) => at(name)); return lit.length ? n - Math.min(...lit) : n }
+const litAge = (n: number): number => { const lit = LIT.filter((name) => has(name) && at(name) <= n).map((name) => at(name)); return lit.length ? n - Math.min(...lit) : n }
 // HIS STATE IS ONE ACROSS THE BORDER (the director's ruling of 6:09 AM MT Dec 4): sequence 4 hands him over off the last flip (click3) with his
 // glass full of his fire's glow, its rim white-gold and the jet of the flip behind him; this span takes him up so and lets it fall only with a
 // cause the viewer sees: the ramp throws him and his fire is let go behind him. `jet`: the frames of the flip's jet, counted from click3;
@@ -156,6 +156,26 @@ const DOOR_BLOWS = [
   { family: BOUT.bat, size: 0.5, sparks: 0.6, low: 0.5 }
 ] as const
 const BOUT_ID = 60
+// THE BLOWS OF THE DOOR'S LAPS AND OF ITS END THAT NO FAMILY ABOVE NAMES, a trial behind a word of its own (`word`): each name of `blows` the
+// take carries before its last frame gets the same flash and sparks as a blow of the bout, on its own frame, at his rim and smaller than he.
+// The place: where the struck thing is, read off his own way, the side his way is turned FROM (his way in less his way out); a blow that only
+// slows him has it before him on the way he came (`turn`: the least such turn, as a length between the two ways' unit arrows, that counts).
+// `size`, `sparks`: as DOOR_BLOWS; a hard blow the larger, a glance the smaller. `thrown`: the striker throws him and is behind him on the
+// way he leaves. NOTHING OVER HIS GLASS: the flash is cut clear of his ball by the kit; the sparks are a burst round their place, so they are
+// laid only where the place of contact lies at his side as the lens sees it (`side`: the most of the contact's arrow that may lie along the
+// line from the lens to him); before him or beyond him they would fly across his glass and are left out.
+const LAPS = { word: 'lapBlowsSeen', turn: 0.2, side: 0.5, blows: [
+  { name: 'plateFall', size: 0.55, sparks: 0.8, thrown: false },
+  { name: 'plateWire', size: 0.35, sparks: 0.4, thrown: false },
+  { name: 'jarKick', size: 0.55, sparks: 0.8, thrown: false },
+  { name: 'jarCorner', size: 0.45, sparks: 0.5, thrown: false },
+  { name: 'jarPane', size: 0.45, sparks: 0.5, thrown: false },
+  { name: 'jarPalm', size: 0.35, sparks: 0.4, thrown: false },
+  { name: 'jarGuide', size: 0.35, sparks: 0.4, thrown: false },
+  { name: 'goldStrike', size: 0.55, sparks: 0.8, thrown: false },
+  { name: 'doorBat', size: 0.55, sparks: 0.8, thrown: true }
+] } as const
+const lapsOn = (): boolean => (switches as Record<string, unknown>)[LAPS.word] === true
 // EVERY FLASH OF THE BOUT ON ITS CONTACT AND SMALLER THAN HE (ruling T131 i), a trial behind a word of its own (`word`). `off`: the place of contact
 // in balls from his middle, at his rim; `most`: the largest flash against the kit's. A striker that stops or turns him (`before`) is before him on
 // the way he came, whatever way he is carried on after it; one that throws him is behind him on the way he leaves.
@@ -170,12 +190,14 @@ const overOn = (): boolean => (switches as Record<string, unknown>)[OVER.word] =
 // the dead flipper he drops on and the globe lamp he strikes. Each is a flash at his rim on the striker's side, smaller than he (`size` against
 // the kit's flare, `level` its brightness), `low` of a ball under his middle; `sparks` their size (none at nought); `dust` the level of a pale
 // puff off the struck thing (none at nought), `wide` its half width in balls, `life` its frames. The flipper's is dull: dust and no sparks.
-// `ahead`: the share of the contact's reach before him on his way at which it is laid: the flipper's is nought, the foot of his rim, where he
-// lands on the bat's top.
+// `ahead`: the share of the contact's reach before him on his way at which it is laid.
+// THE FLIPPER's KNOCK AT THE FOOT OF HIS RIM AND LARGER, a trial behind a word of its own (KNOCK_FOOT's `word`): where he lands on the bat's
+// top. Off, or a scene without the word: the knock stands as in the table.
 const KNOCKS = [
-  { word: 'flipperThudSeen', name: 'flipperThud', size: 0.9, level: 2, low: 0.5, ahead: 0, sparks: 0, dust: 2, wide: 0.6, life: 8 },
+  { word: 'flipperThudSeen', name: 'flipperThud', size: 0.45, level: 1.6, low: 0.4, ahead: 1, sparks: 0, dust: 2, wide: 0.6, life: 8 },
   { word: 'globeKnockSeen', name: 'globeKnock', size: 0.5, level: 2, low: 0, ahead: 1, sparks: 0.5, dust: 0, wide: 0, life: 0 }
 ] as const
+const KNOCK_FOOT = { word: 'knockAtRimFoot', name: 'flipperThud', size: 0.9, level: 2, low: 0.5, ahead: 0 }
 const KNOCK_ID = 28
 // THE SMOKE COMES OUT OF THE CHUTE HE WENT DOWN, a trial behind a word of its own (`word`): on a take whose drain's gate stands well above the
 // chute, the puff laid at the gate hangs between the flippers, far from where he was last seen. On: it leaves the place of his last frame on
@@ -486,9 +508,24 @@ export const draw: Draw = (a, out) => {
     kit.blow(out, { id, at: touch, age: heldAge(n, f), size: contactOn() ? Math.min(B.size, CONTACT.most) : B.size, level: SLING.level, light: SLING.light, clear: [b] })
     kit.sparks(out, { id: id + 1, at: touch, age: n - f, quick: SLING.quick, size: B.sparks, clear: SLING.clear, frames: SLING.gone + stand })
   }
+  // The blows of the laps and of the end (see LAPS).
+  if (slung() && lapsOn()) for (const [i, B] of LAPS.blows.entries()) {
+    if (!has(B.name) || at(B.name) >= at(EV.cutPage)) continue
+    const id = BLOW_ID + BOUT_ID + (DOOR_BLOWS.length * (BOUT.most + 1) + i) * 2
+    const f = at(B.name), p = spanTake.ballAt(f), stand = standOf(f), came = wayOf(f), goes = wayOf(f + stand + 1)
+    const cl = Math.hypot(came.x, came.y) || 1, gl = Math.hypot(goes.x, goes.y) || 1
+    const turn = { x: came.x / cl - goes.x / gl, y: came.y / cl - goes.y / gl }, tl = Math.hypot(turn.x, turn.y)
+    const to = B.thrown ? { x: -goes.x / gl, y: -goes.y / gl } : tl >= LAPS.turn ? { x: turn.x / tl, y: turn.y / tl } : { x: came.x / cl, y: came.y / cl }
+    const touch = { x: p.x + to.x * CONTACT.off, y: p.y + to.y * CONTACT.off, z: p.z }
+    const el = eye ? Math.hypot(eye.x - p.x, eye.y - p.y) || 1 : 1
+    const along = eye ? Math.abs((to.x * (eye.x - p.x) + to.y * (eye.y - p.y)) / el) : 1
+    kit.blow(out, { id, at: touch, age: heldAge(n, f), size: Math.min(B.size, CONTACT.most), level: SLING.level, light: SLING.light, clear: [b] })
+    if (along <= LAPS.side) kit.sparks(out, { id: id + 1, at: touch, age: n - f, quick: SLING.quick, size: B.sparks, clear: SLING.clear, frames: SLING.gone + stand })
+  }
   // The two knocks of the end (see KNOCKS): the striker is before him on the way he came.
-  for (const [k, K] of KNOCKS.entries()) {
-    if ((switches as Record<string, unknown>)[K.word] !== true || !has(K.name)) continue
+  for (const [k, row] of KNOCKS.entries()) {
+    if ((switches as Record<string, unknown>)[row.word] !== true || !has(row.name)) continue
+    const K = row.name === KNOCK_FOOT.name && (switches as Record<string, unknown>)[KNOCK_FOOT.word] === true ? { ...row, ...KNOCK_FOOT } : row
     const f = at(K.name), p = spanTake.ballAt(f), w = wayOf(f), wl = Math.hypot(w.x, w.y) || 1, id = BLOW_ID + KNOCK_ID + k * 3
     const flat = { x: p.x + (w.x / wl) * CONTACT.off * K.ahead, y: p.y + (w.y / wl) * CONTACT.off * K.ahead, z: p.z - K.low }
     // Beyond him from the lens his glass would hide it and only a ring would stand round him: there it is laid at his crown's height (see OVER).
