@@ -1,13 +1,17 @@
 import './setup'
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { makeBoss } from '../src/boss/look1/index'
 import { at } from '../src/scenes/fight/clock'
 import { atOf } from '../src/scenes/fight/contract'
-import { LEG } from '../src/boss/look1/numbers'
+import { BTN, LEG } from '../src/boss/look1/numbers'
 import { MEETS, OLD, SHED, act, pointOf, type Stance } from '../src/scenes/fight/kit/machine-acts'
-import { ROUND_ONE, bound53, parts, roundOne, type Tell } from '../src/scenes/fight/kit/machine-beating'
-import { machineStates } from '../src/scenes/fight/kit/machine-states'
+import { GAPE, ROUND_ONE, bound53, parts, roundOne, type Tell } from '../src/scenes/fight/kit/machine-beating'
+import { ROARS, machineStates } from '../src/scenes/fight/kit/machine-states'
+
+const LENSES = import.meta.glob<{ lensPlan53?: (n: number) => { eye: readonly [number, number, number] } | null }>('../src/scenes/fight/kit/lens53.ts', { eager: true })
+const lensOf = Object.values(LENSES)[0]?.lensPlan53
 
 const figure = () => {
   const look = makeBoss(), group = new THREE.Group(), room = new THREE.Group()
@@ -39,6 +43,42 @@ const printOf = (o: THREE.Object3D): { x: number; y: number; wide: number; tall:
   })
   return { x: (x0 + x1) / 2 + 960, y: 540 - (y0 + y1) / 2, wide: x1 - x0, tall: y1 - y0 }
 }
+const solidOf = (mesh: THREE.Mesh): boolean => { const ms = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; return !ms.every((q) => q.blending !== THREE.NormalBlending || !q.depthWrite) }
+const shownOf = (o: THREE.Object3D): boolean => { let k: THREE.Object3D | null = o; while (k) { if (!k.visible) return false; k = k.parent } return true }
+const stillRuns = (f: ReturnType<typeof figure>, pose: (n: number) => void, from: number, to: number, least: number): [number, number][] => {
+  const meshes: THREE.Mesh[] = []
+  f.look.object.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh && mesh.geometry.getAttribute('position')) meshes.push(mesh) })
+  const was = meshes.map(() => new THREE.Matrix4()), seen = meshes.map(() => false), a = new THREE.Vector3(), b = new THREE.Vector3()
+  const counts = (mesh: THREE.Mesh): boolean => shownOf(mesh) && solidOf(mesh) && mesh.geometry.type !== 'CircleGeometry' && mesh.geometry.type !== 'PlaneGeometry'
+  const moved = (n: number): boolean => {
+    f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); pose(n); f.room.updateMatrixWorld(true)
+    let any = false
+    meshes.forEach((mesh, i) => {
+      const now = counts(mesh)
+      if (now !== seen[i]) any = true
+      else if (now && !any && !mesh.matrixWorld.equals(was[i]!)) {
+        if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+        const box = mesh.geometry.boundingBox!
+        let bound = 0
+        for (let c = 0; c < 8; c++) { a.set(c & 1 ? box.max.x : box.min.x, c & 2 ? box.max.y : box.min.y, c & 4 ? box.max.z : box.min.z); bound = Math.max(bound, b.copy(a).applyMatrix4(was[i]!).distanceTo(a.applyMatrix4(mesh.matrixWorld))) }
+        if (bound >= least) {
+          const p = mesh.geometry.getAttribute('position') as THREE.BufferAttribute
+          for (let j = 0; j < p.count && !any; j++) { a.fromBufferAttribute(p, j); if (b.copy(a).applyMatrix4(was[i]!).distanceTo(a.applyMatrix4(mesh.matrixWorld)) >= least) any = true }
+        }
+      }
+      seen[i] = now; was[i]!.copy(mesh.matrixWorld)
+    })
+    return any
+  }
+  const runs: [number, number][] = []
+  moved(from)
+  let still = 0
+  for (let n = from + 1; n <= to + 1; n++) {
+    if (n <= to && !moved(n)) still++
+    else { if (still > 0) runs.push([n - still, n - 1]); still = 0 }
+  }
+  return runs
+}
 const stillAtTop = (low: (n: number) => number, from: number, to: number): number => {
   let most = 0, run = 0
   for (let n = from + 1; n <= to; n++) { if (low(n) > 100 && Math.abs(low(n) - low(n - 1)) < 0.01) run++; else run = 0; most = Math.max(most, run) }
@@ -66,27 +106,35 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
     expect(left).toBeGreaterThan(at(S.rises))
     expect(left).toBeLessThanOrEqual(at(S.rises) + 14)
   })
-  it('from the stand of the slam to the foot at its top the hull is never still longer than 8 frames: it nods at him, sits back and leans over him', () => {
-    const body = f.look.object.getObjectByName('boss-button')!.parent!
-    const was = new THREE.Matrix4(), far = new THREE.Vector3(), now = new THREE.Vector3()
-    let still = 0, longest = 0
-    for (let n = at(S.walks[1]); n <= hit - 2 - S.hangs; n++) {
-      footAt(n)
-      let moved = 0
-      for (const q of [[200, 0, 0], [0, 200, 0], [0, 0, 100]] as const) moved = Math.max(moved, far.set(q[0], q[1], q[2]).applyMatrix4(was).distanceTo(now.set(q[0], q[1], q[2]).applyMatrix4(body.matrixWorld)))
-      was.copy(body.matrixWorld)
-      if (n === at(S.walks[1])) continue
-      still = moved < 1 ? still + 1 : 0
-      longest = Math.max(longest, still)
+  it('from the beat the foot waits the hull leans over him and holds there, then sits back and down as the leg gathers: counting 4 a frame as moving it is still only in that hold and with the foot at its top, each 6 to 8 frames, with the head shut or parting', () => {
+    const E = S.looks!, G = S.gathers!, tells = at(S.tells), gathers = tells + E.turns + E.holds, top = hit - 2 - S.hangs + 1
+    for (const open of [false, true]) {
+      GAPE.on = open
+      try {
+        const runs = stillRuns(f, (n) => one.pose(n, f.m as never), tells, hit - 2, 4)
+        console.log(`PRINT head ${open ? 'parting' : 'shut'}: still under 4 a frame from ${tells + 1} to ${hit - 2}: ${runs.map((r) => `${r[0]} to ${r[1]} (${r[1] - r[0] + 1})`).join('; ')}`)
+        expect(runs).toEqual([[tells + E.turns, gathers], [top + 1, hit - 2]])
+        for (const r of runs) { expect(r[1] - r[0] + 1).toBeGreaterThanOrEqual(6); expect(r[1] - r[0] + 1).toBeLessThanOrEqual(8) }
+      } finally { GAPE.on = false }
     }
-    expect(longest).toBeLessThanOrEqual(8)
-    const leant = one.stance(at(S.rises)).states?.tip
-    expect(Math.hypot(leant?.[0] ?? 0, leant?.[1] ?? 0)).toBeGreaterThan(0.1)
     expect(one.stance(at(S.walks[1])).states?.tip).toBeUndefined()
-    const after = one.stance(at(S.rises) + 8).states?.tip
-    expect(after?.[0] ?? 0).toBeLessThanOrEqual(0)
-    expect(Math.abs(after?.[1] ?? 0)).toBeLessThan(1e-9)
-  })
+    const dx = S.on.x - S.stand.x, dy = S.on.y - S.stand.y, far = Math.hypot(dx, dy), c = Math.cos((S.heading * Math.PI) / 180), k = Math.sin((S.heading * Math.PI) / 180)
+    for (let n = tells + E.turns; n <= gathers; n++) {
+      const tip = one.stance(n).states!.tip!
+      expect(tip[0]).toBeCloseTo((E.over * (c * dx + k * dy)) / far, 9)
+      expect(tip[1]).toBeCloseTo((E.over * (k * dx - c * dy)) / far, 9)
+      expect(one.old(n)).toBeNull()
+    }
+    for (let n = gathers + 1; n <= at(S.rises); n++) {
+      expect(one.stance(n).states!.tip![0]).toBeLessThan(one.stance(n - 1).states!.tip![0])
+      expect(one.stance(n).states!.sag!).toBeGreaterThan(one.stance(n - 1).states!.sag ?? 0)
+      expect(one.old(n)!).toBeGreaterThan(one.old(n - 1) ?? OLD.rear(0))
+    }
+    expect(one.old(at(S.rises))!).toBeCloseTo(OLD.rear(G.crouch), 9)
+    const leant = one.stance(at(S.rises)).states!.tip!
+    expect(leant[0]).toBeCloseTo(-G.back, 9)
+    expect(Math.abs(leant[1])).toBeLessThan(1e-9)
+  }, 120000)
   it('it stands at home through the press and on the stand of the slam from the beat the foot waits', () => {
     const home = one.stand(at(ROUND_ONE.press.dips))
     expect(home.x).toBe(ROUND_ONE.home.x); expect(home.y).toBe(ROUND_ONE.home.y)
@@ -168,7 +216,7 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
       }
     }
   })
-  it('each rocket leaves the back on its beat, comes in on a straight line at one pace for its last frames with its light lit, and its nose is on its place on its contact; the third goes on into the floor', () => {
+  it('each rocket leaves the back on its beat, comes in on a straight line at one pace for its last frames with its light lit, and its nose is on its place on its contact; none is drawn on a frame after its contact', () => {
     const R = ROUND_ONE.rockets
     R.shots.forEach((shot, i) => {
       const lands = at(shot.lands), leaves = at(shot.leaves), pod = pointOf(one.stand(leaves), R.pod[0], R.pod[1], R.pod[2])
@@ -188,6 +236,7 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
         expect(one.fire(n).filter((x) => x.kind === 'glow' && Math.hypot(x.at.x - p.x, x.at.y - p.y, x.at.z - p.z) < 1e-6).length).toBe(1)
         expect(one.fire(n).filter((x) => x.kind === 'bar').length).toBeGreaterThanOrEqual(5)
       }
+      expect(shot.ends).toBeUndefined()
       const end = lands + (shot.ends?.frames ?? 0)
       if (shot.ends) { const p = one.nose(i, end)!; expect(Math.hypot(p.x - shot.ends.x, p.y - shot.ends.y, p.z)).toBeLessThan(1e-9); for (let n = lands + 1; n <= end; n++) expect(one.nose(i, n)!.z).toBeLessThan(one.nose(i, n - 1)!.z) }
       expect(one.nose(i, end + 1)).toBeNull()
@@ -196,7 +245,7 @@ describe('the beating, round one: the machine of bars 9 to 12', () => {
       console.log(`PRINT rocket ${i + 1}, leaves ${leaves} from (${pod.x.toFixed(0)},${pod.y.toFixed(0)}) ${pod.z.toFixed(0)} up, contact ${lands}: ${rows.join('; ')}; none after ${end}`)
     })
     for (let n = at('9.1'); n < at(R.shots[0]!.leaves); n++) expect(one.fire(n).length).toBe(0)
-    for (let n = at(R.shots[2]!.lands) + R.shots[2]!.ends!.frames + 1; n <= at('13.1'); n++) expect(one.fire(n).length).toBe(0)
+    for (let n = at(R.shots[2]!.lands) + (R.shots[2]!.ends?.frames ?? 0) + 1; n <= at('13.1'); n++) expect(one.fire(n).length).toBe(0)
     for (let n = at('9.1'); n <= at('13.1'); n++) expect(one.fire(n).filter((x) => x.kind === 'ring' || x.kind === 'ball').length).toBe(0)
   })
   it('it walks down the line of the cannon, turns onto it in steps with the hatch shut, then the cannon comes up', () => {
@@ -348,7 +397,7 @@ describe('the beating, round one: what moves the hull where it stands', () => {
     expect(leant(at(S.lifts[1]))).toBeNull()
   })
   it('as the slam foot rises the hull rears back onto its hind legs, never easing, whole from the top of the rise through the fall and level on the blow: every shin ends on its ankle on every frame from the rise to the blow, and before the fall the knee of the hind leg on the side of the foot never turns 6 degrees or more in a frame', () => {
-    const up = at(S.rises), hit = at(S.lands), G = S.gives!, rows = S.weighs!, free = at(rows[rows.length - 1]![0])
+    const up = at(S.rises), hit = at(S.lands), G = S.gives!, free = up
     const end = new THREE.Vector3(), ankle = new THREE.Vector3(), a = new THREE.Quaternion(), b = new THREE.Quaternion()
     const part = (name: string): THREE.Object3D => f.look.object.getObjectByName(name)!
     let was: number | null = null
@@ -369,6 +418,61 @@ describe('the beating, round one: what moves the hull where it stands', () => {
     }
     expect(leant(hit)).toBeNull()
   })
+  it('the head parts only with its switch on: off, every stance of the round is the one of a table without the row; on, it opens from the frame the leg gathers over the frames of the row, is whole to the frame before the blow, is shut again within the frames of the row after it, and the hull tips as it does with the head shut', () => {
+    const A = S.gapes!, starts = at(S.tells) + S.looks!.turns + S.looks!.holds, hit = at(S.lands), from = at('9.1'), to = at('21.1') - 1
+    const bare = roundOne({ lay: { ...ROUND_ONE, slam: { ...S, gapes: undefined } } })
+    const all = (r: ReturnType<typeof roundOne>): string => { const h = createHash('sha256'); for (let n = from; n <= to; n++) h.update(JSON.stringify(r.stance(n))); return h.digest('hex') }
+    expect(GAPE.on).toBe(false)
+    const off = all(one), none = all(bare)
+    expect(off).toBe(none)
+    for (let n = from; n <= to; n++) expect(one.stance(n).states?.roar).toBeUndefined()
+    GAPE.on = true
+    try {
+      const on = all(one)
+      console.log(`PRINT stances ${from} to ${to}, sha256 first 16: switch off ${off.slice(0, 16)}, table without the row ${none.slice(0, 16)}, switch on ${on.slice(0, 16)}`)
+      expect(on).not.toBe(off)
+      expect(all(bare)).toBe(none)
+      for (let n = from; n <= to; n++) {
+        const wide = one.stance(n).states?.roar ?? 0
+        if (n <= starts || n >= hit + A.shuts - 1) { expect(wide).toBe(0); expect(JSON.stringify(one.stance(n))).toBe(JSON.stringify(bare.stance(n))); continue }
+        if (n < hit) expect(wide).toBeCloseTo(Math.min(1, (n - starts) / A.over), 9)
+        else expect(wide).toBeCloseTo(1 - (n - hit + 1) / A.shuts, 9)
+        const tip = one.stance(n).states!.tip!, shut = bare.stance(n).states?.tip ?? [0, 0]
+        expect(tip[0] + ROARS.bow * wide).toBeCloseTo(shut[0], 9)
+        expect(tip[1]).toBeCloseTo(shut[1], 9)
+      }
+      expect(starts + A.over).toBeLessThan(hit)
+      expect(one.stance(hit - 1).states!.roar).toBe(1)
+    } finally { GAPE.on = false }
+  })
+  it.skipIf(!lensOf)('with the head parting, from two frames after it is whole to the frame before the blow, no solid part of the machine lies between the lens and any of 65 points spread over the face of the cap, and the cap is turned toward the lens', () => {
+    const A = S.gapes!, starts = at(S.tells) + S.looks!.turns + S.looks!.holds, hit = at(S.lands)
+    const cap = f.look.object.getObjectByName('boss-button')!
+    const under = (o: THREE.Object3D): boolean => { let k: THREE.Object3D | null = o; while (k) { if (k === cap) return true; k = k.parent } return false }
+    const ray = new THREE.Raycaster(), rows: string[] = []
+    const hidden = (n: number): number => {
+      f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true)
+      const eye = new THREE.Vector3(...lensOf!(n)!.eye), list: THREE.Mesh[] = []
+      f.look.object.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh && shownOf(o) && solidOf(mesh) && !under(o) && mesh.geometry.type !== 'CircleGeometry' && mesh.geometry.type !== 'PlaneGeometry') list.push(mesh) })
+      const up = new THREE.Vector3(0, 0, 1).transformDirection(cap.matrixWorld), mid = new THREE.Vector3(0, 0, BTN.tall).applyMatrix4(cap.matrixWorld)
+      expect(up.dot(eye.clone().sub(mid).normalize())).toBeGreaterThan(0)
+      let hid = 0
+      for (let j = 0; j < 5; j++) for (let i = 0; i < 13; i++) {
+        const p = new THREE.Vector3(BTN.w * 0.9 * ((i + 0.5) / 13 - 0.5), BTN.h * 0.8 * ((j + 0.5) / 5 - 0.5), BTN.tall + 1.5).applyMatrix4(cap.matrixWorld)
+        const dir = p.clone().sub(eye), far = dir.length()
+        ray.set(eye, dir.normalize()); ray.far = far - 1
+        if (ray.intersectObjects(list, false).length > 0) hid++
+      }
+      return hid
+    }
+    for (let n = starts + A.over + 2; n < hit; n++) rows.push(`${n}: ${hidden(n)}`)
+    GAPE.on = true
+    try {
+      const open: string[] = []
+      for (let n = starts + A.over + 2; n < hit; n++) { const hid = hidden(n); open.push(`${n}: ${hid}`); expect(hid).toBe(0) }
+      console.log(`PRINT points of 65 on the cap's face hidden from the lens, head shut: ${rows.join('; ')}\nPRINT the same, head parting: ${open.join('; ')}`)
+    } finally { GAPE.on = false }
+  }, 120000)
   it('the hull rocks from the frame after the swing of the lid and on no frame before: tail down first, then nose down, then level', () => {
     const off = at(Q.glass) + Q.swing.length - 1, [back, , frames] = Q.rocks!
     for (let n = at('9.1'); n < off; n++) expect(leant(n)).toBeNull()
@@ -387,39 +491,7 @@ describe('the beating, round one: what moves the hull where it stands', () => {
     for (let n = at(rows[rows.length - 1]![0]); n <= at(ROUND_ONE.cannon.up); n++) expect(leant(n)).toBeNull()
   })
   it('with no place of him handed in, the stretches on which no solid point of the machine moves 1 or more from the frame before for longer than 8 frames are the ones listed here and no others', () => {
-    const solid = (mesh: THREE.Mesh): boolean => { const ms = Array.isArray(mesh.material) ? mesh.material : [mesh.material]; return !ms.every((q) => q.blending !== THREE.NormalBlending || !q.depthWrite) }
-    const shown = (o: THREE.Object3D): boolean => { let k: THREE.Object3D | null = o; while (k) { if (!k.visible) return false; k = k.parent } return true }
-    const meshes: THREE.Mesh[] = []
-    f.look.object.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh && mesh.geometry.getAttribute('position')) meshes.push(mesh) })
-    const was = meshes.map(() => new THREE.Matrix4()), seen = meshes.map(() => false), a = new THREE.Vector3(), b = new THREE.Vector3()
-    const counts = (mesh: THREE.Mesh): boolean => shown(mesh) && solid(mesh) && mesh.geometry.type !== 'CircleGeometry' && mesh.geometry.type !== 'PlaneGeometry'
-    const moved = (n: number): boolean => {
-      f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true)
-      let any = false
-      meshes.forEach((mesh, i) => {
-        const now = counts(mesh)
-        if (now !== seen[i]) any = true
-        else if (now && !any && !mesh.matrixWorld.equals(was[i]!)) {
-          if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
-          const box = mesh.geometry.boundingBox!
-          let bound = 0
-          for (let c = 0; c < 8; c++) { a.set(c & 1 ? box.max.x : box.min.x, c & 2 ? box.max.y : box.min.y, c & 4 ? box.max.z : box.min.z); bound = Math.max(bound, b.copy(a).applyMatrix4(was[i]!).distanceTo(a.applyMatrix4(mesh.matrixWorld))) }
-          if (bound >= 1) {
-            const p = mesh.geometry.getAttribute('position') as THREE.BufferAttribute
-            for (let j = 0; j < p.count && !any; j++) { a.fromBufferAttribute(p, j); if (b.copy(a).applyMatrix4(was[i]!).distanceTo(a.applyMatrix4(mesh.matrixWorld)) >= 1) any = true }
-          }
-        }
-        seen[i] = now; was[i]!.copy(mesh.matrixWorld)
-      })
-      return any
-    }
-    const from = at('9.1'), to = at('21.1') - 1, rests: [number, number][] = []
-    moved(from)
-    let still = 0
-    for (let n = from + 1; n <= to + 1; n++) {
-      if (n <= to && !moved(n)) still++
-      else { if (still > 8) rests.push([n - still, n - 1]); still = 0 }
-    }
+    const rests = stillRuns(f, (n) => one.pose(n, f.m as never), at('9.1'), at('21.1') - 1, 1).filter((r) => r[1] - r[0] + 1 > 8)
     console.log('the machine at rest longer than 8 frames, first to last frame: ' + rests.map((r) => `${r[0]} to ${r[1]} (${r[1] - r[0] + 1})`).join('; '))
     expect(rests).toEqual([[458, 500], [672, 685], [705, 713], [719, 742], [748, 771], [777, 786], [935, 1200], [1316, 1343], [1382, 1403], [1513, 1528], [1533, 1542], [1547, 1571], [1576, 1751]])
   }, 120000)
