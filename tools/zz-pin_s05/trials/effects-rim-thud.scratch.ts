@@ -1,4 +1,4 @@
-// scratch, unread, drawn in part only: would replace src/scenes/pinball/s05/effects.ts (md5 bbbe5b478963422279689e1dbbe6c130); under this line the trial as it stands in work; its trial words lapBlowsSeen, knockOnBat, gateSparksAfter, puffFarSide, burstHoleWider, tailNoBroaderThanHe and haloOnWingHop are in no committed switch file, so all seven are off
+// scratch, unread, drawn in part only: would replace src/scenes/pinball/s05/effects.ts (md5 bbbe5b478963422279689e1dbbe6c130); under this line the trial as it stands in work; its trial words lapBlowsSeen, knockOnBat, gateSparksAfter, puffFarSide, burstHoleWider, tailNoBroaderThanHe, haloOnWingHop and railHoldsHimTo708 are in no committed switch file, so all eight are off
 // PINBALL SCENE, THE COMET, the effects layer. The effects are the effects builder's (kit/fx.ts); this cell calls them, at the levels and ages
 // ../kit/s05-fx.ts gives for the frame. Each thing that breaks is its own call, so each is off alone by its switch (../kit/s05-shape.ts, Breaks).
 // A call the kit has not built yet draws nothing and need not change when it is built. What breaks and what pays (shards, the flash, the gold flood,
@@ -77,25 +77,44 @@ const FARPUFF = { word: 'puffFarSide', ahead: 0.9, far: 0.6 }
 const farPuffOn = (): boolean => (switches as Record<string, unknown>)[FARPUFF.word] === true
 // THE DOOR'S BURST IS KEPT FARTHER OFF HIS GLASS, a trial behind a word of its own (`word`), off unless a scene's switch file sets it true,
 // and read only where the kit's flash takes the distance: the flash on the leaf he strikes is kept `to` balls from his middle (the kit's
-// own number is a hair over his rim), so none of its orange lies in the upper part of his glass. Off: the call is as before.
+// own number is a hair over his rim), so none of its orange lies in the upper part of his glass. It is given only while he stands on the
+// leaf, to the frame after his last there: once the leaf has flung him the flash keeps the kit's own distance, so the wider hole's edge is never drawn as an arc round
+// him where he flies off with the flash still fading at the leaf. Off: the call is as before.
 const REACH = { word: 'burstHoleWider', to: 0.7 }
 const reachOn = (): boolean => (switches as Record<string, unknown>)[REACH.word] === true
 // HIS TAIL IN THE FLIGHT IS NO BROADER THAN HE, a trial behind a word of its own (`word`), off unless a scene's switch file sets it true:
-// from the ramp's throw to the door's blow the body of his fire is at the most `half` balls to a side at his glass, and the fire that
-// stands on him is at least the share `small` of the way to a coal, so the fire behind him is a tail narrower than his glass and not a
-// cloud wider than he. It is written into the kit's own two marks of that frame's fire after the kit has laid them (the kit's calls take
-// no breadth). Off: nothing is written.
-const TAIL = { word: 'tailNoBroaderThanHe', half: 0.6, small: 0.4, body: 'kitfx.body', coal: 'kitfx.little' }
+// from the ramp's throw to the door's blow two of the kit's own marks of that frame's fire are written anew after the kit has laid them
+// (the kit's calls take neither). In the rough pass's mark the tongues of his fire are no fatter than `slim` times their own breadth (the
+// rough pass draws fewer of them and fattens each), so the fire behind him is a tail narrower than his glass and not a cloud wider than
+// he. In the mark that cuts his fire away where it comes nearer the lens than he, the cut begins `far[0]` balls nearer the lens than his
+// middle and is whole at `far[1]`, so a tail that streams toward the lens is not cut to a stub half a ball behind him. Off: nothing is
+// written.
+const TAIL = { word: 'tailNoBroaderThanHe', slim: 1, far: [3, 8] as const, rough: 'kitfx.cheap', cut: 'kitfx.back' }
 const tailOn = (): boolean => (switches as Record<string, unknown>)[TAIL.word] === true
 // HE IS FOUND ON THE SHORT HOP BETWEEN TWO WINGS, a trial behind a word of its own (`word`), off unless a scene's switch file sets it true,
 // and read only with the wings' light and the pale ball on, on a take that carries both of the names here: from the wing's catch named
-// `after` to the one named `before`, where one wing bats him and the other takes him a few frames later, the halo that stands round his
-// glass on a wing goes with him through the air at `level` of it, outside his rim, and the wing that takes him begins its own at no
-// less. Neither his glass nor the floor under him is changed. Off: no halo in the air.
-const HOP = { word: 'haloOnWingHop', after: 'doorCatch.4', before: 'doorCatch.5', level: 0.7 }
+// `after` to the one named `before`, where one wing bats him and the other takes him a few frames later, a halo goes with him through
+// the air, outside his rim, and the wing that takes him begins its own at no less than `level` of it. In the air it is no ring: it lies about the middle of his glass at `size`, softened by `soft` (the kit's own wash: a light that
+// rises from his rim outward and dies, with no edge at his rim), so nothing of it and no orange of it comes inside his rim; its level
+// comes up to `most` over the hop's first `rise` frames and falls over its last, so nothing of it starts or ends at full. Neither his
+// glass nor the floor under him is changed. Off: no halo in the air.
+const HOP = { word: 'haloOnWingHop', after: 'doorCatch.4', before: 'doorCatch.5', level: 0.7, most: 2, size: 1.4, soft: 0.35, rise: 2 }
 const hopOn = (): boolean => (switches as Record<string, unknown>)[HOP.word] === true
 // Whether whole frame `m` lies in that hop: between the two catches, and he on no wing.
 const inHop = (m: number): boolean => has(HOP.after) && has(HOP.before) && m > at(HOP.after) && m < at(HOP.before) && spanTake.ballAt(m).st !== 'door'
+// How far the halo in the air has grown at frame `n` of that hop, 0 to 1: up from the hop's first whole frame, down to the catch that ends it.
+const hopShare = (n: number): number => {
+  const m = Math.floor(n + 1e-6)
+  let first = m
+  while (first > m - WINGS.far && inHop(first - 1)) first--
+  return Math.max(0, Math.min(1, (n - first + 1) / HOP.rise, (at(HOP.before) - n) / HOP.rise))
+}
+// HIS FIRE'S ROOT IS NARROW WHERE THE RAIL HOLDS HIM, read behind the word that holds him on the rail to the cut (`word`, off unless a
+// scene's switch file sets it true): on the last whole frame before the cut named `cut`, where he hangs under the rail in the drain's
+// narrow lane, the body of his fire is at the most `half` balls to a side at his glass (a third of his breadth in all), written into the
+// kit's own mark of that frame's fire after the kit has laid it. Off: nothing is written.
+const ROOT = { word: 'railHoldsHimTo708', cut: EV.cutRide, half: 0.16, body: 'kitfx.body' }
+const rootOn = (n: number): boolean => (switches as Record<string, unknown>)[ROOT.word] === true && has(ROOT.cut) && n >= at(ROOT.cut) - 1 && n < at(ROOT.cut)
 // HIS LIGHT WHILE THE PLATE OVER THE DOORS HIDES HIM (ruling T125 ii), a trial behind a word of its own (`word`), read only with the climb's
 // trial on: a tongue of his flame upright over `tongue` (levels by frame, from `lead` frames before the first glass floor's name), its
 // middle on his crown or `over` balls above the plate's edge,
@@ -458,8 +477,13 @@ export const draw: Draw = (a, out) => {
     // The tail no broader than he (see TAIL): in the flight alone, written into the kit's two marks of this frame.
     if (tailOn() && !tower && flown >= 0 && n < spanTake.frameOf(EV.blow)) for (const it of out) {
       const v = (it as { v?: number[] }).v
-      if (v && it.id === TAIL.body) v[2] = Math.min(v[2]!, TAIL.half)
-      if (v && it.id === TAIL.coal) v[0] = Math.max(v[0]!, TAIL.small)
+      if (v && it.id === TAIL.rough && v.length > 5) v[5] = Math.min(v[5]!, TAIL.slim)
+      if (v && it.id === TAIL.cut && v.length > 4) { v[3] = TAIL.far[0]; v[4] = TAIL.far[1] }
+    }
+    // His fire's root narrow where the rail holds him (see ROOT).
+    if (rootOn(n)) for (const it of out) {
+      const v = (it as { v?: number[] }).v
+      if (v && it.id === ROOT.body) v[2] = Math.min(v[2]!, ROOT.half)
     }
   }
   // His light while the plate hides him (see PLATE): the tongue is rooted on his crown, or at the plate's upper edge as the lens sees it on
@@ -536,7 +560,7 @@ export const draw: Draw = (a, out) => {
     const f = spanTake.frameOf(EV.blow), p = spanTake.ballAt(f), w = wayOf(f), L = CLIMB.leaf, wl = Math.hypot(w.x, w.y) || 1
     // On the batted way the flash is ON the contact: the leaf's face before him on his way, at his middle's height (not up at the leaf's top).
     const edge = slung() ? { x: p.x + (w.x / wl) * STAND.off, y: p.y + (w.y / wl) * STAND.off, z: p.z } : { x: p.x + (w.x / wl) * L.ahead, y: p.y + (w.y / wl) * L.ahead, z: p.z + L.up }
-    kit.blow(out, { id: BLOW_ID + CLIMB.id + 2, at: edge, age: slung() ? heldAge(n, f) : n - f, size: slung() ? (hardOn() ? HARD.strike : STAND.strike) : L.size, level: CLIMB.level, light: L.light, ...(slung() ? { clear: [b], ...(reachOn() ? { clearTo: REACH.to } : {}) } : {}) })
+    kit.blow(out, { id: BLOW_ID + CLIMB.id + 2, at: edge, age: slung() ? heldAge(n, f) : n - f, size: slung() ? (hardOn() ? HARD.strike : STAND.strike) : L.size, level: CLIMB.level, light: L.light, ...(slung() ? { clear: [b], ...(reachOn() && n < f + standOf(f) + 1 ? { clearTo: REACH.to } : {}) } : {}) })
     // On the way on which the door bats him: sparks out of that place too, on the strike's frame and the frames after.
     if (slung()) kit.sparks(out, { id: BLOW_ID + 22, at: edge, age: n - f, quick: SLING.quick, size: hardOn() ? HARD.sparks : SLING.sparks, clear: SLING.clear, frames: SLING.gone + standOf(f) })
     kit.dust(out, { id: BLOW_ID + CLIMB.id + 3, from: { x0: edge.x - L.wide, x1: edge.x + L.wide, y: edge.y, z: edge.z }, age: n - f, level: L.dust, grit: true, frames: L.frames, drop: L.up + 0.5 })
@@ -628,7 +652,10 @@ export const draw: Draw = (a, out) => {
     kit.glassRing(out, { ball, k: WINGS.rim * k })
   }
   // The halo goes with him through a short hop between two wings (see HOP).
-  if (slung() && wingsOn() && paleOn() && hopOn() && b.st !== 'door' && inHop(Math.floor(n + 1e-6))) kit.blow(out, { id: BLOW_ID + PALE.id, at: { x: b.x, y: b.y, z: b.z + 0.5 }, age: 0, size: PALE.halo, level: PALE.level * HOP.level, light: 0, around: true })
+  if (slung() && wingsOn() && paleOn() && hopOn() && b.st !== 'door' && inHop(Math.floor(n + 1e-6))) {
+    const k = hopShare(n)
+    kit.blow(out, { id: BLOW_ID + PALE.id, at: { x: b.x, y: b.y, z: b.z }, age: 0, size: HOP.size, level: PALE.level * HOP.most * k, light: 0, around: true, wash: HOP.soft })
+  }
   if (slung() && lastThrow() >= 0) {
     const f = lastThrow(), p = spanTake.ballAt(f), w = wayOf(f + 1), wl = Math.hypot(w.x, w.y) || 1, t = n - f
     const leaf = { x: p.x - (w.x / wl) * SLING.behind, y: p.y - (w.y / wl) * SLING.behind, z: p.z }
