@@ -414,6 +414,32 @@ describe('the room on the cut of 53 bars', () => {
     expect((room.roomRocksAt(first('14.2+') + 3) ?? []).length).toBeLessThanOrEqual(44)
     expect(room.roomRocksAt(first('16.4'))).toBeUndefined()
   })
+
+  it('the rule that no rock hangs between the lens and him has a switch of its own: on as the file stands, and off every rock is handed on whole', () => {
+    expect(room.ROOM_SIGHT).toEqual({ on: true, clear: 50, whole: 130 })
+    const n = first('33.1') + 4, list: { v: number[] }[] = []
+    room.roomShapes({ n, scene: n, seq: 'n4' } as unknown as Parameters<RoomFile['roomShapes']>[0], list as never)
+    const v = [...list[list.length - 1]!.v]
+    const whole = room.roomStateAt(n, v[1], v.slice(10, 10 + room.ROOM_IDS.length)).rocks!
+    expect(whole.length).toBeGreaterThanOrEqual(2)
+    // He and a lens are set by hand, his light on: the first rock hangs half way on the line from the lens's eye to him.
+    const r = whole[0]!, he = [r.x - 300, r.y + 200, 40]
+    v.splice(2, 8, he[0]!, he[1]!, he[2]!, 1, 2 * (r.x - 960) - (he[0]! - 960), 2 * (540 - r.y) - (540 - he[1]!), 2 * r.z - he[2]!, 1)
+    const posed = (): { size: readonly number[] }[] => {
+      let got: { rocks?: { size: readonly number[] }[] } = {}
+      const body = { userData: { room: { pose: (state: typeof got) => { got = state } } } }
+      ;(room.parts[room.ROOM_PART]!.pose as unknown as (o: unknown, s: unknown, ctx: unknown) => void)(body, { v }, { time: n / clock.GRID.fps, light: () => undefined })
+      return got.rocks!
+    }
+    const on = posed()
+    expect(on.length).toBe(whole.length)
+    expect(on[0]!.size).toEqual([0, 0, 0])
+    expect(on.every((x, i) => x.size[0]! <= whole[i]!.size[0])).toBe(true)
+    const rule = room.ROOM_SIGHT as { on: boolean }
+    rule.on = false
+    try { expect(posed()).toEqual(whole) } finally { rule.on = true }
+    expect(posed()).toEqual(on)
+  })
 })
 
 describe('the crust under tipped slabs, a trial behind its own switch', () => {

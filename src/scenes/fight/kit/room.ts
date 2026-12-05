@@ -1648,12 +1648,14 @@ function reading(NEW: boolean, C: typeof clock) {
 
   // NOTHING HANGS BETWEEN THE LENS AND HIM. A rock that would hang on the line from the eye of the frame's lens to him is drawn smaller the nearer it is to
   // that line, and not at all within `clear` pixels of it; from `whole` pixels on it is whole. Without a lens cell or without him nothing is changed.
-  const ROOM_SIGHT = { clear: 50, whole: 130 } as const
+  // It has a switch of its own: with `on` false every rock is handed on whole, whatever the lens.
+  const ROOM_SIGHT = { on: true, clear: 50, whole: 130 } as const
   function roomEye(at: At): [number, number, number, number] {
     const pose: CameraPose | null = LENSES[`../${FOLDERS[at.seq]}/lens.ts`]?.lens?.(at) ?? null
     return pose ? [pose.eye[0], pose.eye[1], pose.eye[2], 1] : [0, 0, 0, 0]
   }
   function inSight(rocks: readonly RoomRock[], eye: readonly number[], he: readonly number[]): RoomRock[] {
+    if (!ROOM_SIGHT.on) return [...rocks]
     const hx = he[0]! - 960, hy = 540 - he[1]!, hz = he[2]!
     const dx = hx - eye[0]!, dy = hy - eye[1]!, dz = hz - eye[2]!, long = dx * dx + dy * dy + dz * dz
     return rocks.map((r) => {
