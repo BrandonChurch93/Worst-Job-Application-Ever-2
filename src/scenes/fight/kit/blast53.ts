@@ -71,7 +71,7 @@ function along(keys: readonly Key[], n: number, at: (place: string) => number): 
 // On each hit of bar 46 (the clock's map of the track: 46.1, 46.1+, 46.3+, 46.4, 46.4+) within `up` frames and gone again over `down`:
 // the ball `more` larger, jolted `kick` of the way toward him, the bands `wide` wider and stronger. The machine's band is TWICE as thick from
 // 46.3+ (one band, no braid); his is doubled on 49.1+ (the plan's row); each within JOLT frames.
-const BAND = { core: 14, light: 2.2, k: 0.4, run: 0.5, hits: ['46.1', '46.1+', '46.3+', '46.4', '46.4+'], up: 2, down: 16, more: 0.5, kick: 0.05, wide: 0.35, twice: 2 } as const
+export const BAND = { core: 14, light: 2.2, k: 0.4, run: 0.5, hits: ['46.1', '46.1+', '46.3+', '46.4', '46.4+'], up: 2, down: 16, more: 0.5, kick: 0.05, wide: 0.35, twice: 2 } as const
 // The band of the carried bars (the finish cell's SHEATH), which bar 50 begins with, flared by its first break: the join.
 const CARRIED = { half: 110, core: 26, k: 0.55, flare: { wider: 0.35, stronger: 0.6 }, open: 0.55, head: 22, deep: 0.4 } as const
 const JOLT = 3

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLAST, beamsOfBlast, MOST, THICK, WAYS, WHITE, type Clock } from '../src/scenes/fight/kit/blast53'
+import { BAND, BLAST, beamsOfBlast, MOST, THICK, WAYS, WHITE, type Clock } from '../src/scenes/fight/kit/blast53'
 
 // A clock of the test's own, shaped as the clock of 53 bars is: bar 46 begins on scene frame 4686, a beat is 28.575 frames, 60 a second.
 // The cell that calls the function hands in the true clock; here only the order and the spacing of the places matter.
@@ -29,9 +29,12 @@ describe('the beams of bars 46 to 49 under the clock of 53 bars (the finish help
     }
   })
   it('bears the ball halfway, lets it gain on him evenly to 46.3+, slams it on to his fists on 46.4, holds it there to 48.1 and lays it on the hull from 48.3 to the hit', () => {
-    // It is born halfway: his beam and the machine's, each ending in it, are as long (but for the jolt of the hit it is born on).
-    const born = v(at('46.1'))
-    expect(Math.abs(far(born, MID, born, HIS) - far(born, MID, born, ITS))).toBeLessThan(0.12 * (far(born, MID, born, HIS) + far(born, MID, born, ITS)))
+    // It is born halfway but for the jolt of the hit it is born on: on a hit's own frame the ball stands half the hit's kick nearer his
+    // hands, so the machine's beam, ending in it, is longer than his by the kick's share of the two together, to six places. The kick
+    // itself is held: no more than a twentieth of the way between them.
+    const born = v(at('46.1')), mine = far(born, MID, born, HIS), theirs = far(born, MID, born, ITS)
+    expect(theirs - mine).toBeCloseTo(BAND.kick * (theirs + mine), 6)
+    expect(BAND.kick).toBeLessThanOrEqual(0.05)
     // Between the hits it comes nearer his hands by the same length each frame, and on 46.3+ it stands the lunge's 70 off them.
     const off = (n: number): number => far(v(n), MID, v(n), HIS)
     // (Even with his hands held still: his own step back before 46.3 is acting's and is not this layer's.)
