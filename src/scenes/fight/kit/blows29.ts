@@ -9,7 +9,7 @@
 // point from its own measures). Where the plan's row gives a measured place it stands in until then; where it gives none, NOTHING is drawn
 // for that contact: no place is guessed here.
 import type { Shape } from '../../../stage/types'
-import { SEEN_SMALL, STRIKE, lightsOf, seenBy, shapeOf, shotsOf, type Strike } from './beams'
+import { CHIPS, SEEN_SMALL, STRIKE, lightsOf, seenBy, shapeOf, shotsOf, type Strike } from './beams'
 
 export interface Place { x: number; y: number; z: number }
 export interface Clock { at: (place: string) => number; fps: number }
@@ -55,33 +55,35 @@ export const EVEN_ID = { blast: 'fight-even-blast', palms: 'fight-even-palms', s
 //   29.1  the flying uppercut under the leaned chin: the chin as the machine's owner measured it (STATED to me).
 //   29.3+, 29.4, 29.4+  the three fists on the leaned helm beside the eye: no place in the row.
 //   30.2+ the kick in the eye: no place in the row.
-//   31.4+ the rocket on his crossed forearms: where the two bodies' owners have it (STATED to me).
+//   31.4+ the rocket on his crossed forearms: where the two bodies' owners have it (STATED to me). Its sparks are out within 8 frames.
 //   32.1  he meets the pillar and it stops half of him: the flash at his height on the pillar; no place in the row. He comes to it
 //         backward, to the left along the page's width (the row's own way).
-//   32.4+ the sole on him: as the machine's owner measured it (STATED to me). The white stands where the cell says the contact is on
-//         each of its two frames, so it goes down with the sole and with him.
+//   32.4+ the sole on him: as the machine's owner measured it (STATED to me). The light lies ON THE FLOOR there (`floor` px over it),
+//         whatever height is handed in, so none of it stands above him; on the page it stands where the cell says the contact is on
+//         each of its two frames.
 //   34.2+ the barrel across his chest; 34.3 the tear at the pivot: no place in the row.
 // THE THREE FISTS GROW: the white of each is `GROW` times as wide as the white of the fist before it, on both of its frames, so the
 // third reads as the hardest (PICKED; to be set on a strip in motion). `flash` in a row: its white's two sizes, in place of the small one.
 export const GROW = 4 / 3
 const grown = (times: number): readonly [number, number] => [SEEN_SMALL[0] * GROW ** times, SEEN_SMALL[1] * GROW ** times]
-interface Row { on: string; him: boolean; frames?: number; flash?: readonly [number, number]; way: readonly [number, number]; stand: Place | null }
+interface Row { on: string; him: boolean; frames?: number; flash?: readonly [number, number]; floor?: number; way: readonly [number, number]; stand: Place | null }
 export const ROWS: readonly Row[] = [
   { on: '29.1', him: false, way: [0, -1], stand: { x: 734, y: 538, z: 179 } },
   { on: '29.3+', him: false, frames: 12, flash: grown(0), way: [1, 0], stand: null },
   { on: '29.4', him: false, frames: 12, flash: grown(1), way: [1, 0], stand: null },
   { on: '29.4+', him: false, frames: 12, flash: grown(2), way: [1, 0], stand: null },
   { on: '30.2+', him: false, way: [1, 0], stand: null },
-  { on: '31.4+', him: true, way: [-0.82, -0.57], stand: { x: 483, y: 308, z: 115 } },
+  { on: '31.4+', him: true, frames: 8, way: [-0.82, -0.57], stand: { x: 483, y: 308, z: 115 } },
   { on: '32.1', him: true, way: [-1, 0], stand: null },
-  { on: '32.4+', him: true, way: [0, 1], stand: { x: 470, y: 527, z: 89 } },
+  { on: '32.4+', him: true, floor: 2, way: [0, 1], stand: { x: 470, y: 527, z: 89 } },
   { on: '34.2+', him: true, way: [-1, 0], stand: null },
   { on: '34.3', him: false, way: [1, 0], stand: null }
 ]
 // How far off a blow's `from` is laid along its way: of no weight (only the way counts).
 const OFF = 100
-// A KNOCK's way where nothing says it: as the volley flies, from the machine's side (PICKED).
-export const KNOCK = { way: [-0.82, -0.57] } as const
+// A KNOCK's way where nothing says it: as the volley flies, from the machine's side (PICKED). It bursts on the floor by him, so what it
+// throws up is chips of the floor in the floor's grey, as the rockets of bar 11 throw them, and they are down within `frames` frames.
+export const KNOCK = { way: [-0.82, -0.57], frames: 8, chips: CHIPS.grey } as const
 // THE BLAST OF 33.4 (ONE, from both palms, across the floor into the thigh plate of the leg the machine stands on). The light between
 // his hands grows from `from` until the ball leaves, `r` px in radius and `k` strong, first to last (smaller than the gathering of bar
 // 45: a hand blast, not the finish), and is gone within `gone` frames of that. The ball (his hand shot, as the kit has it) leaves his
@@ -119,14 +121,14 @@ export function lightsOfEven(n: number, clock: Clock, who: Who = {}, on: boolean
     const given = who.at?.[row.on], at = given ?? row.stand
     if (!at) continue
     const from = given?.from ?? { x: at.x - row.way[0] * OFF, y: at.y - row.way[1] * OFF }
-    strikes.push({ frame: f(row.on), x: at.x, y: at.y, z: at.z, from, him: row.him, frames: row.frames, flash: row.flash ?? SEEN_SMALL })
+    strikes.push({ frame: f(row.on), x: at.x, y: at.y, z: row.floor ?? at.z, from, him: row.him, frames: row.frames, flash: row.flash ?? SEEN_SMALL })
   }
   // THE KNOCKS: a rocket that moves him is a blow on him: its white carries no lamp and is small on its frame. It travels from its
   // burst toward him; where neither a `from` nor his middle is handed in, the way the volley comes (PICKED, the rocket's row).
   for (const k of who.knocks ?? []) {
     const far = who.he ? Math.hypot(who.he.x - k.x, who.he.y - k.y) : 0
     const way = who.he && far > 1e-6 ? [(who.he.x - k.x) / far, (who.he.y - k.y) / far] : KNOCK.way
-    strikes.push({ frame: k.frame, x: k.x, y: k.y, z: k.z, from: k.from ?? { x: k.x - way[0]! * OFF, y: k.y - way[1]! * OFF }, him: true, flash: SEEN_SMALL })
+    strikes.push({ frame: k.frame, x: k.x, y: k.y, z: k.z, from: k.from ?? { x: k.x - way[0]! * OFF, y: k.y - way[1]! * OFF }, him: true, frames: KNOCK.frames, chips: KNOCK.chips, flash: SEEN_SMALL })
   }
   const out: Shape[] = lightsOf(n, fps, strikes, seen)
 

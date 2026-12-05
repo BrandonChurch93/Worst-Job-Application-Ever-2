@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BLOW_ID, PART, SEEN_SMALL, STRIKE } from '../src/scenes/fight/kit/beams'
+import { BLOW_ID, CHIPS, PART, SEEN_SMALL, STRIKE } from '../src/scenes/fight/kit/beams'
 import { BLAST, EVEN, EVEN_ID, EYE, GROW, KNOCK, ROWS, SHOES, lightsOfEven, type Clock, type Who } from '../src/scenes/fight/kit/blows29'
 
 // A clock that counts as the 53-bar clock counts (a bar of 114.3 frames from bar 5, a beat of a quarter of it, '+' half a beat on); the
@@ -28,7 +28,7 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     const lit = new Set<number>()
     for (let n = at('29.1') - 30; n < at('35.1') + 30; n++) if (all(n).length) lit.add(n)
     const due = new Set<number>()
-    for (const on of ['29.1', '31.4+', '32.4+']) for (let t = 0; t < STRIKE.sparks.frames; t++) due.add(at(on) + t)
+    for (const on of ['29.1', '31.4+', '32.4+']) for (let t = 0; t < (ROWS.find((r) => r.on === on)!.frames ?? STRIKE.sparks.frames); t++) due.add(at(on) + t)
     expect([...lit].sort((a, b) => a - b)).toEqual([...due].sort((a, b) => a - b))
   })
   it('lights a contact on its frame and the next, at its place, with sparks for their life, as a shape of its own name drawn by the beams part', () => {
@@ -61,12 +61,12 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(all(at('34.3'), { at: { '34.3': { x: 640, y: 700, z: 110 } } }).find((s) => s.id === BLOW_ID + 0)!.v.length).toBe(LENGTH)
   })
   it('takes each place from the owners when it is handed in, and the way the blow comes from', () => {
-    const v = all(at('32.4+'), { at: { '32.4+': { x: 400, y: 500, z: 77, from: { x: 300, y: 500 } } } })[0]!.v
+    const v = all(at('31.4+'), { at: { '31.4+': { x: 400, y: 500, z: 77, from: { x: 300, y: 500 } } } })[0]!.v
     expect(v.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 400, 500, 77])
     expect(v[SPARKS + 6]).toBeCloseTo(0, 6)
     // The row's own place when none is handed in: the sole comes from straight above, which on the page is from up it.
     const row = all(at('32.4+'))[0]!.v
-    expect(row.slice(WHITE_AT, WHITE_AT + 4)).toEqual([1, 470, 527, 89])
+    expect(row.slice(WHITE_AT, WHITE_AT + 3)).toEqual([1, 470, 527])
     expect(row[SPARKS + 6]).toBeCloseTo(Math.PI / 2, 6)
   })
   it('lights the rockets that move him at the frame and place handed in, on him without a lamp, and no rocket that is not handed in', () => {
@@ -81,7 +81,11 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(all(a + 2, who)[0]!.v[WHITE_AT]).toBe(0)
     // It travels from its burst toward him (here to the left), so its sparks leave up and down the page.
     expect(Math.abs(Math.cos(first[0]!.v[SPARKS + 6]!))).toBeCloseTo(1, 6)
-    expect(all(a + STRIKE.sparks.frames, who)).toEqual([])
+    // What it throws up is chips of the floor in the floor's grey, down within 8 frames.
+    expect(first[0]!.v.slice(LENGTH + 4)).toEqual([...CHIPS.grey])
+    expect(KNOCK.frames).toBeLessThanOrEqual(8)
+    expect(all(a + KNOCK.frames - 1, who).length).toBe(1)
+    expect(all(a + KNOCK.frames, who)).toEqual([])
     const second = all(b, who)
     expect(second.length).toBe(1)
     expect(second[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 4)).toEqual([560, 352, 0])
@@ -90,15 +94,25 @@ describe('the light of the blows of bars 29 to 34 (the finish helper)', () => {
     expect(all(a, { knocks: [{ frame: a, x: 610, y: 400, z: 0 }] }).length).toBe(1)
     expect(Math.hypot(KNOCK.way[0], KNOCK.way[1])).toBeCloseTo(1, 2)
   })
-  it('lights the pillar where he meets it on 32.1, and lets the white of the sole go where the contact goes on its second frame', () => {
+  it('lights the pillar where he meets it on 32.1, and lays the light of the sole on the floor where the contact is on the page, on each of its two frames', () => {
     const p = at('32.1'), s = at('32.4+')
     expect(all(p)).toEqual(all(p, {}))
     const who = (y: number, z: number): Who => ({ at: { '32.1': { x: 300, y: 180, z: 120 }, '32.4+': { x: 470, y, z } } })
     const hit = all(p, who(527, 89)).find((x) => x.v[WHITE_AT + 1] === 300)!
     expect(hit.v.slice(WHITE_AT, WHITE_AT + 5)).toEqual([1, 300, 180, 120, SEEN_SMALL[0]])
     expect(hit.v[LENGTH]).toBe(1)
-    expect(all(s, who(527, 89))[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 5)).toEqual([470, 527, 89, SEEN_SMALL[0]])
-    expect(all(s + 1, who(531, 40))[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 5)).toEqual([470, 531, 40, SEEN_SMALL[1]])
+    const floor = ROWS.find((r) => r.on === '32.4+')!.floor!
+    expect(floor).toBeLessThanOrEqual(4)
+    expect(all(s, who(527, 89))[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 5)).toEqual([470, 527, floor, SEEN_SMALL[0]])
+    expect(all(s + 1, who(531, 40))[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 5)).toEqual([470, 531, floor, SEEN_SMALL[1]])
+    // The sparks leave from the floor too, and with nothing handed in the row's own place lies on the floor as well.
+    expect(all(s, who(527, 89))[0]!.v[SPARKS + 3]).toBe(floor)
+    expect(all(s)[0]!.v.slice(WHITE_AT + 1, WHITE_AT + 4)).toEqual([470, 527, floor])
+    // The sparks of the rocket on his arms are out within 8 frames; no other row but the three fists is cut short.
+    const r = at('31.4+')
+    expect(all(r + 7).length).toBe(1)
+    expect(all(r + 8)).toEqual([])
+    expect(ROWS.filter((x) => x.frames !== undefined).map((x) => [x.on, x.frames])).toEqual([['29.3+', 12], ['29.4', 12], ['29.4+', 12], ['31.4+', 8]])
   })
   it('shows the three fists of bar 29 each on its own kick, with a gap before the next touch', () => {
     const who = { at: FISTS }
