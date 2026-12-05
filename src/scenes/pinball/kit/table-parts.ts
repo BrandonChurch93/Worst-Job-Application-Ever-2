@@ -533,7 +533,14 @@ export const wingThin = (n: number): boolean => {
 // turn is not touched.
 // THE WING GONE (T131 fv, T131 hi 6; switch wingGone). On `gone` the marked wing leaves its last clamp: it flies off as a wing torn away
 // flies (RIPPED), from where it hung, falls and lies, and the door turns on with three wings and a gap where it stood.
-export const WEAR = { bent: 'wingBent', hangs: 'wingHangs', cap: 'capOff', gone: 'wingGone', gold: 'goldStrike', square: 13 * DEG, tip: 7 * DEG, shares: [0.6, 1], droop: 9 * DEG, kick: 10 * DEG, more: 1.5, most: 34 * DEG, beat: 0.6, die: 14, over: 4, behind: 45 * DEG, home: 9 * DEG, rise: 15, side: [-3.2, 1.6] as [number, number], slow: 2.5, fall: 900, tumble: 0.42 }
+// TORN, NOT LIFTED OFF. It does not leave as a pane held upright. For `held` frames, the
+// name's own and the next, it is still on the post by its upper clamp alone: the blow swings its outer end round the post the way the door
+// was turning (`yaw` a frame) and kicks its foot out the same way (`roll` a frame), so it is seen breaking at the hub, hinge side last.
+// Then the clamp lets go: it goes on from where it is, sideways with the speed that swing gave it, dying by `drag` a frame, and `lift`
+// upward, falls, and keeps both turns (the second pair of `yaw` and `roll`), so that its face, its edge and its ends show by turns, until it lies
+// flat. A stump of it stays on the post: the wing's own glass drawn once more at `stump` of its length, its broken end cut aslant by
+// `slant` pixels of length for each pixel of height, turning with the door.
+export const WEAR = { bent: 'wingBent', hangs: 'wingHangs', cap: 'capOff', gone: 'wingGone', gold: 'goldStrike', square: 13 * DEG, tip: 7 * DEG, shares: [0.6, 1], droop: 9 * DEG, kick: 10 * DEG, more: 1.5, most: 34 * DEG, beat: 0.6, die: 14, over: 4, behind: 45 * DEG, home: 9 * DEG, rise: 15, side: [-3.2, 1.6] as [number, number], slow: 2.5, fall: 900, tumble: 0.42, held: 2, yaw: [0.4, 0.17] as [number, number], roll: [0.3, 0.38] as [number, number], lift: 4.5, drag: 0.1, stump: 0.3, slant: 0.13 }
 /** The marked wing, 0 to 3, or -1 on a take that names no mark. */
 const wornWing = (): number => {
   const name = [WEAR.gold, WEAR.gone, WEAR.hangs, WEAR.bent].find((x) => has(x))
@@ -592,7 +599,14 @@ const wearOf = (n: number, losing: boolean): number[] | undefined => {
   const wing = wornWing()
   const capSince = cap >= 0 ? (n - Math.floor(at(WEAR.cap) + 1e-6)) / take.fps : -1
   // The wing gone: no mark is left to stand on it; the cap's own tale goes on.
-  if (lost) return [wing, 0, 0, 0, 0, capSince, 1]
+  // Behind the 1: the way its outer end is swung as it tears (1: the way the wings' angle grows), the way the door last turned before it.
+  if (lost) {
+    const from = Math.floor(at(WEAR.gone) + 1e-6)
+    const back = has(WEAR.hangs) ? Math.floor(at(WEAR.hangs) + 1e-6) : from - take.fps
+    let way = 1
+    for (let g = from; g > back; g--) { const step = doorTurn(g) - doorTurn(g - 1); if (Math.abs(step) > 1e-6) { way = step > 0 ? -1 : 1; break } }
+    return [wing, 0, 0, 0, 0, capSince, 1, way]
+  }
   const share = bent >= 0 ? WEAR.shares[bent] ?? 1 : 0
   let droop = 0
   let swing = 0
@@ -738,9 +752,10 @@ const wingOf = (glass: THREE.BufferGeometry, k: number): THREE.BufferGeometry =>
   g.boundingBox = glass.boundingBox
   return g
 }
-interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh; tones?: THREE.BufferGeometry[]; solid?: THREE.BufferGeometry; clear?: THREE.BufferGeometry; thin?: THREE.BufferGeometry; own?: THREE.BufferGeometry }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[]; cap?: { solid: THREE.Mesh; whole: THREE.BufferGeometry; less: THREE.BufferGeometry; off: THREE.Group } }
+interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh; tones?: THREE.BufferGeometry[]; solid?: THREE.BufferGeometry; clear?: THREE.BufferGeometry; thin?: THREE.BufferGeometry; own?: THREE.BufferGeometry }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[]; stump?: THREE.Mesh; cap?: { solid: THREE.Mesh; whole: THREE.BufferGeometry; less: THREE.BufferGeometry; off: THREE.Group } }
 const WING_MID = [(OLD_DOOR.post + 4 + OLD_DOOR.reach) / 2, OLD_DOOR.foot + OLD_DOOR.tall / 2]
 const rip = { q: new THREE.Quaternion(), z: new THREE.Vector3(0, 0, 1), axis: new THREE.Vector3(), mid: new THREE.Vector3() }
+const tear = { d: new THREE.Vector3(), at: new THREE.Vector3(), was: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), s: new THREE.Matrix4(), one: new THREE.Vector3(1, 1, 1) }
 const wear = { d: new THREE.Vector3(), t: new THREE.Vector3(), p: new THREE.Vector3(), at: new THREE.Vector3(), q: new THREE.Quaternion(), r: new THREE.Quaternion() }
 const whirling = new WeakMap<THREE.Object3D, Whirling>()
 const whirl: PartMaker = {
@@ -832,6 +847,18 @@ const whirl: PartMaker = {
       o.add(holder)
       loose.push(holder)
     }
+    // The stump the gone wing leaves on the post (switch wingGone; made only with the switch on, drawn only once the wing has gone).
+    let stump: THREE.Mesh | undefined
+    if (KIT_SWITCH.wingGone) {
+      stump = new THREE.Mesh(made[0]!, glass.material)
+      stump.name = `${WHIRL.part}.stump`
+      stump.renderOrder = glass.renderOrder
+      stump.receiveShadow = glass.receiveShadow
+      stump.userData = { ...glass.userData }
+      stump.matrixAutoUpdate = false
+      stump.visible = false
+      o.add(stump)
+    }
     // The post's cap as a thing of its own (switch capOff; made only with the switch on, drawn only once it has flown): the old post's own
     // triangles over the cap's foot, cut from a copy; the post without them is closed by the cap's own flat top, laid down on the post's end, darker.
     let cap: Whirling['cap']
@@ -885,7 +912,7 @@ const whirl: PartMaker = {
         cap = { solid, whole: from, less: part(keep, lid), off }
       }
     }
-    whirling.set(o, { rotor, home: rotor.position.clone(), ribs, made, glass, loose, cap })
+    whirling.set(o, { rotor, home: rotor.position.clone(), ribs, made, glass, loose, stump, cap })
     return o
   },
   pose(o, s) {
@@ -943,7 +970,7 @@ const whirl: PartMaker = {
     const covers = [0, 1, 2, 3].map((k) => { const a = w.rotor.rotation.z + k * QUARTER; return thinned && THIN.along.some((r) => Math.hypot(r * Math.cos(a) - bx, -r * Math.sin(a) - by) < THIN.bay) })
     const still = !(smear > WHIRL.least)
     // The door's marks (the six numbers behind the thin wing's): a wing out of square, tipped, hanging, swung; the cap flown.
-    const [marked = -1, square = 0, tip = 0, droop = 0, swing = 0, capOff = -1, lost = 0] = wings.slice(12)
+    const [marked = -1, square = 0, tip = 0, droop = 0, swing = 0, capOff = -1, lost = 0, way = 1] = wings.slice(12)
     const worn = marked >= 0 && torn < 0 && (square !== 0 || tip !== 0 || droop !== 0 || swing !== 0)
     if (worn) {
       // The marked wing's own move in the door's frame: a turn about the post, then about a point of the wing (its low clamp while both
@@ -1038,6 +1065,44 @@ const whirl: PartMaker = {
       }
       const stood = OLD_DOOR.rest - (wings[4 + k] ?? 0)
       const a = stood + k * QUARTER
+      if (lost > 0 && k === marked) {
+        // The marked wing gone: torn at the hub, hinge side last, then free and tumbling (see WEAR).
+        const hold = OLD_DOOR.foot + OLD_DOOR.tall - 12
+        const low = OLD_DOOR.thick / 2 + 0.5
+        // Its middle and its two turns on a frame since the name (not whole: between frames), while the clamp holds.
+        const hung = (x: number, to: THREE.Vector3): [number, number] => {
+          const yaw = way * WEAR.yaw[0] * (x + 1)
+          const roll = way * WEAR.roll[0] * (x + 1)
+          tear.d.set(Math.cos(a), Math.sin(a), 0)
+          tear.q.setFromAxisAngle(rip.z, yaw).multiply(rip.q.setFromAxisAngle(tear.d, roll))
+          to.copy(tear.d).multiplyScalar(WING_MID[0]! - OLD_DOOR.post - 2).setZ(WING_MID[1]! - hold).applyQuaternion(tear.q)
+          to.addScaledVector(tear.d, OLD_DOOR.post + 2).setZ(to.z + hold).add(w.home)
+          return [yaw, roll]
+        }
+        const x = t * take.fps
+        let [yaw, roll] = hung(Math.min(x, WEAR.held), tear.at)
+        if (x > WEAR.held) {
+          hung(WEAR.held - 1, tear.was)
+          tear.v.copy(tear.at).sub(tear.was)
+          const up = WEAR.lift
+          const g = WEAR.fall / (take.fps * take.fps)
+          const high = tear.at.z - w.home.z
+          // The frames it is in the air, and the roll that brings it down flat.
+          const land = (up + Math.sqrt(up * up + 2 * g * Math.max(0, high - low))) / g
+          const flat = (Math.round((Math.abs(roll) + WEAR.roll[1] * land) / Math.PI - 0.5) + 0.5) * Math.PI
+          const free = Math.min(x - WEAR.held, land)
+          const gone = (1 - Math.exp(-WEAR.drag * free)) / WEAR.drag
+          tear.at.x += tear.v.x * gone
+          tear.at.y += tear.v.y * gone
+          tear.at.z = w.home.z + Math.max(low, high + up * free - (g * free * free) / 2)
+          yaw += way * WEAR.yaw[1] * free
+          roll = way * (Math.abs(roll) + ((flat - Math.abs(roll)) * free) / land)
+        }
+        holder.position.copy(tear.at)
+        tear.d.set(Math.cos(a), Math.sin(a), 0)
+        holder.quaternion.setFromAxisAngle(rip.z, yaw).multiply(rip.q.setFromAxisAngle(tear.d, roll)).multiply(rip.q.setFromAxisAngle(rip.z, stood))
+        return
+      }
       const side = Math.cos(a) >= 0 ? 1 : -1
       // The frames it flies before it lies on the floor, and the tumble that brings it down flat there.
       const height = (x: number): number => RIPPED.rise * ((1 - Math.exp(-RIPPED.die * x)) / RIPPED.die) * take.fps - (RIPPED.fall * x * x) / 2
@@ -1054,6 +1119,16 @@ const whirl: PartMaker = {
       holder.quaternion.setFromAxisAngle(rip.z, stood + side * RIPPED.spin * x * take.fps)
       holder.quaternion.multiply(rip.q.setFromAxisAngle(rip.axis.set(Math.cos(k * QUARTER), Math.sin(k * QUARTER), 0), (turns * x) / land))
     })
+    // The stump: the gone wing's own glass, short, its outer end aslant, on the post where the wing stood, turning with the door.
+    if (w.stump) {
+      w.stump.visible = lost > 0 && marked >= 0 && torn < 0
+      if (w.stump.visible) {
+        w.stump.geometry = w.made[marked] ?? w.stump.geometry
+        tear.s.set(WEAR.stump, 0, WEAR.slant, -WEAR.slant * WING_MID[1]!, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+        w.stump.matrix.compose(w.rotor.position, w.rotor.quaternion, tear.one).multiply(tear.m.makeRotationZ(marked * QUARTER)).multiply(tear.s).multiply(tear.m.makeRotationZ(-marked * QUARTER))
+        w.stump.matrixWorldNeedsUpdate = true
+      }
+    }
     // The post's cap: on the post until it has flown; then the post stands closed without it and the cap flies, tumbles, falls and lies.
     if (w.cap) {
       const flown = capOff >= 0 && torn < 0
@@ -1101,7 +1176,7 @@ export const hqLeaves = (n: number): number => {
 // Outward they reach 0.68 of a ball from the doorway; the revolving door's wings come no nearer than 0.9. The leaves are the old HQ's own, in
 // the scene's part that already stands in for it; nothing is added. Shut again they stand as the approved doors stand, and the scene's last
 // frame ends it.
-export const GOLD = { strike: WEAR.gold, kick: 'goldKick', give: 0.16, shares: [0.7, 1], out: 0.8, first: 0.75, die: 8, beat: 24, still: 0.004 }
+export const GOLD = { strike: WEAR.gold, kick: 'goldKick', give: 0.34, shares: [0.85, 1], out: 0.8, first: 0.75, die: 8, beat: 24, still: 0.004 }
 /** Radians the golden doors' leaves stand from shut on a frame: over 0 inward, under 0 outward. */
 export const goldLeaves = (n: number): number => {
   if (!KIT_SWITCH.goldDoors || (has('out') && n >= at('out'))) return 0
