@@ -521,7 +521,7 @@ describe('the wounds of the boss arena in the film', () => {
   })
 
   it('keeps clear ground round the arrow wherever the film\'s script rests it', () => {
-    // The halts are read from the camera helper's arrowAt, no place of them is written here.
+    // The halts are read from the arrow's own path (arrowAt); no place of them is written here.
     // (Not the places kept for the words over the fallen button: they are no rest of the arrow's, the script's path does not carry them and their gap is their own;
     //  tests/c8-wounds-furrow.test.ts holds them. Every rest of the arrow is held here as before.)
     const halts = arrowHalts().filter((a) => !wordPlaces().some((q) => q.x === a.x && q.y === a.y && q.from === a.from && q.gap === a.gap))
@@ -541,8 +541,8 @@ describe('the wounds of the boss arena in the film', () => {
     for (const a of halts) expect(a.gap).toBe(wide.includes(a) ? ARROW.close : ARROW.gap)
     expect(ARROW.close).toBeGreaterThanOrEqual(80)
     // From the slam's hit to round two the arrow rests for most of the time, so the gap is a real promise there.
-    // (Seated again on the camera helper's b029f52a: from ROUND2 to FALL the arrow now fights and rests only about a quarter of the frames, MEASURED 0.24; before it was at rest over 0.7 of HIT2 to FALL.
-    //  The same bound is kept where it still rests, and every rest of round two is still counted and still has its gap, the wider one under the lenses the camera helper named.)
+    // (From ROUND2 to FALL the arrow fights and rests only about a quarter of the frames, 0.24 by this count, so no share is held there.
+    //  The bound is kept where it rests for most of the time, and every rest of round two is counted and has its gap, the wider one under the close lenses.)
     const share = (from: number, to: number): number => { let rests = 0; for (let f = from; f <= to; f++) if (halts.some((a) => f >= a.from && f <= a.to)) rests++; return rests / (to - from) }
     expect(share(CUE.HIT2, CUE.ROUND2)).toBeGreaterThan(0.7)
     const fight = halts.filter((a) => a.from >= CUE.ROUND2 && a.to <= CUE.ARMS)
@@ -692,7 +692,7 @@ describe('the wounds of the boss arena in the film', () => {
     }
     expect(least).toBeGreaterThanOrEqual(ARROW.hot - 6)
   })
-  it('lifts the slam\'s plates as the boss helper\'s shock wall reaches them, nearest first', () => {
+  it('lifts the slam\'s plates as the shock wall reaches them, nearest first', () => {
     // (The plates lift to the shock wall as it passes. Its shockAt and SHOCK are read, not copied.)
     let start = CUE.SLAM
     while (!shockAt(start, 'slam')) start++

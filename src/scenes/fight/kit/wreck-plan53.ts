@@ -37,6 +37,12 @@ export const LEDGER53: readonly LedgerBreak[] = [
 // played faster. A pillar not named falls in the old film's own time.
 export const TOPS53: Readonly<Record<number, number>> = { 0: 25 }
 
+// A top knocked off its stump, taken only where wreck53's switch `top` is 'knocked'. By the pillar's index: the frames of the scene its slide takes (0: it is at
+// the slide's end on the first frame after its hit) and how its fall gathers its way (wreck-body.ts, WreckMake.knocked). It touches the floor on the frame
+// TOPS53 names and lies still on the same frame as without the switch. With a push of 0.8 its fall leaves with some speed, as a thing a body has gone through,
+// and still gathers more on every frame to the touch.
+export const TOP_KNOCKED53: Readonly<Record<number, { slide: number; push: number }>> = { 0: { slide: 0, push: 0.8 } }
+
 // Under the white of the great blast a pane's rest goes to its last state. From SETTLED53 the wreck is the old wreck as the first fixed frame has it; that frame stands on BORDER53.
 export const CHANGE_OVER53 = '49.2+'
 export const SETTLED53 = '53.1'
@@ -167,3 +173,13 @@ export const GRIND_HITS53: readonly string[] = ['10.2+~1', '10.2+~8', '10.2+~15'
 // Another start for the set `rocket-three`, taken only where wreck53's switch `third` is 'burst': where the third rocket meets him, (788,510), in place of
 // (715,399). Its hit, the place it dies and every other number of the set stay as the row has them.
 export const THIRD_AT_BURST53: readonly [number, number] = [788, 510]
+
+// The barrage in another order, taken only where wreck53's switch `chase` is 'walks': from the thirtieth frame after 31.1 the five places not at his heels open
+// one by one from the right wall toward him. The hole at the foot of gun 1 (1831,82) 30 frames after 31.1 in place of 50; (1838,237), (1318,197) and (1269,716) each five frames
+// later than their old slots, 35, 40 and 45 after it, on one clock; (1121,474) 50 after it in place of 45 (CHASE_LATE53, the place of the group `barrage-late`).
+// The group `barrage` keeps its other three holes on their old slots. No place is moved and no wound is left out; each of these rests where the barrage rests.
+export const CHASE53: readonly GroupSpec53[] = [
+  { name: 'chase-gun-1', eras: [], holes: [43], at: '31.1~30', from: 9068, to: 9068, over: 0, rest: REST53 },
+  { name: 'chase-far', eras: [], holes: [39, 40, 41], at: '31.1~35', from: 9048, to: 9048, over: 0, rest: REST53 }
+]
+export const CHASE_LATE53 = '31.1~50'

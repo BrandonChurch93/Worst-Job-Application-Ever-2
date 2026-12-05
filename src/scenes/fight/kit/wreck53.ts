@@ -14,7 +14,7 @@ import { makeWreckBody, type WreckBody, type WreckMake } from './wreck-body'
 import type { CrackSet } from './wreck-cracks'
 import { groupOf, type GroupOf } from './wreck-groups'
 import { clockFrameAt, packState, unpackState, wreckStateAt, type FloorGroup, type WreckPlan, type WreckState } from './wreck-layer'
-import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, DUSK_HIT53, FAR_HITS53, FLOOR53, GRIND_HITS53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, PIN_AT_SLAM53, SETTLED53, THIRD_AT_BURST53, TOPS53, type GroupSpec53, type Moment53 } from './wreck-plan53'
+import { BORDER53, BURST_HITS53, CHANGE_OVER53, CHASE53, CHASE_LATE53, CRACKS53, DUSK_HIT53, FAR_HITS53, FLOOR53, GRIND_HITS53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, PIN_AT_SLAM53, SETTLED53, THIRD_AT_BURST53, TOPS53, TOP_KNOCKED53, type GroupSpec53, type Moment53 } from './wreck-plan53'
 
 export const PART53 = 'fight-wreck-53'
 // How much wider than a hole's radius the round is that the light that dies keeps off.
@@ -38,7 +38,11 @@ export type Moments53 = Partial<Record<Moment53, number | null>>
 // change, and only from its first leap to the place it dies; where its lines lie is the table's.
 // third 'burst' (alone): the light of the third rocket, the set `rocket-three`, starts from THIRD_AT_BURST53 in place of the table's own start. Only where its
 // lines lie changes, as with pin 'slam'.
-export interface Switches53 { smoke?: 'old' | 'runs'; dust?: 'old' | 'falls'; glassDust?: 'old' | 'bursts'; pin?: 'old' | 'slam'; grind?: 'old' | 'spreads'; third?: 'old' | 'burst' }
+// top 'knocked' (alone): a top named in TOP_KNOCKED53 is knocked off its stump on its hit and is seen falling from the first frame after it; it touches the
+// floor and lies still on the same frames as without the switch, and the dust of its landing is not moved.
+// chase 'walks' (alone): the rocket barrage of bar 31 opens five of its twelve old places in another order (CHASE53); the places, the other seven and where
+// every one of them rests are the table's. Two more groups ride at the end of the list, so the shape is longer by their numbers.
+export interface Switches53 { smoke?: 'old' | 'runs'; dust?: 'old' | 'falls'; glassDust?: 'old' | 'bursts'; pin?: 'old' | 'slam'; grind?: 'old' | 'spreads'; third?: 'old' | 'burst'; top?: 'old' | 'knocked'; chase?: 'old' | 'walks' }
 // Old frames longer than any puff of dust lives (it lives 96): the age handed to the dust of a group that waits for its place.
 export const DUST_GONE53 = 1e6
 // The least step past a resting frame that the drawing's numbers keep apart from it: dust born on that frame is spent, dust born after it is not.
@@ -104,7 +108,12 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
   const timed: readonly CrackSet[] = switches.grind === 'spreads' ? CRACKS53.map((row) => (row.id === 'slam-one' ? { ...row, hits: GRIND_HITS53 } : row)) : CRACKS53
   const plan: WreckPlan = { floor: FLOOR53, ledger: LEDGER53, bursts: BURST_HITS53, heaps: HEAP_HITS53, cracks: timed, changeOver: CHANGE_OVER53, settled: SETTLED53, border: BORDER53 }
   // Until its place a group is shown on the frame before its clock's first: the old film must have begun by then (before its floor's first frame it has no picture).
-  for (const g of GROUPS53) if (g.from - 1 < FLOOR53[0]![1]) throw new Error(`wreck53: the clock of group ${g.name} begins before the old film's floor does`)
+  // The table's groups, or with the switch `chase` the barrage in its other order: the moved holes leave the group `barrage` for the two groups of CHASE53.
+  const moved = CHASE53.flatMap((g) => g.holes)
+  const specs: readonly GroupSpec53[] = switches.chase === 'walks'
+    ? [...GROUPS53.map((g) => (g.name === 'barrage' ? { ...g, holes: g.holes.filter((h) => !moved.includes(h)) } : g.name === 'barrage-late' ? { ...g, at: CHASE_LATE53 } : g)), ...CHASE53]
+    : GROUPS53
+  for (const g of specs) if (g.from - 1 < FLOOR53[0]![1]) throw new Error(`wreck53: the clock of group ${g.name} begins before the old film's floor does`)
   const rate = OLD_FPS / clock.fps
   // A group with `until`: its last row stands on that place, with the old frame its wounds have come to there at the old film's own rate.
   const rowsOf = (g: GroupSpec53): [string, number][] => {
@@ -115,7 +124,7 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
     rows.push([g.until, g.to + (end - last) * rate])
     return rows
   }
-  const groups: readonly FloorGroup[] = GROUPS53.map((g) => ({ name: g.name, eras: g.eras, holes: g.holes, clock: rowsOf(g) }))
+  const groups: readonly FloorGroup[] = specs.map((g) => ({ name: g.name, eras: g.eras, holes: g.holes, clock: rowsOf(g) }))
   const apart: GroupOf[] = groups.map((g, at) => ({ name: g.name, eras: g.eras, holes: g.holes, at }))
   const stateOn = (n: number): WreckState => wreckStateAt(n / clock.fps, secondsOf, groups, plan)
   const floorOn = (at: string): number => clockFrameAt(FLOOR53, secondsOf(at), secondsOf)
@@ -140,6 +149,7 @@ export function wreck53(clock: Clock53, moments: Moments53 = {}, switches: Switc
       cap: null, dust: { far: FAR_HITS53.map(floorOn), thin: null }, dusk: { from: floorOn(DUSK_HIT53) }, sight: null, low: null,
       // (The tops that are down sooner: the table's frames of the scene, as seconds.)
       tops: LEDGER53.reduce<(number | null)[]>((list, b) => { if (b.thing === 'pillar') list[b.index] = TOPS53[b.index] === undefined ? null : TOPS53[b.index]! / clock.fps; return list }, []),
+      ...(switches.top === 'knocked' ? { knocked: LEDGER53.reduce<({ slide: number; push: number } | null)[]>((list, b) => { if (b.thing === 'pillar') { const k = TOP_KNOCKED53[b.index]; list[b.index] = k === undefined ? null : { slide: k.slide / clock.fps, push: k.push } } return list }, []) } : {}),
       ...(runs ? { smoke: 'runs' as const } : {}),
       ...(falls ? { standDust: standDust() } : {})
     }

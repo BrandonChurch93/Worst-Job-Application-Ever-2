@@ -199,6 +199,13 @@ export interface WreckMake {
   // stump, tips and falls, then rocks once) is played that much faster, the same way and to the same place; the stump and its face are as they were.
   // Left out, null or no number: the old film's own time (0.92 seconds for a top cut off, 0.64 for one shot off).
   tops?: readonly (number | null | undefined)[] | null
+  // A top that is knocked off its stump in place of sliding off it (only for a pillar named in `tops`). By the pillar's index. slide: the seconds after the
+  // break in which it has slid the old slide's whole way off the stump (0: it stands at the slide's end on the first frame after the break). From there it
+  // falls the old fall, the same way and to the same place, and touches the floor on the second `tops` names; then it rocks once at the rate `tops` gives, so
+  // it lies still on the same second as without this. push: how the fall gathers its way: 1 as the old fall does from rest; below 1 it leaves with speed (the
+  // share of the old fall behind it is the share of the fall's time gone, raised to `push`). The dust of its landing is where `tops` puts it.
+  // Left out, null or nothing for a pillar: that top slides and falls as `tops` has it.
+  knocked?: readonly ({ slide: number; push: number } | null | undefined)[] | null
   // The dust the old stands throw (arena/wounds/stands.ts): four puffs where a pillar is broken and five where its top lands, four where a pane breaks and four
   // where its jagged rest bursts. Left out: each of those puffs is a wound of the old film's frame it is born on, drawn by the group that frame falls to, on that
   // group's own frame; so it rises when its group is made, wherever the thing itself stands or lies by then.
@@ -524,6 +531,18 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
     if (!(s > 0)) throw new Error('wreck body: a top that is down sooner wants seconds above 0')
     return (b.c.slide + CUT.fall) / s
   })
+  // The old fall's second each pillar's top has come to, `age` seconds after its break: the old second times `quick`, or the knocked top's own way (WreckMake.knocked).
+  const fallen = inner.bodies.map((b, n) => {
+    const k = make.knocked?.[b.c.index], s = make.tops?.[b.c.index]
+    if (k === null || k === undefined) return (age: number): number => age * quick[n]!
+    if (s === null || s === undefined) throw new Error('wreck body: a knocked top wants the second it touches the floor (tops)')
+    if (!(k.slide >= 0) || !(k.slide < s) || !(k.push > 0) || !(k.push <= 1)) throw new Error('wreck body: a knocked top wants a slide from 0 to under its fall, and a push above 0 and not above 1')
+    return (age: number): number => {
+      if (age < k.slide) return b.c.slide * (age / k.slide)
+      if (age < s) return b.c.slide + CUT.fall * ((age - k.slide) / (s - k.slide)) ** k.push
+      return b.c.slide + CUT.fall + (age - s) * quick[n]!
+    }
+  })
   // One more set of stands for each pane, for the pane's own clock: only that pane's glass of it is ever shown.
   const own = PANES.map((_, index) => {
     const s = standsIn(kit)
@@ -612,7 +631,7 @@ export function makeWreckBody(seed: number, kit: Kit, into: THREE.Object3D, make
       b.half.visible = on
       if (age === null) return
       if (life) life.x = state.floor - age * fps
-      const at = halfAt(b.c, Math.min(age * quick[n]!, landed(b.c)))
+      const at = halfAt(b.c, Math.min(fallen[n]!(age), landed(b.c)))
       b.half.position.set(at.x, at.y, at.z)
       b.half.quaternion.setFromAxisAngle(axis.set(-Math.sin(b.c.dir), Math.cos(b.c.dir), 0), at.tip)
     })

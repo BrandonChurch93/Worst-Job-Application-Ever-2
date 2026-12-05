@@ -13,7 +13,7 @@ import { BURST_HITS, FLOOR_CLOCK, FLOOR_ERAS, GROUPS_END, HEAP_HITS, unpackState
 import type { WreckBody } from '../src/scenes/fight/kit/wreck-body'
 import { makeCracks } from '../src/scenes/fight/kit/wreck-cracks'
 import { eraOf, groupOf, type GroupOf } from '../src/scenes/fight/kit/wreck-groups'
-import { BORDER53, BURST_HITS53, CHANGE_OVER53, CRACKS53, FLOOR53, GRIND_HITS53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, PIN_AT_SLAM53, REST53, SETTLED53, THIRD_AT_BURST53, TOPS53 } from '../src/scenes/fight/kit/wreck-plan53'
+import { BORDER53, BURST_HITS53, CHANGE_OVER53, CHASE53, CHASE_LATE53, CRACKS53, FLOOR53, GRIND_HITS53, GROUPS53, HEAP_HITS53, LEDGER53, MOMENTS53, PIN_AT_SLAM53, REST53, SETTLED53, THIRD_AT_BURST53, TOPS53, TOP_KNOCKED53 } from '../src/scenes/fight/kit/wreck-plan53'
 import { DUST_GONE53, DUST_NEXT53, PART53, clockOf, placeOf, wreck53, type Clock53 } from '../src/scenes/fight/kit/wreck53'
 
 await vi.hoisted(async () => (await import('./lib/film-lengths')).filmLengthsOn())
@@ -535,6 +535,120 @@ describe('the wreck on the count of 53 bars: the body', () => {
         mine.pose!(a!, w.shape(first(w.frameOf(q.at)) + 30), {} as never)
         expect([q.name, 'after', shown(n) > 0]).toEqual([q.name, 'after', true])
       })
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (a) mine.drop?.(a) }
+  })
+  it('knocks the top of pillar 0 off its stump only where its switch is on: falling from the first frame after its hit, down and still on the same frames, every other top as it was', { timeout: 120000 }, () => {
+    expect(TOP_KNOCKED53).toEqual({ 0: { slide: 0, push: 0.8 } })
+    const plain = wreck53(CLOCK), off = wreck53(CLOCK, {}, { top: 'old' }), on = wreck53(CLOCK, {}, { top: 'knocked' })
+    // No number of any shape is changed by it.
+    for (let n = 0; n <= first(plain.frameOf(BORDER53)) + 60; n += 53) { expect(off.shape(n)).toEqual(plain.shape(n)); expect(on.shape(n)).toEqual(plain.shape(n)) }
+    const slabs = Array.from({ length: 9 }, () => new THREE.Matrix4())
+    wreckRoomIs(() => ({ kit: kit(), slabs }))
+    let a: THREE.Object3D | null = null, b: THREE.Object3D | null = null
+    try {
+      a = off.parts[PART53]!.make(off.shape(0), {} as never)
+      b = on.parts[PART53]!.make(on.shape(0), {} as never)
+      const topOf = (root: THREE.Object3D, c: { slab: number; x: number; y: number }): THREE.Object3D => {
+        const list = (root.userData.wreck as WreckBody).object.getObjectByName(`wounds-slab-${c.slab}`)!.children
+        const at = list.findIndex((o) => o.children.length === 2 && o.position.x === c.x && o.position.y === c.y)
+        expect(at).toBeGreaterThanOrEqual(0)
+        return list[at + 1]!
+      }
+      type Placed = { p: number[]; q: number[]; seen: boolean }
+      const placed = (w: ReturnType<typeof wreck53>, root: THREE.Object3D, top: THREE.Object3D, n: number): Placed => { w.parts[PART53]!.pose!(root, w.shape(n), {} as never); return { p: top.position.toArray(), q: top.quaternion.toArray(), seen: top.visible } }
+      const same = (x: Placed, y: Placed): void => { expect(y.seen).toBe(x.seen); x.p.forEach((v, k) => expect(y.p[k]).toBeCloseTo(v, 9)); x.q.forEach((v, k) => expect(y.q[k]).toBeCloseTo(v, 9)) }
+      const far = (p: readonly number[], q: readonly number[]): number => Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!)
+      const turn = (q: readonly number[]): number => 2 * Math.acos(Math.min(1, Math.abs(q[3]!)))
+      for (const c of pillarCuts()) {
+        const hit = on.frameOf(LEDGER53.find((x) => x.thing === 'pillar' && x.index === c.index)!.at), n0 = first(hit)
+        const mine = topOf(b, c), old = topOf(a, c)
+        if (c.index !== 0) { for (const k of [-1, 0, 1, 7, 20, 30, 60, 120]) same(placed(off, a, old, n0 + k), placed(on, b, mine, n0 + k)); continue }
+        const touch = TOPS53[0]!, down = Math.ceil(hit + touch)
+        const from = halfAt(c, 0), slid = halfAt(c, c.slide), rest = halfAt(c, c.slide + CUT.fall)
+        // Before its hit it is not shown, in either body.
+        same(placed(off, a, old, n0 - 1), placed(on, b, mine, n0 - 1))
+        expect(placed(on, b, mine, n0 - 1).seen).toBe(false)
+        // On the first frame after the hit: without the switch it has hardly left its place; with it the whole slide is behind it and it has begun to fall.
+        expect(far(placed(off, a, old, n0).p, [from.x, from.y, from.z])).toBeLessThan(1)
+        const begun = placed(on, b, mine, n0)
+        expect(begun.seen).toBe(true)
+        expect(far(begun.p, [from.x, from.y, from.z])).toBeGreaterThan(far([slid.x, slid.y, slid.z], [from.x, from.y, from.z]))
+        expect(begun.p[2]).toBeLessThan(slid.z)
+        // Frame by frame to the touch: where the old fall has it by the table's push, lower and further over on every frame, and never at rest.
+        let was = begun
+        for (let n = n0 + 1; n < down; n++) {
+          const now = placed(on, b, mine, n), want = halfAt(c, c.slide + CUT.fall * ((n - hit) / touch) ** TOP_KNOCKED53[0]!.push)
+          expect(now.p[0]).toBeCloseTo(want.x, 6); expect(now.p[1]).toBeCloseTo(want.y, 6); expect(now.p[2]).toBeCloseTo(want.z, 6)
+          expect(now.p[2]).toBeLessThan(was.p[2]!)
+          expect(turn(now.q)).toBeGreaterThan(turn(was.q))
+          expect(far(now.p, was.p)).toBeGreaterThan(1)
+          expect(now.p[2]).toBeGreaterThan(rest.z)
+          was = now
+        }
+        // From the frame it touches: the body without the switch, frame for frame, to where it lies and after.
+        for (let n = down; n <= down + 12; n++) same(placed(off, a, old, n), placed(on, b, mine, n))
+        for (const k of [30, 60, 120, 600]) same(placed(off, a, old, down + k), placed(on, b, mine, down + k))
+      }
+    } finally { wreckRoomIs(null); setFilmFrame(null); if (a) off.parts[PART53]!.drop?.(a); if (b) on.parts[PART53]!.drop?.(b) }
+  })
+  it('opens five old places of the barrage in another order only where its switch is on: from the right wall toward him, no place moved, none left out, the picture of the walk as it was', { timeout: 120000 }, () => {
+    const plain = wreck53(CLOCK), off = wreck53(CLOCK, {}, { chase: 'old' }), on = wreck53(CLOCK, {}, { chase: 'walks' })
+    expect(off.groups).toEqual(plain.groups)
+    for (let n = 0; n <= first(plain.frameOf(BORDER53)) + 60; n += 53) expect(off.shape(n)).toEqual(plain.shape(n))
+    // The groups: the table's, each where it was in the list, and the two of the other order after them; every hole in one group as before.
+    expect(on.groups.map((g) => g.name)).toEqual([...GROUPS53.map((g) => g.name), ...CHASE53.map((g) => g.name)])
+    expect(CHASE53.map((g) => [g.name, g.holes, g.at, g.rest])).toEqual([['chase-gun-1', [43], '31.1~30', REST53], ['chase-far', [39, 40, 41], '31.1~35', REST53]])
+    expect(CHASE_LATE53).toBe('31.1~50')
+    expect(on.groups.flatMap((g) => g.holes).sort((x, y) => x - y)).toEqual(plain.groups.flatMap((g) => g.holes).sort((x, y) => x - y))
+    on.groups.forEach((g, k) => { if (k < GROUPS53.length && g.name !== 'barrage' && g.name !== 'barrage-late') expect(g).toEqual(plain.groups[k]) })
+    expect(on.groups.find((g) => g.name === 'barrage')!.holes).toEqual([33, 35, 38])
+    // The first frame each of the twelve is open, in frames after the first frame of 31.1: the old order, and the other.
+    const twelve = [33, 35, 36, 44, 38, 39, 40, 41, 45, 43, 42, 37]
+    const at = first(plain.frameOf('31.1'))
+    const opens = (w: ReturnType<typeof wreck53>, h: number): number => {
+      const g = w.groups.findIndex((x) => x.holes.includes(h))
+      expect(g).toBeGreaterThanOrEqual(0)
+      for (let n = at - 60; n <= at + 200; n++) if (w.stateOn(n).floors![g]! >= HOLES[h]!.born) return n - at
+      return NaN
+    }
+    expect(twelve.map((h) => opens(plain, h))).toEqual([0, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 57])
+    expect(twelve.map((h) => opens(on, h))).toEqual([0, 10, 15, 20, 25, 35, 40, 45, 50, 30, 55, 57])
+    // From the thirtieth frame they walk across the room from the right wall to the place of the last, the one he is thrown from: the first two stand at the
+    // right wall, within ten pixels of each other across the page, and each one after them lies further to the left than the one before.
+    const order = [43, 39, 40, 41, 45, 42, 37]
+    expect([...order].sort((x, y) => opens(on, x) - opens(on, y))).toEqual(order)
+    const across = order.map((h) => HOLES[h]!.x)
+    expect(Math.abs(across[0]! - across[1]!)).toBeLessThan(10)
+    across.forEach((x, k) => { if (k > 1) expect(x).toBeLessThan(across[k - 1]!) })
+    // Each of the twelve rests where it rested, and the floor's own frame is not touched.
+    for (const place of ['36.1', '37.1', '45.1', '48.3', SETTLED53]) {
+      const n = first(plain.frameOf(place)), x = plain.stateOn(n), y = on.stateOn(n)
+      expect(y.floor).toBe(x.floor)
+      for (const h of twelve) expect([place, h, y.floors![on.groups.findIndex((g) => g.holes.includes(h))]]).toEqual([place, h, x.floors![plain.groups.findIndex((g) => g.holes.includes(h))]])
+    }
+    const slabs = Array.from({ length: 9 }, () => new THREE.Matrix4())
+    wreckRoomIs(() => ({ kit: kit(), slabs }))
+    const mine = on.parts[PART53]!
+    let a: THREE.Object3D | null = null
+    try {
+      a = mine.make(on.shape(0), {} as never)
+      const g = (a.userData.wreck as WreckBody).groups!
+      expect(g.bodies.map((q) => q.name)).toEqual(on.groups.map((q) => q.name))
+      const shown = (n: number): number => { let k = 0; g.whose.forEach((x) => { const m = manyOf(g.bodies[n]!.object, x.slab, x.child).instanceMatrix.array; for (let i = 0; i < x.of.length; i++) if (x.of[i] === n && filled(m, i)) k++ }); return k }
+      // Each group of the barrage shows none of its pieces on the frame before its place and some of them half a second after it.
+      for (const [name, place] of [['barrage', '31.1'], ['barrage-late', CHASE_LATE53], ['chase-gun-1', '31.1~30'], ['chase-far', '31.1~35']] as const) {
+        const n = on.groups.findIndex((q) => q.name === name)
+        mine.pose!(a, on.shape(first(on.frameOf(place)) - 1), {} as never)
+        expect([name, 'before', shown(n)]).toEqual([name, 'before', 0])
+        mine.pose!(a, on.shape(first(on.frameOf(place)) + 30), {} as never)
+        expect([name, 'after', shown(n) > 0]).toEqual([name, 'after', true])
+      }
+      // From the walk on: the same picture, thing for thing, as the 55 bars' own part on its own border.
+      const border = first(on.frameOf(BORDER53))
+      for (const k of WALK) {
+        mine.pose!(a, on.shape(border + k), {} as never)
+        expect(all(a)).toEqual(walk55.get(k))
+      }
     } finally { wreckRoomIs(null); setFilmFrame(null); if (a) mine.drop?.(a) }
   })
 })
