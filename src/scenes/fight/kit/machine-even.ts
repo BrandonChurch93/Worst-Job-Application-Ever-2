@@ -257,12 +257,16 @@ const flashed = (k: number, [top, rest]: readonly [number, number]): number => k
 // which bore each leaves (0 its right, 1 the middle, 2 its left). The bores come alight before the first (`lit`), the one that fires flares to
 // `flash`; after the last they cool to `cools`. Each shot KICKS the hull: nose up by `nose`, over to the far side of the bore by `rolls`, down
 // on its legs by `sinks`, gone over `over` frames. `mouth`: where a bore's mouth is at rest (ahead of the hull's middle, to its side for the
-// outer two, over the floor). A shot leaves along the bore, straight ahead and fast, out from under the helm, and only then bends toward
-// its place (`leads`: how far ahead of the mouth its way over the floor is drawn out; `quick`: how soon, the share of that still to go
-// falling by this power of the flight left; `bends`: the same for how late it sets off toward its place, which it then nears evenly), so
-// one that comes down behind the machine goes up before its face and back over its crown, not through it, and comes down steeply.
+// outer two, over the floor). A shot leaves along the bore and LOW: it goes on over the floor more than it climbs. `ways`, for each: how
+// far it goes straight out of its bore, and the radius of the bend it then takes toward the side its place lies on; from the bend it goes
+// straight to its place, at one pace over the floor from mouth to place, so one that comes down behind the machine goes out ahead of it,
+// round wide of its forelegs and back along its flank. Over the floor it is on an arc whose top is `high[1]` of the length of that way
+// (`high[0]` at the least). One without a way of its own goes in a straight line from its mouth down to its place, which lies too near
+// ahead of the bores for a bend: `first` pixels over the floor on its first frame, which takes it clear of the mouth it left, and at one
+// pace over the frames after. `meets`: whether its place is where the other fighter stands on the frame it comes down (none is).
 const SHOTS = {
-  flight: 40, high: [220, 0.35], mouth: [120, 28.3, 91], leads: 170, quick: 14, bends: 8,
+  flight: 40, high: [150, 0.16], mouth: [120, 28.3, 91], ways: [[40, 110], [40, 200], null, [40, 200], [40, 230], [40, 90]], first: 6,
+  meets: [false, false, false, false, false, false],
   lands: [['36.3', 0, 1316, 369], ['36.3', 12, 1283, 771], ['36.3', 24, 457, 701], ['36.3', 36, 1115, 895], ['36.4+', 5, 1004, 258], ['37.1', 3, 676, 269]],
   bores: [0, 2, 1, 0, 2, 1], warms: 8, lit: BORES.full, flash: 3, cools: 0.3, cooled: 10,
   nose: -0.035, rolls: 0.015, sinks: 5, over: 6
@@ -1020,36 +1024,61 @@ export function evenStrikes(c: Beats): { at: string; frame: number; with: 'rocke
 }
 
 // THE SIX HEAVY SHOTS, for whoever draws them: places and frames only. Each leaves a bore's mouth (where the hull has it on that frame) and
-// comes down on its place of the floor `flight` frames later. `at(n)` on a frame of its flight (the frame it leaves to the frame it lands,
-// both in): where it is (page pixels, height), how far it has `come` from the mouth in a straight line, its `heading` over the page
-// (radians: the angle of its way over the floor, by page y against page x), and its `climb` (how much it rises for each pixel it goes
-// over the floor: under nought when it falls). Null on any other frame.
+// comes down on its place of the floor `flight` frames later; `onHim`: whether the other fighter stands on that place then. `at(n)` on a
+// frame of its flight (the frame it leaves to the frame it lands, both in): where it is (page pixels, height), how far it has `come` from
+// the mouth in a straight line, its `heading` over the page (radians: the angle of its way over the floor, by page y against page x), its
+// `climb` (how much it rises for each pixel it goes over the floor: under nought when it falls; a plain number on every frame), the
+// `share` of its flight's frames that is behind it (nought on the frame it leaves, one on the frame it lands) and its `speed` (pixels a
+// frame through the room, the rise or fall counted in). Null on any other frame.
 export interface Shot {
   leaves: number
   lands: number
   bore: number
   from: Spot
   to: Spot
-  at(n: number): { x: number; y: number; z: number; come: number; heading: number; climb: number } | null
+  onHim: boolean
+  at(n: number): { x: number; y: number; z: number; come: number; heading: number; climb: number; share: number; speed: number } | null
 }
 export function evenShots(c: Beats): Shot[] {
   const leaves = shot(c)
   return SHOTS.lands.map(([, , x, y], i) => {
-    const bore = SHOTS.bores[i]!, start = leaves[i]!, side = (bore - 1) * SHOTS.mouth[1]
-    const m = evenHull(c, start, SHOTS.mouth[0], side, SHOTS.mouth[2]), ahead = evenHull(c, start, SHOTS.mouth[0] + SHOTS.leads, side, SHOTS.mouth[2])
-    const far = Math.hypot(x - m[0], y - m[1]), top = SHOTS.high[0] + SHOTS.high[1] * far, ax = ahead[0] - m[0], ay = ahead[1] - m[1]
+    const bore = SHOTS.bores[i]!, start = leaves[i]!, side = (bore - 1) * SHOTS.mouth[1], way = SHOTS.ways[i] ?? null
+    const m = evenHull(c, start, SHOTS.mouth[0], side, SHOTS.mouth[2])
+    const toward = (p: V3): [number, number] => { const far = Math.hypot(p[0] - m[0], p[1] - m[1]); return [(p[0] - m[0]) / far, (p[1] - m[1]) / far] }
+    // over the floor: `long`, the length of its way, and `over(w)`: where it is and which way it goes when it has gone `w` of it
+    let long: number, top: number, over: (w: number) => [number, number, number, number]
+    if (way === null) {
+      const d = toward([x, y, 0])
+      long = Math.hypot(x - m[0], y - m[1]); top = 0
+      over = (w) => [m[0] + w * d[0], m[1] + w * d[1], d[0], d[1]]
+    } else {
+      // `d`: the way the bore points; `e`: across it, toward the side the place lies on; the bend's middle lies out along the bore and a
+      // radius to that side, and the bend ends where the straight line to the place leaves it
+      const [out, round] = way, d = toward(evenHull(c, start, SHOTS.mouth[0] + 100, side, SHOTS.mouth[2])), l = toward(evenHull(c, start, SHOTS.mouth[0], side + 100, SHOTS.mouth[2]))
+      const turn = (x - m[0]) * l[0] + (y - m[1]) * l[1] < 0 ? -1 : 1, e = [turn * l[0], turn * l[1]] as const
+      const cx = m[0] + out * d[0] + round * e[0], cy = m[1] + out * d[1] + round * e[1]
+      const wd = (x - cx) * d[0] + (y - cy) * d[1], we = (x - cx) * e[0] + (y - cy) * e[1], far = Math.hypot(wd, we)
+      const bend = (Math.atan2(we, wd) + Math.asin(round / far) + 2 * Math.PI) % (2 * Math.PI), last = Math.sqrt(far * far - round * round)
+      long = out + round * bend + last; top = Math.max(SHOTS.high[0], SHOTS.high[1] * long)
+      over = (w) => {
+        const t = Math.min(Math.max((w - out) / round, 0), bend), hx = Math.cos(t) * d[0] + Math.sin(t) * e[0], hy = Math.cos(t) * d[1] + Math.sin(t) * e[1]
+        const off = w <= out ? w - out : Math.max(w - out - round * bend, 0)
+        return [cx + round * (Math.sin(t) * d[0] - Math.cos(t) * e[0]) + off * hx, cy + round * (Math.sin(t) * d[1] - Math.cos(t) * e[1]) + off * hy, hx, hy]
+      }
+    }
     return {
-      leaves: start, lands: start + SHOTS.flight, bore, from: { x: whole(m[0]), y: whole(m[1]), z: whole(m[2]) }, to: { x, y, z: 0 },
+      leaves: start, lands: start + SHOTS.flight, bore, from: { x: whole(m[0]), y: whole(m[1]), z: whole(m[2]) }, to: { x, y, z: 0 }, onHim: SHOTS.meets[i]!,
       at: (n) => {
         if (n < start || n > start + SHOTS.flight) return null
-        // over the floor: out ahead of the mouth at once, and from there over to its place, late at first and then evenly; over it:
-        // straight down from the mouth's height, and an arc on top
-        const u = (n - start) / SHOTS.flight, out = 1 - (1 - u) ** SHOTS.quick, outs = SHOTS.quick * (1 - u) ** (SHOTS.quick - 1)
-        const share = u * (1 - (1 - u) ** SHOTS.bends), shares = 1 - (1 - u) ** SHOTS.bends + u * SHOTS.bends * (1 - u) ** (SHOTS.bends - 1)
-        const fx = m[0] + ax * out, fy = m[1] + ay * out
-        const p: V3 = [(1 - share) * fx + share * x, (1 - share) * fy + share * y, m[2] * (1 - u) + 4 * top * u * (1 - u)]
-        const dx = (1 - share) * ax * outs + shares * (x - fx), dy = (1 - share) * ay * outs + shares * (y - fy), dz = -m[2] + 4 * top * (1 - 2 * u)
-        return { x: whole(p[0]), y: whole(p[1]), z: whole(p[2]), come: whole(Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2])), heading: whole(Math.atan2(dy, dx)), climb: whole(dz / Math.hypot(dx, dy)) }
+        // `p`: the share of its way over the floor that is behind it, `pace`: how fast that grows by the frame (one pace from mouth to place;
+        // the one with no way of its own, its first frame apart); over the floor: straight down from the mouth's height, and the arc on top
+        const t = n - start, u = t / SHOTS.flight, rest = (long - SHOTS.first) / (SHOTS.flight - 1)
+        const p = way !== null ? u : (t <= 1 ? SHOTS.first * t : SHOTS.first + rest * (t - 1)) / long, pace = way !== null ? 1 / SHOTS.flight : (t < 1 ? SHOTS.first : rest) / long
+        const [px, py, hx, hy] = over(long * p), pz = m[2] * (1 - p) + 4 * top * p * (1 - p), rise = -m[2] + 4 * top * (1 - 2 * p)
+        return {
+          x: whole(px), y: whole(py), z: whole(pz), come: whole(Math.hypot(px - m[0], py - m[1], pz - m[2])), heading: whole(Math.atan2(hy, hx)),
+          climb: whole(rise / long), share: whole(u), speed: whole(Math.hypot(long, rise) * pace)
+        }
       }
     }
   })

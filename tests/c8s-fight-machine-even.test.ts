@@ -1489,7 +1489,14 @@ describe('the machine of bars 35 to 37, dark, bursting and firing: its moves by 
         if (room < least) { least = room; on = n }
         expect(room, `shot ${i} frame ${n} from the body`).toBeGreaterThanOrEqual(8)
       }
-      expect(highest, `shot ${i}`).toBeGreaterThan(s.from.z + 100)
+      // five go up on an arc over the height of the mouth; the one whose place lies straight ahead of its bore goes down to it in a straight line
+      if (i !== 2) expect(highest, `shot ${i}`).toBeGreaterThan(s.from.z + 100)
+      else for (let n = s.leaves + 1; n <= s.lands; n++) {
+        const q = s.at(n)!, share = Math.hypot(q.x - s.from.x, q.y - s.from.y) / Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y)
+        expect(q.z, `shot ${i} frame ${n}`).toBeLessThan(s.from.z)
+        expect(q.z, `shot ${i} frame ${n} on the line`).toBeCloseTo(s.from.z * (1 - share), 4)
+        expect(q.climb, `shot ${i} frame ${n}`).toBeCloseTo(s.at(s.leaves)!.climb, 9)
+      }
       nearest.push(`shot ${i} (bore ${s.bore}, leaves ${s.leaves}, lands ${s.lands} at ${s.to.x},${s.to.y}): highest ${highest.toFixed(0)}, nearest solid part ${least.toFixed(0)} pixels on ${on}`)
     }
     // the bores' mouths lie across the hull: bore 0 to its right, bore 2 to its left (with its heading here, up and down the page)
@@ -1497,6 +1504,49 @@ describe('the machine of bars 35 to 37, dark, bursting and firing: its moves by 
     expect(shots[2]!.from.y).toBeLessThan(shots[1]!.from.y)
     tell('the six heavy shots: ' + nearest.join('; '))
   }, 480000)
+
+  it('sends each heavy shot out LOW along its bore: five of them rise less than they go over the floor from the frame they leave, go ten pixels or more over the floor on every frame and keep wide of every pillar while they are no higher than its top; the one whose place lies straight ahead goes six pixels on its first frame and at one slower pace on the thirty-nine after; and says of each on every frame the share of its flight that is behind it and its speed through the room, and of each landing that the other fighter is not on it', () => {
+    const shots = evenShots(clock), told: string[] = []
+    expect(shots.map((s) => s.onHim)).toEqual([false, false, false, false, false, false])
+    for (const [i, s] of shots.entries()) {
+      const first = s.at(s.leaves)!, mouth = evenHull(clock, s.leaves, 120, (s.bore - 1) * 28.3, 91), ahead = evenHull(clock, s.leaves, 220, (s.bore - 1) * 28.3, 91)
+      // it leaves along its bore: the way the hull's own line ahead runs over the page through that mouth on that frame
+      const turn = first.heading - Math.atan2(ahead[1] - mouth[1], ahead[0] - mouth[0])
+      // (the one that goes straight to its place leaves four degrees or less off that line: its place is not dead ahead of its bore)
+      expect(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))), `shot ${i} leaves along its bore`).toBeLessThan(i !== 2 ? 0.001 : 0.07)
+      // that one heads straight at its place from the frame it leaves to the frame before it lands
+      if (i === 2) for (let n = s.leaves; n < s.lands; n++) expect(s.at(n)!.heading, `shot ${i} frame ${n} heading`).toBeCloseTo(Math.atan2(s.to.y - s.from.y, s.to.x - s.from.x), 6)
+      let least = Infinity, most = 0, steepest = -Infinity, pillar = Infinity
+      for (let n = s.leaves; n <= s.lands; n++) {
+        const q = s.at(n)!
+        // the share is of the flight's frames: nought on the frame it leaves, one exactly on the frame it lands
+        expect(q.share, `shot ${i} frame ${n} share`).toBeCloseTo((n - s.leaves) / 40, 9)
+        for (const v of [q.x, q.y, q.z, q.come, q.heading, q.climb, q.share, q.speed]) expect(Number.isFinite(v), `shot ${i} frame ${n}`).toBe(true)
+        // its speed is how far it goes through the room in a frame, by the places a twentieth of a frame apart (after it on the way, before it on the last frame)
+        const a = n < s.lands ? q : s.at(n - 0.05)!, b = n < s.lands ? s.at(n + 0.05)! : q
+        expect(Math.abs(q.speed - far([a.x, a.y, a.z], [b.x, b.y, b.z]) / 0.05), `shot ${i} frame ${n} speed`).toBeLessThan(0.1)
+        if (n === s.lands) continue
+        const next = s.at(n + 1)!, step = Math.hypot(next.x - q.x, next.y - q.y)
+        least = Math.min(least, step); most = Math.max(most, step); steepest = Math.max(steepest, q.climb)
+        if (i !== 2) {
+          expect(step, `shot ${i} frame ${n} over the floor`).toBeGreaterThanOrEqual(10)
+          expect(q.climb, `shot ${i} frame ${n} climb`).toBeLessThan(1)
+        } else {
+          // the ten pixels a frame do not bind this one: its place is 163 pixels from its mouth and its flight is forty frames
+          expect(step, `shot ${i} frame ${n} over the floor`).toBeCloseTo(n === s.leaves ? 6 : (Math.hypot(s.to.x - s.from.x, s.to.y - s.from.y) - 6) / 39, 4)
+          expect(q.climb, `shot ${i} frame ${n} climb`).toBeLessThan(0)
+        }
+        // a pillar is 56 square and 210 high; a shot is drawn 13 wide of its line
+        for (const at of [q, s.at(n + 0.5)!]) if (at.z < 225) pillar = Math.min(pillar, ...PILLARS.map((c) => Math.hypot(at.x - c.x, at.y - c.y)))
+      }
+      if (i !== 2) expect(first.climb, `shot ${i} rises as it leaves`).toBeGreaterThan(0.5)
+      expect(first.share).toBe(0)
+      expect(s.at(s.lands)!.share).toBe(1)
+      expect(pillar, `shot ${i} from a pillar's middle`).toBeGreaterThanOrEqual(55)
+      told.push(`shot ${i}: over the floor ${least.toFixed(2)} to ${most.toFixed(2)} a frame, climb ${first.climb.toFixed(3)} as it leaves (steepest ${steepest.toFixed(3)}), speed ${first.speed.toFixed(1)} leaving and ${s.at(s.lands)!.speed.toFixed(1)} landing, nearest pillar's middle ${pillar.toFixed(1)}`)
+    }
+    tell('the six heavy shots, low: ' + told.join('; '))
+  })
 
   it('says the drag of its feet in the burst as a skid: three feet on the floor on the beat, each where the figure has it, two dragged to where they stop four frames on and the third to where it leaves the floor two frames on, the fourth foot in the air throughout', () => {
     const s = evenSkids(clock)[3]!, start = posed(BURST).feet
