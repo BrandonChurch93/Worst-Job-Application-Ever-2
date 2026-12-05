@@ -1123,19 +1123,19 @@ function reading(NEW: boolean, C: typeof clock) {
     // (his slide is a ride below). Dust at each, no rock: the floor is not broken by him.
     { name: 'he takes off', on: true, at: '30.2', after: 1, x: 232.7, y: 567, deep: 0, turn: 0, holds: '30.2+', back: '30.3', blow: { dust: { reach: 50 }, rocks: false } },
     { name: 'he lands in a skid', on: true, at: '30.3', x: 458, y: 567, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 90 }, rocks: false } },
-    // BAR 31, the other ten rockets: each opens its own hole (the wreck's) and the room gives a low puff there on its landing frame, counted in frames
+    // BAR 31, the other eleven rockets: each opens its own hole (the wreck's) and the room gives a low puff there on its landing frame, counted in frames
     // from 31.1 (the machine's own table of the volley).
-    ...([[0, 1465, 563], [10, 1782, 740], [20, 82, 987], [25, 77, 203], [30, 1831, 82], [35, 1838, 237], [40, 1318, 197], [45, 1269, 716], [50, 1121, 474], [55, 593, 228]] as const)
+    ...([[0, 1465, 563], [10, 1782, 740], [20, 82, 987], [25, 77, 203], [30, 1831, 82], [35, 1838, 237], [40, 1318, 197], [45, 1269, 716], [50, 1121, 474], [55, 593, 228], [5, 558, 477]] as const)
       .map(([after, x, y], i): RoomDrive => ({ name: `rocket puff ${i + 1}`, on: true, at: '31.1', after, x, y, deep: 0, turn: 0, holds: '31.1', back: '31.1', blow: { dust: { reach: 70 }, rocks: false } })),
     // The machine walks in to its slam stand while the rockets fall and after: two feet come down together each time (the machine's own prints,
     // frames counted from 31.1), dust at each. Its last two strides end on the beats 32.2 and 32.3: on each of them the slab under the forefoot
     // that comes down on the beat gives a little, level, on that frame, with three small rocks at that foot thrown out from under the hull, and is
     // back within the half beat.
-    ...([[18, 655, 759, 1030, 418], [25, 605, 417, 980, 759], [44, 611, 467, 986, 809], [45, 612, 752, 987, 410], [66, 565, 462, 940, 803], [70, 622, 799, 997, 458], [86, 572, 796, 947, 455],
-      [98, 525, 506, 900, 848], [122, 534, 839, 909, 498], [141, 490, 547, 865, 889], [142, 492, 831, 867, 489], [171, 501, 879, 875, 538]] as const)
+    ...([[0, 652, 759, 1027, 417], [8, 653, 466, 1028, 808], [16, 653, 798, 1028, 457], [23, 654, 507, 1029, 849], [31, 654, 839, 1029, 498], [42, 607, 547, 981, 889], [49, 613, 831, 987, 489],
+      [67, 565, 545, 940, 887], [85, 572, 831, 947, 489], [103, 525, 545, 900, 887], [122, 533, 831, 907, 489], [142, 490, 547, 865, 889], [143, 492, 831, 867, 489], [171, 501, 879, 875, 538]] as const)
       .flatMap(([after, ax, ay, bx, by], i) => footfalls(`walk in, step ${i + 1}`, '31.1', after, [[ax, ay], [bx, by]], 90)),
     ...footfalls('walk in, the two feet before 32.3', '31.1', 170, [[445, 541], [820, 882]], 90),
-    { name: 'the floor gives on 32.2', on: true, at: '31.1', after: 142, x: 492, y: 831, deep: 5, turn: 0, throw: 0.2, holds: '32.2', back: '32.2+', blow: { clear: { x: 304, y: 972 }, dust: false, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
+    { name: 'the floor gives on 32.2', on: true, at: '31.1', after: 143, x: 492, y: 831, deep: 5, turn: 0, throw: 0.2, holds: '32.2', back: '32.2+', blow: { clear: { x: 304, y: 972 }, dust: false, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
     { name: 'the floor gives on 32.3', on: true, at: '31.1', after: 171, x: 501, y: 879, deep: 5, turn: 0, throw: 0.2, holds: '32.3', back: '32.3+', blow: { clear: { x: 342, y: 1054 }, dust: false, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
     // BAR 31, the rockets that chase him. Two of them move him and break the floor: the knock beside him on 31.1+ and the throw at his heels on 31.3.
     // Under each the slab is driven down and tilted, with dust and small rocks, and comes back within the bar (the holes are the wreck's).

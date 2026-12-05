@@ -289,17 +289,18 @@ describe('the room on the cut of 53 bars', () => {
     expect(heightAt(room.roomSlabsAt(3110), low, 101, 325)).toBeCloseTo(0, 5)
     expect(heightAt(room.roomSlabsAt(3114), low, 101, 325)).toBeLessThan(-3)
     expect(heightAt(room.roomSlabsAt(3131), low, 101, 325)).toBeCloseTo(0, 5)
-    // The other ten rockets: a low puff at each hole on its own landing frame, and no slab moved by them.
-    const puffs: [number, number, number][] = [[2972, 1465, 563], [2982, 1782, 740], [2992, 82, 987], [2997, 77, 203], [3002, 1831, 82], [3007, 1838, 237], [3012, 1318, 197], [3017, 1269, 716], [3022, 1121, 474], [3027, 593, 228]]
+    // The other eleven rockets: a low puff at each hole on its own landing frame, and no slab moved by them.
+    const puffs: [number, number, number][] = [[2972, 1465, 563], [2982, 1782, 740], [2992, 82, 987], [2997, 77, 203], [3002, 1831, 82], [3007, 1838, 237], [3012, 1318, 197], [3017, 1269, 716], [3022, 1121, 474], [3027, 593, 228], [2977, 558, 477]]
     for (const [frame, x, y] of puffs) expect([at(frame - 1, x, y), at(frame, x, y)], `puff ${frame}`).toEqual([false, true])
-    // The walk in: twenty-five footfalls, dust at each on its own frame; the last two strides end on 3114 and 3143.
-    const walk: [number, number, number][] = [[2990, 655, 759], [2990, 1030, 418], [2997, 605, 417], [2997, 980, 759], [3016, 611, 467], [3016, 986, 809], [3017, 612, 752], [3017, 987, 410], [3038, 565, 462], [3038, 940, 803],
-      [3042, 622, 799], [3042, 997, 458], [3058, 572, 796], [3058, 947, 455], [3070, 525, 506], [3070, 900, 848], [3094, 534, 839], [3094, 909, 498], [3113, 490, 547], [3113, 865, 889], [3114, 492, 831], [3114, 867, 489],
-      [3142, 445, 541], [3142, 820, 882], [3143, 501, 879], [3143, 875, 538]]
+    // The walk in: thirty footfalls, dust at each on its own frame; the last two strides end on 3115 and 3143.
+    const walk: [number, number, number][] = [[2972, 652, 759], [2972, 1027, 417], [2980, 653, 466], [2980, 1028, 808], [2988, 653, 798], [2988, 1028, 457], [2995, 654, 507], [2995, 1029, 849], [3003, 654, 839], [3003, 1029, 498],
+      [3014, 607, 547], [3014, 981, 889], [3021, 613, 831], [3021, 987, 489], [3039, 565, 545], [3039, 940, 887], [3057, 572, 831], [3057, 947, 489], [3075, 525, 545], [3075, 900, 887], [3094, 533, 831], [3094, 907, 489],
+      [3114, 490, 547], [3114, 865, 889], [3115, 492, 831], [3115, 867, 489], [3142, 445, 541], [3142, 820, 882], [3143, 501, 879], [3143, 875, 538]]
+    expect(room.ROOM_DRIVES.filter((d) => /^walk in/.test(d.name)).length).toBe(walk.length)
     for (const [frame, x, y] of walk) expect([at(frame - 1, x, y), at(frame, x, y)], `footfall ${frame} at ${x},${y}`).toEqual([false, true])
     expect(room.ROOM_DRIVES.filter((d) => /^(rocket puff|walk in)/.test(d.name)).every((d) => d.deep === 0)).toBe(true)
     // On each of the two beats the slab under the forefoot that lands on it is level and down on that frame, not before, with rocks from that frame, and back within the half beat.
-    for (const [frame, x, y, back] of [[3114, 492, 831, '32.2+'], [3143, 501, 879, '32.3+']] as const) {
+    for (const [frame, x, y, back] of [[3115, 492, 831, '32.2+'], [3143, 501, 879, '32.3+']] as const) {
       const under = room.roomDriven(x, y, 5, 0).slab
       expect(heightAt(room.roomSlabsAt(frame - 1), under, x, y), `before ${frame}`).toBeCloseTo(0, 5)
       expect(heightAt(room.roomSlabsAt(frame), under, x, y), `on ${frame}`).toBeLessThan(-4)
