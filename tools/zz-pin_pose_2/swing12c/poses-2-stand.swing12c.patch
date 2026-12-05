@@ -1,0 +1,141 @@
+The stand for act 2, with a trial behind its own switch, off: the look back holds to the slingshot's crack; with the scene's word struckFromCrack on, its end is handed to the kit's struckRide from the crack. Off or absent, every seat of the stand is what it was. Comment lines reworded. Needs the patches under struck12b and stand12. In place of the stand patches under swing12 and swing12b. Lay with patch -p1 at the root.
+--- a/src/scenes/pinball/kit/poses-2-stand.ts
++++ b/src/scenes/pinball/kit/poses-2-stand.ts
+@@ -9,5 +9,6 @@
+ import { ballAt } from './path'
+ import * as road from './path'
+-import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, swingBack, want, type Blow, type Comer, type Mark } from './poses-2'
++import * as switches from '../switches'
++import { facing, glassOf, held, knocked, passing, pinned, pinnedJolt, ride, strain, struckRide, swingBack, want, type Blow, type Comer, type Mark } from './poses-2'
+ import { add, aimed, len, mixSeat, mul, seatPose, sub, unit, type Glass, type Seat, type V3 } from './seat'
+ 
+@@ -80,6 +81,5 @@
+ // His seat on any frame of sequence 1.
+ // Act 2 at the beach: how many frames behind the true line he looks from, how near the beach must be to draw his tip at all, in balls (full under 0.375 of it), how
+-// many frames after `arc` the beach is last whole in the picture (ruling T38, point 1: the lens builder says this frame; 6 is what was seen in view 2 on pin_s01's head
+-// d36122e6) and over how many frames he comes back to his way.
++// many frames after `arc` the beach is last whole in the picture (the lens says this frame; 6 is what was seen in one view of sequence 1) and over how many frames he comes back to his way.
+ export const BEACH = { lag: 1, reach: 8.8, hold: 6, over: 8 }
+ // The catch in the cup: how hard it rocks him, 0 to 1, and over how many frames the rocking dies.
+@@ -132,7 +132,7 @@
+ }
+ 
+-// ACT 2 AGAIN, THE SWING BACK IN THE SECOND FALL, ON THE TAKE'S PATH (shots 2.4 and 2.5; rulings T19, T33 point 5 and T35 b). Every frame is read by its name: the triple
++// ACT 2 AGAIN, THE SWING BACK IN THE SECOND FALL, ON THE TAKE'S PATH (shots 2.4 and 2.5). Every frame is read by its name: the triple
+ // kick sends him down the middle, he clips the tip of the dead LEFT Office flipper (`try2Pass`), goes over the board's edge, lands on the Street and the right Street
+-// slingshot cracks him (`slingCrack`, the cut). The act and his path are the true ones; the lens is a stand-in for the lens kit's one view of T35.
++// slingshot cracks him (`slingCrack`, the cut). The act and his path are the true ones; the lens is a stand-in for the lens kit's one view of it.
+ const LEFT_OFFICE = table.flippers.find((x) => x.tier === 1 && x.side === 'left')!
+ const TIP2: [number, number] = [LEFT_OFFICE.pivot[0] + FLIP_REACH * COS25, LEFT_OFFICE.pivot[1] + FLIP_REACH * SIN25]
+@@ -141,7 +141,20 @@
+ // Where the stand's lens looks from: down the table from him, to his right and above, looking back up at the flipper over him.
+ const BACK: V3 = [0.33, -0.67, 0.67]
+-export function rough2(n: number): StandFrame {
++// AFTER THE KNOCK, by name, as the take carries it. `fallen`: the frame of the first blow on him after the knock; to there he falls away from the
++// flipper his point is on. `blows`: the slingshot's crack and what strikes him after it before the Street's border. His look back holds through every
++// blow before the crack. With `ends` handed in it ends ON the crack: from that frame the kit's `struckRide` seats him, the look back handed in as
++// the seat he had before. Without it his point stays back on the flipper, as it did. `bare`: the word's line without its throw.
++// `on`: A TRIAL'S OWN SWITCH, the word `struckFromCrack` of the scene's switches, read softly: OFF where the scene has no such word or has it
++// false. Off, the stand hands no end in unless it is asked to, and every seat of the stand is what it was. On, `ends` is handed in where it is left out.
++const named2 = (names: readonly string[], until: number): number[] => names.filter((x) => has(x) && at(x) > at('try2Pass') && at(x) < until).map((x) => at(x)).filter((n, i, all) => all.indexOf(n) === i).sort((a, b) => a - b)
++export const BACK2 = {
++  on: (switches as Record<string, unknown>).struckFromCrack === true,
++  fallen: named2(['streetLand', 'landPost', 'wallTop.1', 'slingCrack'], at('slingCrack') + 1)[0] ?? at('slingCrack'),
++  blows: named2(['slingCrack', 'wallTop'], at('s03')),
++  turn: 6
++}
++export function rough2(n: number, ends: boolean = BACK2.on, bare = false): StandFrame {
+   const glass = glassOf(ballAt(n))
+-  // The lens goes over the edge and down with him, looking back up the table: the whole flipper stays in the frame above him and he below it (T35 b). It stands far
++  // The lens goes over the edge and down with him, looking back up the table: the whole flipper stays in the frame above him and he below it. It stands far
+   // enough off that both are in the picture, never nearer than a quarter of the frame's height for him.
+   const he = middle(Math.max(n, at('tripleKick') + 2))
+@@ -155,9 +168,10 @@
+   // onto the flipper.
+   const rest = ride(n, { at: glass.at, v: glassOf(ballAt(at('tripleKick') - 1)).v }, eye)
+-  const seat = swingBack(n, glass, eye, FLIPPER2, middle, { from: at('tripleKick'), on: at('try2Pass'), rest })
++  const back = swingBack(n, glass, eye, FLIPPER2, middle, { from: at('tripleKick'), on: at('try2Pass'), rest })
++  const seat = ends && BACK2.blows.length > 0 ? struckRide(n, glass, eye, BACK2.blows, middle, { before: back, turn: BACK2.turn, bare }) : back
+   return { list: [...tableShapes(), ball(glass.at)], cursor: seatPose(seat, glass), lens, seat, glass, label: `act 2, the swing back, frame ${n}` }
+ }
+ 
+-// PINNED UNDER THE FIREHOUSE'S DOOR, ON THE TAKE'S FRAMES (shot 3.1, the hold; ruling T41 d): from `houseSlam` to `houseKick` the leaf is on the back of his crown and
++// PINNED UNDER THE FIREHOUSE'S DOOR, ON THE TAKE'S FRAMES (shot 3.1, the hold): from `houseSlam` to `houseKick` the leaf is on the back of his crown and
+ // hammers down on him on each thump (`houseThump.1`, `houseThump.2`, as many as the clock names). His place is the take's; the leaf's foot is reckoned from it: the
+ // leaf's plane lies 3.80 balls down the Street (the table-parts builder's measure), its foot a ball over the floor. The act is the true one; the lens is a stand-in
+@@ -165,7 +179,7 @@
+ const LEAF_Y = TIER_Y[2]! + 3.8
+ export const leafFoot = (glass: Glass): V3 => [glass.at[0], 540 - px(LEAF_Y), px(floorZ(2)) + BALL]
+-// The blows after the landing: every thump the clock names, and the third blow on `houseOut` where the clock names it (ruling T51).
++// The blows after the landing: every thump the clock names, and the third blow on `houseOut` where the clock names it.
+ const THUMPS: readonly number[] = [...[1, 2, 3, 4, 5, 6].filter((i) => has(`houseThump.${i}`)).map((i) => at(`houseThump.${i}`)), ...(has('houseOut') ? [at('houseOut')] : [])]
+-// The way he was going when the Student Loans plate stopped him (ruling T59 f): from his place two frames before the slam to his place on it, off the take.
++// The way he was going when the Student Loans plate stopped him: from his place two frames before the slam to his place on it, off the take.
+ // THE TAKE IS ASKED FIRST: a take that does not name the slam or the kick has no house. The house then stands on the scene's last frame (the take's `out`),
+ // where nothing plays, as it does on a take that keeps the names and retires them there: its first frame is its last and no frame is under the leaf.
+@@ -173,10 +187,10 @@
+ const KICKED: number = has('houseKick') ? at('houseKick') : at('out')
+ const INTO: V3 = sub(glassOf(ballAt(SLAM)).at, glassOf(ballAt(SLAM - 2)).at)
+-// `out`: the frame the take moves him again (the leave to jolt his glass ends there, ruling T64 a).
+-// `land`: the frame the leaf lands on his crown (ruling T70; the take names it houseLeaf); until the clock has the name it is the slam's own frame.
++// `out`: the frame the take moves him again (the leave to jolt his glass ends there).
++// `land`: the frame the leaf lands on his crown (the take names it houseLeaf); until the clock has the name it is the slam's own frame.
+ export const HOUSE = { from: SLAM, land: has('houseLeaf') ? at('houseLeaf') : SLAM, until: KICKED, thumps: THUMPS, into: INTO, out: has('houseOut') ? at('houseOut') : KICKED }
+ const FRONT: V3 = [0.32, -0.88, 0.34]
+ export function rough3(n: number): StandFrame {
+-  // His glass on the take's place, jolted under each of the leaf's blows (ruling T59 c). The lens stands on the take's place, so the jolt is seen.
++  // His glass on the take's place, jolted under each of the leaf's blows. The lens stands on the take's place, so the jolt is seen.
+   const taken = glassOf(ballAt(n))
+   const under = n >= HOUSE.from && n < HOUSE.until
+@@ -199,5 +213,5 @@
+ const P2 = (u: number, v: number): [number, number] => [u, TIER_Y[2]! + v]
+ const named = (name: string, or: number): number => (has(name) ? at(name) : or)
+-// The steel balls' blows: as many as the clock names (three while it names steelHit.1 to steelHit.3; ONE, steelHit, once span 4 runs by way C, ruling T81: one
++// The steel balls' blows: as many as the clock names (three while it names steelHit.1 to steelHit.3; ONE, steelHit, once span 4 runs by way C: one
+ // steel ball, which stops him). Where the clock names none the stand counts three of its own.
+ const CLOCKED: readonly number[] = has('steelHit') ? [at('steelHit')] : [1, 2, 3].filter((i) => has(`steelHit.${i}`)).map((i) => at(`steelHit.${i}`))
+@@ -206,5 +220,5 @@
+ const KICK = named('kickBack', HITS[0]! - 12)
+ // The frames worth drawing: from 8 frames before the kick back to 14 after the third blow.
+-// THE TAKE'S OWN ROAD, where it has one (span 4 by way C, rulings T81 and T87): he rams the sign You're Fired on `signHit`, the firehouse's doors bang and the ONE
++// THE TAKE'S OWN ROAD, where it has one (span 4 by way C): he rams the sign You're Fired on `signHit`, the firehouse's doors bang and the ONE
+ // steel ball leaves on `steelOut`, the right slingshot kicks him back at it on `kickBack`, it stops him dead on `steelHit` and is home on `steelHome`. The steel
+ // ball's place is the path's own (`steelAt` of ./path, asked for only where that file has it, so the stand stands on a base that has not).
+@@ -213,5 +227,5 @@
+   ? { sign: at('signHit'), doors: has('houseDoors') ? at('houseDoors') : at('steelOut'), out: at('steelOut'), kick: at('kickBack'), hit: at('steelHit'), home: at('steelHome') }
+   : null
+-// THE GLANCING BLOW (ruling T98; its point c gives up the stand after the steel blow): where the take does not stop him on `steelHit` but knocks him on down the
++// THE GLANCING BLOW (the stand after the steel blow is given up): where the take does not stop him on `steelHit` but knocks him on down the
+ // page, to land on a flipper on `flipperOn`, the blow throws his point (its own frame and the three after) and then HIS POINT LEADS HIS FALL and finds the flipper:
+ // he does not watch the steel ball home, and he makes no turn that is not under a blow. Read off the take itself: is he still moving two frames after the blow.
+@@ -221,8 +235,7 @@
+ // many frames before he lands his point comes from his way onto the flipper under him.
+ export const FALL = { back: 4, ring: 5, find: 8 }
+-// THE CALLED SHOT (ruling T91 A point 4, as pin_s04 states it from the director, which stands over T87 i: "His point leads his flight on the two legs up and locks
+-// on the sign from bank.2"): where the take has click1 a short flight before the sign (under a second: the slingshot's kick and the banks, no more), the stand begins
++// THE CALLED SHOT (his point is first on the two legs up and is on the sign from bank.2 on): where the take has click1 a short flight before the sign (under a second: the slingshot's kick and the banks, no more), the stand begins
+ // at click1; he rides point first, each bank knocks his point off (the law for every blow) and from bank.2 it locks on the sign. On a take whose click1 is
+-// further back (the wire ride, cut by T87) the stand has no such flight and begins at the sign with his point on it.
++// further back (the wire ride, since cut) the stand has no such flight and begins at the sign with his point on it.
+ export const AIM: number | null = ROAD && has('click1') && at('click1') < ROAD.sign && ROAD.sign - at('click1') < FPS ? at('click1') : null
+ // The banks on that flight, in order, and the frame his point locks on the sign: the last bank (the take's bank.2); with no bank named, click1.
+@@ -292,5 +305,5 @@
+     : { ...lensOn([stop[0] - 1.6 * BALL, stop[1] - 0.2 * BALL, stop[2]], 1 / 5, 0.04), aperture: 6 }
+   const eye = lens.eye as V3
+-  // Act 6 with the aim click1 bought (ruling T87 i): his point is on the sign You're Fired until he rams it; the sign's blow knocks him, and his tip stays on
++  // Act 6 with the aim click1 bought: his point is on the sign You're Fired until he rams it; the sign's blow knocks him, and his tip stays on
+   // what he rammed as he is thrown back from it. The sign's place here is where he touches it (a stand-in for the table's own).
+   const sign = add(glassOf(ballAt(R.sign)).at, mul(unit(glassOf(ballAt(R.sign - 1)).v, [-1, 0, 0]), BALL / 2))
+@@ -302,10 +315,10 @@
+   // Act 7: the doors bang; two frames on his tip goes to the steel ball and stays on it as it comes after him and as the slingshot throws him back at it. Its blow
+   // (the law for every blow: the name's frame and the three after, dying) throws his tip off. Where the take stops him dead he comes back onto where it came
+-  // from and watches it home, then comes round point first down the Street as he begins to roll; where it knocks him on (T98) see GLANCE.
++  // from and watches it home, then comes round point first down the Street as he begins to roll; where it knocks him on see GLANCE.
+   const steel = steelOn(n)
+   const way = unit(steelOn(R.hit - 1).v, [1, 0, 0])
+   let seat: Seat
+   if (GLANCE) {
+-    // The glancing blow (ruling T98): thrown by it on its frame and the three after, he lets the steel ball go inside those four; then his point leads his fall
++    // The glancing blow: thrown by it on its frame and the three after, he lets the steel ball go inside those four; then his point leads his fall
+     // down the page (his heading does not look back past the blow), and over his last frames in the air it comes onto the flipper under him and is on it as he lands.
+     const land = GLANCE.land
