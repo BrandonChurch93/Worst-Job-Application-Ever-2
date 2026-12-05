@@ -141,6 +141,7 @@ export interface Stance {
   whole?: number
   wounds?: number
   claw?: { foot: string; size: readonly [number, number, number] }
+  grinds?: { foot: string; turn: number }
   // What the machine has lost, said by the cell as numbers. When given, nothing is read off the frame handed in: the look's own time is `frame`
   // (the frame handed in when left out), the knee plate is on the leg (`shed` null) or thrown, the cannon's carriage is on or gone (`torn` stands
   // as it is), the turret is shut or not, and the cap is bare by `bare`. Not given: every cell as before.
@@ -746,6 +747,7 @@ function posed(n: number, m: Machine, s: Stance, light?: (e: Emitter) => void): 
     }
     if (lent) m.states.turret.put()
     if (s.claw) m.look.object.getObjectByName(s.claw.foot)?.scale.multiply(new THREE.Vector3(...s.claw.size))
+    if (s.grinds) m.look.object.getObjectByName(s.grinds.foot)?.rotateZ(s.grinds.turn)
     const pools = poolsOf(m)
     if (old >= CUE.STRAFE) things.forEach((o, i) => { if (i > 0 && o.visible && !pools.some((k) => k.o === o)) { o.visible = false; o.userData.fightHid = true } })
     if (pin) {

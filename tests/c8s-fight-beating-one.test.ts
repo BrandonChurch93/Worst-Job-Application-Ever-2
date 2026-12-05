@@ -379,10 +379,13 @@ describe('the beating, round one: what moves the hull where it stands', () => {
       expect(leant(n + frames)).toBeNull()
     })
   })
-  it('under the sole the hull bears down on him in steps from the blow to the lift, never easing, and the foot does not move under it; it is up again when the foot is', () => {
-    const hit = at(S.lands), lift = at(S.lifts[0]), B = S.bears!
-    const foot = (n: number): ReturnType<typeof boxOf> => { f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true); return boxOf(f.look.object.getObjectByName('foot.1')!) }
+  it('under the sole the hull bears down on him in steps from the blow to the lift, never easing, and the foot grinds: it turns about its own upright on its place, one way and then the other on the same steps, a corner of it and a point of the hull moving 4 or more on a frame of every step; counting 4 a frame as moving nothing rests longer than 8; foot and hull are straight again when the foot is up', () => {
+    const hit = at(S.lands), lift = at(S.lifts[0]), B = S.bears!, each = (lift - hit) / B.steps
+    const sole = f.look.object.getObjectByName(B.foot!)!
+    const posed = (n: number): void => { f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true) }
+    const set = (n: number): { at: THREE.Vector3; up: THREE.Vector3; toe: THREE.Vector3; m: THREE.Matrix4 } => { posed(n); return { at: new THREE.Vector3().setFromMatrixPosition(sole.matrixWorld), up: new THREE.Vector3(0, 0, 1).transformDirection(sole.matrixWorld), toe: new THREE.Vector3(1, 0, 0).transformDirection(sole.matrixWorld), m: sole.matrixWorld.clone() } }
     expect(leant(hit)).toBeNull()
+    expect(one.stance(hit).grinds).toBeUndefined()
     let rises = 0, held = 0, longest = 0
     for (let n = hit + 1; n <= lift; n++) {
       const d = leant(n)!.sag - (leant(n - 1)?.sag ?? 0)
@@ -392,9 +395,40 @@ describe('the beating, round one: what moves the hull where it stands', () => {
     expect(rises).toBe(B.steps)
     expect(longest).toBeLessThanOrEqual(8)
     expect(leant(lift)!.sag).toBeCloseTo(B.sinks, 6)
-    const a = foot(hit), b = foot(lift)
-    expect(Math.hypot(a.x - b.x, a.y - b.y, a.low - b.low)).toBeLessThan(0.01)
+    const a = set(hit), ends: number[] = []
+    for (let i = 1; i <= B.steps; i++) {
+      const n = Math.floor(hit + i * each), k = set(n), turn = one.stance(n).grinds!.turn
+      expect(k.at.distanceTo(a.at)).toBeLessThan(1e-6)
+      expect(k.up.distanceTo(a.up)).toBeLessThan(1e-9)
+      expect((Math.acos(Math.min(1, k.toe.dot(a.toe))) * 180) / Math.PI).toBeCloseTo((B.twists! * 180) / Math.PI, 3)
+      expect(turn).toBeCloseTo(i % 2 ? B.twists! : -B.twists!, 6)
+      ends.push(Math.round((turn * 180) / Math.PI))
+    }
+    const steps: number[][] = Array.from({ length: B.steps }, () => [0, 0])
+    const corner = new THREE.Vector3(), was = new THREE.Vector3(), now = new THREE.Vector3()
+    const far = (o: THREE.Object3D, before: Map<THREE.Mesh, THREE.Matrix4>): number => {
+      let most = 0
+      o.traverse((q) => { const mesh = q as THREE.Mesh; if (!mesh.isMesh || !shownOf(mesh) || !solidOf(mesh)) return; const old = before.get(mesh); if (old) { if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox(); const box = mesh.geometry.boundingBox!; for (let c = 0; c < 8; c++) { corner.set(c & 1 ? box.max.x : box.min.x, c & 2 ? box.max.y : box.min.y, c & 4 ? box.max.z : box.min.z); most = Math.max(most, was.copy(corner).applyMatrix4(old).distanceTo(now.copy(corner).applyMatrix4(mesh.matrixWorld))) } } before.set(mesh, mesh.matrixWorld.clone()) })
+      return most
+    }
+    const body = f.look.object.getObjectByName('boss-button')!.parent!, feet = new Map<THREE.Mesh, THREE.Matrix4>(), hulls = new Map<THREE.Mesh, THREE.Matrix4>()
+    posed(hit); far(sole, feet); far(body, hulls)
+    for (let n = hit + 1; n <= lift; n++) {
+      posed(n)
+      const i = Math.min(B.steps - 1, Math.floor((n - hit - 1e-9) / each)), row = steps[i]!
+      row[0] = Math.max(row[0]!, far(sole, feet)); row[1] = Math.max(row[1]!, far(body, hulls))
+    }
+    console.log(`PRINT the grind, ${hit + 1} to ${lift}: the foot's turn at the end of each step, degrees: ${ends.join(', ')}; most a corner of the foot moves in a frame of each step: ${steps.map((r) => r[0]!.toFixed(1)).join(', ')}; most a corner of the hull: ${steps.map((r) => r[1]!.toFixed(1)).join(', ')}`)
+    for (const row of steps) { expect(row[0]!).toBeGreaterThanOrEqual(4); expect(row[1]!).toBeGreaterThanOrEqual(4) }
+    const rests = stillRuns(f, (n) => one.pose(n, f.m as never), hit, lift, 4)
+    console.log(`PRINT still under 4 a frame from ${hit + 1} to ${lift}: ${rests.map((r) => `${r[0]} to ${r[1]} (${r[1] - r[0] + 1})`).join('; ')}`)
+    for (const r of rests) expect(r[1] - r[0] + 1).toBeLessThanOrEqual(8)
+    const alone = set(lift - 9).m
+    posed(hit); posed(lift - 9)
+    expect(sole.matrixWorld.equals(alone)).toBe(true)
     expect(leant(at(S.lifts[1]))).toBeNull()
+    expect(one.stance(at(S.lifts[1])).grinds).toBeUndefined()
+    expect(roundOne({ lay: { ...ROUND_ONE, slam: { ...S, bears: { ...B, twists: undefined } } } }).stance(lift).grinds).toBeUndefined()
   })
   it('as the slam foot rises the hull rears back onto its hind legs, never easing, whole from the top of the rise through the fall and level on the blow: every shin ends on its ankle on every frame from the rise to the blow, and before the fall the knee of the hind leg on the side of the foot never turns 6 degrees or more in a frame', () => {
     const up = at(S.rises), hit = at(S.lands), G = S.gives!, free = up

@@ -32,7 +32,7 @@ export interface RoundOne {
   home: { x: number; y: number; heading: number }
   press: { dips: string; glass: string; leans: number; steps: number; moves: number; swing: readonly number[]; lamps: number; over: number; rocks?: readonly [back: number, sinks: number, frames: number] }
   lid: { fore: readonly [number, number, number]; left: readonly [number, number, number]; high: readonly [number, number, number]; run: number; hub?: number }
-  slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number; keeps?: number; leads?: number; weighs?: readonly (readonly [beat: string, over: number, back: number, sinks: number])[]; bears?: { steps: number; moves: number; over: number; sinks: number }; gives?: readonly [back: number, left: number, sinks: number, late: number]; looks?: { over: number; turns: number; holds: number }; gathers?: { back: number; sinks: number; crouch: number; quickens: number; stops: number }; gapes?: { over: number; shuts: number } }
+  slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number; keeps?: number; leads?: number; weighs?: readonly (readonly [beat: string, over: number, back: number, sinks: number])[]; bears?: { steps: number; moves: number; over: number; sinks: number; twists?: number; foot?: string }; gives?: readonly [back: number, left: number, sinks: number, late: number]; looks?: { over: number; turns: number; holds: number }; gathers?: { back: number; sinks: number; crouch: number; quickens: number; stops: number }; gapes?: { over: number; shuts: number } }
   tell: { lamps: number; eye: number }
   rockets: { pod: readonly [number, number, number]; sky: number; up: number; down: number; pace: number; long: number; kicks?: readonly [back: number, sinks: number, frames: number]; shoves?: readonly [leans: number, frames: number]; shots: readonly Rocket[] }
   turn: { to: { x: number; y: number }; heading: number; walks: readonly [string, string]; from: string; until: string; steps: number; moves: number; trod: number; squares?: readonly (readonly [beat: string, fore: number, sinks: number])[] }
@@ -47,7 +47,7 @@ export const ROUND_ONE: RoundOne = {
   home: { x: 1150, y: 560, heading: 180 },
   press: { dips: '9.2+', glass: '9.3', leans: 0.24, steps: 3, moves: 0.5, swing: [0.8, 1], lamps: 2.2, over: 4, rocks: [0.06, 6, 12] },
   lid: { fore: [9.97, 0.25, 8.99], left: [-34.86, 69.31, -1.91], high: [132.28, 1.89, 68.71], run: 69, hub: 55.925 },
-  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6, keeps: 3, leads: 10, bears: { steps: 6, moves: 0.45, over: 0.1, sinks: 14 }, gives: [0.17, 0, 0, 2], looks: { over: 0.11, turns: 5, holds: 6 }, gathers: { back: 0.14, sinks: 16, crouch: 0.3, quickens: 1.3, stops: 1.3 }, gapes: { over: 28, shuts: 3 } },
+  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6, keeps: 3, leads: 10, bears: { steps: 6, moves: 0.45, over: 0.14, sinks: 20, twists: 0.3, foot: 'foot.1' }, gives: [0.17, 0, 0, 2], looks: { over: 0.11, turns: 5, holds: 6 }, gathers: { back: 0.14, sinks: 16, crouch: 0.3, quickens: 1.3, stops: 1.3 }, gapes: { over: 28, shuts: 3 } },
   tell: { lamps: 2.2, eye: 1.8 },
   rockets: {
     pod: [-70, 0, 190], sky: 1500, up: 16, down: 10, pace: 40, long: 0.3, kicks: [0.05, 8, 4], shoves: [0.05, 5],
@@ -154,6 +154,14 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     let t = 0
     for (let i = 0; i < T.steps; i++) t += ease(unit((n - a - i * each) / (each * T.moves))) / T.steps
     return t
+  }
+  const ground = (n: number): number => {
+    const S = L.slam, B = S.bears
+    if (!B?.twists || n <= at(S.lands) || n >= at(S.lifts[1])) return 0
+    const a = at(S.lands), each = (at(S.lifts[0]) - a) / B.steps
+    let t = 0
+    for (let i = 0; i < B.steps; i++) t += (i === 0 ? 1 : i % 2 ? -2 : 2) * ease(unit((n - a - i * each) / (each * B.moves)))
+    return B.twists * t * (1 - ease(ramp(n, S.lifts[0], S.lifts[1])))
   }
   const stand = (n: number): Stand & { walked: number } => {
     const T = L.turn, P = L.second, p = moved({ ...home, walked: 0 }, slams, ease(ramp(n, L.slam.walks[0], L.slam.walks[1])))
@@ -265,6 +273,7 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
       ...(calm !== null ? { calm } : {}),
       ...(calm !== null && L.slam.leads !== undefined && n <= at(L.slam.lands) ? { leads: L.slam.leads } : {}),
       ...(he ? { him: { x: he.x, y: he.y } } : {}),
+      ...(S.bears?.foot && ground(n) !== 0 ? { grinds: { foot: S.bears.foot, turn: ground(n) } } : {}),
       turret: up,
       big: up > 0 ? blast(n, p) : null,
       states
