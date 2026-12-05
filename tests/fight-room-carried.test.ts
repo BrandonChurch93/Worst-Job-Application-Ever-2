@@ -140,10 +140,21 @@ describe('the frames carried over from the 55-bar cut', () => {
       // The posed room's own clock is the 55-bar cut's on that frame.
       expect((JSON.parse(posedBy(now, b, n / fps)) as { time: number }).time).toBeCloseTo(old.roomStateAt(o).time!, 9)
     }
-    // A frame the cut of 53 bars acts itself is posed by its own tables: the anchor carries the frame that plays.
+    // A frame the cut of 53 bars acts itself is posed by its own tables: the anchor carries the frame that plays. Where a lens cell and his cell lie, a
+    // rock that would hang on the line from the lens to him is handed on smaller, and not at all within 50 pixels of that line (whole from 130 on); his
+    // shadow's four figures, where the anchor holds them, are handed on too.
     const c: unknown[] = []
     now.roomShapes({ n: 3029, scene: 3029, seq: 'n4' } as unknown as At, c as never)
     expect((c[c.length - 1] as { v: number[] }).v[0]).toBe(3029)
-    expect(posedBy(now, c, 3029 / fps)).toBe(JSON.stringify({ ...now.roomStateAt(3029, (c[c.length - 1] as { v: number[] }).v[1], (c[c.length - 1] as { v: number[] }).v.slice(10, 10 + now.ROOM_IDS.length)), down: aside(now.roomStateAt(3029).down) }))
+    const v = (c[c.length - 1] as { v: number[] }).v, own = now.roomStateAt(3029, v[1], v.slice(10, 10 + now.ROOM_IDS.length))
+    const eye = v.slice(6, 9), he = [v[2]! - 960, 540 - v[3]!, v[4]!], line = he.map((x, i) => x - eye[i]!), long = line.reduce((sum, x) => sum + x * x, 0)
+    const seen = (r: { x: number; y: number; z: number; size: readonly number[] }) => {
+      const p = [r.x - 960 - eye[0]!, 540 - r.y - eye[1]!, r.z - eye[2]!]
+      const t = Math.min(1.05, Math.max(0, (p[0]! * line[0]! + p[1]! * line[1]! + p[2]! * line[2]!) / Math.max(1e-6, long)))
+      const u = Math.min(1, Math.max(0, (Math.hypot(p[0]! - line[0]! * t, p[1]! - line[1]! * t, p[2]! - line[2]! * t) - r.size[0]! - 50) / 80)), k = u * u * (3 - 2 * u)
+      return k >= 1 ? r : { ...r, size: r.size.map((x) => x * k) }
+    }
+    const rocks = own.rocks && v[5]! > 0 && v[9]! > 0 ? own.rocks.map(seen) : own.rocks, sh = v.slice(10 + now.ROOM_IDS.length)
+    expect(posedBy(now, c, 3029 / fps)).toBe(JSON.stringify({ ...own, rocks, down: aside(now.roomStateAt(3029).down), ...(sh.length >= 4 ? { shadow: { x: sh[0], y: sh[1], r: sh[2], dark: sh[3] } } : {}) }))
   })
 })
