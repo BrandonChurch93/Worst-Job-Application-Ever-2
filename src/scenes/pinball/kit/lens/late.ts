@@ -535,7 +535,7 @@ export const MOUTH = {
 // ground (T131 cj; ONE word for four things laid before the words were: the dark hold nearer and lower with the flipper whole, the way down from the roof
 // to the mouth, the ramp's foot and the trestle's legs in the picture on the throw, the pipe brought to rest): off, every frame's lens is the base's, read
 // from ./late-base, and no other word is read; on, the lens is this file's. Every other word stands on it.
-export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false, boutStands: false, returnByTop: false, pipeOnDrain: false, streetStands: false, jarStands: false, jarFromPane: false, wingStands: false, roundLeg: false, throwKept: false }
+export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false, boutStands: false, returnByTop: false, pipeOnDrain: false, streetStands: false, jarStands: false, jarFromPane: false, roundLeg: false, throwKept: false, nearStandOne: false, nearStandTwo: false }
 // crownMeets (a second lay of towerPasses, read only while towerPasses is on; rulings T125 hh, ll, mm): the lens comes down to `level` degrees over him, `lead`
 // frames before the first window, and stays there to `out` of the way to the sixth, so the front's rail he is about to break stands over his glass's
 // top rim and not inside his disc; `low` is added to his place down the picture while it holds.
@@ -1062,8 +1062,8 @@ export const winRide = (take: Take, n: number): View => {
     // (jarStands: on the jar's own frames the picture is the jar's standing one; before and after them the bout's picture is what it was)
     const jar = LAYS.jarStands || LAYS.jarFromPane ? jarFrames(take) : null
     if (jar && n >= jar.from && n < jar.to) return { ...jarPicture(), sharp: ball(take, n), open: 0 }
-    // (wingStands: on the frames of the wing's two blows the picture is that blow's standing one; on every other frame the bout's is what it was)
-    const wing = LAYS.wingStands ? wingStand(take, n) : null
+    // (nearStandOne, nearStandTwo: on the frames of a near picture that is on, the picture is that standing one; on every other frame the bout's is what it was)
+    const wing = LAYS.nearStandOne || LAYS.nearStandTwo ? wingStand(take, n) : null
     if (wing) return { ...wing, sharp: ball(take, n), open: 0 }
     // (the look is the standing picture's when he is held whole to the drain's name; its direction is kept, the glass is `glass`, and from the
     //  frame after the gold strike the lens goes straight down by boutSink, its look parallel)
@@ -1124,22 +1124,24 @@ const jarFrames = (take: Take): { from: number; to: number } | null => {
   if (pane > corner && pane < guide) return { from: shownOn(pane), to }
   return LAYS.jarStands ? { from: shownOn(corner), to } : null
 }
-// wingStands (read only while boutStands is on; a take that names wingBent or wingHangs inside the bout): THE DOOR'S WING, BENT AND THEN HANGING,
-// IS SEEN FROM NEAR, each blow in a standing picture of its own. A lens of these does not move, turn or change its glass. Each row is one
+// nearStandOne, nearStandTwo (each read only while boutStands is on; a take that names wingBent, for the first, or wingHangs, for the second,
+// inside the bout): THE DOOR'S WING, BENT AND THEN HANGING, IS SEEN FROM NEAR, each blow in a standing picture of its own, each picture under
+// the word in its `word` and laid only while that word is on, so either can be had without the other. A lens of these does not move, turn or change its glass. Each row is one
 // picture: `blow`, the take's name it is laid for; it is cut in `lead` film pictures (even frames of the scene) before the picture that blow is
 // shown on, and holds through `leave` film pictures after it, or, where the take names `back` after the blow and inside the bout, up to the
 // picture before the one `back` is shown on, so that `back`'s blow and his leaving it share the bout's own picture. The next picture is the
 // bout's own again. The lens stands `side` balls to the table's right of the middle, `down` balls down the table from the tier's top wall and
 // `over` balls over its floor; `look` is the place it looks at, counted the same way. The jar's picture goes first on its own frames. A take
-// that lacks a row's name gets nothing of that row. With the word off nothing here is read.
+// that lacks a row's name gets nothing of that row. With both words off nothing here is read.
 export const WING = [
-  { blow: 'wingBent', lead: 4, leave: 3, back: '', side: 0, down: 10.75, over: 1.5, look: [-1.3, 5.14, 0.47] as V3, fov: 31.2 },
-  { blow: 'wingHangs', lead: 5, leave: 3, back: 'saveBat.1', side: 2, down: 8.25, over: 5, look: [1.46, 6.42, 0.77] as V3, fov: 40.5 }
+  { blow: 'wingBent', word: 'nearStandOne', lead: 4, leave: 3, back: 'doorFling.4', side: 0, down: 10.75, over: 1.5, look: [-1.3, 5.14, 0.47] as V3, fov: 31.2 },
+  { blow: 'wingHangs', word: 'nearStandTwo', lead: 5, leave: 3, back: 'saveBat.1', side: 2, down: 8.25, over: 5, look: [1.46, 6.42, 0.77] as V3, fov: 40.5 }
 ] as const
 export const wingFrames = (take: Take): { from: number; to: number; row: number }[] => {
   const first = boutFrom(take), last = boutTo(take), out: { from: number; to: number; row: number }[] = []
   if (!Number.isFinite(first)) return out
   WING.forEach((w, row) => {
+    if (!LAYS[w.word]) return
     const blow = asked(take, w.blow), back = w.back ? asked(take, w.back) : NaN
     if (!(blow > first && blow < last)) return
     const from = shownOn(blow) - 2 * w.lead, to = back > blow && back < last ? shownOn(back) : shownOn(blow) + 2 * w.leave + 2
