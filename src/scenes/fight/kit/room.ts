@@ -1049,6 +1049,11 @@ function reading(NEW: boolean, C: typeof clock) {
   function footfalls(name: string, at: string, after: number, feet: readonly (readonly [number, number])[], reach = 110): RoomDrive[] {
     return feet.map(([x, y], i) => ({ name: `${name}, foot ${i + 1}`, on: true, at, after, x, y, deep: 0, turn: 0, holds: at, back: at, blow: { dust: { reach }, rocks: false } }))
   }
+  // What a heavy shot of bar 36 and a stamped foot of the pawing throw up. Both are kept low and short: the dust of a shot stands no higher than
+  // 50 over the floor and lasts one beat, its rocks are few and small, start on the frame it lands and rise no higher than 70, and none flies
+  // toward the middle of the machine (`clear`); the puff of a stamp stands no higher than 30 and is gone within half a beat.
+  const ROOM_SHOT = { clear: { x: 790, y: 692 }, dust: { reach: 120, wide: 50, lasts: 1 }, rocks: { count: 5, lead: 0, start: 40, out: [30, 110], high: [15, 58], size: [8, 20], large: { count: 0, size: [28, 38] } } } as const
+  const ROOM_PAW = { dust: { reach: 50, wide: 30, lasts: 0.5 }, rocks: false } as const
   const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
     // The fling of bar 9: thrown from the lid, he meets the floor on his tip seven frames after 9.3 and the tip bites at (1117,745): dust and three
     // small rocks torn out, thrown away from the cap's side (`clear`). He goes over once, low, and is down flat at (1075,714) four frames on: low dust.
@@ -1163,7 +1168,28 @@ function reading(NEW: boolean, C: typeof clock) {
     { name: 'stamp', on: true, at: '33.4+', x: 484, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
     // He runs round and leaves the floor at (680,924) on 34.2: a small puff.
     { name: 'he leaves the floor', on: true, at: '34.2', x: 680, y: 924, deep: 0, turn: 0, holds: '34.2+', back: '34.3', blow: { dust: { reach: 50 }, rocks: false } },
-    // BAR 37. Struck on 37.3 the machine is driven back on its feet from (800,694) to (1200,722) (the ride below) and its back end goes through pillar 6 on 37.4: dust
+    // BARS 36 AND 37, up to the blow of 37.3. No slab moves in these rows: the machine stands, backs and paws on this floor.
+    // It backs and fires six heavy shots. Each lands on a frame and a place of its own, so many frames after 36.3: dust and a few small rocks
+    // there, from that frame. The second of them, at (1283,771), is the row that used to stand on 40.4+ with a dip of its slab; it stands here, with no dip.
+    { name: 'heavy shot one', on: true, at: '36.3', x: 1316, y: 369, deep: 0, turn: 0, holds: '36.3', back: '36.3', blow: ROOM_SHOT },
+    { name: 'crater', on: true, at: '36.3', after: 12, x: 1283, y: 771, deep: 0, turn: 0, holds: '36.3', back: '36.3', blow: ROOM_SHOT },
+    { name: 'heavy shot three', on: true, at: '36.3', after: 24, x: 457, y: 701, deep: 0, turn: 0, holds: '36.3', back: '36.3', blow: ROOM_SHOT },
+    { name: 'heavy shot four', on: true, at: '36.3', after: 36, x: 1115, y: 895, deep: 0, turn: 0, holds: '36.3', back: '36.3', blow: ROOM_SHOT },
+    { name: 'heavy shot five', on: true, at: '36.3', after: 48, x: 1004, y: 258, deep: 0, turn: 0, holds: '36.3', back: '36.3', blow: ROOM_SHOT },
+    { name: 'heavy shot six', on: true, at: '36.3', after: 61, x: 676, y: 269, deep: 0, turn: 0, holds: '36.3', back: '36.3', blow: ROOM_SHOT },
+    // From 36.4+ it paws: its left forefoot and its right hind foot are stamped down together on five half-beats, each on its place of that
+    // stamp: a small puff under each foot on the frame it comes down.
+    { name: 'first stamp, left fore', on: true, at: '36.4+', x: 661, y: 879, deep: 0, turn: 0, holds: '36.4+', back: '36.4+', blow: ROOM_PAW },
+    { name: 'first stamp, right hind', on: true, at: '36.4+', x: 1036, y: 538, deep: 0, turn: 0, holds: '36.4+', back: '36.4+', blow: ROOM_PAW },
+    { name: 'second stamp, left fore', on: true, at: '37.1', x: 661, y: 829, deep: 0, turn: 0, holds: '37.1', back: '37.1', blow: ROOM_PAW },
+    { name: 'second stamp, right hind', on: true, at: '37.1', x: 1036, y: 487, deep: 0, turn: 0, holds: '37.1', back: '37.1', blow: ROOM_PAW },
+    { name: 'third stamp, left fore', on: true, at: '37.1+', x: 661, y: 879, deep: 0, turn: 0, holds: '37.1+', back: '37.1+', blow: ROOM_PAW },
+    { name: 'third stamp, right hind', on: true, at: '37.1+', x: 1036, y: 538, deep: 0, turn: 0, holds: '37.1+', back: '37.1+', blow: ROOM_PAW },
+    { name: 'fourth stamp, left fore', on: true, at: '37.2', x: 661, y: 829, deep: 0, turn: 0, holds: '37.2', back: '37.2', blow: ROOM_PAW },
+    { name: 'fourth stamp, right hind', on: true, at: '37.2', x: 1036, y: 487, deep: 0, turn: 0, holds: '37.2', back: '37.2', blow: ROOM_PAW },
+    { name: 'fifth stamp, left fore', on: true, at: '37.2+', x: 661, y: 879, deep: 0, turn: 0, holds: '37.2+', back: '37.2+', blow: ROOM_PAW },
+    { name: 'fifth stamp, right hind', on: true, at: '37.2+', x: 1036, y: 538, deep: 0, turn: 0, holds: '37.2+', back: '37.2+', blow: ROOM_PAW },
+    // BAR 37. Struck on 37.3 the machine is driven back on its feet from (800,691) to (1200,722) (the ride below) and its back end goes through pillar 6 on 37.4: dust
     // and small rocks at the pillar's foot. The pillar sets it one foothold forward, to (1160,722); on 37.4+ each hind foot stands on its own slab,
     // and each is driven down and held tilted until 38.1. The hind prints are the machine's own spread, measured on its form standing level, about
     // that stand; its keyed feet set the places and the frames true.
@@ -1174,8 +1200,6 @@ function reading(NEW: boolean, C: typeof clock) {
     // on 38.4: a small puff.
     { name: 'he lands from the dive', on: true, at: '38.2', after: 1, x: 1470, y: 640, deep: 0, turn: 0, holds: '38.3', back: '38.3+', blow: { dust: { reach: 100 }, rocks: false } },
     { name: 'his hop lands', on: true, at: '38.4', x: 1470, y: 640, deep: 0, turn: 0, holds: '38.4+', back: '39.1', blow: { dust: { reach: 50 }, rocks: false } },
-    // The crater of 40.4+: the wound is the wreck helper's; the room gives the dip, the rocks and the dust.
-    { name: 'crater', on: true, at: '40.4+', x: 1283, y: 771, deep: 18, turn: 0.5, holds: '41.1+', back: '41.3' },
     // He comes down on 42.1 beside where he rose and slides to it: flat floor there (MEASURED on the wreck's side),
     // so no slab moves and no rock is thrown: dust jumps in a ring round his first touch, runs under his slide (the ride below) and nothing lasts.
     { name: 'lands', on: true, at: '42.1', x: 350, y: 517, deep: 0, turn: 0, holds: '42.2', back: '42.3', blow: { rocks: false } },
@@ -1226,8 +1250,14 @@ function reading(NEW: boolean, C: typeof clock) {
     { name: 'blasted back', on: true, from: '33.4', to: '33.4+', after: 1, frames: 12, a: { x: 660, y: 704 }, b: { x: 700, y: 704 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
     // He skids clear on 33.4+, three frames, from (418,596) to (408,606): low dust with him.
     { name: 'his skid clear', on: true, from: '33.4+', to: '34.1', frames: 3, a: { x: 418, y: 596 }, b: { x: 408, y: 606 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
+    // The burst of 36.1 slams the hull down on its legs, and on the frames after it three planted feet are driven over the floor: the right
+    // forefoot and the left hind foot for four frames, the right hind foot for two before it is lifted. Low dust under each, from where the
+    // foot is on the first of those frames to where it is on the last; no rock.
+    { name: 'the burst drives its right forefoot', on: true, from: '36.1', to: '36.1+', after: 1, frames: 3, a: { x: 484, y: 558 }, b: { x: 486, y: 542 }, every: 1.5, blow: { dust: { reach: 60, wide: 30, lasts: 0.75 }, rocks: false } },
+    { name: 'the burst drives its left hind foot', on: true, from: '36.1', to: '36.1+', after: 1, frames: 3, a: { x: 890, y: 894 }, b: { x: 861, y: 884 }, every: 1.5, blow: { dust: { reach: 60, wide: 30, lasts: 0.75 }, rocks: false } },
+    { name: 'the burst drives its right hind foot', on: true, from: '36.1', to: '36.1+', after: 1, frames: 1, a: { x: 887, y: 515 }, b: { x: 899, y: 523 }, every: 1, blow: { dust: { reach: 60, wide: 30, lasts: 0.75 }, rocks: false } },
     // The straight left of 37.3 drives it back ten footholds along y 722 in footfalls, from the frame after: dust at each, no rock.
-    { name: 'driven back', on: true, from: '37.3', to: '37.4+', after: 1, frames: 34, a: { x: 800, y: 694 }, b: { x: 1200, y: 722 }, every: 3.4, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
+    { name: 'driven back', on: true, from: '37.3', to: '37.4+', after: 1, frames: 34, a: { x: 800, y: 691 }, b: { x: 1200, y: 722 }, every: 3.4, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
     // His slide of 42.1: from his first touch to the cleared ring where he rose.
     { name: 'his slide', on: true, from: '42.1', to: '42.1+', a: { x: 350, y: 517 }, b: { x: 275, y: 517 }, every: 3, blow: { dust: { reach: 70, lasts: 1 }, rocks: false } }
   ])
