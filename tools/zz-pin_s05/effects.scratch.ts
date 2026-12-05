@@ -570,7 +570,7 @@ export const draw: Draw = (a, out) => {
     }
     // With way 1 the thread stands after his spending is whole; without it, after the lid has put his fire down.
     const smokes = spentOn() ? struck >= SPEND_OVER && struck < SPEND_OVER + PIPE.smoke : struck >= PIPE.out && struck < PIPE.down + PIPE.smoke
-    if (smokes) kit.coal(out, { n, ball, was, glow: PIPE.thread })
+    if (smokes && !pipeBurns()) kit.coal(out, { n, ball, was, glow: PIPE.thread })
   }
   // THE RAMP THROWS HIM (ruling T73 a): on the throw's frame and the three after his fire is let go behind him as a jet, sparks leave the ramp's lip
   // and a puff of dust its foot. The ramp's own snap is the parts builder's.
