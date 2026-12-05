@@ -49,7 +49,8 @@ const HELM: Glass = { on: 'arena', at: [500, 550], lift: 140, az: -120, el: 0, t
 const ASCENT: Glass = { on: 'arena', at: [760, 550], lift: 245, az: -105, el: 0, tall: 380, fov: 40, open: 0 }
 const FISTS: Glass = { on: 'arena', at: [630, 590], lift: 130, az: -140, el: 34, tall: 480, fov: 42, open: 0 }
 const KICK: Glass = { on: 'arena', at: [370, 540], lift: 100, az: -80, el: 32, tall: 340, fov: 40, open: 0 }
-const WHOLE: Glass = { on: 'arena', at: [730, 600], lift: 140, az: -125, el: 36, tall: 600, fov: 65, open: 0 }
+const TWO: Glass = { on: 'arena', at: [680, 580], lift: 100, az: -85, el: 30, tall: 390, fov: 34, open: 0 }
+const BAY: Glass = { on: 'arena', at: [860, 480], lift: 130, az: -60, el: 44, tall: 340, fov: 30, open: 0 }
 const KNOCK: Glass = { on: 'arena', at: [510, 603], lift: 60, az: -121.5, el: 29.4, tall: 514, fov: 84, open: 0 }
 const THROWN: Glass = { on: 'arena', at: [490, 262], lift: 120, az: -101.3, el: 8.1, tall: 348, fov: 34, open: 0 }
 const TURN: Glass = { on: 'arena', at: [500, 432.5], lift: 90, az: -103.4, el: 11.9, tall: 522, fov: 59, open: 0 }
@@ -87,9 +88,9 @@ export const ROWS53: readonly Row53[] = [
   { id: 'V1-up', from: '29.1', until: '29.3e', a: { ...HELM, over: [0.0469, 0.2656], ease: [0, 1] }, b: ASCENT },
   { id: 'V1-fists', from: '29.3e', until: '30.1', a: FISTS },
   { id: 'V1-near', from: '30.1', until: '30.1e', a: KICK },
-  { id: 'V1-kick', from: '30.1e', until: '30.2+', a: { ...KICK, over: [0.372, 0.857], ease: [0, 1] }, b: WHOLE },
-  { id: 'V1-back', from: '30.2+', until: '30.3', a: WHOLE },
-  { id: 'V1-whole', from: '30.3', until: '31.1', a: WHOLE },
+  { id: 'V1-kick', from: '30.1e', until: '30.2+', a: { ...KICK, over: [0.372, 0.8], ease: [0, 1] }, b: TWO },
+  { id: 'V1-two', from: '30.2+', until: '30.4', a: TWO },
+  { id: 'V1-bay', from: '30.4', until: '31.1', a: BAY },
   { id: 'V2-knock', from: '31.1', until: '31.1+', a: KNOCK },
   { id: 'V2-run', from: '31.1+', until: '31.3', a: { ...KNOCK, over: [0.349, 0.814], ease: [0, 1] }, via: TURN, b: THROWN },
   { id: 'V2-thrown', from: '31.3', until: '31.4+', a: THROWN },
