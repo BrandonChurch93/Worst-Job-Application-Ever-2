@@ -282,14 +282,14 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     for (let n = 1; n <= 17; n++) for (const c of edges(heroBeating(hit - n * STEP).state.pose)) expect(c.z).toBeGreaterThanOrEqual(0)
   })
 
-  it('first knock: in the picture of the hit he lies level at the spot, his tip brought down forty five or more in that one picture; held there he wrenches his free end aside six times, lifting it only a little, and is pressed level six times, with nothing of him over eight up within twenty five of the foot and nothing of him under the floor; he goes slack when the weight leaves, straightens, and no stretch of over eight pictures passes with every corner of him under four page pixels a picture', () => {
+  it('first knock: in the picture of the hit he lies level at the spot, his tip brought down forty five or more in that one picture; held there he wrenches his free end aside six times, lifting it only a little, and is pressed level six times, with nothing of him over eight up within twenty five of the foot, nothing of him over four and a tenth up inside the reach of the turning foot, and nothing of him under the floor; he goes slack when the weight leaves, straightens, and no stretch of over eight pictures passes with every corner of him under four page pixels a picture', () => {
     const hit = shot(T.struck), k = keyAt(BEATING, hit)
     expect([k.h, k.up]).toEqual([HERO.flat, 0])
     expect(across(hit, SPOT.slam.x, SPOT.slam.y)).toBeLessThan(1e-6)
     expect(tip(hit - STEP).z - tip(hit).z).toBeGreaterThan(45)
     expect(T.rises - hit).toBeGreaterThanOrEqual(1)
     const a = keyAt(BEATING, hit)
-    const off = shot(beat(10, 4)), up = shot(T.rises), print = { x: [966, 1017], y: [596, 635] } as const
+    const off = shot(beat(10, 4)), up = shot(T.rises), print = { x: [966, 1017], y: [596, 635] } as const, reach = { x: [964, 1021], y: [596, 639] } as const
     let shoves = 0, pressed = 0, high = false, top = 0
     for (let b = hit + STEP; b <= up + STEP / 2; b += STEP) {
       const now = keyAt(BEATING, b)
@@ -298,6 +298,7 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
       for (const c of edges(heroBeating(b).state.pose)) {
         expect(c.z).toBeGreaterThanOrEqual(0)
         if (c.y >= print.y[0] - 25) expect(c.z).toBeLessThan(8)
+        if (c.x >= reach.x[0] && c.x <= reach.x[1] && c.y >= reach.y[0] && c.y <= reach.y[1]) expect(c.z).toBeLessThanOrEqual(4.1)
       }
       top = Math.max(top, tip(b).z)
       if (!high && Math.abs(now.point - a.point) > 12) { high = true; shoves++ }
@@ -315,6 +316,37 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     const t = tip(hit)
     expect(t.x > print.x[1] || t.y < print.y[0]).toBe(true)
     expect(Math.abs(at(hit)[0] - 993)).toBeLessThan(10)
+  })
+
+  it('first knock: once the foot hangs over him he hauls himself back out along the line he lies on, two tugs, level on the floor, and only then gets up; nothing of him stands over eighty while it is under the hanging sole, nothing of him comes within ten of the hanging foot, and nothing of him is under the floor all the way to the first spot', () => {
+    const sole = [[960, 569], [963, 568], [999, 559], [1002, 558], [1006, 576], [1004, 577], [967, 585], [964, 585], [963, 580], [961, 574]] as const, under = 90.7, over = 113.5
+    const clear = (x: number, y: number): number => {
+      let inside = false, least = Infinity
+      sole.forEach(([ax, ay], i) => {
+        const [bx, by] = sole[(i + 1) % sole.length]!, dx = bx - ax, dy = by - ay
+        if (ay > y !== by > y && x < ax + (dx * (y - ay)) / dy) inside = !inside
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+        least = Math.min(least, Math.hypot(x - ax - t * dx, y - ay - t * dy))
+      })
+      return inside ? 0 : least
+    }
+    const from = shot(T.rises), up = T.rises + 0.45, to = shot(T.stops), way = (keyAt(BEATING, from).point * Math.PI) / 180
+    const behind = (b: number): number => (at(b)[1] - SPOT.slam.y) * Math.sin(way) - (at(b)[0] - SPOT.slam.x) * Math.cos(way)
+    for (let b = from + STEP; b <= from + 5.5 * STEP; b += STEP) {
+      expect(keyAt(BEATING, b).up).toBeLessThan(0.01)
+      expect(behind(b)).toBeGreaterThan(behind(b - STEP) - 0.1)
+    }
+    expect(behind(from + 5 * STEP)).toBeGreaterThan(40)
+    expect(across(up, SPOT.slam.x, SPOT.slam.y)).toBeGreaterThan(40)
+    expect(keyAt(BEATING, up).up).toBe(1)
+    for (let b = from; b <= to + STEP / 2; b += STEP) {
+      for (const c of edges(heroBeating(b).state.pose)) {
+        const d = clear(c.x, c.y)
+        expect(c.z).toBeGreaterThanOrEqual(0)
+        if (d <= 3) expect(c.z).toBeLessThanOrEqual(80)
+        expect(Math.hypot(d, Math.max(0, under - c.z, c.z - over))).toBeGreaterThanOrEqual(10)
+      }
+    }
   })
 
   it('second knock: he tips up off the floor, rocks his way to the first spot, looks up, and is at the peak of a small hop, at rest, in the picture of the first touch; one picture on he is flat, driven a few pixels on the way it came', () => {

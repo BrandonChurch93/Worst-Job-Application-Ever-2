@@ -74,7 +74,7 @@ const slipped: PlainKey[] = Array.from({ length: SLIPS }, (_, k) => {
 })
 const REST = DOWN + SLIPS / FRAMES
 const EASED = picture(beat(10, 4), SLACK), BEARS = 6, BORNE = 0.45, WILTS = 3, RIGHTS = 3, LOLLS = -9
-const SHOVES = [[8, 0.075, 24], [7, 0.07, -22], [9, 0.075, 25], [7, 0.07, -22], [8, 0.075, 24], [6, 0.06, -16]] as const, RIDES = 0.5
+const SHOVES = [[8, 0.075, 24], [7, 0.07, -22], [9, 0.075, 25], [7, 0.07, -22], [8, 0.075, 24], [6, 0.06, -16]] as const, RIDES = 0
 const strains: PlainKey[] = SHOVES.flatMap(([out, up, turn], i) => {
   const each = (EASED - STRUCK) / BEARS, from = STRUCK + i * each, way = (LAID.point * Math.PI) / 180
   return [{ b: from + BORNE * each, ...LAID }, { b: from + each, x: LAID.x + out * Math.cos(way), y: LAID.y - out * Math.sin(way), h: F + RIDES, up, point: LAID.point + turn }]
@@ -126,9 +126,13 @@ export const BLOW1: readonly PlainKey[] = [
 const C = [BEATING_PLACE.burst, BEATING_PLACE.knocked, BEATING_PLACE.mark] as const
 const HOP = 40, ROCKS = 14, SLIDE = 12, SPUN = 360, SWAYS = 9, UPS = 20, LIFT = 170, FLOPS = 6, BOUNCES = 6, BOUNCE = 10
 const SHOVE = 6, PEERS = 40, DUCKS = 0.25, HALF = 0.5, RODE = 3, SHEDS = 0.7, SHORT = 0.54, SOON = 0.293
-const UP1 = WHEN.rises + 0.45
+const UP1 = WHEN.rises + 0.45, CREEPS = 47, HEFTS = 2, TUGS = [[2, 0.45, -9], [3, 0.45, -9], [5, 1, 7]] as const
+const back = (by: number): { x: number; y: number } => ({ x: LAID.x - by * Math.cos((LAID.point * Math.PI) / 180), y: LAID.y + by * Math.sin((LAID.point * Math.PI) / 180) })
+const FREED = back(CREEPS)
+const FREE = picture(WHEN.rises, SLACK)
+const tugs: PlainKey[] = TUGS.map(([n, s, turn]) => ({ b: FREE + n / FRAMES, ...back(CREEPS * s), h: F, up: 0, point: LAID.point + turn, ease: 'smooth' }))
 const FLEES = [[0.12, 0, 1, 0, 1], [0.27, 0.16, -1, 6, 1], [0.37, 0.12, 1, 0, 1], [0.52, 0.4, -1, 6, 1], [0.62, 0.36, 1, 0, 0.6], [0.72, 0.5, -0.7, 0, 0.8], [0.87, 0.8, 1, 6, 1], [1, 1, 0, 0, 1]] as const
-const waddle: PlainKey[] = FLEES.map(([t, s, rock, lift, up]) => ({ b: mix(UP1, WHEN.stops, t), x: mix(LAID.x, C[0].x, s), y: mix(LAID.y, C[0].y, s), h: prop(up).h + lift, point: UPRIGHT + rock * ROCKS, up }))
+const waddle: PlainKey[] = FLEES.map(([t, s, rock, lift, up]) => ({ b: mix(UP1, WHEN.stops, t), x: mix(FREED.x, C[0].x, s), y: mix(FREED.y, C[0].y, s), h: prop(up).h + lift, point: UPRIGHT + rock * ROCKS, up }))
 const STOPS = { x: C[0].x, y: C[0].y, h: STANDS, point: UPRIGHT, up: 1 } as const
 const SKY = UPRIGHT + 90 - CURSOR
 const SIDE = BEATING_PLACE.side, DRIVE = Math.hypot(C[0].x - SIDE.x, C[0].y - SIDE.y)
@@ -172,7 +176,11 @@ const CRAWL = [
 const crawled: PlainKey[] = CRAWL.map(([n, s, up, turn]) => ({ b: THREE + (LANDED + n) / FRAMES, x: mix(DROP.x, C[2].x, s), y: mix(DROP.y, C[2].y, s), ...prop(up), point: FALLEN.point + turn }))
 
 export const ROCKETS: readonly PlainKey[] = [
-  { b: UP1, ...LAID, h: STANDS, up: 1, point: UPRIGHT, ease: 'smooth' },
+  { b: FREE, ...LAID },
+  ...tugs,
+  { b: FREE + 8 / FRAMES, ...FREED, h: prop(HALF).h + HEFTS, up: HALF, point: mix(LAID.point + TUGS[2][2], UPRIGHT, HALF) },
+  { b: FREE + 10 / FRAMES, ...FREED, h: prop(0.8).h + HEFTS, up: 0.8, point: mix(LAID.point + TUGS[2][2], UPRIGHT, 0.8) },
+  { b: UP1, ...FREED, h: STANDS, up: 1, point: UPRIGHT, ease: 'smooth' },
   ...waddle,
   { b: WHEN.stops + 0.17, ...STOPS, point: SKY, ease: 'smooth' },
   { b: ONE - STILL, ...STOPS, point: SKY, h: STANDS + HOP, ease: 'out' },
