@@ -66,6 +66,20 @@ const LEVELS = { at: FALLS_LEVEL.at, after: FALLS_LEVEL.after, legs: 0.3, dips: 
 // The blow from below: the nose thrown up by `up` radians in two frames, over the lean; it sinks back over `sinks` frames, wobbling by `wobble`
 // every `every` frames until the wobble has died after `dies`.
 const REEL = { at: '29.1', up: -0.22, sinks: 34, wobble: 0.035, every: 11, dies: 56 } as const
+// 29.2 and 29.2+, something hanging on to its crest: IT BUCKS, twice, to throw it off, the second time harder. It gathers itself over `winds`
+// frames (the knees taking `crouch` pixels, the nose dipping by `dips`), then HEAVES over `heaves` frames from `after` frames after the beat,
+// each of them as hard as the others: the nose thrown up and the top over to one side (`to`, radians: [nose down, top to its left]), the
+// lean deeper by `leans`, the knees straight again; it comes back down over `down` frames (with `whips`: fastest on the first of them, so
+// what hangs on is flung off as the heave ends). The body lurches with each heave, so that a pair of feet leaves the floor and stamps down
+// again: the first time to its left, the second time to its right, the way its top goes over (the moves of `ASIDE` on those beats).
+const BUCKS: readonly { at: string; after: number; winds: number; heaves: number; down: number; whips?: number; crouch: number; dips: number; leans: number; to: readonly [number, number] }[] = [
+  { at: '29.2', after: 2, winds: 5, heaves: 3, down: 8, crouch: 12, dips: 0.03, leans: 0.09, to: [-0.14, 0.12] },
+  { at: '29.2+', after: 1, winds: 5, heaves: 3, down: 6, whips: 2, crouch: 16, dips: 0.04, leans: 0.12, to: [-0.24, -0.18] }
+]
+// THE FRAMES IT HEAVES ON in each buck, first and last, and the last frame it is coming down again; for whoever is swung by it.
+export function evenBucks(c: Beats): { from: number; until: number; down: number }[] {
+  return BUCKS.map((b) => { const from = c.at(b.at) + b.after + 1; return { from, until: from + b.heaves - 1, down: from + b.heaves - 1 + b.down } })
+}
 // The tips laid over it, radians: [nose down, top to its left]. Up in two frames, back level in `down`. `after`: so many frames after the beat.
 const TIPS: readonly { at: string; after?: number; to: readonly [number, number]; down: number }[] = [
   { at: '29.3+', to: [0, -0.2], down: 10 },
@@ -86,10 +100,14 @@ const SINKS = { gives: '29.4+', by: 14, over: 3, level: ['30.1', '30.1+'], low: 
 // ITS WAY TO ITS OWN LEFT, move by move (pixels; each starts so many frames after its beat and takes so many frames). With `sharp` it is driven:
 // fastest on its first frame. Without, it goes smoothly. The feet stand on a grid by the body's place, each pair of them lifting as the body
 // crosses a band of it: so a move across a band is a footfall of two feet, lifted and set down a foothold on.
-// The first four are the reel's sway (a forefoot and the hind foot across from it leave the floor and come down where they stood, twice); the
-// fifth is the whole step the second fist drives it; the last two are the stagger under the third, out past its footing and a step back onto it.
+// The first two are the reel's sway, the next two the lurch of its first buck, the two after that of its second, the other way (the other
+// pair of feet), then a forefoot pawing for the floor: each time a forefoot and the hind foot across from it leave the floor and come down
+// where they stood. Then the whole step the second fist drives it; the last two are the stagger under the third, out past its footing and
+// a step back onto it.
 const ASIDE: readonly { at: string; after: number; by: number; frames: number; sharp?: number }[] = [
-  { at: '29.1', after: 10, by: 4, frames: 7 }, { at: '29.1', after: 17, by: -8, frames: 9 }, { at: '29.2', after: 6, by: 7, frames: 7 }, { at: '29.2+', after: 2, by: -7, frames: 9 },
+  { at: '29.1', after: 10, by: 4, frames: 7 }, { at: '29.1', after: 17, by: -8, frames: 9 }, { at: '29.2', after: 2, by: 7, frames: 3 }, { at: '29.2', after: 6, by: -7, frames: 5 },
+  { at: '29.2+', after: 1, by: -15, frames: 3 }, { at: '29.2+', after: 5, by: 15, frames: 5 },
+  { at: '29.3', after: 0, by: 6, frames: 4 }, { at: '29.3', after: 4, by: -6, frames: 4 },
   { at: '29.4', after: 0, by: 36, frames: 9, sharp: 1.8 },
   { at: '29.4+', after: 0, by: 39, frames: 7, sharp: 2 }, { at: '29.4+', after: 7, by: -39, frames: 8 }
 ]
@@ -301,7 +319,15 @@ export function evenBody(c: Beats, asked: number): EvenBody {
     from = to
     if (hit !== undefined) { const k = n - to; lean += (hit - share) * (k < 1 ? 0.7 * k : k < 2 ? 0.7 + 0.3 * (k - 1) : 1); if (k < 2) break; lean = hit; from = to + 2 }
   }
-  let fore = 0, left = 0
+  let fore = 0, left = 0, crouched = 0
+  for (const b of BUCKS) {
+    const k = n - c.at(b.at) - b.after, gathers = ease((k + b.winds) / b.winds) * (1 - ease(k / b.heaves))
+    const thrown = k <= 0 ? 0 : k < b.heaves ? k / b.heaves : b.whips ? 1 - slid(k - b.heaves, b.down, b.whips) : 1 - ease((k - b.heaves) / b.down)
+    fore += b.dips * gathers + b.to[0] * thrown
+    left += b.to[1] * thrown
+    lean = Math.min(1, lean + b.leans * thrown)
+    crouched += b.crouch * gathers
+  }
   for (const t of TIPS) { const u = knock(n - c.at(t.at) - (t.after ?? 0), t.down); fore += t.to[0] * u; left += t.to[1] * u }
   // the blow from below: the nose thrown up, sinking back with a wobble
   const reels = n - c.at(REEL.at) - 2
@@ -337,7 +363,7 @@ export function evenBody(c: Beats, asked: number): EvenBody {
     left += on * by * Math.sin(turn)
   }
   const looms = ease((n - c.at(CANNON.rises[0])) / (strikes - c.at(CANNON.rises[0]))) * (1 - unit((n - stops) / SLAM.drops))
-  const sag = SINKS.by * ease((n - c.at(SINKS.gives)) / SINKS.over) * (1 - ease((n - c.at(SINKS.level[0])) / (c.at(SINKS.level[1]) - c.at(SINKS.level[0])))) + sunk + BAY.braced * braced
+  const sag = crouched + SINKS.by * ease((n - c.at(SINKS.gives)) / SINKS.over) * (1 - ease((n - c.at(SINKS.level[0])) / (c.at(SINKS.level[1]) - c.at(SINKS.level[0])))) + sunk + BAY.braced * braced
     + LEVELS.gives * bounced(n - c.at(LEVELS.at) - LEVELS.after, LEVELS.every, LEVELS.dies) + BAY.jolt * knock(n - c.at(BAY.opens[0]), BAY.over) + shudders
     + PIN.by * bears + PLATE.gives * knock(n - blast, PLATE.over) + STAMP.sinks * bounced(n - stamps, STAMP.every, STAMP.dies) + CANNON.crouches * winds + CANNON.jolt * knock(n - stops, CANNON.over)
   const eye = EYE.hot + (EYE.low - EYE.hot) * dipped(n - c.at(EYE.stutters), 2, 3) + keyed(n - c.at(EYE.flares), EYE.gutters) - EYE.hot + (BAY.eye - EYE.hot) * calls + (SLAM.eye - EYE.hot) * (n > lands ? 0 : waits)
@@ -416,6 +442,26 @@ export function evenHull(c: Beats, n: number, fore: number, left: number, up: nu
   return [on.x, on.y, on.z]
 }
 
+// THE DECK: the flat plate on the hull's top between the lid of the bay and the helm, by its place at rest (read off the posed figure; the
+// test holds it): it runs from `from` to `to` ahead of the middle and `half` to either side of the middle line, and lies `high` over the
+// floor at the middle, lower by `slope` for every pixel ahead. Behind it is the lid, ahead of it the helm's wall, beside it the rails.
+const DECK = { from: -70, to: 85, half: 22, high: 131.6, slope: 0.1305 } as const
+// What of the deck lies over a page place on a frame: how high it is over the floor there, and which point of the deck it is (ahead of the
+// middle, to its left, and its height at rest: `evenHull` follows that point on any other frame). Null where the deck is not over that place.
+export function evenDeck(c: Beats, n: number, x: number, y: number): { high: number; fore: number; left: number; rest: number } | null {
+  const b = evenBody(c, n), ch = Math.cos(b.heading), sh = Math.sin(b.heading)
+  let fore = (x - b.x) * ch + (y - b.y) * sh, left = (x - b.x) * sh - (y - b.y) * ch, high = 0
+  for (let i = 0; i < 24; i++) {
+    const p = evenHull(c, n, fore, left, DECK.high - DECK.slope * fore), ex = x - p[0], ey = y - p[1]
+    high = p[2]
+    if (Math.hypot(ex, ey) < 0.0005) break
+    fore += ex * ch + ey * sh
+    left += ex * sh - ey * ch
+  }
+  if (fore < DECK.from || fore > DECK.to || Math.abs(left) > DECK.half) return null
+  return { high: whole(high), fore: whole(fore), left: whole(left), rest: whole(DECK.high - DECK.slope * fore) }
+}
+
 // Where the plate sits on the leg it stands on, and, once it is off, where it sat: it rides the skid with the planted leg.
 export function evenPlate(c: Beats, n: number): V3 {
   const b = evenBody(c, n), on = pointOf({ x: b.x + b.shove.x, y: b.y + b.shove.y, heading: b.heading }, PLATE.on[0], PLATE.on[1], PLATE.on[2])
@@ -451,10 +497,13 @@ export function evenSkids(c: Beats): Skid[] {
 
 // THE FOOTFALLS of the struck body, for whoever raises dust under them: the frame a lifted foot is down again (so many frames after its beat),
 // which foot, and where, from the place the body comes in on (pixels back along its line, pixels to its left). Read off the posed figure; the
-// test holds them to it. The reel's pawing foot and the hind foot across from it, twice; the two footfalls of the step under the second
-// fist; the four of the stagger under the third; the two feet thrown out ahead as it falls level and the forefoot that comes down with the hull, and the same two as it steps back.
+// test holds them to it. The reel's swaying forefoot and the hind foot across from it; the same two stamping down after its first buck, the
+// other two after its second, and the first two again, pawing; the two footfalls of the step under the second fist; the four of the stagger
+// under the third; the two feet thrown out ahead as it falls level and the forefoot that comes down with the hull, and the same two as it
+// steps back.
 const FALLS: readonly (readonly [at: string, after: number, foot: number, back: number, aside: number])[] = [
-  ['29.1', 24, 0, -119, 134], ['29.1', 24, 3, 256, -207], ['29.2+', 9, 0, -119, 134], ['29.2+', 9, 3, 256, -207],
+  ['29.1', 24, 0, -119, 134], ['29.1', 24, 3, 256, -207], ['29.2', 10, 0, -119, 134], ['29.2', 10, 3, 256, -207],
+  ['29.2+', 8, 1, -173, -148], ['29.2+', 8, 2, 201, 193], ['29.3', 7, 0, -119, 134], ['29.3', 7, 3, 256, -207],
   ['29.4', 2, 0, -119, 184], ['29.4', 2, 3, 256, -157], ['29.4', 7, 1, -173, -108], ['29.4', 7, 2, 201, 233],
   ['29.4+', 2, 0, -119, 224], ['29.4+', 2, 3, 256, -118], ['29.4+', 5, 1, -173, -68], ['29.4+', 5, 2, 201, 273],
   ['29.4+', 11, 1, -173, -116], ['29.4+', 11, 2, 201, 225], ['29.4+', 14, 0, -119, 175], ['29.4+', 14, 3, 256, -166],
