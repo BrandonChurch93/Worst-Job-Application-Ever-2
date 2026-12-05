@@ -126,8 +126,7 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(evenStand(at('31.1') - 1)).toEqual({ x: 860, y: 567 })
   })
 
-  it('the three fists of 29.3+, 29.4 and 29.4+ land on the helm\'s skin: on each beat the fist\'s point is no more than two under it and the middle of neither hand is under it, where the machine\'s kit reads its helm', () => {
-    if (!EVEN_OWN_HELM) return
+  it.skipIf(!EVEN_OWN_HELM)('the three fists of 29.3+, 29.4 and 29.4+ land on the helm\'s skin: on each beat the fist\'s point is no more than two under it and the middle of neither hand is under it, where the machine\'s kit reads its helm', () => {
     const seen: string[] = []
     for (const name of ['29.3+', '29.4', '29.4+']) {
       const c = at(name), fist = heroEvenLimb(c, 'fist')!, deep = evenHelmOn(c, fist[0], fist[1], fist[2])
@@ -402,7 +401,8 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
 
   it('as the kit\'s arm shapes draw them: no hose of his is longer than the longest hose on the stand kit\'s pose sheet, and no hose with its fist, or with its joined hands, is longer than the kit\'s longest with that hand, on any frame of bars 21 to 34', () => {
     const kit = { hose: 0, fist: 0, open: 0, joined: 0 }
-    for (const p of Object.values(POSES)) if (p.arms >= 1) for (const a of drawnArms(p)) { kit.hose = Math.max(kit.hose, a.hose); kit[a.kind] = Math.max(kit[a.kind], a.hose + a.hand) }
+    let least = Infinity // the shortest hose on the kit's pose sheet
+    for (const p of Object.values(POSES)) if (p.arms >= 1) for (const a of drawnArms(p)) { kit.hose = Math.max(kit.hose, a.hose); kit[a.kind] = Math.max(kit[a.kind], a.hose + a.hand); least = Math.min(least, a.hose) }
     // the kit's own: its longest hose is the raised fist's, and with a fist that arm is its longest; its longest with joined hands is the fire's
     expect(kit.hose).toBeGreaterThan(70)
     expect(kit.hose).toBeLessThan(78)
@@ -410,30 +410,55 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(kit.joined).toBeGreaterThan(kit.fist)
     // (an arm that ends in an open hand that holds nothing with the other: his hands are drawn in to the kit's reach up to the bar line of 33 either way.
     // With the trial's switch off the hose hangs as the kit hangs it, and such an arm is counted against the kit's longest and printed; with it on the
-    // slack is pulled out and the arm is held to the kit's longest up to that bar line. From there on, where his open hands are at work, it is counted.)
+    // slack is pulled out and the arm is held to the kit's longest up to that bar line. From there on, where his open hands are at work, it is counted.
+    // The second trial's switch, the capped pull, on: the pull is no more than the first trial's and no less than none, and it draws no hose that
+    // ends in an open hand shorter than the kit's shortest, nor one that is shorter than that with no pull shorter still; such an arm is counted
+    // against the kit's longest and printed, as with both off, and there are no more frames with so short a hose than with both off.)
     expect(EVEN_OPEN_MOST).toBe(Math.max(...reachOf(POSES.spent)))
     expect(EVEN_OPEN_MOST).toBeLessThan(EVEN_ARM_MOST)
-    for (const pulled of [false, true]) {
-      const most = { hose: [0, 0], fist: [0, 0], open: [0, 0], joined: [0, 0] }, over: number[] = [], free = [0, 0]
+    const shorts: number[] = [], spent: number[] = []
+    for (const [pulled, capped] of [[false, false], [true, false], [false, true]] as const) {
+      const most = { hose: [0, 0], fist: [0, 0], open: [0, 0], joined: [0, 0] }, over: number[] = [], free = [0, 0], began = Date.now(), still: number[] = []
+      let short = 0, changed = 0
       for (let n = at('21.1'); n < at('35.1'); n++) {
-        const pose = heroEvenAt(n, false, false, pulled)!.pose
+        const pose = heroEvenAt(n, false, false, pulled, capped)!.pose
         // off and on he is the same in all but how tight the hose is drawn
         if (pulled) expect({ ...pose, taut: 0 }, `frame ${n}`).toEqual({ ...heroEvenAt(n)!.pose, taut: 0 })
+        if (capped) {
+          const off = heroEvenAt(n)!.pose, full = heroEvenAt(n, false, false, true)!.pose
+          expect({ ...pose, taut: 0 }, `frame ${n}`).toEqual({ ...off, taut: 0 })
+          expect(pose.taut ?? 0, `frame ${n}`).toBeGreaterThanOrEqual(off.taut ?? 0)
+          expect(pose.taut ?? 0, `frame ${n}`).toBeLessThanOrEqual(full.taut ?? 0)
+          if ((pose.taut ?? 0) !== (off.taut ?? 0)) {
+            changed++
+            const slack = drawnArms(off), drawn = drawnArms(pose)
+            drawn.forEach((a, i) => { if (a.kind === 'open') expect(a.hose, `frame ${n}`).toBeGreaterThanOrEqual(Math.min(least, slack[i]!.hose) - 1e-6) })
+            if (drawn.some((a) => a.kind === 'open' && a.hose + a.hand > kit.open + 1e-6)) still.push(n)
+          }
+        }
+        let low = false
         if (n > EVEN_LEAP && n < at('33.1') && !jawOf(pose)) reachOf(pose).forEach((r, i) => { if (pose.grip[i]! < 0.5) expect(r, `frame ${n}`).toBeLessThanOrEqual(EVEN_OPEN_MOST + 1e-9) })
         for (const a of drawnArms(pose)) {
+          if (a.kind === 'open' && a.hose < least - 1e-6) low = true
           if (a.hose > most.hose[0]!) most.hose = [a.hose, n]
           if (a.hose + a.hand > most[a.kind][0]!) most[a.kind] = [a.hose + a.hand, n]
           expect(a.hose, `frame ${n}`).toBeLessThanOrEqual(kit.hose + 1e-6)
           if (a.kind !== 'open' || (pulled && n < at('33.1'))) expect(a.hose + a.hand, `frame ${n}`).toBeLessThanOrEqual(kit[a.kind] + 1e-6)
           else if (a.hose + a.hand > kit.open + 1e-6) { if (over[over.length - 1] !== n) over.push(n); if (n < at('33.1') && a.hose + a.hand > free[0]!) { free[0] = a.hose + a.hand; free[1] = n } }
         }
+        if (low && n > EVEN_LEAP && n < at('33.1')) short++
       }
       const early = over.filter((n) => n < at('33.1')).length
-      // off: no more such frames before the bar line of 33 than were measured, and none longer; on: none
-      expect(early).toBeLessThanOrEqual(pulled ? 0 : 59)
-      expect(free[0]!).toBeLessThanOrEqual(pulled ? 0 : 94.1)
-      prints.push(`HIS ARMS AS DRAWN, the hose's switch ${pulled ? 'ON' : 'OFF'} (plan53 ${at('21.1')} to ${at('35.1') - 1}): the longest hose ${most.hose[0]!.toFixed(1)} on ${most.hose[1]}, the kit's ${kit.hose.toFixed(1)}; hose and fist ${most.fist[0]!.toFixed(1)} on ${most.fist[1]}, the kit's ${kit.fist.toFixed(1)}; hose and joined hands ${most.joined[0]!.toFixed(1)} on ${most.joined[1]}, the kit's ${kit.joined.toFixed(1)}; hose and open hand ${most.open[0]!.toFixed(1)} on ${most.open[1]}, the kit's ${kit.open.toFixed(1)}, longer than the kit's on ${over.length} frames, ${early} of them before ${at('33.1')}${early ? ` (the longest of those ${free[0]!.toFixed(1)} on ${free[1]})` : ''}\n`)
+      // off: no more such frames before the bar line of 33 than were measured, and none longer; the first pull on: none; the capped pull on: no
+      // more than were measured with it on, and none longer
+      expect(early).toBeLessThanOrEqual(pulled ? 0 : capped ? 11 : 59)
+      expect(free[0]!).toBeLessThanOrEqual(pulled ? 0 : capped ? 93.7 : 94.1)
+      shorts.push(short)
+      spent.push((Date.now() - began) / 1000)
+      prints.push(`HIS ARMS AS DRAWN, ${capped ? 'the capped pull ON' : `the hose's switch ${pulled ? 'ON' : 'OFF'}`} (plan53 ${at('21.1')} to ${at('35.1') - 1}): the longest hose ${most.hose[0]!.toFixed(1)} on ${most.hose[1]}, the kit's ${kit.hose.toFixed(1)}; hose and fist ${most.fist[0]!.toFixed(1)} on ${most.fist[1]}, the kit's ${kit.fist.toFixed(1)}; hose and joined hands ${most.joined[0]!.toFixed(1)} on ${most.joined[1]}, the kit's ${kit.joined.toFixed(1)}; hose and open hand ${most.open[0]!.toFixed(1)} on ${most.open[1]}, the kit's ${kit.open.toFixed(1)}, longer than the kit's on ${over.length} frames, ${early} of them before ${at('33.1')}${early ? ` (the longest of those ${free[0]!.toFixed(1)} on ${free[1]})` : ''}; a hose that ends in an open hand shorter than the kit's shortest ${least.toFixed(2)} on ${short} frames before ${at('33.1')}${capped ? `; the capped pull changes ${changed} frames, and on ${still.length} of them an open-hand arm is still longer than the kit's (${still.join(' ')})` : ''}; read in ${spent[spent.length - 1]!.toFixed(1)} s\n`)
     }
+    // capped: no more frames with a hose shorter than the kit's shortest than with both switches off
+    expect(shorts[2]!).toBeLessThanOrEqual(shorts[0]!)
   })
 
   it('the blows he takes in bars 31 and 32: the rocket on his crossed forearms, pillar 0 that all but stops him, the roll round it, the sole that drives him down onto his knees', () => {

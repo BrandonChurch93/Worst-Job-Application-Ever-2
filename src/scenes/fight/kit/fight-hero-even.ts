@@ -37,6 +37,8 @@
 // where the sole meets him and where he lies under it come from the foot (`evenSole`, below, found the same way as the hull). The blast of
 // 33.4 is aimed at a place of the page its keeper measured (the thigh plate). THE BARREL of 34.2+ is read from the striker too (`evenBarrel`,
 // found the same way): his chest is on one place along its underside from the contact to the stop.
+import * as THREE from 'three'
+import { ARM, makeArms } from '../../../cursor/act/arms'
 import { OUTLINE, UNIT } from '../../../cursor/contract'
 import { POSES, STAND, jawOf, mixPose, reachOf, shoulderOf, type StandPose } from '../../../cursor/stand/rig'
 import type { DrawList } from '../../../stage/types'
@@ -324,6 +326,56 @@ function kitArms(p: StandPose, free = false, pulled = false): StandPose {
     q = { ...q, hands: [drawn[0]!, drawn[1]!] }
   }
   return q
+}
+// THE CAPPED PULL (a second TRIAL, behind a switch of its own: `capped`, the fifth argument of `heroEvenAt`; off unless asked, and read only
+// where `pulled` is off). The kit draws both hoses with the one pull, so the pull above, which takes the slack out of the hose that crosses
+// his body, draws the hose of his other arm short with it. Capped, that pull is taken only as far as his other arm bears: on the frame both
+// hoses are measured as the kit's arm shapes draw them, and the pull is the most, up to the full one, at which no hose that ends in an open
+// hand is shorter than the shortest hose on the kit's pose sheet, and none that is shorter than that with no pull is shorter still. It is
+// found by halving between no pull and the full one. His hands, body and place are the same; nothing is kept from frame to frame. Off, none
+// of this is read.
+// The two hoses of a pose, each along its middle line from the shoulder to the wrist, as the kit's arm shapes draw them: fed as the standing
+// figure feeds them (the shoulders taken in his plane, the film's fist on). Null where the kit has no arm maker.
+function hosesOf(p: StandPose): [number, number] | null {
+  if (!makeArms) return null
+  const arms = makeArms(), q = p as StandPose & { each?: [number, number] }
+  const from = ([0, 1] as const).map((i) => new THREE.Vector3(...shoulderOf(p, i))) as [THREE.Vector3, THREE.Vector3]
+  const to = ([0, 1] as const).map((i) => new THREE.Vector3(...p.hands[i])) as [THREE.Vector3, THREE.Vector3]
+  const jaw = jawOf(p)
+  arms.turned = [null, null]
+  if (jaw) for (const i of [0, 1] as const) { to[i].set(...jaw.wrists[i]); arms.turned[i] = { along: jaw.along[i], back: jaw.back[i], share: jaw.share, claw: jaw.claw, hold: jaw.hold } }
+  for (const i of [0, 1] as const) to[i].lerpVectors(from[i], to[i], Math.min(1.12, p.arms * Math.max(0.03, q.each?.[i] ?? 1)))
+  const ax = from[1].x - from[0].x, ay = from[1].y - from[0].y, al = Math.hypot(ax, ay) || 1
+  Object.assign(arms, { axis: [ax / al, ay / al], inward: [null, null], grown: p.arms, each: q.each ?? null, bulk: 1 + (STAND.bulk - 1) * Math.min(1, p.legs), glove: (1 + (STAND.glove - 1) * Math.min(1, p.legs)) * (p.glove ?? 1), behind: p.behind ?? 0, slim: p.slim ?? 1, cup: p.cup ?? null, bend: p.bend ?? null, clench: Math.min(1, p.legs), fist: 1, taut: p.taut ?? 0, over: 0 })
+  arms.apply(from, to, { grip: [p.grip[0], p.grip[1]], strain: p.strain } as Parameters<typeof arms.apply>[2])
+  const pos = (arms.root.children[0] as THREE.Mesh).geometry.getAttribute('position').array, rings = ARM.along + 2, round = ARM.round + 1
+  const hoses = ([0, 1] as const).map((i) => {
+    let hose = 0, last: THREE.Vector3 | null = null
+    for (let r = 0; r <= ARM.along; r++) {
+      const c = new THREE.Vector3()
+      for (let j = 0; j < round; j++) { const a = (i * rings * round + r * round + j) * 3; c.x += pos[a]!; c.y += pos[a + 1]!; c.z += pos[a + 2]! }
+      c.multiplyScalar(1 / round)
+      if (last) hose += c.distanceTo(last)
+      last = c
+    }
+    return hose
+  })
+  arms.dispose()
+  return [hoses[0]!, hoses[1]!]
+}
+// The shortest hose on the kit's pose sheet, drawn the same way.
+const hoseLeast = (): number => Math.min(...Object.values(POSES).filter((p) => p.arms >= 1).flatMap((p) => hosesOf(p) ?? []))
+const CAPPED = { halves: 12 } as const // how many times the pull is halved between no pull and the full one
+// The pose `off` (no pull) with as much of the pull `full` as his other arm bears.
+function cappedPull(off: StandPose, full: number): StandPose {
+  const none = off.taut ?? 0, slack = full > none && !jawOf(off) ? hosesOf(off) : null
+  if (!slack) return off
+  const least = hoseLeast()
+  const bears = (taut: number): boolean => { const h = hosesOf({ ...off, taut })!; return ([0, 1] as const).every((i) => off.grip[i] >= 0.5 || h[i] >= Math.min(least, slack[i]) - 1e-6) }
+  if (bears(full)) return { ...off, taut: full }
+  let lo = none, hi = full
+  for (let k = 0; k < CAPPED.halves; k++) { const mid = (lo + hi) / 2; if (bears(mid)) lo = mid; else hi = mid }
+  return { ...off, taut: lo }
 }
 // Where his raised fist meets the helm on 29.1, by the hull's measures: low on the helm's front end, on its skin, on the middle line. (The
 // point of the same name in the stand-in's table lies inside the helm where the machine's kit reads it.)
@@ -955,7 +1007,8 @@ const OVER_KEYS: readonly Key[] = lay(evenHull, (k) => {
   k.put('34.1', 'crouch', coils[0], coils[1], 0, 1, 'out', { lean: -0.5 })
 }, at).map((key) => ({ ...key, p: kitArms(key.p) }))
 // A frame between two keys: its arms are held to the same length. `thrown`: the trial's keys are read on the frames they cover. `pulled`:
-// the keys with the slack pulled out are read, and the frame's own hose is pulled the same way.
+// the keys with the slack pulled out are read, and the frame's own hose is pulled the same way. `capped` (read where `pulled` is off): the
+// frame with no pull, drawn as tight as the frame with the pull is, or as near to it as his other arm bears.
 // The fourth frame after 33.4 is the first on which his open hands close toward the crouch. The keys let the hose go slack from that frame; it
 // is held pulled one frame more, a little tighter than through the wind-up, and let go on the next: on that frame the hose bows no more than
 // on the frames before it. A frame within one of it is mixed toward it.
@@ -965,7 +1018,11 @@ const closing = (p: StandPose, n: number): StandPose => {
   if (Math.abs(d) >= 1) return p
   return { ...p, taut: Math.max(p.taut ?? 0, d <= 0 ? LIGHT.pull + (CLOSING.pull - LIGHT.pull) * (1 + d) : CLOSING.pull * (1 - d)) }
 }
-const posedAt = (n: number, thrown = false, pulled = false): StandPose | null => { const p = sample(thrown && n >= OVER_KEYS[0]!.f && n <= OVER_KEYS[OVER_KEYS.length - 1]!.f ? OVER_KEYS : pulled ? PULLED_KEYS : KEYS, n, evenHull); return p ? closing(kitArms(p, n < FREE_TO, pulled), n) : null }
+const posedAt = (n: number, thrown = false, pulled = false, capped = false): StandPose | null => {
+  if (capped && !pulled) { const off = posedAt(n, thrown), full = off ? posedAt(n, thrown, true) : null; return off && full ? cappedPull(off, full.taut ?? 0) : off }
+  const p = sample(thrown && n >= OVER_KEYS[0]!.f && n <= OVER_KEYS[OVER_KEYS.length - 1]!.f ? OVER_KEYS : pulled ? PULLED_KEYS : KEYS, n, evenHull)
+  return p ? closing(kitArms(p, n < FREE_TO, pulled), n) : null
+}
 
 // ---- THE STIRS of bars 24 to 26 (a TRIAL behind a switch: the second argument of `heroEvenAt`, `stirs` of the cells' argument) ----
 // Off (as it is unless asked), every frame of bars 21 to 28 is the carried keys' frame and nothing here is read. On, three stretches of the plain
@@ -1051,14 +1108,15 @@ export const EVEN_LEAP = LEAP
  *  leap and bars 29 to 34 from the new ones; null outside them. `thrown` (a trial, off unless asked): the stamp of 33.4+ throws him over the
  *  crater; off, he reels back from it on his shoes. Every frame outside 33.4+ to 34.1 is the same either way. `pulled` (a trial, off unless
  *  asked): the slack is pulled out of the hose of a free arm that crosses his body, in bars 31 and 32; his hands, body and place are the same
- *  either way. */
-export function heroEvenAt(n: number, stirs = false, thrown = false, pulled = false): HeroState | null {
+ *  either way. `capped` (a trial of its own, off unless asked, read where `pulled` is off): that same pull, taken only as far as his other
+ *  arm bears; his hands, body and place are the same again. */
+export function heroEvenAt(n: number, stirs = false, thrown = false, pulled = false, capped = false): HeroState | null {
   if (n < at('21.1') || n >= EVEN_SPAN.to) return null
   if (n <= LEAP) {
     const t = today(n), old = t ? heroAt(t.frame) : null
     return stirs && old ? stirred(n, old) : old
   }
-  const pose = posedAt(n, thrown, pulled)
+  const pose = posedAt(n, thrown, pulled, capped)
   return pose ? { pose, plain: null, limbs: 1, crater: true, wear: 3, lowArm: false, spent: false } : null
 }
 
@@ -1148,9 +1206,9 @@ interface Body {
 // His body is acting's kit, found by its place as the old cells find it: without that file this draws nothing and still says where he is.
 const BODY_KIT = Object.values(import.meta.glob<Body>('./hero.ts', { eager: true }))[0] ?? {}
 
-/** The hero layer of a frame of bars 21 to 34 of the 53-bar cut: `a.n` is the acted frame of that cut. `a.thrown` and `a.pulled` are the two
- *  trials' switches of `heroEvenAt`; left out, both are off. */
-export function drawHeroEven(a: { n: number; stirs?: boolean; thrown?: boolean; pulled?: boolean }, out: DrawList): void {
+/** The hero layer of a frame of bars 21 to 34 of the 53-bar cut: `a.n` is the acted frame of that cut. `a.thrown`, `a.pulled` and `a.capped` are the
+ *  three trials' switches of `heroEvenAt`; left out, all are off. */
+export function drawHeroEven(a: { n: number; stirs?: boolean; thrown?: boolean; pulled?: boolean; capped?: boolean }, out: DrawList): void {
   if (a.n <= LEAP) {
     const t = today(a.n)
     if (!t || a.n < at('21.1')) return
@@ -1162,7 +1220,7 @@ export function drawHeroEven(a: { n: number; stirs?: boolean; thrown?: boolean; 
     BODY_KIT.heroShape({ ...lain, stretch: Math.min(LENGTH.most, Math.max(LENGTH.least, lain.stretch * s.pose.stretch)) }, { limbs: 0, fist: 1, wear: s.wear, leftArmLow: s.lowArm, spent: s.spent }, out)
     return
   }
-  const s = heroEvenAt(a.n, false, a.thrown === true, a.pulled === true)
+  const s = heroEvenAt(a.n, false, a.thrown === true, a.pulled === true, a.capped === true)
   if (!s) return
   // The crater of his power-up has been under his waking place since 27.3+ (the carried bars' 23.3+).
   BODY_KIT.heroCrater?.(a.n - at('27.3+'), out)
