@@ -540,7 +540,19 @@ export const wingThin = (n: number): boolean => {
 // upward, falls, and keeps both turns (the second pair of `yaw` and `roll`), so that its face, its edge and its ends show by turns, until it lies
 // flat. A stump of it stays on the post: the wing's own glass drawn once more at `stump` of its length, its broken end cut aslant by
 // `slant` pixels of length for each pixel of height, turning with the door.
-export const WEAR = { bent: 'wingBent', hangs: 'wingHangs', cap: 'capOff', gone: 'wingGone', gold: 'goldStrike', square: 13 * DEG, tip: 7 * DEG, shares: [0.6, 1], droop: 9 * DEG, kick: 10 * DEG, more: 1.5, most: 34 * DEG, beat: 0.6, die: 14, over: 4, behind: 45 * DEG, home: 9 * DEG, rise: 15, side: [-3.2, 1.6] as [number, number], slow: 2.5, fall: 900, tumble: 0.42, held: 2, yaw: [0.4, 0.17] as [number, number], roll: [0.3, 0.38] as [number, number], lift: 4.5, drag: 0.1, stump: 0.3, slant: 0.13 }
+// FOUR TRIALS ON THE MARKED WING, each behind its own switch, each off. wingSlant: from the first catch after the one that let it go,
+// the hanging wing does not settle where it hung: its outer end sinks to `askew`'s first angle and its foot stays kicked sideways by the
+// second, the way it will tear, and the swing rides on top of that. wingShard: the stump is not the long strip but a short three-cornered
+// piece of the wing's own glass under the upper clamp, `shard` high and wide (pixels) and that far below the wing's top, point down, its
+// broken side one slant. noStump: nothing of the wing stays on the post. wingLands: the torn wing falls as fast as brings it flat on the
+// floor on the frame of the take's name `thud` (without that name: `down` frames after its own), at `lies` (balls from the post, across
+// and up the table), and lies there; no corner of it goes under the floor. leanHeld: the upper clamp holds for `lean` frames, not `held`:
+// the wing swings round the post as far as in `held`, and its foot is kicked up ahead of him to level by the last of them, so that he
+// passes under it.
+// wingOwn: a wing drawn alone (torn away, gone, or the stump) is drawn in its OWN glass. With it off such a wing is drawn in the glass of
+// wing 0 moved as if it were its own, which stands a quarter turn or more from where the wing stood; off keeps that, so that nothing
+// drawn before changes.
+export const WEAR = { bent: 'wingBent', hangs: 'wingHangs', cap: 'capOff', gone: 'wingGone', gold: 'goldStrike', square: 13 * DEG, tip: 7 * DEG, shares: [0.6, 1], droop: 9 * DEG, kick: 10 * DEG, more: 1.5, most: 34 * DEG, beat: 0.6, die: 14, over: 4, behind: 45 * DEG, home: 9 * DEG, rise: 15, side: [-3.2, 1.6] as [number, number], slow: 2.5, fall: 900, tumble: 0.42, held: 2, yaw: [0.4, 0.17] as [number, number], roll: [0.3, 0.38] as [number, number], lift: 4.5, drag: 0.1, stump: 0.3, slant: 0.13, askew: [16 * DEG, 20 * DEG] as [number, number], lean: 4, down: 14, shard: [27, 14, 8] as [number, number, number], lies: [-2.3, -0.2] as [number, number], thud: 'flipperThud' }
 /** The marked wing, 0 to 3, or -1 on a take that names no mark. */
 const wornWing = (): number => {
   const name = [WEAR.gold, WEAR.gone, WEAR.hangs, WEAR.bent].find((x) => has(x))
@@ -583,6 +595,12 @@ const wingsNow = (n: number): number[] => {
   if (g && out[g[0]]! < 0) { out[g[0]] = g[1]; out[4 + g[0]] = g[2] }
   return out
 }
+/** The way a wing's outer end is swung as it tears on a whole frame (1: the way the wings' angle grows): against the door's last turn before it. */
+const tornWay = (from: number): number => {
+  const back = has(WEAR.hangs) ? Math.floor(at(WEAR.hangs) + 1e-6) : from - take.fps
+  for (let g = from; g > back; g--) { const step = doorTurn(g) - doorTurn(g - 1); if (Math.abs(step) > 1e-6) return step > 0 ? -1 : 1 }
+  return 1
+}
 /** The door's marks on a frame: the wing, its turn out of square, its tip, its droop, its swing (radians), seconds since the cap flew (-1: on),
  *  1 once the wing has gone. Absent: none. */
 export const doorWear = (n: number): number[] | undefined => wearOf(n, true)
@@ -601,11 +619,7 @@ const wearOf = (n: number, losing: boolean): number[] | undefined => {
   // The wing gone: no mark is left to stand on it; the cap's own tale goes on.
   // Behind the 1: the way its outer end is swung as it tears (1: the way the wings' angle grows), the way the door last turned before it.
   if (lost) {
-    const from = Math.floor(at(WEAR.gone) + 1e-6)
-    const back = has(WEAR.hangs) ? Math.floor(at(WEAR.hangs) + 1e-6) : from - take.fps
-    let way = 1
-    for (let g = from; g > back; g--) { const step = doorTurn(g) - doorTurn(g - 1); if (Math.abs(step) > 1e-6) { way = step > 0 ? -1 : 1; break } }
-    return [wing, 0, 0, 0, 0, capSince, 1, way]
+    return [wing, 0, 0, 0, 0, capSince, 1, tornWay(Math.floor(at(WEAR.gone) + 1e-6))]
   }
   const share = bent >= 0 ? WEAR.shares[bent] ?? 1 : 0
   let droop = 0
@@ -620,6 +634,12 @@ const wearOf = (n: number, losing: boolean): number[] | undefined => {
     const i = kicks.length - 1
     const t = f - kicks[i]!
     swing = Math.min(WEAR.most, WEAR.kick * WEAR.more ** i) * Math.exp(-t / WEAR.die) * Math.sin(WEAR.beat * t)
+    // The slant that stays: from the first catch after the one that let it go, over that catch's frame and the next.
+    if (KIT_SWITCH.wingSlant && i >= 1) {
+      const s = WEAR.shares[f - kicks[1]!] ?? 1
+      droop += (WEAR.askew[0] - droop) * s
+      swing += WEAR.askew[1] * s * tornWay(has(WEAR.gone) ? Math.floor(at(WEAR.gone) + 1e-6) : kicks[1]!)
+    }
   }
   return [wing, WEAR.square * share + lag, hangs >= 0 ? 0 : WEAR.tip * share, droop, swing, capSince, 0]
 }
@@ -679,13 +699,19 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  its place on the door);
  *  wingGone: on the take's blow the marked wing of the revolving door leaves its last clamp, flies off and lies; the door turns on with three
  *  wings (off: four wings);
+ *  wingSlant: from the first catch after the one that let it go, the hanging wing stays askew, sunk and kicked sideways (off: it hangs as before);
+ *  wingShard: the gone wing leaves a short three-cornered shard under its upper clamp (off: the long strip);
+ *  noStump: the gone wing leaves nothing on the post (off: the strip or the shard);
+ *  wingLands: the gone wing lies flat on the floor, at a set place, on the frame of the take's next thud (off: it falls at the kit's own rate);
+ *  leanHeld: the gone wing stays on its upper clamp for four frames and is kicked up level before it flies (off: two frames, leaning);
+ *  wingOwn: a wing drawn alone is drawn in its own glass (off: in the first wing's glass, as until now);
  *  platesDrop: a plate of the boardroom's bank that a blow of the take strikes sinks into its slot and stays down (off: every plate stands);
  *  goldDoors: the golden doors' two leaves give inward under his blow and kick outward as the striker that throws him back, then swing shut
  *  (off: the leaves stand shut);
  *  paneBurst: the pane of the beach's case that he goes through bursts into shards that fly, fall and lie (off: the case whole);
  *  palmFelled: the palm in the beach's case tips over along his way and lies (off: the palm stands);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false, wingBent: false, wingHangs: false, capOff: false, platesDrop: false, goldDoors: false, paneBurst: false, palmFelled: false, wingGone: false, wingLag: false, seatOneWing: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false, wingBent: false, wingHangs: false, capOff: false, platesDrop: false, goldDoors: false, paneBurst: false, palmFelled: false, wingGone: false, wingLag: false, seatOneWing: false, wingSlant: false, wingShard: false, noStump: false, wingLands: false, leanHeld: false, wingOwn: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -752,7 +778,7 @@ const wingOf = (glass: THREE.BufferGeometry, k: number): THREE.BufferGeometry =>
   g.boundingBox = glass.boundingBox
   return g
 }
-interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh; tones?: THREE.BufferGeometry[]; solid?: THREE.BufferGeometry; clear?: THREE.BufferGeometry; thin?: THREE.BufferGeometry; own?: THREE.BufferGeometry }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[]; stump?: THREE.Mesh; cap?: { solid: THREE.Mesh; whole: THREE.BufferGeometry; less: THREE.BufferGeometry; off: THREE.Group } }
+interface Whirling { rotor: THREE.Object3D; home: THREE.Vector3; ribs: { wing: number; j: number; mesh: THREE.Mesh; tones?: THREE.BufferGeometry[]; solid?: THREE.BufferGeometry; clear?: THREE.BufferGeometry; thin?: THREE.BufferGeometry; own?: THREE.BufferGeometry }[]; made: THREE.BufferGeometry[]; glass: THREE.Mesh; loose: THREE.Group[]; stump?: THREE.Mesh; shards: THREE.BufferGeometry[]; alone: THREE.BufferGeometry[]; cap?: { solid: THREE.Mesh; whole: THREE.BufferGeometry; less: THREE.BufferGeometry; off: THREE.Group } }
 const WING_MID = [(OLD_DOOR.post + 4 + OLD_DOOR.reach) / 2, OLD_DOOR.foot + OLD_DOOR.tall / 2]
 const rip = { q: new THREE.Quaternion(), z: new THREE.Vector3(0, 0, 1), axis: new THREE.Vector3(), mid: new THREE.Vector3() }
 const tear = { d: new THREE.Vector3(), at: new THREE.Vector3(), was: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), m: new THREE.Matrix4(), s: new THREE.Matrix4(), one: new THREE.Vector3(1, 1, 1) }
@@ -832,12 +858,15 @@ const whirl: PartMaker = {
         ribs.push({ wing: k, j, mesh: rib, tones, solid, clear, thin, own: wing })
       }
     }
+    // Each wing's own glass, and (wingOwn off) the glass a wing drawn alone has had until now.
+    const own = [0, 1, 2, 3].map((k) => ribs.find((r) => r.wing === k && r.j === 0)?.own ?? made[k]!)
+    const alone = KIT_SWITCH.wingOwn ? own : made.slice(0, 4)
     // Each wing once more, alone (hidden until a wing is torn away: then the old glass of four is not drawn and each wing is drawn by itself).
     const loose: THREE.Group[] = []
     for (let k = 0; k < 4; k++) {
       const holder = new THREE.Group()
       holder.name = `${WHIRL.part}.wing.${k}`
-      const wing = new THREE.Mesh(made[k]!, glass.material)
+      const wing = new THREE.Mesh(alone[k]!, glass.material)
       wing.renderOrder = glass.renderOrder
       wing.receiveShadow = glass.receiveShadow
       wing.userData = { ...glass.userData }
@@ -858,6 +887,33 @@ const whirl: PartMaker = {
       stump.matrixAutoUpdate = false
       stump.visible = false
       o.add(stump)
+    }
+    // The short shard (switch wingShard; made only with it and wingGone on): each wing's own glass drawn down to a three-cornered piece
+    // under its upper clamp, its top side along the wing's top, its point down at the post's side.
+    const shards: THREE.BufferGeometry[] = []
+    if (KIT_SWITCH.wingGone && KIT_SWITCH.wingShard) {
+      const inner = OLD_DOOR.post + 4
+      const top = OLD_DOOR.foot + OLD_DOOR.tall - WEAR.shard[2]
+      for (let k = 0; k < 4; k++) {
+        const g = own[k]!.clone()
+        const at3 = g.getAttribute('position') as THREE.BufferAttribute
+        const c = Math.cos(k * QUARTER)
+        const d = Math.sin(k * QUARTER)
+        for (let i = 0; i < at3.count; i++) {
+          const x = at3.getX(i)
+          const y = at3.getY(i)
+          const across = -x * d + y * c
+          const u = Math.min(1, Math.max(0, (x * c + y * d - inner) / (OLD_DOOR.reach - inner)))
+          const v = Math.min(1, Math.max(0, (at3.getZ(i) - OLD_DOOR.foot) / OLD_DOOR.tall))
+          const r = inner + u * WEAR.shard[1] * v
+          at3.setXYZ(i, r * c - across * d, r * d + across * c, top - WEAR.shard[0] * (1 - v))
+        }
+        at3.needsUpdate = true
+        g.computeBoundingBox()
+        g.computeBoundingSphere()
+        shards.push(g)
+        made.push(g)
+      }
     }
     // The post's cap as a thing of its own (switch capOff; made only with the switch on, drawn only once it has flown): the old post's own
     // triangles over the cap's foot, cut from a copy; the post without them is closed by the cap's own flat top, laid down on the post's end, darker.
@@ -912,7 +968,7 @@ const whirl: PartMaker = {
         cap = { solid, whole: from, less: part(keep, lid), off }
       }
     }
-    whirling.set(o, { rotor, home: rotor.position.clone(), ribs, made, glass, loose, stump, cap })
+    whirling.set(o, { rotor, home: rotor.position.clone(), ribs, made, glass, loose, stump, shards, alone, cap })
     return o
   },
   pose(o, s) {
@@ -1070,9 +1126,11 @@ const whirl: PartMaker = {
         const hold = OLD_DOOR.foot + OLD_DOOR.tall - 12
         const low = OLD_DOOR.thick / 2 + 0.5
         // Its middle and its two turns on a frame since the name (not whole: between frames), while the clamp holds.
+        const held = KIT_SWITCH.leanHeld ? WEAR.lean : WEAR.held
+        const pace = WEAR.held / held
         const hung = (x: number, to: THREE.Vector3): [number, number] => {
-          const yaw = way * WEAR.yaw[0] * (x + 1)
-          const roll = way * WEAR.roll[0] * (x + 1)
+          const yaw = way * WEAR.yaw[0] * pace * (x + 1)
+          const roll = way * (KIT_SWITCH.leanHeld ? Math.PI / 2 / held : WEAR.roll[0]) * (x + 1)
           tear.d.set(Math.cos(a), Math.sin(a), 0)
           tear.q.setFromAxisAngle(rip.z, yaw).multiply(rip.q.setFromAxisAngle(tear.d, roll))
           to.copy(tear.d).multiplyScalar(WING_MID[0]! - OLD_DOOR.post - 2).setZ(WING_MID[1]! - hold).applyQuaternion(tear.q)
@@ -1080,23 +1138,36 @@ const whirl: PartMaker = {
           return [yaw, roll]
         }
         const x = t * take.fps
-        let [yaw, roll] = hung(Math.min(x, WEAR.held), tear.at)
-        if (x > WEAR.held) {
-          hung(WEAR.held - 1, tear.was)
-          tear.v.copy(tear.at).sub(tear.was)
+        let [yaw, roll] = hung(Math.min(x, held), tear.at)
+        if (x > held) {
+          hung(held - 1, tear.was)
+          tear.v.copy(tear.at).sub(tear.was).divideScalar(pace)
           const up = WEAR.lift
-          const g = WEAR.fall / (take.fps * take.fps)
           const high = tear.at.z - w.home.z
+          // The fall: the kit's own, or (wingLands) the one that lays it flat on the frame of the take's name `thud` (a take without that
+          // name after the wing's: `down` frames after the wing's name).
+          const went = Math.floor(at(WEAR.gone) + 1e-6)
+          const air = Math.max(1, (has(WEAR.thud) && at(WEAR.thud) > went + held ? Math.floor(at(WEAR.thud) + 1e-6) - went : WEAR.down) - held)
+          const g = KIT_SWITCH.wingLands ? (2 * (up * air + Math.max(0, high - low))) / (air * air) : WEAR.fall / (take.fps * take.fps)
           // The frames it is in the air, and the roll that brings it down flat.
           const land = (up + Math.sqrt(up * up + 2 * g * Math.max(0, high - low))) / g
           const flat = (Math.round((Math.abs(roll) + WEAR.roll[1] * land) / Math.PI - 0.5) + 0.5) * Math.PI
-          const free = Math.min(x - WEAR.held, land)
+          const free = Math.min(x - held, land)
           const gone = (1 - Math.exp(-WEAR.drag * free)) / WEAR.drag
-          tear.at.x += tear.v.x * gone
-          tear.at.y += tear.v.y * gone
-          tear.at.z = w.home.z + Math.max(low, high + up * free - (g * free * free) / 2)
+          if (KIT_SWITCH.wingLands) {
+            // To its place on the floor (`lies`: balls from the post, across and up the table), fast at first, there as it lands.
+            const share = (1 - Math.exp(-WEAR.drag * free)) / (1 - Math.exp(-WEAR.drag * air))
+            tear.at.x += (w.home.x + WEAR.lies[0] * BALL - tear.at.x) * share
+            tear.at.y += (w.home.y + WEAR.lies[1] * BALL - tear.at.y) * share
+          } else {
+            tear.at.x += tear.v.x * gone
+            tear.at.y += tear.v.y * gone
+          }
           yaw += way * WEAR.yaw[1] * free
           roll = way * (Math.abs(roll) + ((flat - Math.abs(roll)) * free) / land)
+          // (wingLands) No corner under the floor on its way down: its middle no lower than its tipped height asks.
+          const tipped = KIT_SWITCH.wingLands ? (OLD_DOOR.tall / 2) * Math.abs(Math.cos(roll)) : 0
+          tear.at.z = w.home.z + Math.max(low + tipped, high + up * free - (g * free * free) / 2)
         }
         holder.position.copy(tear.at)
         tear.d.set(Math.cos(a), Math.sin(a), 0)
@@ -1121,10 +1192,12 @@ const whirl: PartMaker = {
     })
     // The stump: the gone wing's own glass, short, its outer end aslant, on the post where the wing stood, turning with the door.
     if (w.stump) {
-      w.stump.visible = lost > 0 && marked >= 0 && torn < 0
+      w.stump.visible = lost > 0 && marked >= 0 && torn < 0 && !KIT_SWITCH.noStump
       if (w.stump.visible) {
-        w.stump.geometry = w.made[marked] ?? w.stump.geometry
-        tear.s.set(WEAR.stump, 0, WEAR.slant, -WEAR.slant * WING_MID[1]!, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+        const shard = w.shards[marked]
+        w.stump.geometry = shard ?? w.alone[marked] ?? w.stump.geometry
+        if (shard) tear.s.identity()
+        else tear.s.set(WEAR.stump, 0, WEAR.slant, -WEAR.slant * WING_MID[1]!, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
         w.stump.matrix.compose(w.rotor.position, w.rotor.quaternion, tear.one).multiply(tear.m.makeRotationZ(marked * QUARTER)).multiply(tear.s).multiply(tear.m.makeRotationZ(-marked * QUARTER))
         w.stump.matrixWorldNeedsUpdate = true
       }
@@ -1176,7 +1249,7 @@ export const hqLeaves = (n: number): number => {
 // Outward they reach 0.68 of a ball from the doorway; the revolving door's wings come no nearer than 0.9. The leaves are the old HQ's own, in
 // the scene's part that already stands in for it; nothing is added. Shut again they stand as the approved doors stand, and the scene's last
 // frame ends it.
-export const GOLD = { strike: WEAR.gold, kick: 'goldKick', give: 0.34, shares: [0.85, 1], out: 0.8, first: 0.75, die: 8, beat: 24, still: 0.004 }
+export const GOLD = { strike: WEAR.gold, kick: 'goldKick', give: 0.46, shares: [0.85, 1], out: 0.8, first: 0.75, die: 8, beat: 24, still: 0.004 }
 /** Radians the golden doors' leaves stand from shut on a frame: over 0 inward, under 0 outward. */
 export const goldLeaves = (n: number): number => {
   if (!KIT_SWITCH.goldDoors || (has('out') && n >= at('out'))) return 0
