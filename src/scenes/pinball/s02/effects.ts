@@ -4,6 +4,7 @@ import { BALL, MID, TIER_Y, floorZ } from '../../../table/layout'
 import { at, has } from '../clock'
 import type { Cell, Draw } from '../contract'
 import * as fx from '../kit/fx'
+import * as switches from '../switches'
 import * as lensCell from './lens'
 import { NAMES, RING, ballAt, cupBlows, cups, flipperDeg, flipperOf, frame, listOf, ringFrom, ringGone, ringLit } from './table'
 
@@ -98,8 +99,11 @@ const OVER = { on: true as boolean, off: 0.5, high: 1.2, level: 2 }
 const NEAR = { on: false as boolean, off: 0.8, high: 0.8, level: 1.4, light: 0.15, size: 0.5 }
 // THE KNOCK ON THE LANDING'S POST: on a lay that names it, his blow on the landing's post inside my span gets the flash a wall's knock already
 // has (HIT.wall), at the thing that turned him. Each name is asked of the take first and counts only before my border out, so a lay without it
-// draws nothing. `on`: off, that blow rides bare. His blows on the Street's top wall are RIMS's, below.
-const WALLS = { on: false as boolean, id: 980, names: ['landPost'] }
+// draws nothing. `on`: the scene's word rimLights (below); without it that blow rides bare. His blows on the Street's top wall are RIMS's.
+// The scene's word for the lights at a blow, read softly from the scene's switches: absent, false, or a stand-in for the switch file that does
+// not carry it, all count as off, and then nothing of WALLS or RIMS is drawn.
+const lit = ((): boolean => { try { return (switches as Record<string, unknown>).rimLights === true } catch { return false } })()
+const WALLS = { on: lit, id: 980, names: ['landPost'] }
 // The smoulder: from the blow he first smokes at, a thread of smoke over him; he carries it into the firehouse. HIS BALL STAYS PALE (T131 ee 2):
 // both numbers are the least that keep the thread, so that no orange stands inside his rim (they were 0.25 and 0.8, an orange-red patch under
 // his arrow on every close picture of the storm; at 0.02 a dark red stain still lay under his arrow where the floor is dark, on gapBatted's throw).
@@ -108,12 +112,12 @@ const COAL = { wisp: 0.002, glow: 0.002 }
 // thing that struck him, and is left behind where he has gone on by the next picture. With this the light is laid on the rim of his glass as
 // the lens of the frame sees it, on the side of the thing that struck him (straight over his crown where that thing lies dead behind him or
 // dead before him: its way nearer than `flat` to the line of sight), `out` balls from his middle, and it goes with him on the frames after
-// the blow. It has HARD's look, and HARD's sparks where the blow has none of its own. Three uses, each with its own word, each off:
+// the blow. It has HARD's look, and HARD's sparks where the blow has none of its own. Three uses, all on the scene's word rimLights:
 // `walls`: his blows on the Street's top wall (`names`; WALLS then leaves them out): the light and its sparks through his stand at the wall
 // and no longer; `cups`: the lone cup blows before the storm, in place of the flash on the lid's
 // rim; `crack`: the slingshot's crack, in place of OVER's flash and of NEAR's (the crack's own sparks stay). `near`: the light is brought so
 // many balls toward the lens along its own line of sight: the same place in the picture, in front of a cup that stands nearer than he does.
-const RIMS = { walls: false as boolean, cups: false as boolean, crack: false as boolean, names: ['wallTop.1', 'wallTop'], id: 985, out: 0.6, flat: 0.2, near: 2 }
+const RIMS = { walls: lit, cups: lit, crack: lit, names: ['wallTop.1', 'wallTop'], id: 985, out: 0.6, flat: 0.2, near: 2 }
 // OUT MEANS OUT (T131 ix): the take's fire track says he is out from his landing on the Street. With this the thread of smoke thins from
 // streetLand and is gone `frames` after it, the last wisp of a ball just put out; nothing of it reaches my border. `thread`: the kit's name for
 // the thread in the draw list. `on`: off, the thread rides to my border, as before.
