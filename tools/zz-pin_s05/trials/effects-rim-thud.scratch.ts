@@ -12,6 +12,7 @@ import { machine } from '../kit/s05-machine'
 import { BOUT, EV, FULL, rounds, type BallAt } from '../kit/s05-shape'
 import { THROWER, spanTake } from '../kit/s05-standin-take'
 import { glassOf } from '../kit/poses-2'
+import { flipperDeg } from '../kit/table-parts'
 import { SPEND_OVER, spending, spentLean, sub, unit, type V3 } from '../kit/seat'
 import { lens } from './lens'
 import * as switches from '../switches'
@@ -99,12 +100,34 @@ const tailOn = (): boolean => (switches as Record<string, unknown>)[TAIL.word] =
 // the air, outside his rim, and the wing that takes him begins its own at no less than `level` of it. In the air it is no ring: it lies about the middle of his glass at `size`, softened by `soft` (the kit's own wash: a light that
 // rises from his rim outward and dies, with no edge at his rim), so nothing of it and no orange of it comes inside his rim; its level
 // comes up to `most` over the hop's first `rise` frames and falls over its last, so nothing of it starts or ends at full. Neither his
-// glass nor the floor under him is changed. Off: no halo in the air.
-const HOP = { word: 'haloOnWingHop', after: 'doorCatch.4', before: 'doorCatch.5', level: 0.7, most: 2, size: 1.4, soft: 0.35, rise: 2 }
+// glass nor the floor under him is changed. It is strongest just outside his rim and falls outward (a small `size`, a small `soft`), and
+// none of it lies over the bat that strikes him in the hop: two places on the middle line of the nearest bat of his tier, as that bat
+// lies on the frame, `aside` balls to either side of the point nearest him and never past its ends, are given to the kit's own option
+// that keeps a flash off a ball, each kept clear to `round` balls. So the halo is cut away on the bat's side. Off: no halo in the air.
+const HOP = { word: 'haloOnWingHop', after: 'doorCatch.4', before: 'doorCatch.5', level: 0.7, most: 1.5, size: 1.15, soft: 0.05, rise: 2, aside: 0.75, round: 0.65 }
 const hopOn = (): boolean => (switches as Record<string, unknown>)[HOP.word] === true
 // Whether whole frame `m` lies in that hop: between the two catches, and he on no wing.
 const inHop = (m: number): boolean => has(HOP.after) && has(HOP.before) && m > at(HOP.after) && m < at(HOP.before) && spanTake.ballAt(m).st !== 'door'
 // How far the halo in the air has grown at frame `n` of that hop, 0 to 1: up from the hop's first whole frame, down to the catch that ends it.
+// The two places on the nearest bat that the halo is kept off (see HOP), each as the kit takes a ball's place: its foot half a ball under the
+// middle of the bat's height. None when his tier has no bat.
+const hopBat = (p: { x: number; y: number }, n: number): { x: number; y: number; z: number }[] => {
+  let best: { far: number; at: { x: number; y: number; z: number }[] } | undefined
+  for (const f of table.flippers) {
+    if (f.tier !== tierAt(p.y)) continue
+    // The bat's angle is in degrees: a quarter turn is 90 of them.
+    const turn = (flipperDeg(f.index, n) / 90) * (Math.PI / 2)
+    const ux = (f.side === 'left' ? 1 : -1) * Math.cos(turn), uy = Math.sin(turn)
+    const t = Math.max(0, Math.min(FLIP_REACH, (p.x - f.pivot[0]) * ux + (p.y - f.pivot[1]) * uy))
+    const on = (d: number): { x: number; y: number; z: number } => {
+      const k = Math.max(0, Math.min(FLIP_REACH, t + d))
+      return { x: f.pivot[0] + ux * k, y: f.pivot[1] + uy * k, z: floorZ(f.tier) + KNOCK_BAT.top / 2 - 0.5 }
+    }
+    const far = Math.hypot(f.pivot[0] + ux * t - p.x, f.pivot[1] + uy * t - p.y)
+    if (!best || far < best.far) best = { far, at: [on(-HOP.aside), on(HOP.aside)] }
+  }
+  return best ? best.at : []
+}
 const hopShare = (n: number): number => {
   const m = Math.floor(n + 1e-6)
   let first = m
@@ -657,7 +680,8 @@ export const draw: Draw = (a, out) => {
   // The halo goes with him through a short hop between two wings (see HOP).
   if (slung() && wingsOn() && paleOn() && hopOn() && b.st !== 'door' && inHop(Math.floor(n + 1e-6))) {
     const k = hopShare(n)
-    kit.blow(out, { id: BLOW_ID + PALE.id, at: { x: b.x, y: b.y, z: b.z }, age: 0, size: HOP.size, level: PALE.level * HOP.most * k, light: 0, around: true, wash: HOP.soft })
+    const bat = hopBat(b, n)
+    kit.blow(out, { id: BLOW_ID + PALE.id, at: { x: b.x, y: b.y, z: b.z }, age: 0, size: HOP.size, level: PALE.level * HOP.most * k, light: 0, around: true, wash: HOP.soft, ...(bat.length > 0 ? { clear: bat, clearTo: HOP.round } : {}) })
   }
   if (slung() && lastThrow() >= 0) {
     const f = lastThrow(), p = spanTake.ballAt(f), w = wayOf(f + 1), wl = Math.hypot(w.x, w.y) || 1, t = n - f
