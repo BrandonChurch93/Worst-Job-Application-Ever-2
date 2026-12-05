@@ -1,0 +1,18 @@
+SCRATCH, UNREAD, applied by nothing: the test-only stand of acts 1, 2, 3, 6 and 7 asks the take for the firehouse's slam and kick before it reads them. A take without those names gives a house that stands on the scene's last frame and plays on no frame. No file of the film reads the stand; no switch. It goes on src/scenes/pinball/kit/poses-2-stand.ts of md5 8189eb5c7ac6838c29610c8e64623d3a and gives the file of md5 7c876c8480d25d1157da5d2bcf5c74c5.
+--- a/src/scenes/pinball/kit/poses-2-stand.ts
++++ b/src/scenes/pinball/kit/poses-2-stand.ts
+@@ -168,8 +168,12 @@
+ const THUMPS: readonly number[] = [...[1, 2, 3, 4, 5, 6].filter((i) => has(`houseThump.${i}`)).map((i) => at(`houseThump.${i}`)), ...(has('houseOut') ? [at('houseOut')] : [])]
+ // The way he was going when the Student Loans plate stopped him (ruling T59 f): from his place two frames before the slam to his place on it, off the take.
+-const INTO: V3 = sub(glassOf(ballAt(at('houseSlam'))).at, glassOf(ballAt(at('houseSlam') - 2)).at)
++// THE TAKE IS ASKED FIRST: a take that does not name the slam or the kick has no house. The house then stands on the scene's last frame (the take's `out`),
++// where nothing plays, as it does on a take that keeps the names and retires them there: its first frame is its last and no frame is under the leaf.
++const SLAM: number = has('houseSlam') ? at('houseSlam') : at('out')
++const KICKED: number = has('houseKick') ? at('houseKick') : at('out')
++const INTO: V3 = sub(glassOf(ballAt(SLAM)).at, glassOf(ballAt(SLAM - 2)).at)
+ // `out`: the frame the take moves him again (the leave to jolt his glass ends there, ruling T64 a).
+ // `land`: the frame the leaf lands on his crown (ruling T70; the take names it houseLeaf); until the clock has the name it is the slam's own frame.
+-export const HOUSE = { from: at('houseSlam'), land: has('houseLeaf') ? at('houseLeaf') : at('houseSlam'), until: at('houseKick'), thumps: THUMPS, into: INTO, out: has('houseOut') ? at('houseOut') : at('houseKick') }
++export const HOUSE = { from: SLAM, land: has('houseLeaf') ? at('houseLeaf') : SLAM, until: KICKED, thumps: THUMPS, into: INTO, out: has('houseOut') ? at('houseOut') : KICKED }
+ const FRONT: V3 = [0.32, -0.88, 0.34]
+ export function rough3(n: number): StandFrame {
