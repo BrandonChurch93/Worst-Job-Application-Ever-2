@@ -280,14 +280,14 @@ describe('the room on the cut of 53 bars', () => {
     const rings = (frame: number) => room.roomDustAt(frame)?.rings ?? []
     const at = (frame: number, x: number, y: number) => rings(frame).some((r) => r.x === x && r.y === y)
     expect([at(2857, 569, 535), at(2858, 569, 535)]).toEqual([false, false])
-    expect([at(2873, 303, 564), at(2874, 303, 564), at(2877, 282, 567)]).toEqual([false, true, true])
-    expect([at(2886, 292, 567), at(2887, 292, 567)]).toEqual([false, true])
+    expect([at(2872, 241, 568), at(2873, 241, 568), at(2876, 222.7, 567)]).toEqual([false, true, true])
+    expect([at(2886, 232.7, 567), at(2887, 232.7, 567)]).toEqual([false, true])
     expect([at(2914, 458, 567), at(2915, 458, 567)]).toEqual([false, true])
     expect(rings(2918).some((r) => r.y === 567 && r.x > 409.5 && r.x < 458)).toBe(true)
     expect(at(2920, 409.5, 567)).toBe(true)
     // His touch-down off the third fist and the slide that follows it.
-    expect([at(2851, 493, 541), at(2852, 493, 541), at(2857, 459, 541)]).toEqual([false, true, true])
-    expect(rings(2855).some((r) => r.y === 541 && r.x > 459 && r.x < 493)).toBe(true)
+    expect([at(2851, 427.7, 572.9), at(2852, 427.7, 572.9), at(2857, 393.7, 572.9)]).toEqual([false, true, true])
+    expect(rings(2855).some((r) => r.y === 572.9 && r.x > 393.7 && r.x < 427.7)).toBe(true)
     expect([at(3342, 523, 690), at(3343, 523, 690)]).toEqual([false, true])
     // The machine's footfalls under the second and third fists and on to the kick: dust on each footfall's own frame.
     const steps: [number, number, number][] = [[2831, 581, 719], [2831, 956, 378], [2836, 527, 427], [2836, 901, 768], [2845, 581, 759], [2845, 956, 417], [2848, 527, 467], [2848, 901, 808],
