@@ -7,7 +7,7 @@ import { at } from '../src/scenes/fight/clock'
 import { atOf } from '../src/scenes/fight/contract'
 import { BTN, LEG } from '../src/boss/look1/numbers'
 import { MEETS, OLD, SHED, SLAM_FOOT, act, pointOf, type Stance } from '../src/scenes/fight/kit/machine-acts'
-import { GAPE, ROUND_ONE, bound53, parts, roundOne, type Tell } from '../src/scenes/fight/kit/machine-beating'
+import { BARES, GAPE, ROUND_ONE, bound53, parts, roundOne, type Tell } from '../src/scenes/fight/kit/machine-beating'
 import { ROARS, machineStates } from '../src/scenes/fight/kit/machine-states'
 
 const LENSES = import.meta.glob<{ lensPlan53?: (n: number) => { eye: readonly [number, number, number] } | null }>('../src/scenes/fight/kit/lens53.ts', { eager: true })
@@ -530,6 +530,61 @@ describe('the beating, round one: what moves the hull where it stands', () => {
       for (let n = starts + A.over + 2; n < hit; n++) { const hid = hidden(n); open.push(`${n}: ${hid}`); expect(hid).toBe(0) }
       console.log(`PRINT points of 65 on the cap's face hidden from the lens, head shut: ${rows.join('; ')}\nPRINT the same, head parting: ${open.join('; ')}`)
     } finally { GAPE.on = false }
+  }, 120000)
+  it.skipIf(!lensOf)('with the head parting and the body tipping over its feet by the row `bares`, no point of 65 on the face of the cap is hidden from the lens from two frames before the head is whole to the frame before the blow; the tip is 5 degrees or less and no frame of it steps more than 2 degrees; off, every stance is the one of a table without the row; on, stances differ only from the first frame of the tip to the frame before the blow, and no foot that stands on the floor moves', () => {
+    const A = S.gapes!, B = S.bares!, starts = at(S.tells) + S.looks!.turns + S.looks!.holds, hit = at(S.lands), from = at('9.1'), to = at('21.1') - 1, first = hit - B.leads - B.over + 1
+    const DEG = 180 / Math.PI, cap = f.look.object.getObjectByName('boss-button')!
+    const under = (o: THREE.Object3D): boolean => { let k: THREE.Object3D | null = o; while (k) { if (k === cap) return true; k = k.parent } return false }
+    const ray = new THREE.Raycaster()
+    const hidden = (n: number): number => {
+      f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true)
+      const eye = new THREE.Vector3(...lensOf!(n)!.eye), list: THREE.Mesh[] = []
+      f.look.object.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh && shownOf(o) && solidOf(mesh) && !under(o) && mesh.geometry.type !== 'CircleGeometry' && mesh.geometry.type !== 'PlaneGeometry') list.push(mesh) })
+      let hid = 0
+      for (let j = 0; j < 5; j++) for (let i = 0; i < 13; i++) {
+        const p = new THREE.Vector3(BTN.w * 0.9 * ((i + 0.5) / 13 - 0.5), BTN.h * 0.8 * ((j + 0.5) / 5 - 0.5), BTN.tall + 1.5).applyMatrix4(cap.matrixWorld)
+        const dir = p.clone().sub(eye), far = dir.length()
+        ray.set(eye, dir.normalize()); ray.far = far - 1
+        if (ray.intersectObjects(list, false).length > 0) hid++
+      }
+      return hid
+    }
+    const feet = (n: number): { x: number; y: number; z: number }[] => {
+      f.group.position.set(0, 0, 0); f.group.rotation.set(0, 0, 0); one.pose(n, f.m as never); f.room.updateMatrixWorld(true)
+      return [0, 1, 2, 3].map((i) => { const q = f.look.object.getObjectByName(`foot.${i}`)!.getWorldPosition(new THREE.Vector3()); return { x: q.x, y: q.y, z: q.z } })
+    }
+    const all = (r: ReturnType<typeof roundOne>): string => { const h = createHash('sha256'); for (let n = from; n <= to; n++) h.update(JSON.stringify(r.stance(n))); return h.digest('hex') }
+    const bare = roundOne({ lay: { ...ROUND_ONE, slam: { ...S, bares: undefined } } })
+    expect(BARES.on).toBe(false)
+    expect(all(one)).toBe(all(bare))
+    expect(Math.hypot(B.tip[0], B.tip[1]) * DEG).toBeLessThanOrEqual(5)
+    const stood = new Map<number, { x: number; y: number; z: number }[]>()
+    for (let n = first - 1; n <= hit; n++) stood.set(n, feet(n))
+    GAPE.on = true
+    const parted = new Map<number, string>()
+    for (let n = from; n <= to; n++) parted.set(n, JSON.stringify(one.stance(n)))
+    BARES.on = true
+    try {
+      const rows: string[] = [], differ: number[] = []
+      let was: readonly [number, number] = [0, 0], most = 0
+      for (let n = from; n <= to; n++) {
+        const now = JSON.stringify(one.stance(n))
+        if (now !== parted.get(n)) differ.push(n)
+        if (n < first || n >= hit) { expect(now).toBe(parted.get(n)); continue }
+        const tip = one.stance(n).states!.tip!, plain = JSON.parse(parted.get(n)!).states.tip as [number, number], added: readonly [number, number] = [tip[0] - plain[0], tip[1] - plain[1]]
+        expect(Math.hypot(added[0], added[1]) * DEG).toBeLessThanOrEqual(5)
+        most = Math.max(most, Math.hypot(added[0] - was[0], added[1] - was[1]) * DEG)
+        was = added
+      }
+      most = Math.max(most, Math.hypot(was[0], was[1]) * DEG)
+      expect(most).toBeLessThanOrEqual(2)
+      expect(differ[0]).toBe(first)
+      expect(differ[differ.length - 1]).toBe(hit - 1)
+      for (let n = starts + A.over - 2; n < hit; n++) { const hid = hidden(n); rows.push(`${n}: ${hid}`); expect(hid).toBe(0) }
+      const moved: string[] = []
+      for (let n = first - 1; n <= hit; n++) feet(n).forEach((q, i) => { const o = stood.get(n)![i]!, d = Math.hypot(q.x - o.x, q.y - o.y, q.z - o.z); if (d > 1e-6) moved.push(`${n} foot.${i} ${d.toFixed(2)} (${o.z.toFixed(0)} up)`); if (o.z < 40) expect(d).toBeLessThan(1e-6) })
+      console.log(`PRINT the tip ${(Math.hypot(B.tip[0], B.tip[1]) * DEG).toFixed(2)} degrees, its largest step ${most.toFixed(2)} degrees a frame, stances differ on ${differ[0]} to ${differ[differ.length - 1]} (${differ.length})\nPRINT points of 65 hidden, head parting and body tipped: ${rows.join('; ')}\nPRINT feet moved by the tip: ${moved.join('; ') || 'none'}`)
+    } finally { GAPE.on = false; BARES.on = false }
   }, 120000)
   it('while he leaps in and hangs over it the hull leans after him in steps, toward each place of its row in turn, whole within the moving share of a step, standing where it stood; it is never at rest longer than 8 frames from the first beat of the bar to the swing of the lid, and it is level again before the press; with the row left out no frame of it leans', () => {
     const H = Q.hunts!, a = at(H.from), each = (at(H.until) - a) / H.leans.length, home = one.stand(a)

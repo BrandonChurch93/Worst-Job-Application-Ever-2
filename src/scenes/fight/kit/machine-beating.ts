@@ -32,7 +32,7 @@ export interface RoundOne {
   home: { x: number; y: number; heading: number }
   press: { dips: string; glass: string; leans: number; steps: number; moves: number; swing: readonly number[]; lamps: number; over: number; rocks?: readonly [back: number, sinks: number, frames: number]; hunts?: { from: string; until: string; moves: number; leans: readonly (readonly [x: number, y: number, over: number])[] } }
   lid: { fore: readonly [number, number, number]; left: readonly [number, number, number]; high: readonly [number, number, number]; run: number; hub?: number }
-  slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number; keeps?: number; leads?: number; waits?: { high: number; rear: number }; weighs?: readonly (readonly [beat: string, over: number, back: number, sinks: number])[]; bears?: { steps: number; moves: number; over: number; sinks: number; twists?: number; foot?: string }; gives?: readonly [back: number, left: number, sinks: number, late: number]; looks?: { over: number; turns: number; holds: number }; gathers?: { back: number; sinks: number; crouch: number; quickens: number; stops: number }; gapes?: { over: number; shuts: number } }
+  slam: { stand: { x: number; y: number }; on: { x: number; y: number }; heading: number; walks: readonly [string, string]; tells: string; rises: string; hangs: number; lands: string; lifts: readonly [string, string]; sets: readonly [string, string]; legs: number; keeps?: number; leads?: number; waits?: { high: number; rear: number }; weighs?: readonly (readonly [beat: string, over: number, back: number, sinks: number])[]; bears?: { steps: number; moves: number; over: number; sinks: number; twists?: number; foot?: string }; gives?: readonly [back: number, left: number, sinks: number, late: number]; looks?: { over: number; turns: number; holds: number }; gathers?: { back: number; sinks: number; crouch: number; quickens: number; stops: number }; gapes?: { over: number; shuts: number }; bares?: { tip: readonly [number, number]; leads: number; over: number; goes: number } }
   tell: { lamps: number; eye: number }
   rockets: { pod: readonly [number, number, number]; sky: number; up: number; down: number; pace: number; long: number; kicks?: readonly [back: number, sinks: number, frames: number]; shoves?: readonly [leans: number, frames: number]; shots: readonly Rocket[] }
   turn: { to: { x: number; y: number }; heading: number; walks: readonly [string, string]; from: string; until: string; steps: number; moves: number; trod: number; squares?: readonly (readonly [beat: string, fore: number, sinks: number])[] }
@@ -43,11 +43,13 @@ export interface RoundOne {
 }
 // The head parts as the leg gathers and shuts on the blow of the first slam: the look's own roar, by the row `gapes`. Off, no frame differs.
 export const GAPE = { on: false }
+// With the head parted the body tips a little over its planted feet, by the row `bares`, and is level again on the blow. Off, no frame differs.
+export const BARES = { on: false }
 export const ROUND_ONE: RoundOne = {
   home: { x: 1150, y: 560, heading: 180 },
   press: { dips: '9.2+', glass: '9.3', leans: 0.24, steps: 3, moves: 0.5, swing: [0.8, 1], lamps: 2.2, over: 4, rocks: [0.06, 6, 12], hunts: { from: '9.1', until: '9.2+', moves: 0.3, leans: [[1064, 695, 0.06], [990, 510, 0.1], [1064, 695, 0.1], [1175, 680, 0.1], [1250, 640, 0.07], [1262, 337, 0.06], [1262, 337, 0]] } },
   lid: { fore: [9.97, 0.25, 8.99], left: [-34.86, 69.31, -1.91], high: [132.28, 1.89, 68.71], run: 69, hub: 55.925 },
-  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6, keeps: 3, leads: 10, waits: { high: 90, rear: 0.7 }, bears: { steps: 6, moves: 0.45, over: 0.14, sinks: 20, twists: 0.3, foot: 'foot.1' }, gives: [0.17, 0, 0, 2], looks: { over: 0.11, turns: 5, holds: 6 }, gathers: { back: 0.14, sinks: 16, crouch: 0.3, quickens: 1.3, stops: 1.3 }, gapes: { over: 28, shuts: 3 } },
+  slam: { stand: { x: 1212, y: 555 }, on: { x: 1000, y: 612 }, heading: 129, walks: ['9.3+', '9.4'], tells: '9.4', rises: '10.1', hangs: 8, lands: '10.2+', lifts: ['10.4', '10.4+'], sets: ['11.4+', '12.1'], legs: 6, keeps: 3, leads: 10, waits: { high: 90, rear: 0.7 }, bears: { steps: 6, moves: 0.45, over: 0.14, sinks: 20, twists: 0.3, foot: 'foot.1' }, gives: [0.17, 0, 0, 2], looks: { over: 0.11, turns: 5, holds: 6 }, gathers: { back: 0.14, sinks: 16, crouch: 0.3, quickens: 1.3, stops: 1.3 }, gapes: { over: 28, shuts: 3 }, bares: { tip: [0, -0.066], leads: 16, over: 6, goes: 2 } },
   tell: { lamps: 2.2, eye: 1.8 },
   rockets: {
     pod: [-70, 0, 190], sky: 1500, up: 16, down: 10, pace: 40, long: 0.3, kicks: [0.05, 8, 4], shoves: [0.05, 5],
@@ -149,6 +151,11 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     if (!GAPE.on || !A || n <= gathersFrom()) return 0
     return n < hit ? unit((n - gathersFrom()) / A.over) : Math.max(0, 1 - (n - hit + 1) / A.shuts)
   }
+  const bared = (n: number): number => {
+    const A = L.slam.bares, hit = at(L.slam.lands)
+    if (!BARES.on || !A || n >= hit) return 0
+    return ease(unit((n - (hit - A.leads - A.over)) / A.over)) * (1 - ease(unit((n - (hit - A.goes)) / A.goes)))
+  }
   const turned = (n: number, T: { from: string; until: string; steps: number; moves: number }): number => {
     const a = at(T.from), each = (at(T.until) - a) / T.steps
     let t = 0
@@ -215,6 +222,8 @@ export function roundOne(given: { lay?: RoundOne; him?: Him; on?: readonly ({ x:
     }
     const wide = gaped(n)
     if (wide > 0) { back += ROARS.bow * wide; any = true }
+    const bare = bared(n)
+    if (bare > 0 && S.bares) { fore += S.bares.tip[0] * bare; left += S.bares.tip[1] * bare; any = true }
     if (K) for (const shot of L.rockets.shots) {
       const k = n - at(shot.leaves)
       if (k >= 0 && k < K[2]) { const u = (1 - k / K[2]) ** 2; back += K[0] * u; sag += K[1] * u; any = true }
