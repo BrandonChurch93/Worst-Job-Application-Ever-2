@@ -89,6 +89,12 @@ const SEEN = { on: true as boolean, rim: 0.5 }
 // lift), so that it lies on the lid's edge between them and not over his glass; and it is lifted no higher than `high`. `on`: off, off the rim by LONE.out or HIT.cup.out, as before.
 const EDGE = { on: true as boolean, out: 0, high: 0.9 }
 const OVER = { on: true as boolean, off: 0.5, high: 1.2, level: 2 }
+// THE SLINGSHOT'S FLASH IN THE NEAR RIDE (T131 ji): on the Street as laid anew the lens rides near and low with him down to the crack, and
+// nothing stands between it and the place; lifted to his crown (OVER) the flash stood half his width over his rim there. With this the
+// crack's flash stands `off` from his middle toward the plate and `high` over his floor, at `level`, and its light on what stands by is
+// lowered to `light` and it is no larger than `size`, so that it lies on the plate at his rim and he stays pale. `on`: off, OVER's place,
+// level and size, as before.
+const NEAR = { on: false as boolean, off: 0.8, high: 0.8, level: 1.4, light: 0.15, size: 0.5 }
 // THE STREET'S NEW KNOCKS (T131 ie): on a lay that names them, his blow on the landing's post and his blows on the top wall inside my span get
 // the flash a wall's knock already has (HIT.wall), each at the thing that turned him. Each name is asked of the take first and counts only
 // before my border out, so a lay without them, or one that has retired them past its end, draws nothing. `on`: off, those blows ride bare.
@@ -97,6 +103,10 @@ const WALLS = { on: false as boolean, id: 980, names: ['landPost', 'wallTop.1', 
 // both numbers are the least that keep the thread, so that no orange stands inside his rim (they were 0.25 and 0.8, an orange-red patch under
 // his arrow on every close picture of the storm; at 0.02 a dark red stain still lay under his arrow where the floor is dark, on gapBatted's throw).
 const COAL = { wisp: 0.002, glow: 0.002 }
+// OUT MEANS OUT (T131 ix): the take's fire track says he is out from his landing on the Street. With this the thread of smoke thins from
+// streetLand and is gone `frames` after it, the last wisp of a ball just put out; nothing of it reaches my border. `thread`: the kit's name for
+// the thread in the draw list. `on`: off, the thread rides to my border, as before.
+const OUT = { on: false as boolean, frames: 12, thread: 'pinball-fx.thread' }
 // Where the paper blows: the middle of the Office board, down its tier; the share of its sheets that are drawn at all; and how the sheets nearer
 // the lens than he is thin away (gone at this share of his distance from the lens, whole at that), so that no sheet lies over him (T28);
 // and over how many frames from the triple kick the hung paper goes see-through (seen from the fall's view it reads as a cloud of blocks).
@@ -146,7 +156,15 @@ export const draw: Draw = ({ n }, out) => {
 
   // 2. THE SMOULDER: nothing before the blow he first smokes at; a wisp to the storm; then it rises to the glow he keeps to the slam.
   const smoke = frame('firstSmoke')
-  if (n >= smoke) fx.coal(out, { n, ball, was, glow: n < storm ? COAL.wisp : COAL.wisp + (COAL.glow - COAL.wisp) * Math.min(1, (n - storm) / (kick - storm)) })
+  // With OUT: whole until he lands on the Street, then less by the frame, and nothing from `frames` after the landing on.
+  const left = OUT.on ? Math.max(0, Math.min(1, 1 - (n - frame('streetLand')) / OUT.frames)) : 1
+  if (n >= smoke && left > 0) {
+    fx.coal(out, { n, ball, was, glow: (n < storm ? COAL.wisp : COAL.wisp + (COAL.glow - COAL.wisp) * Math.min(1, (n - storm) / (kick - storm))) * left })
+    // The kit keeps its thread of smoke at over half strength down to the least glow: the thread's own strength is lowered here, on the thing
+    // the kit has laid in the list (its first number); a kit that names the thread otherwise leaves it whole until it is gone.
+    const thread = left < 1 ? out.find((s) => s.id === OUT.thread) : undefined
+    if (thread && thread.v) thread.v = [(thread.v[0] ?? 0) * left, ...thread.v.slice(1)]
+  }
 
   // 3. THE STORM: a bolt from the cup that strikes to the next, on the storm's blows that lie BOLT.least frames apart or more; the paper blizzard over
   //    the Office. From the triple kick the lightning has stopped; the paper hangs and goes see-through over PAPER.hangs frames.
@@ -186,8 +204,9 @@ export const draw: Draw = ({ n }, out) => {
     // The thing lies against the turn it gave him: the turn is his heading after the blow less his heading before it.
     const b = ballAt(m), v0 = ballAt(m - 1), v1 = ballAt(m + 1)
     const tx = v1.vx - v0.vx, ty = v1.vy - v0.vy, t = Math.hypot(tx, ty)
-    const k = t > 1e-6 ? (over ? OVER.off : HIT.off) / t : 0
-    fx.blow(out, { id, at: { x: b.x - tx * k, y: b.y - ty * k, z: b.z + (over ? OVER.high : HIT.high) }, age: n - m, size, frames, ...(over ? { level: OVER.level } : {}) })
+    const near = over && NEAR.on, spot = near ? NEAR : over ? OVER : undefined
+    const k = t > 1e-6 ? (spot ? spot.off : HIT.off) / t : 0
+    fx.blow(out, { id, at: { x: b.x - tx * k, y: b.y - ty * k, z: b.z + (spot ? spot.high : HIT.high) }, age: n - m, size: near ? Math.min(size, NEAR.size) : size, frames, ...(spot ? { level: spot.level } : {}), ...(near ? { light: NEAR.light } : {}) })
   }
   const burst = (id: number, m: number, h: { burst: number; spark: number; clear: number }, tip = false): void => {
     if (n < m || n >= m + h.burst) return
