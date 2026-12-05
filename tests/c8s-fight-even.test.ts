@@ -179,6 +179,28 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(x(first + 12)).toBeLessThan(x(first + 1) - 12)
   })
 
+  it('from the frame he is up after the kick to the frame his run begins he gives ground by steps: a shoe on the floor keeps its place, a shoe that moves is lifted, and neither goes forward', () => {
+    const up = at('30.3') + 8, runs = at('30.3') + 55
+    const shoes = (n: number): { x: number; up: number }[] => { const s = heroEvenAt(n)!.pose; return s.feet.map((f) => ({ x: s.x + f[0] * SCALE, up: f[1] })) }
+    const went = [0, 0], lifts = [0, 0]
+    for (let n = up + 1; n <= runs; n++) {
+      const a = shoes(n - 1), b = shoes(n)
+      // one shoe at least is down and where it was
+      expect(b.some((f, i) => f.up === 0 && a[i]!.up === 0 && Math.abs(f.x - a[i]!.x) < 0.01), `frame ${n}`).toBe(true)
+      b.forEach((f, i) => {
+        expect(f.x, `frame ${n}, shoe ${i}`).toBeLessThan(a[i]!.x + 0.01)
+        // a shoe that goes back is off the floor on this frame or was on the one before
+        if (a[i]!.x - f.x > 0.01) { expect(f.up + a[i]!.up, `frame ${n}, shoe ${i}`).toBeGreaterThan(0); went[i] += a[i]!.x - f.x }
+        if (f.up > 0 && a[i]!.up === 0) lifts[i]++
+      })
+    }
+    // five steps: three by the rear shoe, two by the front; each shoe goes back thirty pixels in all
+    expect(lifts).toEqual([3, 2])
+    expect(went[0]).toBeCloseTo(30, 6)
+    expect(went[1]).toBeCloseTo(30, 6)
+    expect(shoes(runs).map((f) => f.up)).toEqual([0, 0])
+  })
+
   it('he is never at rest for more than eight frames together from 29.1 to 35.1: some point of him moves four pixels or more', () => {
     const pts = (n: number): P3[] => { const p = heroEvenPoints(n)!; return [p.middle, p.head, p.feet, p.hands[0], p.hands[1]].map(p3) }
     const moved = (n: number): number => { const a = pts(n), b = pts(n - 1); return Math.max(...a.map((v, i) => Math.hypot(v[0] - b[i]![0], v[1] - b[i]![1], v[2] - b[i]![2]))) }

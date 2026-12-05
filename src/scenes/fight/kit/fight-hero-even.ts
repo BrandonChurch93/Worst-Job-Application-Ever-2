@@ -245,11 +245,17 @@ const LUNGES = [16, 40, 62] as const // how far back of each fist's place he dra
 // His jump back off the third fist: how far back and down the page of the fist's place he comes to rest, how far back and up of it the line
 // bends, the frames he is in the air, how far he slides on his shoes after, and each frame's share of the one before.
 const LEAPS_OFF = { back: 170, side: 20, out: [110, 10], flies: 9, slides: 34, falls: 0.83 } as const
-// Keeping his place after the kick, from 30.3: frames after it, his feet's place along the page, hip, lean, and his two hands.
-const STANDS = [
-  [12, 6, 2, 21, -0.34, 8, 34, 26, 40], [16, -8, -3, 25, 0.04, 16, 46, 30, 52], [20, -10, 0, 27, -0.2, 20, 56, 36, 62], [24, -2, 1, 22, -0.3, 12, 44, 28, 50],
-  [28, -10, -4, 25, 0.1, 6, 44, 24, 56], [32, -14, -4, 26, 0.22, 12, 54, 30, 64], [36, -4, -2, 21, -0.12, 18, 40, 34, 48], [40, -12, -3, 25, 0.14, 8, 50, 26, 60], [44, -7, -5, 25, 0.12, 6, 44, 24, 54]
+// Giving ground after the kick, a step at a time. Each row: frames after 30.3; where his rear shoe and his front shoe are on the floor, page
+// pixels along the page from where his slide ended, and how high each is lifted (kit units); how far down the page; hip, lean, his two hands.
+// A shoe that is not lifted keeps its place from one row to the next, so the floor never slides under it. The last four rows are the two
+// quicker steps as the rockets leave, and end where his run begins.
+const STEPS = [
+  [12, -33, 0, 27, 0, 0, 2, 22, -0.3, 8, 34, 26, 40], [16, -39, 5, 27, 0, 0, 0, 25, -0.04, 16, 46, 30, 52], [20, -43, 0, 27, 0, 0, -3, 26, 0.14, 20, 56, 36, 62],
+  [24, -43, 0, 22, 4, 0, -4, 25, 0.22, 12, 44, 28, 50], [28, -43, 0, 17, 0, 0, 0, 23, -0.1, 6, 44, 24, 56], [32, -43, 0, 17, 0, 0, 2, 21, -0.28, 12, 54, 30, 64],
+  [36, -48, 5, 17, 0, 0, 0, 24, 0, 18, 40, 34, 48], [40, -53, 0, 17, 0, 0, -3, 25, 0.14, 8, 50, 26, 60], [44, -53, 0, 17, 0, 0, 1, 22, -0.16, 14, 36, 30, 44],
+  [46, -53, 0, 7, 5, 2, -2, 24, 0.02, 8, 42, 26, 52], [49, -53, 0, -3, 0, 4, -4, 25, 0.3, 2, 40, 22, 58], [52, -58, 5, -3, 0, 6, -4, 25, 0.36, -4, 38, 20, 66], [55, -63, 0, -3, 0, 8, -4, 25, 0.24, 4, 42, 24, 54]
 ] as const
+const STEPS_UNDER: readonly [number, number] = [-22, 18] // where the guard has his two shoes, from his place (kit units)
 
 const contacts: Contact[] = []
 const hit = (name: string, kind: Contact['kind'], p: V3): void => { contacts.push({ at: name, frame: at(name), kind, x: p[0], y: p[1], z: p[2] }) }
@@ -402,11 +408,17 @@ function bars29and30(k: Laid): readonly [number, number] {
   const lands: readonly [number, number] = [kk[0] - 50, kk[1]], stops: readonly [number, number] = [lands[0] - SLIDES, lands[1]]
   k.put('30.3', 'skid', lands[0], lands[1], 0, 1, 'in')
   k.put(['30.3', 5], 'skid', stops[0], stops[1], 0, 1, 'out')
-  // He is on guard again eight frames after he landed and keeps that place to the frame the first rocket has left its mouth: he shifts his
-  // feet, steps, lifts and lowers his fists, looks up at the open hatch; a new picture every fourth frame, never still.
+  // He is on guard again eight frames after he landed and from there gives ground a step at a time: a shoe lifts, goes back and bites while the
+  // other keeps its place; his weight goes over with it, he lifts and lowers his fists, looks up at the open hatch. A new picture every fourth
+  // frame, never still; the last two steps are quicker and go a little down the page, to where his run begins.
   k.put(['30.3', 8], 'guard', stops[0], stops[1], 0, 1, 'smooth')
-  for (const [j, x, hx, hy, lean, ax, ay, bx, by] of STANDS) k.put(['30.3', j], 'guard', stops[0] + x, stops[1], 0, 1, 'smooth', { hip: [hx, hy], lean, hands: [[ax, ay, 8], [bx, by, 10]] })
-  return stops
+  let ends: readonly [number, number] = stops
+  for (const [j, rear, rearUp, front, frontUp, down, hx, hy, lean, ax, ay, bx, by] of STEPS) {
+    const x = (rear + front) / 2 - (STEPS_UNDER[0] + STEPS_UNDER[1]) * SCALE / 2
+    ends = [stops[0] + x, stops[1] + down]
+    k.put(['30.3', j], 'guard', ends[0], ends[1], 0, 1, 'smooth', { hip: [hx, hy], lean, hands: [[ax, ay, 8], [bx, by, 10]], feet: [[(rear - x) / SCALE, rearUp], [(front - x) / SCALE, frontUp]], pitch: [rearUp ? 0.4 : 0, frontUp ? 0.4 : 0] })
+  }
+  return ends
 }
 
 // ---- THE ROOM of bars 31 and 32, as the second clock's rows have it (page pixels) ----
@@ -535,13 +547,10 @@ function bars31and32(k: Laid, stood: readonly [number, number]): readonly [numbe
   const falls = evenFalls(), knock = nearest(falls, NEAR.knock), throws = nearest(falls, NEAR.throws)
   const w = (f: number): When => ['31.1', f - at('31.1')]
   const run = (i: number): Move => (i % 2 ? 'runB' : 'runA')
-  // HE GIVES GROUND as the rockets leave, a step at a time, his eye following them up; the first one down makes him duck.
-  const from: readonly [number, number] = [stood[0] - 7, stood[1]]
-  const gives = [[3, -6, 2, 0.16, 8, 42, 26, 52], [6, -12, 4, 0.3, 2, 40, 22, 58], [9, -18, 6, 0.36, -4, 38, 20, 66], [12, -23, 8, 0.24, 4, 42, 24, 54]] as const
-  for (const [j, x, y, lean, ax, ay, bx, by] of gives) k.put(['30.4+', j], 'guard', from[0] + x, from[1] + y, 0, 1, 'smooth', { hip: [-4, 25], lean, hands: [[ax, ay, 8], [bx, by, 10]] })
+  // (He has given ground as the rockets left, a step at a time, his eye following them up: the keys of bar 30. `stood` is where the last step ends.)
   // HE RUNS from the bar line: one bend round to his left and down the page, to a place beside where the third comes down. A stride every
   // fourth or fifth frame, the pace even.
-  const stands: P2 = [from[0] + gives[gives.length - 1]![1], from[1] + gives[gives.length - 1]![2]], began = fo(['30.4+', gives[gives.length - 1]![0]])
+  const stands: P2 = [stood[0], stood[1]], began = fo(['30.3', STEPS[STEPS.length - 1]![0]])
   const away = KNOCKED.away, off = (d: number): P2 => [knock.x + away[0] * d, knock.y + away[1] * d]
   const q = off(KNOCKED.before), p0 = off(KNOCKED.on), bolts: readonly P2[] = [stands, ...BOLTS.map(([x, y]): P2 => [stands[0] + x, stands[1] + y]), q]
   ;[knock.lands - 14, knock.lands - 10, knock.lands - 5, knock.lands - 1].forEach((f, i) => { const at2 = onLine(bolts, (f - began) / (knock.lands - 1 - began)); k.put(w(f), run(i), at2[0], at2[1], 0, 1, 'line') })
