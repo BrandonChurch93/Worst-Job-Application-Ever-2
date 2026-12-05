@@ -950,7 +950,16 @@ const OVER_KEYS: readonly Key[] = lay(evenHull, (k) => {
 }, at).map((key) => ({ ...key, p: kitArms(key.p) }))
 // A frame between two keys: its arms are held to the same length. `thrown`: the trial's keys are read on the frames they cover. `pulled`:
 // the keys with the slack pulled out are read, and the frame's own hose is pulled the same way.
-const posedAt = (n: number, thrown = false, pulled = false): StandPose | null => { const p = sample(thrown && n >= OVER_KEYS[0]!.f && n <= OVER_KEYS[OVER_KEYS.length - 1]!.f ? OVER_KEYS : pulled ? PULLED_KEYS : KEYS, n, evenHull); return p ? kitArms(p, n < FREE_TO, pulled) : null }
+// The fourth frame after 33.4 is the first on which his open hands close toward the crouch. The keys let the hose go slack from that frame; it
+// is held pulled one frame more, a little tighter than through the wind-up, and let go on the next: on that frame the hose bows no more than
+// on the frames before it. A frame within one of it is mixed toward it.
+const CLOSING = { f: fo(['33.4', 4]), pull: 0.6 } as const
+const closing = (p: StandPose, n: number): StandPose => {
+  const d = n - CLOSING.f
+  if (Math.abs(d) >= 1) return p
+  return { ...p, taut: Math.max(p.taut ?? 0, d <= 0 ? LIGHT.pull + (CLOSING.pull - LIGHT.pull) * (1 + d) : CLOSING.pull * (1 - d)) }
+}
+const posedAt = (n: number, thrown = false, pulled = false): StandPose | null => { const p = sample(thrown && n >= OVER_KEYS[0]!.f && n <= OVER_KEYS[OVER_KEYS.length - 1]!.f ? OVER_KEYS : pulled ? PULLED_KEYS : KEYS, n, evenHull); return p ? closing(kitArms(p, n < FREE_TO, pulled), n) : null }
 
 // ---- THE STIRS of bars 24 to 26 (a TRIAL behind a switch: the second argument of `heroEvenAt`, `stirs` of the cells' argument) ----
 // Off (as it is unless asked), every frame of bars 21 to 28 is the carried keys' frame and nothing here is read. On, three stretches of the plain

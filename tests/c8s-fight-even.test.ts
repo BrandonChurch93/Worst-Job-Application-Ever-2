@@ -595,7 +595,10 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
       const pose = heroEvenAt(n)!.pose
       reachOf(pose).forEach((r, i) => { if (pose.grip[i]! < 0.5) expect(r, `frame ${n}`).toBeLessThanOrEqual(EVEN_OPEN_MOST + 1e-9) })
       if (n >= at('33.3') + 5) for (const a of drawnArms(pose)) expect(a.hose, `frame ${n}`).toBeGreaterThanOrEqual(shortest - 1e-6)
+      // and the hose is half pulled or more on those frames, to the first frame of his hands closing, where it is pulled six tenths
+      if (n >= at('33.3') + 5) expect(pose.taut ?? 0, `frame ${n}`).toBeGreaterThanOrEqual(0.5)
     }
+    expect(heroEvenAt(at('33.4') + 4)!.pose.taut).toBeCloseTo(0.6, 9)
     expect(heroEvenLimb(at('33.3') + 7, 'hands')![0]).toBeGreaterThan(spot(at('33.3') + 7)[0])
     // the light between them grows from the beat to the frame the ball leaves and is gone three frames after
     const leaves = at('33.4') - 6
