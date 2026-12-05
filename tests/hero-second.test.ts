@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { beat } from '../src/cursor/fight/plain'
+import { UNIT } from '../src/cursor/contract'
+import { HERO, beat } from '../src/cursor/fight/plain'
 import { SECOND, SECOND_AT, SECOND_PLACE, heroSecond, mirrored, secondFist, secondGlow } from '../src/cursor/fight/second'
 import { heroStruggle } from '../src/cursor/fight/struggle'
-import { POSES, bodyAt, palmsAt, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
+import { POSES, STAND, bodyAt, palmsAt, shoulderOf, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
 import { GRID } from '../src/scenes/fight/clock/table'
 
 const FRAMES = GRID.beatSeconds * GRID.fps
@@ -28,11 +29,11 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(SECOND[SECOND.length - 1]!.b).toBe(beat(42, 1))
   })
 
-  it('is a plain function of the beat, never scaled, never under the floor, and his stretch stays inside the poses he already has', () => {
+  it('is a plain function of the beat, one size on every picture and that the size the film draws him at, never under the floor, and his stretch stays inside the poses he already has', () => {
     for (let f = FIRST; f <= LAST; f++) {
       const p = on(f)
       expect(on(f)).toEqual(p)
-      expect(p.scale).toBeUndefined()
+      expect(p.scale).toBe(HERO.scale)
       expect(p.ground).toBeGreaterThanOrEqual(0)
       expect(p.stretch).toBeGreaterThanOrEqual(POSES.knees.stretch - 1e-9)
       expect(p.stretch).toBeLessThanOrEqual(POSES.fireOver.stretch + 1e-9)
@@ -40,8 +41,8 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     }
   })
 
-  it('hands over to the keys of bar 42 with the very same pose', () => {
-    expect(he(beat(42, 1))).toEqual(heroStruggle(beat(42, 1)))
+  it('hands over to the keys of bar 42 with the very same pose, at the size the film draws both', () => {
+    expect(he(beat(42, 1))).toEqual({ ...heroStruggle(beat(42, 1)), scale: HERO.scale })
   })
 
   it('a pose turned to face the other way turns back into itself', () => {
@@ -56,49 +57,112 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(mirrored(POSES.fire).hands[0][0]).toBeLessThan(0)
   })
 
-  it('bar 35: he creeps in on the cap in six short steps, one to each half beat, a foot off the deck at the start of each and his fists a little lower after each; then he leans in, draws back, holds a hand out high and snatches it away, and only in the last three pictures does his open hand come down to just over the cap; his feet stay where the last step put them, and no stretch of over eight pictures passes with his middle, hands and feet all under four page pixels a picture', () => {
-    const start = on(FIRST), end = frame(T.burst), each = (SPOT.bows.x - SPOT.pivot.x) / 6
-    const marks = (p: StandPose): { x: number; y: number }[] => [bodyAt(p), hand(p, 0), hand(p, 1), toPage(p, p.feet[0][0], p.feet[0][1], 0), toPage(p, p.feet[1][0], p.feet[1][1], 0)]
-    const stirs = (f: number): number => { const was = marks(on(f - 1)), now = marks(on(f)); return Math.max(...was.map((q, i) => Math.hypot(now[i]!.x - q.x, now[i]!.y - q.y))) }
+  it('bar 35: he stays on the one spot of the lid where bar 34 left him and sinks by six stages, one to each half beat, peering in and shrinking back in each, his fists lower after each and a shoe lifted and set down again in three of them; then he leans in, draws back, holds an open hand out toward the word and snatches it away, and only in the last three pictures does the open hand come down, its fingertips on the lid short of the word; no shoe, knee, wrist or open fingertip of his passes the near line and no heel the far one, and no stretch of over seven pictures passes with his middle, hands and feet all under four page pixels a picture', () => {
+    const start = he(T.begins), end = frame(T.burst), S = HERO.scale
+    const near = SPOT.word.x - 55, back = SPOT.word.x - 99
+    const lid = (x: number): number => SPOT.seat.h + SPOT.slope * (x - SPOT.seat.x)
+    const marks = (p: StandPose): { x: number; y: number; z: number }[] => [bodyAt(p), hand(p, 0), hand(p, 1), toPage(p, p.feet[0][0], p.feet[0][1], 0), toPage(p, p.feet[1][0], p.feet[1][1], 0)]
+    const stirs = (f: number): number => { const was = marks(on(f - 1)), now = marks(on(f)); return Math.max(...was.map((q, i) => Math.hypot(now[i]!.x - q.x, now[i]!.y - q.y, now[i]!.z - q.z))) }
     const fists = (f: number): number => hand(on(f), 0).z + hand(on(f), 1).z
-    expect(from(start, SPOT.pivot)).toBeLessThan(0.01)
-    expect(start.ground).toBe(SPOT.pivot.h)
-    for (let f = FIRST + 1; f <= end; f++) {
-      expect(gone(f)).toBeLessThan(3)
-      expect(on(f).ground).toBe(SPOT.pivot.h)
-      expect(tilt(on(f))).toBeCloseTo(Math.PI / 2, 9)
+    const sole = (p: StandPose, i: 0 | 1): { x: number; y: number; z: number } => toPage(p, p.feet[i][0], p.feet[i][1], 0)
+    const inBody = (p: StandPose, ux: number, uy: number): [number, number] => {
+      const dx = (ux - STAND.pivot[0]) * UNIT, dy = (STAND.pivot[1] - uy) * UNIT * p.stretch, c = Math.cos(p.lean), s = Math.sin(p.lean)
+      return [p.hip[0] + dx * c - dy * s, p.hip[1] + dx * s + dy * c]
     }
+    const knee = (p: StandPose, i: 0 | 1): number => {
+      const h = inBody(p, STAND.hips[i]![0], STAND.hips[i]![1]), ax = p.feet[i][0], ay = p.feet[i][1] + STAND.ankle, dx = ax - h[0], dy = ay - h[1], d = Math.max(1e-3, Math.hypot(dx, dy))
+      const bend = d < STAND.leg ? Math.sqrt((STAND.leg * STAND.leg - d * d) / 4) : 0
+      const cx = (h[0] + ax) / 2 + (-dy / d) * (bend * 2 + 1.5) * p.knees[i]
+      return toPage(p, 0.25 * h[0] + 0.5 * cx + 0.25 * ax, 0, 0).x
+    }
+    const tip = (p: StandPose): { x: number; y: number; z: number } => {
+      const s = shoulderOf(p, 1), w = p.hands[1], d = Math.hypot(w[0] - s[0], w[1] - s[1])
+      return toPage(p, w[0] + ((w[0] - s[0]) / d) * SPOT.fingers, w[1] + ((w[1] - s[1]) / d) * SPOT.fingers, w[2])
+    }
+    expect(from(start, SPOT.seat)).toBeLessThan(0.01)
+    expect(SPOT.word.x - SPOT.seat.x).toBe(SPOT.rides)
+    expect(start.hip).toEqual([-1, 27])
+    expect(start.lean).toBeCloseTo(-0.14, 9)
+    expect(start.hands).toEqual([[4, 44, 8], [14, 50, 10]])
+    expect(start.feet).toEqual([[-0.5, 0], [1.5, 0]])
+    expect(start.grip).toEqual([1, 1])
+    for (let f = FIRST; f <= end; f++) {
+      const p = on(f)
+      expect(from(p, SPOT.seat)).toBeLessThan(0.01)
+      expect(p.ground).toBe(SPOT.seat.h)
+      expect(tilt(p)).toBeCloseTo(Math.PI / 2, 9)
+      for (const i of [0, 1] as const) {
+        const at = sole(p, i)
+        expect(at.x - (STAND.shoe[0] * 0.72 - 2) * S).toBeGreaterThanOrEqual(back)
+        expect(at.x + (STAND.shoe[0] * 1.18 + 2) * S).toBeLessThanOrEqual(near)
+        expect(at.z).toBeGreaterThanOrEqual(lid(at.x) - 0.5)
+        expect(hand(p, i).x).toBeLessThanOrEqual(near - 7)
+        if (f > FIRST) expect(knee(p, i)).toBeLessThanOrEqual(near)
+      }
+      if (p.grip[1] < 1) expect(tip(p).x).toBeLessThanOrEqual(near)
+    }
+    let shifts = 0
     for (let k = 0; k < 6; k++) {
-      const f = frame(T.walks + k / 2), p = on(f + 1), q = on(f + 9)
-      expect(Math.max(p.feet[0][1], p.feet[1][1])).toBeGreaterThan(2)
-      expect(Math.max(q.feet[0][1], q.feet[1][1])).toBe(0)
-      expect(q.x - SPOT.pivot.x).toBeCloseTo((k + 1) * each, 6)
-      expect(on(f).x - SPOT.pivot.x).toBeCloseTo(k * each, 6)
-      if (k) expect(fists(f + 9)).toBeLessThan(fists(f) - 2)
+      const f = frame(T.begins + k / 2), was = on(f), up = on(f + 1), in3 = on(f + 4), out = on(f + 9), now = on(f + 12)
+      expect(fists(f + 12)).toBeLessThan(fists(f) - 8)
+      expect(now.hip[1]).toBeLessThan(was.hip[1] - 0.4)
+      expect(in3.lean).toBeLessThan(was.lean - 0.12)
+      expect(out.lean).toBeGreaterThan(in3.lean + 0.15)
+      expect(bodyAt(in3).x).toBeGreaterThan(bodyAt(out).x + 3)
+      for (const i of [0, 1] as const) {
+        expect(sole(now, i).z).toBeLessThan(lid(sole(now, i).x) + 0.01)
+        if (Math.abs(now.feet[i][0] - was.feet[i][0]) < 0.5) continue
+        shifts++
+        expect(sole(up, i).z - lid(sole(up, i).x)).toBeGreaterThan(3)
+      }
     }
-    expect(fists(frame(T.stops)) - fists(FIRST + 9)).toBeLessThan(-12)
+    expect(shifts).toBe(3)
+    expect(fists(frame(T.stops)) - fists(FIRST)).toBeLessThan(-50)
     const stood = marks(on(frame(T.stops)))
     let lean = 0
     for (let f = frame(T.stops); f <= end; f++) {
       const p = on(f), m = marks(p)
-      expect(from(p, SPOT.bows)).toBeLessThan(0.01)
       expect(from(m[3]!, stood[3]!)).toBeLessThan(0.01)
       expect(from(m[4]!, stood[4]!)).toBeLessThan(0.01)
       lean = Math.max(lean, -p.lean)
-      if (f <= end - 3) expect(hand(p, 1).z - SPOT.word.h).toBeGreaterThan(15)
+      if (f <= end - 3) expect(hand(p, 1).z - lid(hand(p, 1).x)).toBeGreaterThan(15)
     }
-    expect(lean).toBeGreaterThan(0.45)
-    const p = on(end), h = hand(p, 1)
-    expect(from(h, SPOT.word)).toBeLessThan(6)
-    expect(h.z - SPOT.word.h).toBeGreaterThan(0)
-    expect(h.z - SPOT.word.h).toBeLessThan(6)
-    expect(p.grip[1]).toBe(0)
+    expect(lean).toBeGreaterThan(0.38)
+    expect(on(frame(T.stops) + 10).lean).toBeGreaterThan(-0.06)
+    const held = frame(T.stops + 0.5) + 4, offer = on(held), reach = tip(offer), gone8 = on(held + 5)
+    expect(offer.grip[1]).toBe(0)
+    expect(reach.x).toBeGreaterThan(SPOT.word.x - SPOT.short)
+    expect(reach.z - lid(reach.x)).toBeGreaterThan(8)
+    expect(reach.z - lid(reach.x)).toBeLessThan(20)
+    expect(hand(gone8, 1).x).toBeLessThan(hand(offer, 1).x - 10)
+    expect(hand(gone8, 1).z).toBeGreaterThan(hand(offer, 1).z + 15)
+    expect(gone8.lean).toBeGreaterThan(offer.lean + 0.2)
+    const p = on(end), h = tip(p)
+    expect(Math.abs(h.x - (SPOT.word.x - SPOT.short))).toBeLessThan(1)
+    expect(Math.abs(h.z - lid(h.x))).toBeLessThan(1)
+    expect(Math.abs(h.y - SPOT.word.y)).toBeLessThan(10)
+    expect(p.grip[1]).toBeLessThan(0.01)
     let rest = 0, most = 0
     for (let f = FIRST + 1; f <= end; f++) {
       rest = stirs(f) < 4 ? rest + 1 : 0
       most = Math.max(most, rest)
     }
-    expect(most).toBeLessThanOrEqual(8)
+    expect(most).toBeLessThanOrEqual(7)
+  })
+
+  it('36.1: off the lid he goes up 20 px or more a picture and further from the word on every picture until he is 30 over where he stood, and in those pictures no wrist, knee or shoe of his is past the near line', () => {
+    const f = frame(T.burst), S = HERO.scale, near = SPOT.word.x - 55
+    let n = f + 1
+    for (; on(n - 1).ground < SPOT.seat.h + 30; n++) {
+      const p = on(n)
+      expect(p.ground - on(n - 1).ground).toBeGreaterThanOrEqual(20)
+      expect(p.x).toBeLessThan(on(n - 1).x - 5)
+      for (const i of [0, 1] as const) {
+        expect(hand(p, i).x).toBeLessThanOrEqual(near - 7)
+        expect(toPage(p, p.feet[i][0], p.feet[i][1], 0).x + (STAND.shoe[0] * 1.18 + 2) * S).toBeLessThanOrEqual(near)
+      }
+    }
+    expect(n - f).toBeGreaterThanOrEqual(3)
   })
 
   it('36.1: still on the burst frame, gone 20 px or more by the next, and his arms open over three frames, not one', () => {

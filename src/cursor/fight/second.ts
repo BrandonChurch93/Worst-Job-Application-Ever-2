@@ -1,7 +1,7 @@
 import { GRID } from '../../scenes/fight/clock/table'
-import { POSES, STAND, mixPose, type StandPose, type V2, type V3 } from '../stand/rig'
+import { POSES, STAND, mixPose, shoulderOf, type StandPose, type V2, type V3 } from '../stand/rig'
 import { LAID, figAt, laidOut, type FigKey } from './figure'
-import { beat, type Ease } from './plain'
+import { HERO, beat, type Ease } from './plain'
 import { PLACES } from './places'
 import { STRUGGLE_PLACE } from './struggle'
 
@@ -11,17 +11,18 @@ type Key = FigKey & { up?: number }
 const FRAMES = GRID.beatSeconds * GRID.fps
 const F = 1 / FRAMES
 const picture = (b: number): number => (Math.round(b * FRAMES) + 0.02) / FRAMES
+const ahead = (b: number): number => (Math.round(b * FRAMES) - 0.02) / FRAMES
 
-const NOSE = PLACES.hull[0] - PLACES.eye[0], DECK = PLACES.rim[2], CAP = PLACES.button[2]
+const SIZE = HERO.scale
+const NOSE = PLACES.hull[0] - PLACES.eye[0], CAP = PLACES.button[2]
 const HULL35 = { x: 700, y: 704 } as const, HULL37 = { x: 800, y: 691 } as const
-const HAIR = 3, ARM = 44, PACE = 30, EYE = 230
+const EYE = 230, RIDES = 88, LID = 126, SLOPE = 0.1305, SHORT = 68, FINGERS = 22
 const WORD: Spot = { x: HULL35.x, y: HULL35.y, h: CAP }
-const PIVOT: Spot = { x: WORD.x - ARM - PACE, y: WORD.y, h: DECK }
-const BOWS: Spot = { x: WORD.x - ARM, y: WORD.y, h: DECK }
+const SEAT: Spot = { x: HULL35.x - RIDES, y: HULL35.y, h: LID }
 const GUN0: Spot = { x: 89, y: 82, h: 0 }, GUN3: Spot = { x: 1824, y: 981, h: 0 }
 const CRATER = { x: 457, y: 701 } as const
 const HELM: Spot = { x: HULL37.x - NOSE, y: HULL37.y, h: EYE }
-const RECOILS: Spot = { x: 400, y: 690, h: 0 }, ROUNDS = 70, GAINS = 4.5, LEAPS = 18, SHEDS = 0.82, COCKS = 3
+const RECOILS: Spot = { x: 400, y: 690, h: 0 }, ROUNDS = 70, GAINS = 4.5, LEAPS = 18, SHEDS = 0.77, COCKS = 3
 const REEL = [{ n: 0, x: 1160, y: 722, a: 180 }, { n: 10, x: 1140, y: 706, a: 158 }, { n: 18, x: 1124, y: 693, a: 140 }] as const
 const WIDE = { x: 60, y: 190 } as const
 const CROWN = 100, NEAR = 222, BERTH = 255, SWINGS = 14, COMES = -10, GOES = 90, SKIMS = 165, CRESTS = 270
@@ -61,10 +62,9 @@ export const mirrored = (p: StandPose): StandPose => ({
 const loose = (p: StandPose, o: Partial<StandPose>): StandPose => ({ ...p, jaw: 0, taut: 0, gape: 0, bear: 0, strain: 0.4, ...o })
 
 const READY = POSES.ready
-const SPREAD: StandPose = { ...READY, lean: -0.05, hands: [[-52, 46, 5], [56, 48, 5]] }
 const PACES: StandPose = { ...READY, hip: [3, 29], feet: [[-20, 0], [22, 5]] }
-const BOWED: StandPose = { ...READY, hip: [6, 27], lean: -0.4, hands: [[-30, 30, 5], [ARM, CAP - DECK + HAIR, 5]], grip: [0.15, 0], stretch: 0.98 }
 const FLUNG: StandPose = { ...READY, hip: [0, 28], lean: 0.25, hands: [[-62, 52, 6], [64, 54, 6]], grip: [0, 0], feet: [[-22, 4], [24, 2]], stretch: 1.05 }
+const TOSSED: StandPose = { ...FLUNG, hands: [FLUNG.hands[0], [24, 70, 6]] }
 const LIMP: StandPose = { ...POSES.spent, hands: [[-44, 40, 5], [50, 36, 5]], feet: [[-18, 6], [20, 2]] }
 const RISEN: StandPose = { ...READY, hip: [0, 33], hands: [[-40, 46, 5], [42, 48, 5]] }
 const COILS: StandPose = { ...READY, hip: [0, 21], lean: -0.25, hands: [[-30, 26, 6], [30, 26, 6]], grip: [1, 0.3], feet: [[-20, 0], [22, 0]], stretch: 0.95 }
@@ -92,28 +92,24 @@ const SINKS: StandPose = { ...POSES.spent, hip: [4, 21], lean: -0.3, hands: [[-3
 const LOOKS: StandPose = { ...POSES.spent, lean: 0, hands: [[-36, 22, 5], [44, 22, 5]], stretch: 0.99 }
 const GUARD: StandPose = { ...READY, hip: [0, 27], lean: -0.05, hands: [[-30, 48, 7], [32, 50, 7]], grip: [1, 1], strain: 0.5 }
 const SHRINKS: StandPose = { ...LOOKS, hip: [-3, 25], lean: 0.12, hands: [[-39, 35, 5], [41, 37, 5]] }
-const LOWERED: StandPose = { ...READY, hip: [3, 28], lean: -0.2, hands: [[-30, 27, 5], [34, 29, 5]], grip: [0.6, 0.2] }
-const NEARER: StandPose = { ...LOWERED, hip: [8, 23], lean: -0.5, hands: [[-44, 24, 5], [22, 38, 5]] }
-const HOVERS: StandPose = { ...BOWED, hip: [6, 27], hands: [[-30, 30, 5], [ARM + 4, 40, 5]] }
-const FLINCH: StandPose = { ...BOWED, hip: [3, 29], lean: -0.25, hands: [[-34, 34, 5], [24, 38, 5]] }
 const HIGHER: StandPose = { ...GUARD, hip: [-2, 25], hands: [[-25, 58, 7], [29, 62, 7]], strain: 0.8 }
 const LOWER: StandPose = { ...GUARD, hip: [1, 23], hands: [[-33, 43, 7], [35, 45, 7]], strain: 0.8 }
 const GATHERS: StandPose = { ...GUARD, hip: [0, 20], stretch: 0.95 }
 const LUNGES: StandPose = { ...READY, hip: [2, 30], lean: -0.1, hands: [[-20, 30, 6], [36, 92, 12]], grip: [1, 1], feet: [[-12, -6], [14, -10]], stretch: 1.07, strain: 1 }
 
-const held = (p: StandPose, i: 0 | 1, to: Spot): Spot => ({ x: to.x - p.hands[i][0], y: to.y - p.hands[i][2], h: to.h - p.hands[i][1] })
-const between = (p: StandPose, to: Spot): Spot => ({ x: to.x - (p.hands[0][0] + p.hands[1][0]) / 2, y: to.y - (p.hands[0][2] + p.hands[1][2]) / 2, h: to.h - (p.hands[0][1] + p.hands[1][1]) / 2 })
+const held = (p: StandPose, i: 0 | 1, to: Spot): Spot => ({ x: to.x - SIZE * p.hands[i][0], y: to.y - SIZE * p.hands[i][2], h: to.h - SIZE * p.hands[i][1] })
+const between = (p: StandPose, to: Spot): Spot => ({ x: to.x - (SIZE * (p.hands[0][0] + p.hands[1][0])) / 2, y: to.y - (SIZE * (p.hands[0][2] + p.hands[1][2])) / 2, h: to.h - (SIZE * (p.hands[0][1] + p.hands[1][1])) / 2 })
 const mid = (a: Spot, b: Spot, t: number): Spot => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, h: a.h + (b.h - a.h) * t })
 const far = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(b.x - a.x, b.y - a.y)
 
 const STRIKES = held(PUNCH, 0, HELM)
 const LEVELS: Spot = { x: CRATER.x, y: STRIKES.y, h: STRIKES.h }
 const RUNS = far(GUN0, LEVELS) + far(LEVELS, STRIKES)
-const CROSSES = picture(WHEN.leaps + ((WHEN.punch - WHEN.leaps) * far(GUN0, LEVELS)) / RUNS)
+const CROSSES = ahead(WHEN.punch - Math.floor((far(LEVELS, STRIKES) * (WHEN.punch - WHEN.leaps) * FRAMES) / RUNS) * F)
 const FIRES = between(BLAST, SIDE)
-const TAKEN: Spot = { x: SWIPE.x, y: SWIPE.y, h: SWIPE.h - 45 }
+const TAKEN: Spot = { x: SWIPE.x, y: SWIPE.y, h: SWIPE.h - 73.5 }
 export const SECOND_PLACE = {
-  word: WORD, pivot: PIVOT, bows: BOWS, gun0: GUN0, crater: CRATER, helm: HELM, strikes: STRIKES, after: RECOILS, rounds: ROUNDS, gains: GAINS, dives: DIVES, over: OVER, reel: REEL, crown: CROWN, near: NEAR, berth: BERTH, swings: SWINGS, faces: FACES, trench: TRENCH, end: END,
+  word: WORD, seat: SEAT, slope: SLOPE, rides: RIDES, short: SHORT, fingers: FINGERS, gun0: GUN0, crater: CRATER, helm: HELM, strikes: STRIKES, after: RECOILS, rounds: ROUNDS, gains: GAINS, dives: DIVES, over: OVER, reel: REEL, crown: CROWN, near: NEAR, berth: BERTH, swings: SWINGS, faces: FACES, trench: TRENCH, end: END,
   gun3: GUN3, side: SIDE, fires: FIRES, drops: DROPS, lip: LIP, swipe: SWIPE, taken: TAKEN, touch: TOUCH, tops: TOPS
 } as const
 
@@ -141,23 +137,40 @@ const alights = (u: number): Spot => {
 }
 
 const leapt = (n: number): Spot => ({ ...mid(STRIKES, RECOILS, (1 - Math.pow(SHEDS, n)) / (1 - Math.pow(SHEDS, LEAPS))), h: STRIKES.h + (RECOILS.h - STRIKES.h) * Math.pow(n / LEAPS, 1.5) })
-const CREEPS = 6, PROBES = 14, BRACES = 9
-const shifted = (p: StandPose, by: number): [V3, V3] => [[p.hands[0][0] + by / 2, p.hands[0][1], p.hands[0][2]], [p.hands[1][0] + by, p.hands[1][1], p.hands[1][2]]]
-const wary = (n: number): StandPose => mixPose(GUARD, LOWERED, n / CREEPS)
-const creeps: Key[] = Array.from({ length: CREEPS }, (_, k): Key[] => {
-  const b = picture(WHEN.walks + k / 2), d = PACE / CREEPS, i = k % 2 ? 0 : 1, was = k ? wary(k) : SPREAD, now = wary(k + 1)
-  const stood: [V2, V2] = k % 2 ? [[READY.feet[0][0] - d, 0], [READY.feet[1][0] + d, 0]] : [READY.feet[0], READY.feet[1]]
-  const set = (by: number, lift: number): [V2, V2] => [i ? stood[0] : [stood[0][0] + by, lift], i ? [stood[1][0] + by, lift] : stood[1]]
-  const ends: [V2, V2] = [[set(2 * d, 0)[0][0] - d, 0], [set(2 * d, 0)[1][0] - d, 0]]
-  const here: Spot = { ...PIVOT, x: PIVOT.x + k * d }, next: Spot = { ...PIVOT, x: PIVOT.x + (k + 1) * d }
+const sole = (x: number, lift = 0): V2 => [x, SLOPE * x + lift]
+const tipped = (p: StandPose, to: V3): V3 => {
+  const s = shoulderOf(p, 1), d = Math.hypot(to[0] - s[0], to[1] - s[1]), k = 1 - FINGERS / d
+  return [s[0] + (to[0] - s[0]) * k, s[1] + (to[1] - s[1]) * k, to[2]]
+}
+const NARROW: StandPose = { ...READY, hip: [-1, 27], lean: -0.14, hands: [[4, 44, 8], [14, 50, 10]], grip: [1, 1], feet: [[-0.5, 0], [1.5, 0]], toes: [1, 1], pitch: [-0.14, -0.14], knees: [1, 1] }
+const STAGES = 6, FALLS = 3.2, SETTLES = 0.5, NODS = 0.02, PEERS = 0.16, DUCKS = 2, SHRINKS35 = 0.1, BOWS35 = 0.7
+const rear35 = (k: number): number => (k < 5 ? -0.5 : 0.5)
+const front35 = (k: number): number => 1.5 + 1.5 * Math.min(2, Math.ceil(k / 2))
+const shod = (k: number, lift: readonly [number, number] = [0, 0]): [V2, V2] => (k ? [sole(rear35(k), lift[0]), sole(front35(k), lift[1])] : [NARROW.feet[0], NARROW.feet[1]])
+const stage = (k: number): StandPose => ({ ...NARROW, hip: [NARROW.hip[0] + 0.3 * k, NARROW.hip[1] - SETTLES * k], lean: NARROW.lean - NODS * k, knees: k ? [BOWS35, BOWS35] : NARROW.knees, hands: [[NARROW.hands[0][0], NARROW.hands[0][1] - FALLS * k, 8], [NARROW.hands[1][0], NARROW.hands[1][1] - FALLS * k, 10]], feet: shod(k) })
+const peers = (p: StandPose): StandPose => ({ ...p, hip: [p.hip[0] + 1, p.hip[1] - DUCKS], lean: p.lean - PEERS, hands: [[p.hands[0][0] - 1, p.hands[0][1] - 6, 8], [p.hands[1][0] - 1, p.hands[1][1] - 6, 10]] })
+const shrinks = (p: StandPose): StandPose => ({ ...p, hip: [p.hip[0] - 1.5, p.hip[1] + 1], lean: p.lean + SHRINKS35, hands: [[p.hands[0][0] - 3, p.hands[0][1] + 5, 8], [p.hands[1][0] - 3, p.hands[1][1] + 5, 10]] })
+const sinks: Key[] = Array.from({ length: STAGES }, (_, k): Key[] => {
+  const b = k ? picture(WHEN.begins + k / 2) : WHEN.begins, was = stage(k), now = stage(k + 1)
+  const lift: [number, number] = [rear35(k + 1) > rear35(k) ? 3 : 0, front35(k + 1) > front35(k) ? 3 : 0]
   return [
-    { b, pose: { ...was, feet: stood }, ...here, ease: 'lin' },
-    { b: b + F, pose: { ...was, feet: set(d, 4), hands: shifted(was, -BRACES / 2) }, ...here, ease: 'lin' },
-    { b: b + 2 * F, pose: { ...was, feet: set(2 * d, 0), hands: shifted(was, -BRACES) }, ...here, ease: 'lin' },
-    { b: b + 5 * F, pose: { ...now, feet: ends, hands: shifted(now, PROBES) }, ...next, ease: 'lin' },
-    { b: b + 8 * F, pose: { ...now, feet: ends }, ...next, ease: 'lin' }
+    { b, pose: was, ...SEAT, ease: 'lin' },
+    { b: b + F, pose: { ...mixPose(was, peers(now), 1 / 3), feet: shod(k + 1, lift) }, ...SEAT, ease: 'lin' },
+    { b: b + 3 * F, pose: peers(now), ...SEAT, ease: 'lin' },
+    { b: b + 6 * F, pose: peers(now), ...SEAT, ease: 'lin' },
+    { b: b + 9 * F, pose: shrinks(now), ...SEAT, ease: 'lin' },
+    { b: b + 11 * F, pose: now, ...SEAT, ease: 'lin' }
   ]
 }).flat()
+const LOWEST = stage(STAGES)
+const NEAR35: V3 = [(RIDES - SHORT) / SIZE, (SLOPE * (RIDES - SHORT)) / SIZE, 5]
+const LEANS35: StandPose = { ...LOWEST, hip: [LOWEST.hip[0] + 2, LOWEST.hip[1] - 1], lean: -0.4, hands: [[8, 16, 8], [15, 20, 10]] }
+const DRAWS35: StandPose = { ...LOWEST, hip: [LOWEST.hip[0] - 2, LOWEST.hip[1] + 1.5], lean: -0.04, hands: [[1, 36, 8], [10, 40, 10]] }
+const STOOPS: StandPose = { ...DRAWS35, hip: [DRAWS35.hip[0] + 1, DRAWS35.hip[1] - 2], lean: -0.2 }
+const OFFERS: StandPose = { ...STOOPS, hands: [STOOPS.hands[0], tipped(STOOPS, [NEAR35[0] + 4, NEAR35[1] + 9, NEAR35[2]])], grip: [1, 0] }
+const SNATCHES: StandPose = { ...DRAWS35, lean: 0.06, hands: [[0, 40, 8], [5, 47, 10]], grip: [1, 0.6] }
+const BENDS35: StandPose = { ...LOWEST, hip: [LOWEST.hip[0] + 1, LOWEST.hip[1]], lean: -0.2, hands: [[-2, 28, 8], LOWEST.hands[1]], grip: [0.6, 0] }
+const PRESSES: StandPose = { ...BENDS35, hands: [BENDS35.hands[0], tipped(BENDS35, NEAR35)] }
 const BURST = picture(WHEN.burst), HIT = picture(WHEN.punch), SHOT = picture(WHEN.bolt), PALMS = picture(WHEN.blast), CAUGHT = picture(WHEN.swipe)
 const FIRST = WHEN.rows + 3 * F, LEAVES = FIRST + 18 * F, STRIDE = 6
 const run = (): Key[] => {
@@ -172,19 +185,19 @@ const run = (): Key[] => {
 }
 
 export const SECOND: readonly Key[] = [
-  { b: WHEN.begins, pose: SPREAD, ...PIVOT },
-  ...creeps,
-  { b: picture(WHEN.stops), pose: LOWERED, ...BOWS, ease: 'lin' },
-  { b: picture(WHEN.stops) + 3 * F, pose: NEARER, ...BOWS, ease: 'lin' },
-  { b: picture(WHEN.stops) + 7 * F, pose: NEARER, ...BOWS, ease: 'lin' },
-  { b: picture(WHEN.stops) + 10 * F, pose: LOWERED, ...BOWS, ease: 'lin' },
-  { b: picture(WHEN.stops + 0.5), pose: LOWERED, ...BOWS, ease: 'lin' },
-  { b: picture(WHEN.stops + 0.5) + 3 * F, pose: HOVERS, ...BOWS, ease: 'lin' },
-  { b: picture(WHEN.stops + 0.5) + 6 * F, pose: FLINCH, ...BOWS, ease: 'lin' },
-  { b: BURST - 3 * F, pose: FLINCH, ...BOWS, ease: 'lin' },
-  { b: BURST, pose: BOWED, ...BOWS, ease: 'lin' },
-  { b: BURST, pose: BOWED, ...BOWS, turn: FULL },
-  ...arc(BURST, WHEN.gun, BOWS, GUN0, TOPS.thrown, (t) => mixPose(mixPose(BOWED, FLUNG, Math.min(1, t / ((3 * F) / (WHEN.gun - BURST)))), LIMP, Math.max(0, (t - 0.3) / 0.7)), [FULL, 0], [1, 0], early(BURST, WHEN.gun).slice(0, -1)),
+  ...sinks,
+  { b: picture(WHEN.stops), pose: LOWEST, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.stops) + 3 * F, pose: LEANS35, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.stops) + 7 * F, pose: LEANS35, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.stops) + 10 * F, pose: DRAWS35, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.stops + 0.5), pose: DRAWS35, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.stops + 0.5) + 3 * F, pose: OFFERS, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.stops + 0.5) + 5 * F, pose: OFFERS, ...SEAT, ease: 'lin' },
+  { b: picture(WHEN.stops + 0.5) + 8 * F, pose: SNATCHES, ...SEAT, ease: 'lin' },
+  { b: BURST - 3 * F, pose: SNATCHES, ...SEAT, ease: 'lin' },
+  { b: BURST, pose: PRESSES, ...SEAT, ease: 'lin' },
+  { b: BURST, pose: PRESSES, ...SEAT, turn: FULL },
+  ...arc(BURST, WHEN.gun, SEAT, GUN0, TOPS.thrown, (t) => mixPose(mixPose(PRESSES, TOSSED, Math.min(1, t / ((3 * F) / (WHEN.gun - BURST)))), LIMP, Math.max(0, (t - 0.3) / 0.7)), [FULL, 0], [1, 0], early(BURST, WHEN.gun).slice(0, -1)),
   { b: WHEN.gun, pose: LAID, ...GUN0, turn: -0.6, up: 0, ease: 'lin' },
   { b: WHEN.knee - 0.3, pose: LAID, ...GUN0, turn: -0.6, up: 0 },
   { b: WHEN.knee, pose: POSES.knees, ...GUN0, up: 1 },
@@ -265,6 +278,6 @@ const upAt = (b: number): number => {
   return keys[keys.length - 1]!.up ?? 1
 }
 const erect = (p: StandPose, share: number): StandPose => ({ ...p, tip: (Math.PI / 2 - STAND.rise * p.rise) * share })
-export const heroSecond = (b: number): StandPose => erect(figAt(SECOND, b), upAt(b))
+export const heroSecond = (b: number): StandPose => ({ ...erect(figAt(SECOND, b), upAt(b)), scale: SIZE })
 export const secondFist = (b: number): 0 | 1 => ((b >= WHEN.leaps && b < WHEN.follows) || (b >= WHEN.fists - 0.4 && b < WHEN.joins) ? 1 : 0)
 export const secondGlow = (b: number): number => Math.min(1, Math.max(0, (b - WHEN.flies) / (WHEN.blast - WHEN.flies))) * (b < PALMS + 4 * F ? 1 : 0)
