@@ -23,7 +23,7 @@ const SEAT: Spot = { x: HULL35.x - RIDES, y: HULL35.y, h: LID }
 const GUN0: Spot = { x: 89, y: 82, h: 0 }, GUN3: Spot = { x: 1824, y: 981, h: 0 }
 const CRATER = { x: 457, y: 701 } as const
 const HELM: Spot = { x: HULL37.x - NOSE, y: HULL37.y, h: EYE }
-const RECOILS: Spot = { x: 400, y: 690, h: 0 }, ROUNDS = 70, GAINS = 4.5, LEAPS = 18, SHEDS = 0.77, COCKS = 3
+const RECOILS: Spot = { x: 400, y: 690, h: 0 }, ROUNDS = 70, GAINS = 4.5, LEAPS = 18, SHEDS = 0.77, COCKS = 3, FLATTENS = 11
 const REEL = [{ n: 0, x: 1160, y: 722, a: 180 }, { n: 10, x: 1140, y: 706, a: 158 }, { n: 18, x: 1124, y: 693, a: 140 }] as const
 const WIDE = { x: 60, y: 190 } as const
 const CROWN = 100, NEAR = 222, BERTH = 255, SWINGS = 14, COMES = -10, GOES = 90, SKIMS = 165, CRESTS = 270
@@ -255,7 +255,7 @@ export const SECOND: readonly Key[] = [
   ...Array.from({ length: LEAPS }, (_, k): Key => ({ b: HIT + (k + 2) * F, pose: mixPose(mixPose(PUNCH, DRAWN, Math.min(1, (k + 1) / 6)), CROUCH, Math.max(0, (k + 7 - LEAPS) / 6)), ...leapt(k + 1), ease: 'lin' })),
   { b: HIT + (LEAPS + COCKS + 1) * F, pose: COCKED, ...RECOILS, ease: 'lin' },
   { b: picture(WHEN.follows), pose: COCKED, ...RECOILS, ease: 'lin' },
-  ...Array.from({ length: Math.floor(CHASE) }, (_, k): Key => ({ b: picture(WHEN.follows) + (k + 1) * F, pose: mixPose(COCKED, level(-14), Math.min(1, (k + 1) / 6)), ...chases((k + 1) / CHASE), ease: 'lin' })),
+  ...Array.from({ length: Math.floor(CHASE) }, (_, k): Key => ({ b: picture(WHEN.follows) + (k + 1) * F, pose: mixPose(COCKED, level(-14), Math.min(1, (k + 1) / FLATTENS)), ...chases((k + 1) / CHASE), ease: 'lin' })),
   { b: WHEN.dives, pose: level(-14), ...DIVES, ease: 'lin' },
   ...Array.from({ length: SWINGS }, (_, k): Key => ({ b: WHEN.dives + (k + 1) * F, pose: mixPose(level(-14), TUCKS, Math.min(1, (k + 1) / 8)), ...circles(k + 1), ease: 'lin' })),
   ...Array.from({ length: Math.floor(LEFT) }, (_, k): Key => ({ b: WHEN.dives + (SWINGS + k + 1) * F, pose: mixPose(TUCKS, CROUCH, Math.max(0, ((k + 1) / LEFT) * 2 - 1)), ...alights((k + 1) / LEFT), turn: (-FULL * (k + 1)) / LEFT, ease: 'lin' })),

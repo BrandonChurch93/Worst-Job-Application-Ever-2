@@ -26,6 +26,8 @@ const stir = (f: number): number => { const a = edge(on(f)), b = edge(on(f - 1))
 const alike = (a: number, z: number): number => { let run = 1, most = 1; for (let f = a + 1; f <= z; f++) { run = stir(f) >= 4 ? 1 : run + 1; most = Math.max(most, run) } return most }
 const shoe = (f: number, i: 0 | 1): { x: number; y: number; z: number } => toPage(on(f), on(f).feet[i][0], on(f).feet[i][1], 0)
 const FIRST = frame(T.begins), LAST = frame(T.joins)
+const KIT = import.meta.glob<{ evenThrown?: (c: { at(name: string): number; today(n: number): { frame: number } | null }, n: number) => { near(x: number, y: number, z: number): { far: number } } | null }>('../src/scenes/fight/kit/machine-even.ts', { eager: true })
+const thrown = Object.values(KIT)[0]?.evenThrown
 
 describe('his keys with limbs for bars 35 through 41 of the longer fight', () => {
   it('keys never run backward, the named moments are in order and each falls on a beat or a half beat', () => {
@@ -50,6 +52,7 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
   })
 
   it('hands over to the keys of bar 42 with the very same pose, at the size the film draws both', () => {
+    expect(heroHush(beat(42, 1)).tip).toBeUndefined()
     expect(he(beat(42, 1))).toEqual({ ...heroHush(beat(42, 1)), tip: 0, scale: HERO.scale })
   })
 
@@ -443,6 +446,32 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
     expect(from(on(LAST), SPOT.touch)).toBeLessThan(0.5)
     expect(Math.abs(on(LAST).ground - SPOT.touch.h)).toBeLessThan(0.5)
     expect(Math.abs(on(LAST).lean - met.lean)).toBeLessThan(0.01)
+  })
+
+  it('bars 35 through 41: on every picture every point of his outline, both hands and both shoes are at floor height or over it', () => {
+    for (let f = FIRST; f <= LAST; f++) {
+      const p = on(f)
+      expect(Math.min(...edge(p).map((q) => q.z), hand(p, 0).z, hand(p, 1).z, shoe(f, 0).z, shoe(f, 1).z)).toBeGreaterThan(-0.01)
+    }
+  })
+
+  it.runIf(thrown)('36.1, in a tree that holds the machine: his soles are on its lid on the burst frame; from the next picture every point of his outline, both hands and both shoes are 30 px or more clear of the thrown lid for as long as it is seen, and further from it on each of the first thirty pictures', () => {
+    const named = (name: string): number => { const [bar, b] = name.split('.'); return frame(beat(Number(bar), parseFloat(b!) + (b!.endsWith('+') ? 0.5 : 0))) }
+    const clock = { at: named, today: (): null => null }, z = frame(T.burst)
+    const clear = (f: number): number => {
+      const lid = thrown!(clock, f)!, p = on(f)
+      return Math.min(...[...edge(p), hand(p, 0), hand(p, 1), shoe(f, 0), shoe(f, 1)].map((q) => lid.near(q.x, q.y, q.z).far))
+    }
+    expect(thrown!(clock, z - 1)).toBeNull()
+    expect(clear(z)).toBeGreaterThanOrEqual(0)
+    expect(clear(z)).toBeLessThan(1)
+    let seen = 0
+    for (let f = z + 1; thrown!(clock, f); f++) {
+      expect(clear(f)).toBeGreaterThanOrEqual(30)
+      if (f <= z + 30) expect(clear(f)).toBeGreaterThan(clear(f - 1))
+      seen++
+    }
+    expect(seen).toBeGreaterThanOrEqual(30)
   })
 
   it('36.3 to 36.4+: from flat he is on his knees in three pictures, a hand slides 20 px off the knee and his middle drops 12 px by 36.3+, he is on his feet in three pictures at 36.4, all on the one spot, and at most eight pictures are alike before he leaps', () => {
