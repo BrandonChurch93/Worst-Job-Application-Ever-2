@@ -1054,6 +1054,7 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // dip each, rocks, dust. The light that dies there is the wreck helper's; the room puts no ring and no light on the floor.
   { name: 'burst one', on: true, at: '11.2', x: 920, y: 585, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   { name: 'burst two', on: true, at: '11.3', x: 914, y: 584.5, deep: 0, turn: 0, holds: '11.3+', back: '11.4', blow: { dust: { reach: 120 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
+  { name: 'he lands flat after the throw', on: true, at: '11.4+', after: 9, x: 749, y: 450, deep: 0, turn: 0, holds: '11.4+', back: '11.4+', blow: { dust: { reach: 80 }, rocks: false } },
   { name: 'burst three', on: true, at: '11.4', x: 788, y: 510, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   // Knock 3, the pin (the same mend): he is held against pillar 1 on the beam's head from 13.1+ and each kick steps it up: dust jumps at the pillar's
   // foot when he slaps onto it on the bar's second kick, 13.1+, again on 13.4, rocks on 14.1, and the dust doubles on 14.2+. The place is the near side of the foot, toward the bore. No slab moves.
@@ -1100,11 +1101,16 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // from 31.1 (the machine's own table of the volley).
   ...([[0, 1465, 563], [10, 1782, 740], [20, 82, 987], [25, 77, 203], [30, 1838, 237], [35, 1318, 197], [40, 1269, 716], [45, 1121, 474], [50, 1831, 82], [55, 593, 228]] as const)
     .map(([after, x, y], i): RoomDrive => ({ name: `rocket puff ${i + 1}`, on: true, at: '31.1', after, x, y, deep: 0, turn: 0, holds: '31.1', back: '31.1', blow: { dust: { reach: 70 }, rocks: false } })),
-  // The machine walks in to its slam stand while the rockets fall and after, in seven legs: two feet come down together each time (the machine's own
-  // prints, frames counted from 31.1), dust at each.
+  // The machine walks in to its slam stand while the rockets fall and after: two feet come down together each time (the machine's own prints,
+  // frames counted from 31.1), dust at each. Its last two strides end on the beats 32.2 and 32.3: on each of them the slab under the forefoot
+  // that comes down on the beat gives a little, level, on that frame, with three small rocks at that foot thrown out from under the hull, and is
+  // back within the half beat.
   ...([[16, 655, 759, 1030, 418], [23, 605, 417, 980, 759], [40, 611, 467, 986, 809], [41, 612, 752, 987, 410], [59, 565, 462, 940, 803], [62, 622, 799, 997, 458], [78, 572, 796, 947, 455],
-    [88, 525, 506, 900, 848], [109, 534, 839, 909, 498], [133, 490, 547, 865, 889], [136, 492, 831, 867, 489], [154, 445, 541, 820, 882], [156, 501, 879, 875, 538]] as const)
+    [88, 525, 506, 900, 848], [109, 534, 839, 909, 498], [141, 490, 547, 865, 889], [142, 492, 831, 867, 489], [171, 501, 879, 875, 538]] as const)
     .flatMap(([after, ax, ay, bx, by], i) => footfalls(`walk in, step ${i + 1}`, '31.1', after, [[ax, ay], [bx, by]], 90)),
+  ...footfalls('walk in, the hind foot before 32.3', '31.1', 170, [[820, 882]], 90),
+  { name: 'the floor gives on 32.2', on: true, at: '31.1', after: 142, x: 492, y: 831, deep: 5, turn: 0, throw: 0.2, holds: '32.2', back: '32.2+', blow: { clear: { x: 304, y: 972 }, dust: false, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
+  { name: 'the floor gives on 32.3', on: true, at: '31.1', after: 171, x: 501, y: 879, deep: 5, turn: 0, throw: 0.2, holds: '32.3', back: '32.3+', blow: { clear: { x: 342, y: 1054 }, dust: false, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
   // BAR 31, the rockets that chase him. Two of them move him and break the floor: the knock beside him on 31.1+ and the throw at his heels on 31.3.
   // Under each the slab is driven down and tilted, with dust and small rocks, and comes back within the bar (the holes are the wreck's).
   { name: 'the knock', on: true, at: '31.1+', x: 408, y: 674, deep: 8, turn: 0.5, holds: '31.3', back: '31.4', blow: { dust: { reach: 150 }, rocks: { count: 4, large: { count: 0, size: [28, 38] } } } },
@@ -1125,7 +1131,9 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   ...([[12, 130, 399], [15, 121, 407], [18, 114, 416], [21, 108, 424], [25, 101, 432], [28, 98, 437]] as const)
     .map(([after, x, y], i): RoomDrive => ({ name: `his tumble ${i + 1}`, on: true, at: '32.1', after, x, y, deep: 0, turn: 0, holds: '32.1', back: '32.1', blow: { dust: { reach: 60, lasts: 1 }, rocks: false } })),
   // The slam of 32.4+ drives him down under the sole: his slab is down on the contact's own frame, as deep as under the first slam, and stays down.
-  { name: 'stamped flat', on: true, at: '32.4+', after: -1, x: 444, y: 561, deep: 22, turn: 0.5, holds: '33.2+', back: '33.3' },
+  // The dust starts as a ring at the edge of the sole's print (its middle at (446,544), 54 by 50) and runs out from there.
+  { name: 'stamped flat', on: true, at: '32.4+', after: -1, x: 444, y: 561, deep: 22, turn: 0.5, holds: '33.2+', back: '33.3', blow: { dust: false } },
+  { name: 'dust round the sole', on: true, at: '32.4+', x: 446, y: 544, deep: 0, turn: 0, holds: '32.4+', back: '32.4+', blow: { dust: { from: 40, ahead: 0, reach: 150 }, rocks: false } },
   { name: 'heaved off', on: true, at: '33.2+', x: 444, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
   { name: 'plate lands', on: true, at: '33.4', after: 18, x: 680, y: 1010, deep: 0, turn: 0, holds: '34.1', back: '34.2', blow: { dust: { reach: 60 }, rocks: false } },
   { name: 'stamp', on: true, at: '33.4+', x: 484, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },

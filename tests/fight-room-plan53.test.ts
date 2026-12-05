@@ -85,7 +85,7 @@ describe('the room on the cut of 53 bars', () => {
     expect(rocks?.length ?? 0).toBeGreaterThan(0)
   })
 
-  it('the three rockets of bar 11, a beat apart: the room answers the first two within three frames where he lies, the third under its burst on its own frame', () => {
+  it('the three rockets of bar 11, a beat apart: the room answers the first two within three frames where he lies, the third under its burst on its own frame, and dust where he lands flat', () => {
     // The contacts as the clock names them (the whole frame nearest the beat): the room is there within three frames of each.
     expect([clock.at('11.2'), clock.at('11.3'), clock.at('11.4')]).toEqual([714, 743, 772])
     const rings = (cue: string) => room.roomDustAt(clock.at(cue) + 3)?.rings ?? []
@@ -95,6 +95,8 @@ describe('the room on the cut of 53 bars', () => {
     expect(third(clock.at('11.4'))).toBeGreaterThan(third(clock.at('11.4') - 1))
     expect((room.roomDustAt(clock.at('11.4') + 5)?.rings ?? []).some((r) => r.x === 731 && r.y === 410)).toBe(false)
     expect(room.roomDriven(788, 510, 7, 0.5).slab).toBe(0)
+    const lands = (frame: number) => (room.roomDustAt(frame)?.rings ?? []).some((r) => r.x === 749 && r.y === 450)
+    expect([lands(794), lands(795)]).toEqual([false, true])
     expect(room.roomDustAt(clock.at('11.2') - 1)?.rings ?? []).toEqual([])
     // Dust runs with him as the second rocket knocks him along, between the two ends, and is at the far end when he rests.
     expect((room.roomDustAt(750)?.rings ?? []).some((r) => r.x < 914 && r.x > 788 && r.y < 584.5 && r.y > 510)).toBe(true)
@@ -216,7 +218,11 @@ describe('the room on the cut of 53 bars', () => {
     expect(heightAt(room.roomSlabsAt(3185), slab, 444, 561)).toBeCloseTo(0, 5)
     expect(heightAt(room.roomSlabsAt(3186), slab, 444, 561)).toBeLessThan(-15)
     expect(heightAt(room.roomSlabsAt(clock.at('33.2+') - 1), slab, 444, 561)).toBeLessThan(-21)
-    expect([at(3185, 444, 561), at(3186, 444, 561)]).toEqual([false, true])
+    // The dust of the second slam starts at the edge of the sole's print, on the contact frame, and runs out.
+    expect([at(3185, 446, 544), at(3186, 446, 544), at(3186, 444, 561)]).toEqual([false, true, false])
+    const sole = (frame: number) => rings(frame).find((r) => r.x === 446 && r.y === 544)!.r
+    expect(sole(3186)).toBe(40)
+    expect(sole(3190)).toBeGreaterThan(sole(3186) + 50)
     expect(clock.at('38.2')).toBe(3800)
     expect([at(3800, 1470, 640), at(3801, 1470, 640)]).toEqual([false, true])
     expect(at(clock.at('38.4'), 1470, 640)).toBe(true)
@@ -240,12 +246,22 @@ describe('the room on the cut of 53 bars', () => {
     // The other ten rockets: a low puff at each hole on its own landing frame, and no slab moved by them.
     const puffs: [number, number, number][] = [[2972, 1465, 563], [2982, 1782, 740], [2992, 82, 987], [2997, 77, 203], [3002, 1838, 237], [3007, 1318, 197], [3012, 1269, 716], [3017, 1121, 474], [3022, 1831, 82], [3027, 593, 228]]
     for (const [frame, x, y] of puffs) expect([at(frame - 1, x, y), at(frame, x, y)], `puff ${frame}`).toEqual([false, true])
-    // The walk in: twenty-six footfalls, dust at each on its own frame.
+    // The walk in: twenty-five footfalls, dust at each on its own frame; the last two strides end on 3114 and 3143.
     const walk: [number, number, number][] = [[2988, 655, 759], [2988, 1030, 418], [2995, 605, 417], [2995, 980, 759], [3012, 611, 467], [3012, 986, 809], [3013, 612, 752], [3013, 987, 410], [3031, 565, 462], [3031, 940, 803],
-      [3034, 622, 799], [3034, 997, 458], [3050, 572, 796], [3050, 947, 455], [3060, 525, 506], [3060, 900, 848], [3081, 534, 839], [3081, 909, 498], [3105, 490, 547], [3105, 865, 889], [3108, 492, 831], [3108, 867, 489],
-      [3126, 445, 541], [3126, 820, 882], [3128, 501, 879], [3128, 875, 538]]
+      [3034, 622, 799], [3034, 997, 458], [3050, 572, 796], [3050, 947, 455], [3060, 525, 506], [3060, 900, 848], [3081, 534, 839], [3081, 909, 498], [3113, 490, 547], [3113, 865, 889], [3114, 492, 831], [3114, 867, 489],
+      [3142, 820, 882], [3143, 501, 879], [3143, 875, 538]]
     for (const [frame, x, y] of walk) expect([at(frame - 1, x, y), at(frame, x, y)], `footfall ${frame} at ${x},${y}`).toEqual([false, true])
     expect(room.ROOM_DRIVES.filter((d) => /^(rocket puff|walk in)/.test(d.name)).every((d) => d.deep === 0)).toBe(true)
+    // On each of the two beats the slab under the forefoot that lands on it is level and down on that frame, not before, with rocks from that frame, and back within the half beat.
+    for (const [frame, x, y, back] of [[3114, 492, 831, '32.2+'], [3143, 501, 879, '32.3+']] as const) {
+      const under = room.roomDriven(x, y, 5, 0).slab
+      expect(heightAt(room.roomSlabsAt(frame - 1), under, x, y), `before ${frame}`).toBeCloseTo(0, 5)
+      expect(heightAt(room.roomSlabsAt(frame), under, x, y), `on ${frame}`).toBeLessThan(-4)
+      expect(heightAt(room.roomSlabsAt(frame + 1), under, x + 80, y), `level on ${frame}`).toBeCloseTo(heightAt(room.roomSlabsAt(frame + 1), under, x, y), 5)
+      expect(heightAt(room.roomSlabsAt(first(back) + 1), under, x, y), `back after ${frame}`).toBeCloseTo(0, 5)
+      const near = (n: number) => (room.roomRocksAt(n) ?? []).filter((r) => Math.hypot(r.x - x, r.y - y) < 200).length
+      expect(near(frame), `rocks ${frame}`).toBeGreaterThan(near(frame - 1))
+    }
     // His own falls and take-offs, and the low dust with his tumble out of pillar 0 to his rest on 3114.
     const his: [number, number, number][] = [[2992, 298, 602], [3012, 472, 360], [3018, 537, 282], [3095, 141, 390], [3098, 130, 399], [3101, 121, 407], [3104, 114, 416], [3107, 108, 424], [3111, 101, 432], [3114, 98, 437], [3173, 112, 470]]
     for (const [frame, x, y] of his) expect([at(frame - 1, x, y), at(frame, x, y)], `his dust ${frame}`).toEqual([false, true])
