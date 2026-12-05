@@ -99,7 +99,7 @@ export const BLOW1: readonly PlainKey[] = [
 
 const C = [BEATING_PLACE.burst, BEATING_PLACE.knocked, BEATING_PLACE.mark] as const
 const HOP = 40, ROCKS = 14, STEPS = 3, SLIDE = 12, SPUN = 360, SWAYS = 9, UPS = 20, LIFT = 170, FLOPS = 6, BOUNCES = 6, BOUNCE = 10
-const SHOVE = 6, PEERS = 40, DUCKS = 0.25, HALF = 0.5, RODE = 3, SHEDS = 0.82
+const SHOVE = 6, PEERS = 40, DUCKS = 0.25, HALF = 0.5, RODE = 3, SHEDS = 0.7, SHORT = 0.54
 const UP1 = WHEN.rises + 0.45
 const waddle: PlainKey[] = Array.from({ length: STEPS }, (_, n) => {
   const t = (n + 1) / STEPS
@@ -123,19 +123,29 @@ const READY = { ...TOTTERS, point: SPENT.point } as const
 const AIMED = (Math.atan2(C[2].y - PILLAR.y, PILLAR.x - C[2].x) * 180) / Math.PI
 const DOWNED = { ...SPENT, point: AIMED + 360 * Math.round((SPENT.point - AIMED) / 360) } as const
 const AIRS = RODE + UPS
+const DROP = { x: mix(C[1].x, C[2].x, SHORT), y: mix(C[1].y, C[2].y, SHORT) } as const
+const HEADS = (Math.atan2(C[1].y - C[2].y, C[2].x - C[1].x) * 180) / Math.PI
+const FALLEN = { ...SPENT, ...DROP, point: HEADS + 360 * Math.round((SPENT.point - HEADS) / 360) } as const
 const shed = (n: number): number => (1 - Math.pow(SHEDS, n)) / (1 - Math.pow(SHEDS, AIRS))
 const thrown: PlainKey[] = Array.from({ length: AIRS }, (_, k) => {
   const n = k + 1, t = n / AIRS, d = Math.min(1, Math.max(0, (n - (AIRS - FLOPS)) / FLOPS))
   return {
-    b: THREE + n / FRAMES, x: mix(C[1].x, C[2].x, shed(n)), y: mix(C[1].y, C[2].y, shed(n)), h: mix(WAITS.h, F, t) + 4 * LIFT * t * (1 - t),
-    point: mix(WAITS.point, DOWNED.point, t), up: mix(HALF, 1, Math.min(1, n / 3)) * (1 - d * d * (3 - 2 * d))
+    b: THREE + n / FRAMES, x: mix(C[1].x, DROP.x, shed(n)), y: mix(C[1].y, DROP.y, shed(n)), h: mix(WAITS.h, F, t) + 4 * LIFT * t * (1 - t),
+    point: mix(WAITS.point, FALLEN.point, t), up: mix(HALF, 1, Math.min(1, n / 3)) * (1 - d * d * (3 - 2 * d))
   }
 })
 const bounced: PlainKey[] = Array.from({ length: BOUNCES }, (_, k) => {
   const t = (k + 1) / BOUNCES
-  return { b: THREE + (RODE + UPS + k + 1) / FRAMES, ...DOWNED, h: F + 4 * BOUNCE * t * (1 - t) }
+  return { b: THREE + (RODE + UPS + k + 1) / FRAMES, ...FALLEN, h: F + 4 * BOUNCE * t * (1 - t) }
 })
 const LANDED = RODE + UPS + BOUNCES
+const VEERS = DOWNED.point - FALLEN.point
+const CRAWL = [
+  [1, 0, 0, 0], [4, 0.12, 0, 12], [10, 0.12, 0, 12], [13, 0.26, 0, 0], [19, 0.26, 0, 0], [22, 0.4, 0, 14], [28, 0.4, 0, 14], [31, 0.42, 0.5, 2], [34, 0.42, 0.42, 14], [36, 0.48, 0, 20],
+  [41, 0.48, 0, 20], [44, 0.6, 0, 8], [48, 0.6, 0, 8], [51, 0.72, 0, 22], [56, 0.72, 0, 22], [59, 0.74, 0.62, 10], [63, 0.74, 0.55, 24], [65, 0.82, 0, 30], [71, 0.82, 0, 30], [74, 0.91, 0, 20],
+  [78, 0.91, 0, 20], [81, 1, 0, VEERS]
+] as const
+const crawled: PlainKey[] = CRAWL.map(([n, s, up, turn]) => ({ b: THREE + (LANDED + n) / FRAMES, x: mix(DROP.x, C[2].x, s), y: mix(DROP.y, C[2].y, s), ...prop(up), point: FALLEN.point + turn }))
 
 export const ROCKETS: readonly PlainKey[] = [
   { b: UP1, ...LAID, h: STANDS, up: 1, point: UPRIGHT, ease: 'smooth' },
@@ -158,17 +168,7 @@ export const ROCKETS: readonly PlainKey[] = [
   { b: THREE, ...WAITS },
   ...thrown,
   ...bounced,
-  { b: THREE + (LANDED + 11) / FRAMES, ...DOWNED },
-  after(THREE, LANDED + 16, C[2], 0.25, DOWNED.point + 12),
-  after(THREE, LANDED + 21, C[2], 0, DOWNED.point),
-  { b: THREE + (LANDED + 32) / FRAMES, ...DOWNED },
-  after(THREE, LANDED + 38, C[2], 0.4, DOWNED.point - 10),
-  after(THREE, LANDED + 45, C[2], 0.1, DOWNED.point - 4),
-  after(THREE, LANDED + 50, C[2], 0, DOWNED.point),
-  { b: WHEN.stirs, ...DOWNED },
-  { b: WHEN.stirs + 0.25, ...DOWNED, ...prop(0.3), point: DOWNED.point + 8, ease: 'smooth' },
-  { b: WHEN.stirs + 0.5, ...DOWNED, ...prop(0.5), point: DOWNED.point + 3, ease: 'smooth' },
-  { b: WHEN.stirs + 0.8, ...DOWNED, ease: 'smooth' },
+  ...crawled,
   { b: WHEN.lifts, ...DOWNED },
   { b: WHEN.lifts + 0.28, ...READY, ease: 'smooth' },
   { b: WHEN.lifts + 0.48, ...READY, point: READY.point + SWAYS, ease: 'smooth' },
@@ -263,6 +263,7 @@ export const KNOCKDOWN: readonly PlainKey[] = [
   ...flying
 ]
 
+export const BEATING_DROPS = { three: DROP } as const
 export const BEATING_AT = { ...WHEN, glass: BATTED + PANE / FRAMES } as const
 
 export const BEATING: readonly PlainKey[] = [...BLOW1, ...ROCKETS, ...BEAM, ...SEESAW, ...KNOCKDOWN]
