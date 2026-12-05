@@ -18,9 +18,11 @@ export interface Touch extends Place { from?: { x: number; y: number } }
 /**
  * A heavy shot in flight, as its owner lays it on this frame: its place, how far it has come (1: it has landed and is drawn no more), the
  * way it flies on the page (`heading`, radians, as Math.atan2(dy, dx) gives it) and how steeply it rises (`climb`: the rise for each
- * pixel flown on the page; falling is below nought; left out: level). A shot with no heading is not drawn: its line is not guessed.
+ * pixel flown on the page; falling is below nought; left out: level; without end: straight up or straight down). A shot with no heading,
+ * or with a climb that is no number, is not drawn: its line is not guessed. `speed`: how many pixels it flies through the room on this
+ * frame; read only while STREAK is on.
  */
-export interface Flying extends Place { u: number; heading?: number; climb?: number }
+export interface Flying extends Place { u: number; heading?: number; climb?: number; speed?: number }
 /** A heavy shot's landing: its frame (the owner's, from the clock), its place, where it came from on the page, and whether it lands on him. */
 export interface Landed extends Place { frame: number; from?: { x: number; y: number } | null; him?: boolean }
 /** A bar as its owner lays it on this frame: from the mouth to where its head or its end is. */
@@ -77,6 +79,10 @@ const OFF = 100
 // the colour of its light; none: the beams' own. Where one lands: his hand blast's own landing, sparks thrown back the way it came; on
 // him, with no lamp (his face is never brighter). At most `most` are drawn. All PICKED; to be set on a strip in motion.
 export const HEAVY = { long: 64, least: 0.25, grow: 0.12, core: 9, light: 2.2, k: 0.5, run: 0.5, head: 13 as number, most: 6, tint: null as readonly [number, number, number] | null }
+// THE BAND BY SPEED, A TRIAL, off: on, a heavy shot's band is as long as the shot flies in `frames` frames (its `speed` times that), and
+// never longer than HEAVY's own length on that frame, so a slow shot is a short stroke behind its head and not a rod. Under `least` px
+// there is no band and the head flies alone. A shot with no speed handed in keeps HEAVY's length. Off, no speed is read at all.
+export const STREAK = { on: false, frames: 2.5, least: 1 }
 // THE BOLT (39.2+, the blow that puts him in the floor): the kit's band as the machine's beam has it, a white core `core` px in half
 // width in a light `light` cores wide, `k` strong, its ripples running `run` radians a frame, with the beam's round head `head` px in
 // radius at its front. On the landing it is `wide` wider and stronger within `up` frames and falls back over `down`, and the kit's light
@@ -115,9 +121,9 @@ const dark = (shape: Shape): number[] => [...(shape.v ?? []), 1]
  * The shapes of the light of bars 35 to 41 for a frame of the scene: none, or as many as are alight, each under its own name. `n`: the
  * acted frame. `clock`: the clock's own `at` and frames a second. `who`: the places of the frame (Who). `tint`: the colour of the bolt's
  * light. `lamp`: whether the white of the blast of 40.4 lights what stands near. `fire`: the colours of the heavy shots' and the side
- * shots' light.
+ * shots' light. `bySpeed`: whether a heavy shot's band is as long as its speed says (STREAK).
  */
-export function lightsOfLate(n: number, clock: Clock, who: Who = {}, on: boolean = LATE.on, tint: readonly [number, number, number] | null = BOLT.tint, lamp: boolean = BLAST.lamp, fire: { heavy?: readonly [number, number, number] | null; sides?: readonly [number, number, number] | null } = { heavy: HEAVY.tint, sides: SIDE.tint }): Shape[] {
+export function lightsOfLate(n: number, clock: Clock, who: Who = {}, on: boolean = LATE.on, tint: readonly [number, number, number] | null = BOLT.tint, lamp: boolean = BLAST.lamp, fire: { heavy?: readonly [number, number, number] | null; sides?: readonly [number, number, number] | null } = { heavy: HEAVY.tint, sides: SIDE.tint }, bySpeed: boolean = STREAK.on): Shape[] {
   if (!on) return []
   const f = clock.at, fps = clock.fps
   const seen = (p: Place): number => seenBy(who.pose, p)
@@ -134,12 +140,18 @@ export function lightsOfLate(n: number, clock: Clock, who: Who = {}, on: boolean
   // THE HEAVY SHOTS in flight, each a short streak along its own line of flight, and their landings.
   ;(who.heavy ?? []).slice(0, HEAVY.most).forEach((s, i) => {
     if (!s || s.u >= 1 || s.heading === undefined || !Number.isFinite(s.heading)) return
-    const climb = s.climb ?? 0, flat = 1 / Math.hypot(1, climb)
-    const long = HEAVY.long * mix(HEAVY.least, 1, clamp(s.u / HEAVY.grow, 0, 1))
-    const dx = Math.cos(s.heading) * flat, dy = Math.sin(s.heading) * flat, dz = climb * flat
-    const its: Ray = { x: s.x - dx * long, y: s.y - dy * long, z: s.z - dz * long, toX: s.x, toY: s.y, toZ: s.z, power: 1, open: 1 / 3 }
-    const sheathIts: Sheath = { core: HEAVY.core, half: HEAVY.core * HEAVY.light, k: HEAVY.k, phase: -n * HEAVY.run }
-    out.push({ ...shapeOf({ ...none, its, sheathIts, tintIts: fire.heavy ?? null, lamps: 0, ball: HEAVY.head > 0 ? { x: s.x, y: s.y, z: s.z, r: HEAVY.head, alpha: 1 } : null }), id: LATE_ID.shot + i })
+    const climb = s.climb ?? 0
+    // A climb that is no number says nothing of the line. One without end is a line straight up or straight down: no way over the floor.
+    if (Number.isNaN(climb)) return
+    const sheer = !Number.isFinite(climb), flat = sheer ? 0 : 1 / Math.hypot(1, climb)
+    const whole = HEAVY.long * mix(HEAVY.least, 1, clamp(s.u / HEAVY.grow, 0, 1))
+    const long = bySpeed && s.speed !== undefined && Number.isFinite(s.speed) ? Math.min(whole, STREAK.frames * Math.max(0, s.speed)) : whole
+    const dx = Math.cos(s.heading) * flat, dy = Math.sin(s.heading) * flat, dz = sheer ? Math.sign(climb) : climb * flat
+    const its: Ray | null = !bySpeed || long >= STREAK.least ? { x: s.x - dx * long, y: s.y - dy * long, z: s.z - dz * long, toX: s.x, toY: s.y, toZ: s.z, power: 1, open: 1 / 3 } : null
+    const sheathIts: Sheath | null = its ? { core: HEAVY.core, half: HEAVY.core * HEAVY.light, k: HEAVY.k, phase: -n * HEAVY.run } : null
+    const head = HEAVY.head > 0 ? { x: s.x, y: s.y, z: s.z, r: HEAVY.head, alpha: 1 } : null
+    if (!its && !head) return
+    out.push({ ...shapeOf({ ...none, its, sheathIts, tintIts: fire.heavy ?? null, lamps: 0, ball: head }), id: LATE_ID.shot + i })
   })
   ;(who.landed ?? []).slice(0, HEAVY.most).forEach((l, i) => {
     if (!l || l.frame > n) return
