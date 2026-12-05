@@ -133,15 +133,11 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
     expect(up[WHITE_AT]).toBe(0)
     expect(all(a + 4, { sides: [null, sides[1]] }).map((s) => s.id)).toEqual([LATE_ID.side + 1])
   })
-  it('flashes on the deck under his feet on 36.1 and the next frame, with no lamp and no sparks', () => {
+  it('lays no light on the deck under his feet on 36.1, whatever is handed in as the deck', () => {
+    expect(DECK.lit).toBe(false)
     const a = at(DECK.on), who = { deck: { x: 656, y: 704, z: 123 } }
-    expect(all(a - 1, who)).toEqual([])
-    const v = one(a, who, LATE_ID.deck)!
-    expect(v.slice(WHITE_AT, WHITE_AT + 6)).toEqual([1, 656, 704, 123, STRIKE.flash.seen[0], STRIKE.flash.alpha[0]])
-    expect(v[LENGTH]).toBe(1)
-    expect(v[SPARKS]).toBe(0)
-    expect(one(a + 1, who, LATE_ID.deck)![WHITE_AT + 5]).toBe(STRIKE.flash.alpha[1])
-    expect(all(a + 2, who)).toEqual([])
+    for (let n = a - 30; n < a + 60; n++) expect(all(n, who)).toEqual([])
+    for (let n = at('35.1') - 20; n < at('42.1') + 20; n++) expect(one(n, { ...who, pose: { eye: [0, -300, 900], target: [0, 0, 0], fov: 30 } }, LATE_ID.deck)).toBeUndefined()
   })
   it('lays his blast of 40.4 on the plate as his hand blast\'s own landing; its lamp is one figure', () => {
     const a = at(BLAST.on), who = { plate: { x: 1217, y: 773, z: 120 }, he: { x: 1150, y: 800 } }
@@ -230,9 +226,9 @@ describe('the light of bars 35 to 41 (the finish helper)', () => {
     for (const shapes of once) {
       most = Math.max(most, shapes.length)
       expect(new Set(shapes.map((s) => s.id)).size).toBe(shapes.length)
-      for (const s of shapes) { expect(s.part).toBe(PART); expect(s.id).not.toBe(PART); for (const x of s.v) expect(Number.isFinite(x)).toBe(true) }
+      for (const s of shapes) { expect(s.part).toBe(PART); expect(s.id).not.toBe(PART); expect(s.id).not.toBe(LATE_ID.deck); for (const x of s.v) expect(Number.isFinite(x)).toBe(true) }
     }
-    console.info(`WORKED OUT (plan53, the test's clock): the deck's flash ${at(DECK.on)}, the volley from ${at('36.3')}, the foot lit from ${at(FOOT.from) + FOOT.after - FOOT.before} and the pillar gives ${at(FOOT.from) + FOOT.after}, the side shots from ${at(SIDE.on)}, the bolt lands ${at(BOLT.on)}, the blast ${at(BLAST.on)}; most shapes on one frame ${most}`)
+    console.info(`WORKED OUT (plan53, the test's clock): the volley from ${at('36.3')}, the foot lit from ${at(FOOT.from) + FOOT.after - FOOT.before} and the pillar gives ${at(FOOT.from) + FOOT.after}, the side shots from ${at(SIDE.on)}, the bolt lands ${at(BOLT.on)}, the blast ${at(BLAST.on)}; most shapes on one frame ${most}`)
   })
 })
 function mix(a: number, b: number, k: number): number { return a + (b - a) * k }
