@@ -205,7 +205,7 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(rests).toEqual([])
   })
 
-  it('bar 31: twelve fall in their order; the third throws him off his line and he runs on; he goes over the fallen top and round it; the twelfth throws him forward onto it', () => {
+  it('bar 31: twelve fall in their order; the third throws him, over once in the air, and he is up and runs on; he goes round the fallen top on the floor; the twelfth throws him high, over twice, onto it', () => {
     const falls = evenFalls()
     expect(typeof EVEN_OWN_TABLE).toBe('boolean')
     const twelve = [[2972, 1465, 563], [2982, 1782, 740], [2986, 408, 674], [2992, 82, 987], [2997, 77, 203], [3002, 1838, 237], [3007, 1318, 197], [3012, 1269, 716], [3017, 1121, 474], [3022, 1831, 82], [3027, 593, 228], [3029, 521, 211]]
@@ -226,41 +226,54 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(feet(k.lands)[2]).toBeGreaterThan(10)
     const off = (n: number, f: { x: number; y: number }): number => Math.hypot(spot(n)[0] - f.x, spot(n)[1] - f.y)
     for (let n = k.lands; n <= k.lands + 4; n++) expect(off(n, k), `frame ${n}`).toBeGreaterThan(off(n - 1, k))
-    // he is down and low within six frames and running within eight
-    expect(spot(k.lands + 6)[2]).toBeLessThan(40)
-    expect(feet(k.lands + 6)[2]).toBeCloseTo(0, 6)
+    // he is in the air for seven frames more, going over backward: nothing of him is near the floor, and his trunk has turned by four radians or more
+    const low = (n: number): number => { const p = heroEvenPoints(n)!; return Math.min(p.middle[2], p.head[2], p.feet[2], p.hands[0][2], p.hands[1][2]) }, leans = (n: number): number => heroEvenAt(n)!.pose.lean
+    for (let n = k.lands; n <= k.lands + 7; n++) expect(low(n), `frame ${n}`).toBeGreaterThan(20)
+    expect(leans(k.lands + 7) - leans(k.lands)).toBeGreaterThan(4)
+    // he comes down on the floor on the eighth frame after, low, and slides on along it, away from the burst, for three frames more
+    expect(Math.abs(low(k.lands + 8))).toBeLessThan(1)
+    expect(spot(k.lands + 8)[2]).toBeLessThan(40)
+    for (let n = k.lands + 9; n <= k.lands + 11; n++) { expect(Math.abs(low(n)), `frame ${n}`).toBeLessThan(1); expect(step(n), `frame ${n}`).toBeGreaterThan(4); expect(off(n, k), `frame ${n}`).toBeGreaterThan(off(n - 1, k)) }
+    // fourteen frames after it he is up, his shoes on the floor
+    expect(p3(heroEvenPoints(k.lands + 14)!.head)[2]).toBeGreaterThan(80)
+    expect(feet(k.lands + 14)[2]).toBeCloseTo(0, 6)
     prints.push(seven('THE THIRD OF THE TWELVE lands beside him on 31.1+ (no touch: it bursts on the floor; he is the body thrown)', k))
-    // the run between: a stride on every frame, up the page; he turns his line once by fifteen degrees or more; his point is 90 up or more
+    // the run between, from two frames after he is up to the frame before the twelfth: a stride on every frame, on the floor all the way (no leap), his
+    // point 90 up or more; up the page on every frame to three before the eleventh lands; he turns his line by fifteen degrees or more
     const e = falls[10]!, t = falls[11]!
-    for (let n = k.lands + 9; n <= e.lands - 15; n++) {
+    for (let n = k.lands + 16; n <= t.lands - 1; n++) {
       const a = feet(n), c = feet(n - 1), pace = Math.hypot(a[0] - c[0], a[1] - c[1])
       expect(pace, `frame ${n}`).toBeGreaterThan(8)
       expect(pace, `frame ${n}`).toBeLessThan(20)
-      expect(a[1], `frame ${n}`).toBeLessThan(c[1])
+      if (n <= e.lands - 3) expect(a[1], `frame ${n}`).toBeLessThan(c[1])
       expect(heroEvenAt(n)!.pose.ground).toBe(0)
       expect(p3(heroEvenPoints(n)!.head)[2], `frame ${n}`).toBeGreaterThan(90)
     }
     const heads = (a: number, b: number): number => { const p = feet(a), q = feet(b); return Math.atan2(q[0] - p[0], p[1] - q[1]) }
-    expect(Math.abs(heads(e.lands - 23, e.lands - 18) - heads(e.lands - 28, e.lands - 23)) * 180 / Math.PI).toBeGreaterThan(15)
-    // over the fallen top in one leap: off the floor for five frames, his shoes well over its upper face as he crosses its middle
-    for (let n = e.lands - 14; n <= e.lands - 10; n++) expect(feet(n)[2], `frame ${n}`).toBeGreaterThan(40)
-    expect(feet(e.lands - 12)[2]).toBeGreaterThan(56 + 20)
-    expect(Math.hypot(feet(e.lands - 12)[0] - 483, feet(e.lands - 12)[1] - 308)).toBeLessThan(25)
-    expect(feet(e.lands - 9)[2]).toBeCloseTo(0, 6)
-    // he is at the eleventh's place five frames before it lands and well clear of it when it does
-    expect(far(e.lands - 5, e)).toBeLessThan(12)
-    expect(far(e.lands, e)).toBeGreaterThan(60)
-    // THE TWELFTH: it lands at his heels; on its own frame he is 40 beyond it, off his feet, thrown on the way he was going
+    expect(Math.abs(heads(t.lands - 9, t.lands - 5) - heads(t.lands - 16, t.lands - 11)) * 180 / Math.PI).toBeGreaterThan(15)
+    // on the frame each of the sixth to the tenth lands he is bent into a stride, and two frames on he has reared back from it
+    for (const f of falls.slice(5, 10)) { expect(leans(f.lands), `frame ${f.lands}`).toBeLessThan(-0.45); expect(leans(f.lands + 2), `frame ${f.lands + 2}`).toBeGreaterThan(-0.2) }
+    // THE ELEVENTH comes down before him on his line, 60 or more ahead of his shoes and within 10 of them across; on the frame after he has
+    // reared from it, both hands over 80 up
+    expect(e.x - feet(e.lands)[0]).toBeGreaterThan(60)
+    expect(Math.abs(e.y - feet(e.lands)[1])).toBeLessThan(10)
+    { const p = heroEvenPoints(e.lands + 1)!; expect(leans(e.lands + 1)).toBeGreaterThan(0); expect(Math.min(p.hands[0][2], p.hands[1][2])).toBeGreaterThan(80) }
+    // THE TWELFTH: it lands beside him; on its own frame he is 40 from it, off his feet, thrown away from it
     expect(far(t.lands - 1, t)).toBeLessThan(22)
     expect(Math.abs(far(t.lands, t) - 40)).toBeLessThan(3)
     expect(step(t.lands)).toBeGreaterThan(3 * step(t.lands - 1))
     expect(feet(t.lands)[2]).toBeGreaterThan(40)
     for (let n = t.lands; n <= t.lands + 6; n++) { expect(off(n, t), `frame ${n}`).toBeGreaterThan(off(n - 1, t)); expect(feet(n)[2], `frame ${n}`).toBeGreaterThan(56) }
-    prints.push(seven('THE TWELFTH lands at his heels on 31.3 (no touch: it bursts on the floor; he is the body thrown)', t))
-    // seven frames on he is down on the fallen top, his shoes on its upper face 56 up, and he does not leave that height before he springs
-    const lands = t.lands + 7
+    prints.push(seven('THE TWELFTH lands beside him on 31.3 (no touch: it bursts on the floor; he is the body thrown)', t))
+    // he is in the air fifteen frames, over backward by three half turns or more, no point of him as low as the fallen top's upper face from the seventh
+    for (let n = t.lands + 7; n <= t.lands + 15; n++) expect(low(n), `frame ${n}`).toBeGreaterThan(56)
+    expect(leans(t.lands + 15) - leans(t.lands)).toBeGreaterThan(3 * Math.PI)
+    // sixteen frames on he is down on the fallen top, his shoes on its upper face 56 up; he slides across it for four frames, and he does not
+    // leave that height before he springs
+    const lands = t.lands + 16
     expect(feet(lands)[2]).toBeCloseTo(56, 6)
-    expect(Math.hypot(feet(lands)[0] - 483, feet(lands)[1] - 308)).toBeLessThan(15)
+    for (let n = lands; n <= lands + 4; n++) expect(Math.hypot(feet(n)[0] - 483, feet(n)[1] - 308), `frame ${n}`).toBeLessThan(15)
+    for (let n = lands + 1; n <= lands + 4; n++) expect(feet(n)[1], `frame ${n}`).toBeGreaterThan(feet(n - 1)[1])
     for (let n = lands; n <= at('31.4+') - 3; n++) expect(feet(n)[2], `frame ${n}`).toBeCloseTo(56, 6)
     // he faces the machine again by 31.4: his hands are to the right of his middle
     expect(heroEvenLimb(at('31.4'), 'hands')![0]).toBeGreaterThan(spot(at('31.4'))[0])
@@ -290,9 +303,18 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(pace(c + 1)).toBeGreaterThan(30)
     for (let n = c + 2; n <= at('32.1'); n++) { expect(pace(n), `frame ${n}`).toBeLessThan(pace(n - 1)); expect(spot(n)[0]).toBeLessThan(spot(n - 1)[0]) }
     prints.push(strikePrint('THE ROCKET of 31.4+ on his crossed forearms: he is the struck body (his middle); the striking point is a STAND-IN for the rocket, set on the room\'s place of the burst', 'plan53', rows))
-    // 32.1 his middle is in pillar 0 at its waist and he has all but stopped: eight pixels or less on that frame
-    const w = at('32.1')
-    expect(spot(w).map((x) => Math.round(x))).toEqual([185, 372, 64])
+    // 32.1 the point of him that is furthest on (his point or a hand) is on the face of pillar 0 he comes at, x 213 between y 344 and y 400, and
+    // he has all but stopped: eight pixels or less on that frame. On no frame from the burst to the one before is any point of him inside the
+    // pillar's square on the page; on the frame after he is in it. The blow's place is that point's.
+    const w = at('32.1'), body = (n: number): P3[] => { const p = heroEvenPoints(n)!; return [p.middle, p.chest, p.head, p.feet, p.hands[0], p.hands[1]].map(p3) }
+    const within = (v: P3): boolean => v[0] > 157 && v[0] < 213 && v[1] > 344 && v[1] < 400
+    const leads = body(w).reduce((a, b) => (b[0] < a[0] ? b : a))
+    expect(Math.abs(leads[0] - 213)).toBeLessThan(1e-6)
+    expect(leads[1]).toBeGreaterThan(344)
+    expect(leads[1]).toBeLessThan(400)
+    for (let n = c; n < w; n++) expect(body(n).some(within), `frame ${n}`).toBe(false)
+    expect(body(w + 1).some(within)).toBe(true)
+    { const blow = EVEN_TAKEN[1]!; expect(Math.hypot(blow.x - leads[0], blow.y - leads[1], blow.z - leads[2])).toBeLessThan(1e-6) }
     expect(pace(w)).toBeLessThanOrEqual(8)
     prints.push(['PILLAR 0 on 32.1: his pace by frame, plan53', ...[-3, -2, -1, 0, 1, 2, 3].map((j) => `  ${w + j}${j === 0 ? ' MEETS IT' : ''}: his middle (${spot(w + j).map((x) => x.toFixed(1)).join(', ')}), ${pace(w + j).toFixed(1)} a frame`), ''].join('\n'))
     // he comes out of its far side turning over: his trunk turns on every frame to the twenty-seventh after, he goes left and down the page, and some point of him is on the floor by the ninth
@@ -568,7 +590,14 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
       const s = heroEvenAt(n)!.pose, lid = evenLidOn(n, s.x, s.y)
       if (lid === null) { expect(EVEN_OWN_HULL && evenLidOn(n, s.x + 20, s.y) !== null, `frame ${n}`).toBe(false); continue }
       expect(Math.abs(s.ground - lid.high), `frame ${n}`).toBeLessThan(1)
-      for (let i = 0; i < 2; i++) { const x = s.x + s.feet[i]![0] * SCALE, d = s.toes[i]! >= 0 ? 1 : -1; for (const e of [x + d * toe, x - d * heel]) { const under = evenLidOn(n, e, s.y); expect(under, `frame ${n}`).not.toBeNull(); expect(under!.word, `frame ${n}`).toBe(false) } }
+      // (his soles lie along the lid's slope: the tip of each toe and the end of each heel is within 1.5 of the lid's top under it)
+      for (let i = 0; i < 2; i++) {
+        const x = s.x + s.feet[i]![0] * SCALE, d = s.toes[i]! >= 0 ? 1 : -1, tilt = Math.sin(s.pitch[i]!)
+        for (const [e, high] of [[x + d * toe, s.ground - tilt * toe], [x - d * heel, s.ground + tilt * heel]] as const) {
+          const under = evenLidOn(n, e, s.y)
+          expect(under, `frame ${n}`).not.toBeNull(); expect(under!.word, `frame ${n}`).toBe(false); expect(Math.abs(high - under!.high), `frame ${n}`).toBeLessThan(1.5)
+        }
+      }
     }
     expect(spot(at('35.1') - 1)).not.toEqual(spot(at('35.1') - 2))
     prints.push(`HIS PLACE ON THE LAST FRAME OF BAR 34 (plan53 scene frame ${at('35.1') - 1}): his shoes' place ${feet(at('35.1') - 1).map((x) => x.toFixed(0)).join(' by ')} up, his middle ${spot(at('35.1') - 1).map((x) => x.toFixed(0)).join(' by ')} up; the loose piece is through the glass on frame ${through}`)
