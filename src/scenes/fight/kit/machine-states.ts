@@ -33,7 +33,13 @@ export interface MachineStates {
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
 
 export const LID_SHOWN = { on: true as boolean }
-export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 20, lean: 0.5, at: -0.32, colour: [0.1, 0.11, 0.11], dark: 0.3 } } as const
+export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, rimTall: 7, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 20, lean: 0.5, at: -0.32, colour: [0.1, 0.11, 0.11], dark: 0.3 } } as const
+export const LID_PARTS = {
+  pane: true as boolean,
+  rim: true as boolean,
+  streak: true as boolean,
+  glint: true as boolean
+}
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
 export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42, bow: 0.16 } as const
@@ -197,7 +203,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   pane.renderOrder = 60
   pane.userData.order = 60
   pane.castShadow = false
-  const frame = new THREE.Mesh(ringPlate(pillOutline(BTN.w + 2 * LID.over + 2, BTN.h + 2 * LID.over + 2, BTN.r + LID.over + 1, 8), pillOutline(BTN.w + 2 * (LID.over - LID.rim), BTN.h + 2 * (LID.over - LID.rim), BTN.r + LID.over - LID.rim, 8).reverse(), LID.thick + 2, 1), kit.glassEdge)
+  const frame = new THREE.Mesh(ringPlate(pillOutline(BTN.w + 2 * LID.over + 2, BTN.h + 2 * LID.over + 2, BTN.r + LID.over + 1, 8), pillOutline(BTN.w + 2 * (LID.over - LID.rim), BTN.h + 2 * (LID.over - LID.rim), BTN.r + LID.over - LID.rim, 8).reverse(), LID.rimTall, 1), kit.glassEdge)
   frame.position.z = -1
   frame.castShadow = false
   const glintMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
@@ -295,7 +301,10 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     const flash = thrown ? 0 : Math.sin(Math.PI * shut)
     const lit = LID.streak.dark + (1 - LID.streak.dark) * Math.min(1, lampOf(LAMP.hull))
     streakMat.color.setRGB(LID.streak.colour[0] * lit, LID.streak.colour[1] * lit, LID.streak.colour[2] * lit)
-    glint.visible = flash > 0.01
+    pane.visible = LID_PARTS.pane
+    frame.visible = LID_PARTS.rim
+    shine.visible = LID_PARTS.streak
+    glint.visible = LID_PARTS.glint && flash > 0.01
     glint.position.x = (shut - 0.5) * (BTN.w + 2 * LID.over) * GLINT.reach
     glintMat.color.setRGB(GLINT.colour[0] * flash, GLINT.colour[1] * flash, GLINT.colour[2] * flash)
     const lampShare = WHITE.lamp ? WHITE.glow.own * Math.min(1, s.white) : 0

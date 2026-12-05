@@ -4,9 +4,11 @@ import * as THREE from 'three'
 import { ARMOUR } from '../src/boss/look1/armour'
 import { makeBoss } from '../src/boss/look1'
 import { lookKit } from '../src/boss/look1/kit'
+import { BTN } from '../src/boss/look1/numbers'
+import { K } from '../src/boss/look1/pose'
 import { filmFrameNow } from '../src/boss/film/cues'
 import { GRID, at } from '../src/scenes/fight/clock'
-import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, FORELEGS, LAMP, LEFT_FORELEG, LID, LID_SHOWN, PRESS, TELL, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, machineStates, notched, shutOf, told } from '../src/scenes/fight/kit/machine-states'
+import { BARE, CALM, CARDS, DEATH, EYE_OUT, FOLD, FORELEGS, LAMP, LEFT_FORELEG, LID, LID_PARTS, LID_SHOWN, PRESS, TELL, bareAt, cardsOf, darkOf, eyeDarkOf, foldOf, lineOf, machineStates, notched, shutOf, told } from '../src/scenes/fight/kit/machine-states'
 import { stand, type Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineAt as entrance, ENTRANCE } from '../src/scenes/fight/s1-bars-005-008/machine'
 import { machineAt as falseWin, FALSE_WIN } from '../src/scenes/fight/s5-bars-033-034/machine'
@@ -140,6 +142,81 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
       expect(sums(m.look.object)).toBe(rest)
     } finally { flip.on = true }
     expect(tilt({ glass: 0 })).toEqual([true, -LID.side * LID.open])
+  })
+
+  it('the glass over the button is four things, each with a switch of its own: all four on as shipped, the pane, the rim and the streak show whenever the lid shows and the glint only while the lid swings; one turned off alone hides that one thing on every frame and changes nothing else', () => {
+    const m = make()
+    const a = falseWin(at('33.1'))
+    const lid = m.look.object.getObjectByName('fight-machine-lid')!
+    const leaf = lid.children[0]!
+    expect(leaf.children.length).toBe(4)
+    const names = ['pane', 'rim', 'streak', 'glint'] as const
+    expect(Object.keys(LID_PARTS)).toEqual([...names])
+    expect(Object.values(LID_PARTS)).toEqual([true, true, true, true])
+    const poses = [{ glass: 0 }, { glass: 0.5 }, { glass: 1 }, { glass: 0.5, burst: 0 }, { glass: 1, burst: 0.5 }, { glass: 0, burst: 2 }]
+    const read = (more: object): { lid: boolean; shown: boolean[]; all: string; less: string[] } => {
+      stand(m, a.stand, { ...a.states, ...more })
+      const shown = leaf.children.map((c) => c.visible)
+      const less = leaf.children.map((c, i) => { c.visible = false; const sum = sums(m.look.object); c.visible = shown[i]!; return sum })
+      return { lid: lid.visible, shown, all: sums(m.look.object), less }
+    }
+    const whole = poses.map(read)
+    expect(whole.map((w) => w.lid)).toEqual([true, true, true, true, true, false])
+    expect(whole.map((w) => w.shown)).toEqual([[true, true, true, false], [true, true, true, true], [true, true, true, false], [true, true, true, false], [true, true, true, false], [true, true, true, false]])
+    const flip = LID_PARTS as Record<(typeof names)[number], boolean>
+    names.forEach((name, i) => {
+      flip[name] = false
+      try {
+        poses.forEach((more, k) => {
+          const got = read(more), was = whole[k]!
+          expect(got.lid).toBe(was.lid)
+          expect(got.shown).toEqual(was.shown.map((v, j) => (j === i ? false : v)))
+          expect(got.all).toBe(was.less[i])
+          if (was.shown[i] && was.lid) expect(got.all).not.toBe(was.all)
+        })
+      } finally { flip[name] = true }
+    })
+    poses.forEach((more, k) => { const got = read(more); expect(got.shown).toEqual(whole[k]!.shown); expect(got.all).toBe(whole[k]!.all) })
+  })
+
+  it('the rim round the shut glass stands low: a sight ten degrees over the plate, from any side, reaches every edge of the letters past it; the pane keeps its top, the rim ends under it', () => {
+    const m = make()
+    const a = falseWin(at('33.1'))
+    stand(m, a.stand, { ...a.states, glass: 1 })
+    m.group.updateMatrixWorld(true)
+    const cap = m.look.object.getObjectByName('boss-button')!
+    const leaf = m.look.object.getObjectByName('fight-machine-lid')!.children[0]!
+    const [pane, rim] = leaf.children as THREE.Mesh[]
+    const word = cap.children.find((c) => (c as THREE.Mesh).isMesh && c.position.z > BTN.tall) as THREE.Mesh
+    word.geometry.computeBoundingBox()
+    const b = word.geometry.boundingBox!
+    const edge: THREE.Vector3[] = []
+    for (let i = 0; i <= 12; i++) for (const y of [b.min.y, b.max.y]) edge.push(word.localToWorld(new THREE.Vector3(b.min.x + ((b.max.x - b.min.x) * i) / 12, y, 0)))
+    for (let i = 1; i < 4; i++) for (const x of [b.min.x, b.max.x]) edge.push(word.localToWorld(new THREE.Vector3(x, b.min.y + ((b.max.y - b.min.y) * i) / 4, 0)))
+    const ray = new THREE.Raycaster()
+    const behind = (degrees: number): number => {
+      const el = (degrees * Math.PI) / 180
+      return edge.filter((p) => {
+        for (let az = 0; az < 360; az += 10) {
+          const d = new THREE.Vector3(Math.cos(el) * Math.cos((az * Math.PI) / 180), Math.cos(el) * Math.sin((az * Math.PI) / 180), Math.sin(el)).transformDirection(cap.matrixWorld)
+          ray.far = 1500
+          ray.set(p, d)
+          if (ray.intersectObject(rim, false).length) return true
+          ray.set(p.clone().addScaledVector(d, 1500), d.clone().negate())
+          if (ray.intersectObject(rim, false).length) return true
+        }
+        return false
+      }).length
+    }
+    expect(edge.length).toBe(32)
+    expect(behind(10)).toBe(0)
+    expect(behind(20)).toBe(0)
+    const over = (me: THREE.Mesh, on: THREE.Object3D, z: number): number => { me.geometry.computeBoundingBox(); return cap.worldToLocal(me.localToWorld(new THREE.Vector3(0, 0, me.geometry.boundingBox!.max.z))).z - cap.worldToLocal(on.localToWorld(new THREE.Vector3(0, 0, z))).z }
+    expect(over(pane, cap, BTN.tall)).toBeCloseTo(LID.gap + LID.thick, 5)
+    expect(over(rim, word, 0)).toBeCloseTo(LID.gap + LID.rimTall - 1 - (word.position.z - BTN.tall), 5)
+    expect(over(rim, word, 0) * K).toBeCloseTo(3.64, 2)
+    expect(over(rim, cap, BTN.tall)).toBeLessThan(over(pane, cap, BTN.tall))
+    m.look.dispose()
   })
 
   it('the turret is inside at rest and out only in bar 8: hatch shut on 7.2+, flat by 8.3+, in again at 9.1', () => {
