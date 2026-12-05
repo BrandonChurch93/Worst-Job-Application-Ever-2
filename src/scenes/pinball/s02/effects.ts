@@ -129,12 +129,13 @@ const small = ((): boolean => { try { return (switches as Record<string, unknown
 const SIZES = { full: { spark: { cups: 1, walls: 1 }, light: 1, size: 1 }, small: { spark: { cups: 0.3, walls: 0 }, light: 0, size: 1 } }
 const RIMS = { walls: lit, cups: lit, crack: lit, names: ['wallTop.1', 'wallTop'], id: 985, out: 0.6, flat: 0.2, near: 2, ...(small ? SIZES.small : SIZES.full) }
 // THE POST'S LIGHT: a third word of the scene, rimLightsPost, read softly as the two above are. With it his blow on the landing's post
-// (`name`, asked of the take first, and only before my border out) gets the small hard light on his rim on the post's side, on the blow's own
-// frame and `frames` in all, going with him; it has no sparks and lights nothing that stands by (`light`: the share of HARD's light it
-// keeps), so his glass and his arrow stay as they were. The wall's flash at the post (WALLS) is then left out. Absent or false, or a
+// (`name`, asked of the take first, and only before my border out) gets the hard light on his rim on the post's side, on the blow's own
+// frame and `frames` in all (two pictures of the film), going with him and dying; `size`: its size as a share of HARD's (at 2 it shows
+// about six tenths of his width on the blow's picture and none of it lies on his inner half; at 3 it does); it has no sparks and lights
+// nothing that stands by (`light`: the share of HARD's light it keeps), so his glass and his arrow stay as they were. The wall's flash at the post (WALLS) is then left out. Absent or false, or a
 // stand-in for the switch file that does not carry it: nothing of this is drawn and the post's blow rides as before. It needs no other word.
 const post = ((): boolean => { try { return (switches as Record<string, unknown>).rimLightsPost === true } catch { return false } })()
-const POST = { on: post, name: 'landPost', id: 988, frames: 2, light: 0 }
+const POST = { on: post, name: 'landPost', id: 988, frames: 4, light: 0, size: 2 }
 // OUT MEANS OUT (T131 ix): the take's fire track says he is out from his landing on the Street. With this the thread of smoke thins from
 // streetLand and is gone `frames` after it, the last wisp of a ball just put out; nothing of it reaches my border. `thread`: the kit's name for
 // the thread in the draw list. `on`: off, the thread rides to my border, as before.
@@ -254,10 +255,10 @@ export const draw: Draw = (c, out) => {
     const r = [(e[0] + 960) / BALL - p[0]!, (540 - e[1]) / BALL - p[1]!, e[2] / BALL - p[2]!], far = Math.hypot(r[0]!, r[1]!, r[2]!) || 1, k = Math.min(RIMS.near, far / 2) / far
     return { x: p[0]! + r[0]! * k, y: p[1]! + r[1]! * k, z: p[2]! + r[2]! * k, k: 1 - k }
   }
-  const rimLight = (id: number, m: number, way: { x: number; y: number }, frames: number, sparks: number, burst = HARD.burst, light = RIMS.light): void => {
+  const rimLight = (id: number, m: number, way: { x: number; y: number }, frames: number, sparks: number, burst = HARD.burst, light = RIMS.light, size = RIMS.size): void => {
     if (n < m || n >= m + Math.max(frames, sparks > 0 ? burst : 0)) return
     const { k, ...place } = onRim(way)
-    if (n < m + frames) fx.blow(out, { id, at: place, age: n - m, size: HARD.size * k * RIMS.size, frames, level: HARD.level, light: HARD.light * light })
+    if (n < m + frames) fx.blow(out, { id, at: place, age: n - m, size: HARD.size * k * size, frames, level: HARD.level, light: HARD.light * light })
     if (sparks > 0) fx.sparks(out, { id, at: place, age: n - m, quick: HIT.quick, size: HARD.spark * k * sparks, frames: burst })
   }
   const flash = (id: number, m: number, size: number, frames: number, foot = false, over = false): void => {
@@ -344,7 +345,7 @@ export const draw: Draw = (c, out) => {
   if (POST.on && has(POST.name) && at(POST.name) < frame('slam')) {
     // The post lies against the turn it gave him.
     const m = at(POST.name), v0 = ballAt(m - 1), v1 = ballAt(m + 1), tx = v1.vx - v0.vx, ty = v1.vy - v0.vy, t = Math.hypot(tx, ty)
-    if (t > 1e-6) rimLight(POST.id, m, { x: -tx / t, y: -ty / t }, POST.frames, 0, 0, POST.light)
+    if (t > 1e-6) rimLight(POST.id, m, { x: -tx / t, y: -ty / t }, POST.frames, 0, 0, POST.light, POST.size)
   }
   flash(HIT.knock.id, frame('knock'), HIT.knock.size, HIT.knock.flash)
   burst(HIT.knock.id, frame('knock'), HIT.knock, true)
