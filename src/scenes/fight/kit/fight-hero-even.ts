@@ -720,7 +720,7 @@ const SHOVE = 42 // how far across the floor his hands follow the sole from wher
 const THIGH: V3 = [551.9, 812, 162.2] // STAND-IN: the middle of the thigh plate of the planted left foreleg before the blast: its keeper's figure, RECKONED by it
 const SHOT = 6 // the frames the ball flies from his palms to the plate
 // On his knees, both open palms turned across, out of his plane, down the page.
-const ACROSS: Partial<StandPose> = { hip: [-3, 14], lean: -0.12, hands: [[6, 33, 58], [20, 27, 60]], grip: [0, 0], strain: 0.8 }
+const ACROSS: Partial<StandPose> = { hip: [-3, 14], lean: -0.12, hands: [[6, 33, 58], [20, 27, 60]], grip: [0, 0], strain: 0.8, taut: 1 }
 // On the crest: his shoes closer than the catch has them, both on the crest's length (it carries a shoe from 100 to 175 ahead of the hull's middle).
 const BITES: Partial<StandPose> = { feet: [[-24, 0], [14, 0]] }
 const GRIP = 36 // how far before his feet he holds the middle of the loose piece, pixels
@@ -784,7 +784,7 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
   // sideways too while it is within reach, so the push is seen to send it off him: the pose's two sideways measures are solved for its place.
   const handsOf = (o: Partial<StandPose>): V3 => { const f = k.feetFor('pressUp', -1, 'hands', [0, 0, 0], o); return [p[0] - f[0], p[1] - f[1], -f[2]] }
   for (let j = 1; j <= 3; j++) {
-    const sole = evenSole(a + j), hand = Math.min(REACH, Math.max(PIN_LOW, sole[2])) / SCALE, o = (mid: number, deep: number): Partial<StandPose> => ({ ...press(hand + 1, hand - 6, mid, deep, 0.3), hip: [0, HEAVES_UP], stretch: 0.98 + 0.02 * j })
+    const sole = evenSole(a + j), hand = Math.min(REACH, Math.max(PIN_LOW, sole[2])) / SCALE, o = (mid: number, deep: number): Partial<StandPose> => ({ ...press(hand + 1, hand - 6, mid, deep, 0.3), hip: [0, HEAVES_UP], stretch: 0.98 + 0.02 * j, taut: 1 })
     const b = handsOf(o(0, -3)), m = handsOf(o(1, -3)), d = handsOf(o(0, -2)), mx = m[0] - b[0], my = m[1] - b[1], dx = d[0] - b[0], dy = d[1] - b[1], det = mx * dy - my * dx
     const far = Math.hypot(sole[0] - b[0], sole[1] - b[1]), share = far > SHOVE ? SHOVE / far : 1, wx = (sole[0] - b[0]) * share, wy = (sole[1] - b[1]) * share
     const mid = Math.abs(det) < 1e-9 ? 0 : (wx * dy - wy * dx) / det, deep = Math.abs(det) < 1e-9 ? 0 : (mx * wy - my * wx) / det

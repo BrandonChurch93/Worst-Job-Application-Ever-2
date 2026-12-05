@@ -6,12 +6,14 @@
 // With ZZ_OUT set the prints of the seven frames about each contact are written to that file (to be read outside the tree; never kept in it).
 import { writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
 import * as cut55 from '../src/scenes/fight/clock'
 import { at, today } from '../src/scenes/fight/clock/plan53'
 import { EVEN_BLOWS, EVEN_BROW, EVEN_CONTACTS, EVEN_CREST, EVEN_GLASS, EVEN_HOLDS, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenLidOn, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, heroEvenRim, evenTopFace, evenHelmOn, EVEN_OWN_HELM, EVEN_ARM_MOST, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
 import { heroAt } from '../src/scenes/fight/kit/fight-hero-keys'
 import { LENGTH, SCALE, onPage } from '../src/scenes/fight/kit/fight-moves'
-import { POSES, STAND, reachOf } from '../src/cursor/stand/rig'
+import { POSES, STAND, jawOf, reachOf, shoulderOf, type StandPose } from '../src/cursor/stand/rig'
+import { ARM, HAND, makeArms } from '../src/cursor/act/arms'
 import { strikePrint, strikeRows, strikeVerdict, type P3 } from '../src/scenes/fight/kit/fight-strike'
 
 const p3 = (v: readonly number[]): P3 => [v[0]!, v[1]!, v[2]!]
@@ -19,6 +21,40 @@ const spot = (n: number): P3 => { const s = heroEvenSpot(n)!; return [s.x, s.y, 
 const prints: string[] = []
 // the most he may move in one frame of the leap of 28.4+ (about 460 pixels in fourteen frames)
 const LEAP_MOST = 60
+
+// His two arms as the kit's own arm shapes draw them from a pose, fed as the standing figure feeds them (the shoulders taken in his plane, the
+// film's fist on): for each arm the length of the hose along its middle line from the shoulder to the wrist, and the greatest span of the hand.
+const drawnArms = (() => {
+  const rings = ARM.along + 2, round = ARM.round + 1
+  return (p: StandPose): { hose: number; hand: number; kind: 'fist' | 'open' | 'joined' }[] => {
+    const arms = makeArms!(), q = p as StandPose & { each?: [number, number] }
+    const from = ([0, 1] as const).map((i) => new THREE.Vector3(...shoulderOf(p, i))) as [THREE.Vector3, THREE.Vector3]
+    const to = ([0, 1] as const).map((i) => new THREE.Vector3(...p.hands[i])) as [THREE.Vector3, THREE.Vector3]
+    const jaw = jawOf(p)
+    arms.turned = [null, null]
+    if (jaw) for (const i of [0, 1] as const) { to[i].set(...jaw.wrists[i]); arms.turned[i] = { along: jaw.along[i], back: jaw.back[i], share: jaw.share, claw: jaw.claw, hold: jaw.hold } }
+    for (const i of [0, 1] as const) to[i].lerpVectors(from[i], to[i], Math.min(1.12, p.arms * Math.max(0.03, q.each?.[i] ?? 1)))
+    const ax = from[1].x - from[0].x, ay = from[1].y - from[0].y, al = Math.hypot(ax, ay) || 1
+    Object.assign(arms, { axis: [ax / al, ay / al], inward: [null, null], grown: p.arms, each: q.each ?? null, bulk: 1 + (STAND.bulk - 1) * Math.min(1, p.legs), glove: (1 + (STAND.glove - 1) * Math.min(1, p.legs)) * (p.glove ?? 1), behind: p.behind ?? 0, slim: p.slim ?? 1, cup: p.cup ?? null, bend: p.bend ?? null, clench: Math.min(1, p.legs), fist: 1, taut: p.taut ?? 0, over: 0 })
+    arms.apply(from, to, { grip: [p.grip[0], p.grip[1]], strain: p.strain } as Parameters<typeof arms.apply>[2])
+    const [tube, palms, joints] = arms.root.children as [THREE.Mesh, THREE.InstancedMesh, THREE.InstancedMesh], pos = tube.geometry.getAttribute('position').array
+    const out = ([0, 1] as const).map((i) => {
+      const mids: THREE.Vector3[] = []
+      for (let r = 0; r <= ARM.along; r++) { const c = new THREE.Vector3(); for (let j = 0; j < round; j++) { const a = (i * rings * round + r * round + j) * 3; c.add(new THREE.Vector3(pos[a], pos[a + 1], pos[a + 2])) } mids.push(c.multiplyScalar(1 / round)) }
+      let hose = 0
+      for (let r = 1; r < mids.length; r++) hose += mids[r]!.distanceTo(mids[r - 1]!)
+      const cloud: THREE.Vector3[] = [], m = new THREE.Matrix4()
+      const take = (g: THREE.BufferGeometry): void => { const a = g.getAttribute('position'); for (let k = 0; k < a.count; k += 2) cloud.push(new THREE.Vector3().fromBufferAttribute(a, k).applyMatrix4(m)) }
+      palms.getMatrixAt(i, m); take(palms.geometry)
+      for (let k = 0; k < HAND.joints; k++) { joints.getMatrixAt(i * HAND.joints + k, m); if (new THREE.Vector3().setFromMatrixScale(m).length() > 1e-3) take(joints.geometry) }
+      let span = 0
+      for (let a = 0; a < cloud.length; a++) for (let b = a + 1; b < cloud.length; b++) span = Math.max(span, cloud[a]!.distanceToSquared(cloud[b]!))
+      return { hose, hand: Math.sqrt(span), kind: (jaw ? 'joined' : p.grip[i]! < 0.5 ? 'open' : 'fist') as 'fist' | 'open' | 'joined' }
+    })
+    arms.dispose()
+    return out
+  }
+})()
 
 describe('the hero under the second clock of the fight scene, bars 21 to 34', () => {
   it('bars 21 to 28 are the carried keys, frame for frame, up to his leap; the leap joins them as one track; outside them he is not answered for', () => {
@@ -348,6 +384,28 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     let longest = 0, on = 0
     for (let n = at('21.1'); n < at('35.1'); n++) { const r = Math.max(...reachOf(heroEvenAt(n)!.pose)); if (r > longest) { longest = r; on = n } expect(r, `frame ${n}`).toBeLessThanOrEqual(most + 1e-9) }
     prints.push(`HIS ARMS (plan53 ${at('21.1')} to ${at('35.1') - 1}): the longest, shoulder to wrist, ${longest.toFixed(2)} on ${on}; the stand kit's pose sheet has ${most.toFixed(2)} at most\n`)
+  })
+
+  it('as the kit\'s arm shapes draw them: no hose of his is longer than the longest hose on the stand kit\'s pose sheet, and no hose with its fist, or with its joined hands, is longer than the kit\'s longest with that hand, on any frame of bars 21 to 34', () => {
+    const kit = { hose: 0, fist: 0, open: 0, joined: 0 }
+    for (const p of Object.values(POSES)) if (p.arms >= 1) for (const a of drawnArms(p)) { kit.hose = Math.max(kit.hose, a.hose); kit[a.kind] = Math.max(kit[a.kind], a.hose + a.hand) }
+    // the kit's own: its longest hose is the raised fist's, and with a fist that arm is its longest; its longest with joined hands is the fire's
+    expect(kit.hose).toBeGreaterThan(70)
+    expect(kit.hose).toBeLessThan(78)
+    expect(kit.fist).toBeGreaterThan(kit.hose + 15)
+    expect(kit.joined).toBeGreaterThan(kit.fist)
+    const most = { hose: [0, 0], fist: [0, 0], open: [0, 0], joined: [0, 0] }, over: number[] = []
+    for (let n = at('21.1'); n < at('35.1'); n++) {
+      for (const a of drawnArms(heroEvenAt(n)!.pose)) {
+        if (a.hose > most.hose[0]!) most.hose = [a.hose, n]
+        if (a.hose + a.hand > most[a.kind][0]!) most[a.kind] = [a.hose + a.hand, n]
+        expect(a.hose, `frame ${n}`).toBeLessThanOrEqual(kit.hose + 1e-6)
+        if (a.kind !== 'open') expect(a.hose + a.hand, `frame ${n}`).toBeLessThanOrEqual(kit[a.kind] + 1e-6)
+        else if (a.hose + a.hand > kit.open + 1e-6 && over[over.length - 1] !== n) over.push(n)
+      }
+    }
+    // (an arm that ends in an open hand that holds nothing with the other: counted here against the kit's longest such arm and printed, not yet held to it)
+    prints.push(`HIS ARMS AS DRAWN (plan53 ${at('21.1')} to ${at('35.1') - 1}): the longest hose ${most.hose[0]!.toFixed(1)} on ${most.hose[1]}, the kit's ${kit.hose.toFixed(1)}; hose and fist ${most.fist[0]!.toFixed(1)} on ${most.fist[1]}, the kit's ${kit.fist.toFixed(1)}; hose and joined hands ${most.joined[0]!.toFixed(1)} on ${most.joined[1]}, the kit's ${kit.joined.toFixed(1)}; hose and open hand ${most.open[0]!.toFixed(1)} on ${most.open[1]}, the kit's ${kit.open.toFixed(1)}, longer than the kit's on ${over.length} frames\n`)
   })
 
   it('the blows he takes in bars 31 and 32: the rocket on his crossed forearms, pillar 0 that all but stops him, the roll round it, the sole that drives him down onto his knees', () => {
