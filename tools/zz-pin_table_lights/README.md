@@ -131,3 +131,5 @@ Added at midday:
 | table-lights.mend17.scratch.ts | /tmp/kit-m33.ts | 689b51df97be05c9c9ee72d802d53524 | mend15 with one new switch, globeDarkOnJarCorner: the globe lamp beside him on jarCorner shows a dark core over its white core until jarPane (see its top line); without mend16's stepping flood; every switch off |
 | zz-globe2.test.scratch.ts | tests/ | | probe: his distance from the two globe posts at HQ's doors on the frames round the jar's blows of the door's take |
 | q2.sh, p33.sh | /tmp | | draws for mend17: three film frames round jarCorner with the switch off and on (on for the draw only); the two at-rest proof frames with every scene off; restore the tree |
+| table-lights.mend18.scratch.ts | /tmp/kit-m32g1.ts | d9da2fedcde5c18f867dbf3c7acff1e5 | mend16 with the hall pane's six shares of goldFloodBySteps made equal (one number); without mend17's switch; every switch off |
+| p34.sh, q3.sh | /tmp | | draws for mend18: the two at-rest proof frames with every scene off; four film frames after the third to the sixth catch with the flood's switch on for the draw only; restore the tree |
