@@ -574,8 +574,9 @@ const KNOCKED = { away: [-0.45, -0.893], before: 20, on: 60, high: 14, up: 14,
 const SLIDE_CLEAR = 0.3 // how much higher his hips ride through that slide than the shapes alone would have them, pixels
 // The bend of his run to the third: places from where he stood last.
 const BOLTS = [[-40, 12], [-52, 45], [-28, 72]] as const
-// The places his run to the twelfth goes by: past the near end of the fallen top, round its far side.
-const RUNS_BY: readonly P2[] = [[362, 405], [385, 322], [410, 258], [458, 226]]
+// The places his run to the twelfth goes by: past the near end of the fallen top, round its far side, far enough off it that no point of
+// him is over the place it lies on.
+const RUNS_BY: readonly P2[] = [[362, 405], [366, 322], [394, 256], [458, 226]]
 const STRIDES = [2, 7, 12, 17, 22, 26] as const // the frames after he is up on which a stride of that run is keyed
 // Between two strides: his legs passing, his body reared back, an arm thrown up before his point.
 const REARS: StandPose = { ...mixPose(MOVES.runA, MOVES.runB, 0.5), lean: -0.12, hands: [[30, 56, 8], [-22, 34, 4]] }

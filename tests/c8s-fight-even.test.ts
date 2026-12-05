@@ -357,6 +357,13 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     for (let n = lands; n <= at('31.4+') - 3; n++) for (const s of shoes(n)) expect(over(s), `frame ${n}`).toBeCloseTo(0, 6)
     // from the frame he is down on it to the frame after the rocket, no point of his outline, his hands or his shoes is in that face
     for (let n = lands; n <= at('31.4+') + 1; n++) for (const v of [...heroEvenRim(n, 7)!.map(p3), ...heroEvenPoints(n)!.hands.map(p3), ...shoes(n)]) expect(over(v), `frame ${n}`).toBeGreaterThan(-0.05)
+    // on the run, from the frame he is up to the frame before the twelfth, no point of him is in that face: his outline with thirty points more on
+    // each side, both arms and both legs along their lines, his hands, his shoes and the toe of each
+    const all = (n: number): P3[] => {
+      const q = heroEvenAt(n)!.pose, on = (v: readonly number[]): P3 => p3(onPage(q, v[0]!, v[1]!, v[2] ?? 0)), along = (a: P3, b: P3): P3[] => Array.from({ length: 13 }, (_, j): P3 => [a[0] + ((b[0] - a[0]) * j) / 12, a[1] + ((b[1] - a[1]) * j) / 12, a[2] + ((b[2] - a[2]) * j) / 12])
+      return [...heroEvenRim(n, 30)!.map(p3), ...([0, 1] as const).flatMap((i) => along(on(shoulderOf(q, i)), on(q.hands[i]))), ...q.feet.flatMap((f) => [...along(on(q.hip), on(f)), [on(f)[0] + 14, on(f)[1], on(f)[2]] as P3])]
+    }
+    for (let n = k.lands + 14; n <= t.lands - 1; n++) for (const v of all(n)) expect(over(v), `frame ${n}`).toBeGreaterThan(0)
     // he faces the machine again by 31.4: his hands are to the right of his middle
     expect(heroEvenLimb(at('31.4'), 'hands')![0]).toBeGreaterThan(spot(at('31.4'))[0])
     // nothing of him is under the floor anywhere in bars 31 and 32
