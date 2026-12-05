@@ -25,7 +25,6 @@ const FLING: Glass = { on: 'arena', at: [1100, 740], lift: 150, az: -70, el: 0, 
 const RISE: Glass = { on: 'arena', at: [1040, 740], lift: 220, az: -80, el: 16, tall: 600, fov: 30, open: 0 }
 const STOMP: Glass = { on: 'arena', at: [1120, 580], lift: 110, az: -104, el: 36, tall: 370, fov: 30, open: 0 }
 const ONE: Glass = { on: 'arena', at: [940, 640], lift: 260, az: -134, el: 10, tall: 560, fov: 40, open: 0 }
-const TWO: Glass = { on: 'arena', at: [950, 640], lift: 110, az: -134, el: 46, tall: 460, fov: 40, open: 0 }
 const MARK: Glass = { on: 'arena', at: [890, 520], lift: 100, az: -138, el: 38, tall: 520, fov: 40, open: 0 }
 const LOW = { on: 'arena', az: -90, el: 12, fov: 30, open: 0 } as const
 const BORE: Glass = { ...LOW, at: [860, 424], lift: 85, tall: 352 }
@@ -66,8 +65,8 @@ export const ROWS53: readonly Row53[] = [
   { id: 'B1-slam', from: '10.2+', until: '10.4', a: STOMP },
   { id: 'B1-lies', from: '10.4', until: '11.1', a: STOMP },
   { id: 'B2-one', from: '11.1', until: '11.2', a: ONE },
-  { id: 'B2-flat', from: '11.2', until: '11.3', a: { ...ONE, over: [0.11, 0.6], ease: [0, 1] }, b: TWO },
-  { id: 'B2-two', from: '11.3', until: '11.4', a: { ...TWO, over: [0.11, 0.62], ease: [0, 1] }, b: MARK },
+  { id: 'B2-flat', from: '11.2', until: '11.3', a: { ...ONE, over: [0.11, 0.6], ease: [0, 1] }, b: MARK },
+  { id: 'B2-two', from: '11.3', until: '11.4', a: MARK },
   { id: 'B2-three', from: '11.4', until: '12.1', a: MARK },
   { id: 'B2-walk', from: '12.1', until: '12.4', a: MARK },
   { id: 'B3-bore', from: '12.4', until: '13.1', a: BORE },
