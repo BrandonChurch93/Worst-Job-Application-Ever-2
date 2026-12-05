@@ -265,28 +265,31 @@ describe('the two trial words of the Street, on the scene\'s take', () => {
       expect(w.ahead && w.x - rx >= 0 && w.x + rx <= 1 && w.y - ry >= 0 && w.y + ry <= 1, `n ${n}: he whole in the picture`).toBe(true)
     }
   })
-  it('view06SteelWhole: the picture over the bats shows more along its foot by the slingshot\'s blow, stands on both blows, and nothing else changes', () => {
+  it('view06SteelWhole: the picture over the bats shows more along its foot by the slingshot\'s blow, stands on both blows and the two film pictures after the first, and nothing else changes', () => {
     const K = STEEL, to = K.cutAt(K.take, 'house')
     expect(K.streetCuts(K.take)).toEqual(OFF.streetCuts(OFF.take))
     if (!K.STREET_LAST_BLOWS) {
       for (let n = 0; n < to; n++) same(K, OFF, n)
       return
     }
-    const click = K.take.frameOf(K.NAMES.click1), blow = K.take.frameOf(K.NAMES.slingHazard), still = K.afterBlow(K.take, click)
-    for (let n = 0; n <= still; n++) same(K, OFF, n)
+    // (the lens stands on the click's frame and through the two film pictures after it, half frames too)
+    const click = K.take.frameOf(K.NAMES.click1), blow = K.take.frameOf(K.NAMES.slingHazard), still = (click % 2 === 0 ? click : click - 1) + 5
+    for (let n = 0; n <= still; n += 0.5) same(K, OFF, n)
     for (let n = blow + 1; n < to; n++) same(K, OFF, n)
-    if (blow >= to || blow - 1 <= still) return
+    if (blow >= to || blow <= still) return
     const on = K.viewAt(K.take, blow)!, off = OFF.viewAt(OFF.take, blow)!
     if (JSON.stringify(on) === JSON.stringify(off)) return
-    // (the lens stands on the blow: its frame is the frame before it)
-    expect(JSON.stringify([on.eye, on.at, on.fov])).toBe(JSON.stringify((() => { const v = K.viewAt(K.take, blow - 1)!; return [v.eye, v.at, v.fov] })()))
-    expect(on.fov).toBeGreaterThan(off.fov)
+    // (the lens stands from the blow: the half frame after it is the blow's own)
+    expect(JSON.stringify([on.eye, on.at, on.fov])).toBe(JSON.stringify((() => { const v = K.viewAt(K.take, blow + 0.5)!; return [v.eye, v.at, v.fov] })()))
+    // the picture shows 10 pixels more of 540 along its foot, and no more: the glass's tangent has grown by that share
+    const tan = (v: { fov: number }): number => Math.tan((v.fov * Math.PI) / 360)
+    expect(tan(on) / tan(off) - 1).toBeCloseTo(10 / 540, 6)
     // a place on the Street's floor near the picture's foot lies higher in the picture, and the picture's top edge keeps its place
     const low: V3 = [10, TIER_Y[2]! + 10.8, floorZ(2)], high: V3 = [10, TIER_Y[2]! + 4.2, floorZ(2)]
-    expect(seen(on, low).y).toBeLessThan(seen(off, low).y - 0.03)
-    expect(Math.abs(seen(on, high).y - seen(off, high).y)).toBeLessThan(0.02)
-    // (no film picture's step is more than a third of the whole change: eased, not stepped)
+    expect(seen(on, low).y).toBeLessThan(seen(off, low).y - 0.01)
+    expect(Math.abs(seen(on, high).y - seen(off, high).y)).toBeLessThan(0.007)
+    // (no frame's step is more than half of the whole change: eased, not stepped)
     const whole = on.fov - off.fov
-    for (let n = still; n < blow; n++) expect(K.viewAt(K.take, n + 1)!.fov - K.viewAt(K.take, n)!.fov, `n ${n}`).toBeLessThan(whole * 0.4)
+    for (let n = still; n < blow; n++) expect(K.viewAt(K.take, n + 1)!.fov - K.viewAt(K.take, n)!.fov, `n ${n}`).toBeLessThan(whole * 0.5)
   })
 })

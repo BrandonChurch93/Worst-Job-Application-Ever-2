@@ -1085,8 +1085,10 @@ const BATS = {
   // and this share where the Street's end cuts away from this picture before the slingshot's blow: the board is then under the picture's
   // foot, and the steel ball is whole in the picture to its last frame
   liftCut: 20 / 540,
-  // with its own word: the share of its height the picture shows more along its foot by its last blow, the top edge held
-  foot: 30 / 540,
+  // with its own word: the share of its height the picture shows more along its foot by its last blow, the top edge held (the steel ball's
+  // round then stands a little over the picture's foot, and the apron's board under it stays a narrow band), and how many film pictures
+  // after the click on the bat the lens still stands before it opens
+  foot: 10 / 540, footAfter: 2,
   // how many film pictures before the steel ball meets him the picture begins, where it is cut to out of the nearer picture
   lead: 3
 }
@@ -1110,13 +1112,14 @@ const endCuts = (take: Take): boolean => {
 // THE STEEL BALL WHOLE TO THE PICTURE'S LAST FRAME (scratch, its own switch `view06SteelWhole`, off, and only on a take that names the click
 // on the bat and the slingshot's blow after it, and only where the Street's end does not cut away before that blow). The steel ball rolls
 // down to the drain while he flies off to the slingshot, and on the slingshot's blow its round all but touches the picture's foot. On, the
-// glass opens so that the picture shows `foot` of its height more along its foot with its top edge held: eased from the first film picture
-// after the click to the frame before the slingshot's blow, so the lens stands on both blows; no cut moves. Off, the picture is as it was.
+// glass opens so that the picture shows `foot` of its height more along its foot with its top edge held: eased from the end of the second
+// film picture after the click to the slingshot's blow, so the lens stands on the click's frame and the two film pictures after it, and on
+// the slingshot's blow; no cut moves. Off, the picture is as it was.
 export const VIEW06_STEEL_WHOLE: boolean = (SWITCHES as unknown as Record<string, unknown>).view06SteelWhole === true
 const batsStand = (take: Take, n: number): View => {
   const lifted = VIEW06_CUT_LATER || VIEW06_UNSEEN
   const cuts = endCuts(take)
-  const more = lifted && VIEW06_STEEL_WHOLE && STREET_LAST_BLOWS && !cuts ? BATS.foot * eased(n, afterBlow(take, at(take, 'click1')), at(take, 'slingHazard') - 1) : 0
+  const more = lifted && VIEW06_STEEL_WHOLE && STREET_LAST_BLOWS && !cuts ? BATS.foot * eased(n, picturesAfter(at(take, 'click1'), BATS.footAfter) + 1, at(take, 'slingHazard')) : 0
   if (more <= 0) return { eye: BATS.stand, at: lifted ? aim(BATS.stand, BATS.look, 0.5, 0.5 + (cuts ? BATS.liftCut : BATS.lift), BATS.fov) : BATS.look, fov: BATS.fov, open: 0 }
   const fov = (Math.atan(Math.tan((BATS.fov * Math.PI) / 360) * (1 + more)) * 360) / Math.PI
   return { eye: BATS.stand, at: aim(BATS.stand, BATS.look, 0.5, (0.5 + BATS.lift) / (1 + more), fov), fov, open: 0 }
