@@ -4,6 +4,7 @@ import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ, railOf, table } from 
 import type { Take } from './take'
 import { BACK_TO_START, NAMES, STREET_FIRES, STREET_POST, afterBlow, door2Cut, houseCut, secondGo } from './take'
 import * as SWITCHES from '../../switches'
+import * as LATE from './late'
 import { add, aim, eased, len, mix, mix3, mixView, mul, seen, share, smooth, sub, unit, type V3, type View } from './math'
 
 const smoothShare = (v: number): number => smooth(Math.max(0, Math.min(1, v)))
@@ -1081,6 +1082,9 @@ const BATS = {
   stand: [MID, Y2 + 12.4, G2 + 7.5] as V3, look: [MID, Y2 + 8.2, G2] as V3, fov: 44,
   // with the later cut the picture stands this share of its height higher (less of the apron's board along its foot)
   lift: 6 / 540,
+  // and this share where the Street's end cuts away from this picture before the slingshot's blow: the board is then under the picture's
+  // foot, and the steel ball is whole in the picture to its last frame
+  liftCut: 20 / 540,
   // how many film pictures before the steel ball meets him the picture begins, where it is cut to out of the nearer picture
   lead: 3
 }
@@ -1091,8 +1095,18 @@ const BATS = {
 // the same word the bats' picture stands a little higher, so that less of the apron's pale board lies along its foot while the steel ball
 // is still whole in the gap.
 export const VIEW06_CUT_LATER: boolean = (SWITCHES as unknown as Record<string, unknown>).view06CutLater === true
-const batsStand = (): View =>
-  ({ eye: BATS.stand, at: VIEW06_CUT_LATER || VIEW06_UNSEEN ? aim(BATS.stand, BATS.look, 0.5, 0.5 + BATS.lift, BATS.fov) : BATS.look, fov: BATS.fov, open: 0 })
+// THE STREET'S END is the late views' own (./late): where that file answers with a standing picture for a frame of this view, that picture
+// is the view; where it answers nothing (its words off, a take without its names, or a file that has no such answer) this file's views
+// stand as they are. Asked of the file by name, so that any writing of it serves.
+interface StreetEnd { streetEnd?: (take: Take, n: number) => View | null; streetEndFrames?: (take: Take) => { first: number } | null }
+const streetEnd = (take: Take, n: number): View | null => (LATE as unknown as StreetEnd).streetEnd?.(take, n) ?? null
+// (does the Street's end cut away from the bats' picture: it names the frame its first picture begins on, and answers on that frame)
+const endCuts = (take: Take): boolean => {
+  const f = (LATE as unknown as StreetEnd).streetEndFrames?.(take)
+  return !!f && streetEnd(take, f.first) !== null
+}
+const batsStand = (take: Take): View =>
+  ({ eye: BATS.stand, at: VIEW06_CUT_LATER || VIEW06_UNSEEN ? aim(BATS.stand, BATS.look, 0.5, 0.5 + (endCuts(take) ? BATS.liftCut : BATS.lift), BATS.fov) : BATS.look, fov: BATS.fov, open: 0 })
 // THE STEEL BALL IS WHOLE IN THE PICTURE OR NOT SEEN, NEVER HALF, AND NO CUT FALLS ON THE FIRST FILM PICTURES AFTER A BLOW (scratch, its
 // own switch `view06Unseen`, off, and only on a take that names the post under the police's sign and the two kicks after it). The ball
 // climbs the highway's rail out of any picture that holds both signs, and a ball crosses a picture's edge over more than one film
@@ -1164,14 +1178,14 @@ const streetFires = (take: Take, n: number): View => {
   const b = ball(take, n)
   if (unseen) {
     const both = n < post ? bothStand() : null
-    return keep({ ...(both ?? (n < bats ? nearerStand(take, n, post) : batsStand())), sharp: b }, b)
+    return keep({ ...(both ?? (n < bats ? nearerStand(take, n, post) : batsStand(take))), sharp: b }, b)
   }
   const both = n < second ? bothStand() : null
-  return keep({ ...(both ?? batsStand()), sharp: b }, b)
+  return keep({ ...(both ?? batsStand(take)), sharp: b }, b)
 }
 // (the far view below stands where the take has no name for the firehouse's mouth: the view then runs on through the hold)
 export const secondFall = (take: Take, n: number): View =>
-  VIEW06_BOTH && STREET_FIRES ? streetFires(take, n) : at(take, 'house') <= at(take, 'slam') ? (VIEW06_SIGN ? fallSign(take, n) : fallNear(take, n)) : fallFar(take, n)
+  streetEnd(take, n) ?? (VIEW06_BOTH && STREET_FIRES ? streetFires(take, n) : at(take, 'house') <= at(take, 'slam') ? (VIEW06_SIGN ? fallSign(take, n) : fallNear(take, n)) : fallFar(take, n))
 const fallFar = (take: Take, n: number): View => {
   const b = ball(take, n)
   const crack = crackFrame(take)

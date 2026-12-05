@@ -18,7 +18,7 @@ const middle = (n: number): V3 => {
 const where = (n: number) => seen(viewAt(take, n)!, middle(n))
 
 describe('the lens of the pinball scene', () => {
-  it('asks the take for a name before it reads it: a name the take has lost stops nothing (order 698)', () => {
+  it('asks the take for a name before it reads it: a name the take has lost stops nothing', () => {
     expect(take.frameOf('no.such.name|out')).toBe(out)
     expect(take.frameOf('no.such.name|s01')).toBe(first)
     expect(() => take.frameOf('no.such.name')).not.toThrow()
@@ -63,7 +63,7 @@ describe('the lens of the pinball scene', () => {
       expect(where(n).ahead, `n ${n} (${shotAt(take, n)!.view})`).toBe(true)
     }
   })
-  // back to start (ruling T130 bd 1): only a take that names the two leaps has the three views; on any other they hold no frame
+  // back to start: only a take that names the two leaps has the three views; on any other they hold no frame
   it('reads back to start off the take\'s names alone: no frame of it on a take without them, whole views and even cuts on one with them', () => {
     const cuts = (['leap1', 'leap2', 'door2'] as const).map((name) => cutAt(take, name))
     if (!BACK_TO_START) {
