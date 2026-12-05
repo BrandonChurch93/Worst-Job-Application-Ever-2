@@ -21,7 +21,7 @@ const BOWS: Spot = { x: WORD.x - ARM, y: WORD.y, h: DECK }
 const GUN0: Spot = { x: 89, y: 82, h: 0 }, GUN3: Spot = { x: 1824, y: 981, h: 0 }
 const CRATER = { x: 457, y: 701 } as const
 const HELM: Spot = { x: HULL37.x - NOSE, y: HULL37.y, h: EYE }
-const RECOILS: Spot = { x: 400, y: 690, h: 195 }, ROUNDS = 60, SPRINGS = 16
+const RECOILS: Spot = { x: 400, y: 690, h: 0 }, ROUNDS = 70, GAINS = 4.5, LEAPS = 18, SHEDS = 0.82, COCKS = 3
 const REEL = [{ n: 0, x: 1160, y: 722, a: 180 }, { n: 10, x: 1140, y: 706, a: 158 }, { n: 18, x: 1124, y: 693, a: 140 }] as const
 const WIDE = { x: 60, y: 190 } as const
 const CROWN = 100, NEAR = 222, BERTH = 255, SWINGS = 14, COMES = -10, GOES = 90, SKIMS = 165, CRESTS = 270
@@ -72,6 +72,7 @@ const FLUNG: StandPose = { ...READY, hip: [0, 28], lean: 0.25, hands: [[-62, 52,
 const LIMP: StandPose = { ...POSES.spent, hands: [[-44, 40, 5], [50, 36, 5]], feet: [[-18, 6], [20, 2]] }
 const RISEN: StandPose = { ...READY, hip: [0, 33], hands: [[-40, 46, 5], [42, 48, 5]] }
 const COILS: StandPose = { ...READY, hip: [0, 21], lean: -0.25, hands: [[-30, 26, 6], [30, 26, 6]], grip: [1, 0.3], feet: [[-20, 0], [22, 0]], stretch: 0.95 }
+const COCKED: StandPose = { ...COILS, hip: [-4, 16], lean: -0.45, hands: [[-56, 34, 8], [34, 20, 6]] }
 const level = (deg: number): StandPose => loose(laidOut(deg), { grip: [1, 1] })
 const DRAWN: StandPose = { ...level(0), hands: [[-12, 10, 10], [62, -12, 12]], strain: 0.8 }
 const PUNCH: StandPose = { ...level(0), hands: [[86, -2, 10], [20, -12, 12]], stretch: POSES.fireOver.stretch, strain: 1 }
@@ -108,11 +109,11 @@ const far = (a: { x: number; y: number }, b: { x: number; y: number }): number =
 const STRIKES = held(PUNCH, 0, HELM)
 const LEVELS: Spot = { x: CRATER.x, y: STRIKES.y, h: STRIKES.h }
 const RUNS = far(GUN0, LEVELS) + far(LEVELS, STRIKES)
-const CROSSES = WHEN.leaps + ((WHEN.punch - WHEN.leaps) * far(GUN0, LEVELS)) / RUNS
+const CROSSES = picture(WHEN.leaps + ((WHEN.punch - WHEN.leaps) * far(GUN0, LEVELS)) / RUNS)
 const FIRES = between(BLAST, SIDE)
 const TAKEN: Spot = { x: SWIPE.x, y: SWIPE.y, h: SWIPE.h - 45 }
 export const SECOND_PLACE = {
-  word: WORD, pivot: PIVOT, bows: BOWS, gun0: GUN0, crater: CRATER, helm: HELM, strikes: STRIKES, after: RECOILS, rounds: ROUNDS, springs: SPRINGS, dives: DIVES, over: OVER, reel: REEL, crown: CROWN, near: NEAR, berth: BERTH, swings: SWINGS, faces: FACES, trench: TRENCH, end: END,
+  word: WORD, pivot: PIVOT, bows: BOWS, gun0: GUN0, crater: CRATER, helm: HELM, strikes: STRIKES, after: RECOILS, rounds: ROUNDS, gains: GAINS, dives: DIVES, over: OVER, reel: REEL, crown: CROWN, near: NEAR, berth: BERTH, swings: SWINGS, faces: FACES, trench: TRENCH, end: END,
   gun3: GUN3, side: SIDE, fires: FIRES, drops: DROPS, lip: LIP, swipe: SWIPE, taken: TAKEN, touch: TOUCH, tops: TOPS
 } as const
 
@@ -128,7 +129,7 @@ const CHASE = (WHEN.dives - picture(WHEN.follows)) * FRAMES
 const chases = (t: number): Spot => {
   const a = circles(0), b = circles(1), g = Math.atan2(b.y - a.y, b.x - a.x), o = { x: a.x - ROUNDS * Math.sin(g), y: a.y + ROUNDS * Math.cos(g) }
   const d = far(RECOILS, o), run = Math.sqrt(d * d - ROUNDS * ROUNDS), th = Math.atan2(o.y - RECOILS.y, o.x - RECOILS.x) - Math.asin(ROUNDS / d)
-  const whole = run + ROUNDS * (g - th), k = (SPRINGS * CHASE) / whole, s = whole * (k * t + (1 - k) * t * t * t), h = RECOILS.h + (SKIMS - RECOILS.h) * (1 - (1 - t) * (1 - t))
+  const whole = run + ROUNDS * (g - th), u = (Math.pow(GAINS, t) - 1) / (GAINS - 1), s = whole * u, h = RECOILS.h + (SKIMS - RECOILS.h) * (1 - (1 - u) * (1 - u))
   if (s <= run) return { x: RECOILS.x + s * Math.cos(th), y: RECOILS.y + s * Math.sin(th), h }
   const f = th + (s - run) / ROUNDS
   return { x: o.x + ROUNDS * Math.sin(f), y: o.y - ROUNDS * Math.cos(f), h }
@@ -139,6 +140,7 @@ const alights = (u: number): Spot => {
   return { x: along(e.x, e.x - d.x, WIDE.x, FACES.x), y: along(e.y, e.y - d.y, WIDE.y, FACES.y), h: w * e.h + (e.h + (e.h - d.h) * LEFT) * u * w }
 }
 
+const leapt = (n: number): Spot => ({ ...mid(STRIKES, RECOILS, (1 - Math.pow(SHEDS, n)) / (1 - Math.pow(SHEDS, LEAPS))), h: STRIKES.h + (RECOILS.h - STRIKES.h) * Math.pow(n / LEAPS, 1.5) })
 const BURST = picture(WHEN.burst), HIT = picture(WHEN.punch), SHOT = picture(WHEN.bolt), PALMS = picture(WHEN.blast), CAUGHT = picture(WHEN.swipe)
 const FIRST = WHEN.rows + 3 * F, LEAVES = FIRST + 18 * F, STRIDE = 6
 const run = (): Key[] => {
@@ -177,9 +179,10 @@ export const SECOND: readonly Key[] = [
   { b: HIT - 3 * F, pose: DRAWN, ...mid(LEVELS, STRIKES, 1 - (3 * F) / (HIT - CROSSES)), ease: 'lin' },
   { b: HIT, pose: PUNCH, ...STRIKES, ease: 'lin' },
   { b: HIT + F, pose: PUNCH, ...STRIKES },
-  { b: HIT + 7 * F, pose: mixPose(PUNCH, DRAWN, 0.4), ...mid(STRIKES, RECOILS, 0.38), ease: 'lin' },
-  { b: picture(WHEN.follows), pose: DRAWN, ...RECOILS, ease: 'lin' },
-  ...Array.from({ length: Math.floor(CHASE) }, (_, k): Key => ({ b: picture(WHEN.follows) + (k + 1) * F, pose: mixPose(DRAWN, level(-14), Math.min(1, (k + 1) / 6)), ...chases((k + 1) / CHASE), ease: 'lin' })),
+  ...Array.from({ length: LEAPS }, (_, k): Key => ({ b: HIT + (k + 2) * F, pose: mixPose(mixPose(PUNCH, DRAWN, Math.min(1, (k + 1) / 6)), CROUCH, Math.max(0, (k + 7 - LEAPS) / 6)), ...leapt(k + 1), ease: 'lin' })),
+  { b: HIT + (LEAPS + COCKS + 1) * F, pose: COCKED, ...RECOILS, ease: 'lin' },
+  { b: picture(WHEN.follows), pose: COCKED, ...RECOILS, ease: 'lin' },
+  ...Array.from({ length: Math.floor(CHASE) }, (_, k): Key => ({ b: picture(WHEN.follows) + (k + 1) * F, pose: mixPose(COCKED, level(-14), Math.min(1, (k + 1) / 6)), ...chases((k + 1) / CHASE), ease: 'lin' })),
   { b: WHEN.dives, pose: level(-14), ...DIVES, ease: 'lin' },
   ...Array.from({ length: SWINGS }, (_, k): Key => ({ b: WHEN.dives + (k + 1) * F, pose: mixPose(level(-14), TUCKS, Math.min(1, (k + 1) / 8)), ...circles(k + 1), ease: 'lin' })),
   ...Array.from({ length: Math.floor(LEFT) }, (_, k): Key => ({ b: WHEN.dives + (SWINGS + k + 1) * F, pose: mixPose(TUCKS, CROUCH, Math.max(0, ((k + 1) / LEFT) * 2 - 1)), ...alights((k + 1) / LEFT), turn: (-FULL * (k + 1)) / LEFT, ease: 'lin' })),
