@@ -1,4 +1,4 @@
-// SCRATCH, UNREAD. It would replace src/scenes/pinball/s03/hero.ts (md5 8a9ce83c8d56bfc5d858426925739005). It is imported by nothing and lies outside src. Below this line the file is the trial as drawn in scratch (md5 20befb406779b52a4c074fba6a783890 on my machine) with three comments put in other words of my own, the code equal: sequence 3's hero. On a take that lays the firehouse's slam inside the sequence every call is as it stood. On a take that does not, he rides the Street point first along the way the take sends him, is thrown by each blow the take names on him here, harder with each, turns his point to the bat from the steel ball's blow, points, jabs and clicks as before, and flies on after the click. New: eyeAt(), the eye of the lens that draws a frame, for the effects. The bat is asked of the take: the Street bat whose flank lies nearest his place on his landing's frame. It has no switch of its own.
+// SCRATCH, UNREAD. It would replace src/scenes/pinball/s03/hero.ts (md5 8a9ce83c8d56bfc5d858426925739005). It is imported by nothing and lies outside src. Below this line the file is the trial as drawn in scratch (md5 ca65a90bce3e640d347bdbd977384d50 on my machine) with three comments put in other words of my own, the code equal: sequence 3's hero. On a take that lays the firehouse's slam inside the sequence every call is as it stood. On a take that does not, he rides the Street point first along the way the take sends him, is thrown by each blow the take names on him here, harder with each, turns his point to the bat from the steel ball's blow, points, jabs and clicks as before, and flies on after the click. New: eyeAt(), the eye of the lens that draws a frame, for the effects. New soft switch streetStruckRide, read by its word and off where the word is missing or where the pose kit beside it lacks the call: on, his line and his throw through the Street's blows come from the pose kit's one call for a row of blows, so that his point comes round over some frames and not in one; off, the ride and the throws are as they stood. The bat is asked of the take: the Street bat whose flank lies nearest his place on his landing's frame. 
 // PINBALL SCENE, FIRED (shots 3.1 to 3.3), the hero layer, by pin_s03: which act of the arrow is called on which frame. The acts are the pose builders' kit and
 // the pinball's own tumble; this file only says which, from when, and what it is handed. A plain function of n; no memory.
 import { table, FLIP } from '../../../table/layout'
@@ -9,6 +9,7 @@ import type { Cursor, Lens } from '../contract'
 import * as poses1 from '../kit/poses-1'
 import { pointClick, pointClickMarks } from '../kit/poses-1'
 import { knocked, pinned, pinnedJolt, ride, type Blow } from '../kit/poses-2'
+import * as poses2 from '../kit/poses-2'
 import { seatAt as seatBefore } from '../s02/hero'
 import { add, seatPose, sub, swung, turned, type Glass, type Seat, type V3 } from '../kit/seat'
 import * as lensCell from './lens'
@@ -190,10 +191,19 @@ const point = (n: number): V3 => {
 // (the pose kit's `ride` and `knocked`, as sequence 4 calls them), harder with each; after a blow he does not look back past it. Nothing of his
 // own stops or slows him: his place and his way are the take's on every frame.
 const STREET_HARD = [0.5, 0.6, 0.8, 1]
+// NO ABOUT-TURN IN ONE FRAME ON THE STREET'S BLOWS, behind its own soft switch, streetStruckRide: with the word on, and a pose kit that carries
+// the call, his line and his throw through the Street's blows are the pose kit's one call for a row of blows: his point comes round from the way
+// he came into a blow to the way he leaves it over some frames, and the throw is laid on that line. The blows, their hardness, the hold and the
+// ring are the same as below. Off, the word missing, or a kit without the call: the ride and the throws as they stand below.
+type StruckRide = (n: number, glass: Glass, eye: V3, blows: readonly { n: number; hard?: number }[], path: (n: number) => V3, opts?: { hold?: number; ring?: number }) => Seat
+const struckRide = (poses2 as unknown as { struckRide?: StruckRide }).struckRide
+const STRUCK = (SCENE_SWITCHES as unknown as Record<string, unknown>).streetStruckRide === true && struckRide !== undefined
 const streetRide = (n: number, glass: Glass, eye: V3): Seat => {
   const blows = streetBlows(), wall = at('wall'), all = wall < at('out') ? [...blows, wall] : blows
+  const hard = (m: number, i: number): number => (m === wall ? 1 : STREET_HARD[Math.min(i, STREET_HARD.length - 1)]!)
+  if (STRUCK) return struckRide!(n, glass, eye, all.map((m, i) => ({ n: m, hard: hard(m, i) })), path, { hold: HERO.held, ring: HERO.ring })
   const last = Math.max(...all.filter((m) => m <= n), -Infinity)
-  return knocked(ride(n, glass, eye, { ...(last > -Infinity ? { since: last } : {}), path }), n, all.map((m, i) => ({ n: m, way: takenAt(m + 1).v as V3, hard: m === wall ? 1 : STREET_HARD[Math.min(i, STREET_HARD.length - 1)]! })), { ring: HERO.ring, hold: HERO.held })
+  return knocked(ride(n, glass, eye, { ...(last > -Infinity ? { since: last } : {}), path }), n, all.map((m, i) => ({ n: m, way: takenAt(m + 1).v as V3, hard: hard(m, i) })), { ring: HERO.ring, hold: HERO.held })
 }
 // The steel ball's blow on him while he points at the bat, and the slingshot's kick after the click: each thrown on its own frame.
 const steelOn = (s: Seat, n: number): Seat => { const m = steelBlow(); return m === null ? s : knocked(s, n, [{ n: m, way: takenAt(m + 1).v as V3 }], { ring: HERO.ring, hold: HERO.held }) }
