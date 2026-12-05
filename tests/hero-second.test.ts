@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { PANES } from '../src/arena/layout'
-import { HOLES, inMouth, lx, ly } from '../src/arena/wounds/plan'
+import { plateTop } from '../src/arena/wounds/feet'
+import { HOLES, inMouth, lx, ly, wedgesOf } from '../src/arena/wounds/plan'
 import { OUTLINE, UNIT } from '../src/cursor/contract'
 import { heroHush } from '../src/cursor/fight/hush'
 import { HERO, beat } from '../src/cursor/fight/plain'
-import { SECOND, SECOND_AT, SECOND_PLACE, heroSecond, mirrored, secondFist, secondGlow } from '../src/cursor/fight/second'
+import { SECOND, SECOND_AT, SECOND_BLOWS, SECOND_PLACE, heroSecond, mirrored, secondFist, secondGlow } from '../src/cursor/fight/second'
 import { POSES, STAND, bodyAt, palmsAt, shoulderOf, tilt, toPage, type StandPose } from '../src/cursor/stand/rig'
 import { GRID } from '../src/scenes/fight/clock/table'
 
@@ -531,6 +532,47 @@ describe('his keys with limbs for bars 35 through 41 of the longer fight', () =>
         if (h.z < 4) expect(over(h)).toBe(false)
       }
     }
+  })
+
+  it('40.1 to 40.2+: a hand over a lifted plate round the hole is never lower than the top of that plate, and a hand lower than 4 px lies on bare floor 3 px or more clear of every plate', () => {
+    const g = SPOT.gun3
+    const o = HOLES.find((q) => q.kind === 'gun' && Math.hypot(q.x - lx(g.x), q.y - ly(g.y)) < 1)!
+    const plates = wedgesOf(o, HOLES.indexOf(o))
+    const hides = (q: { x: number; y: number; z: number }, grown: number): boolean => plates.some((w) => {
+      const run = w.long * Math.cos(w.tip), end = w.thick * Math.sin(w.tip), dx = lx(q.x) - w.x, dy = ly(q.y) - w.y
+      const along = dx * Math.cos(w.out + w.turn) + dy * Math.sin(w.out + w.turn), across = dy * Math.cos(w.out + w.turn) - dx * Math.sin(w.out + w.turn)
+      return along >= -run - grown && along <= end + grown && Math.abs(across) <= w.wide / 2 + grown && q.z < plateTop(w, 1)
+    })
+    expect(plates.length).toBeGreaterThan(0)
+    let low = 0
+    for (let f = frame(T.kneels); f <= frame(T.flies); f++) for (const i of [0, 1] as const) {
+      const h = hand(on(f), i)
+      expect(hides(h, 0)).toBe(false)
+      if (h.z < 4) { low++; expect(hides(h, 3)).toBe(false) }
+    }
+    expect(low).toBeGreaterThanOrEqual(30)
+  })
+
+  it('the list of his blows in bars 35 through 41: each is one of his keys by beat and by place, they run in order, each on the first picture at or after its key; on that picture he is within 0.6 px of the place at its height, save one landing he walks on from, which is within 8 px of him one picture sooner; on a landing his soles are on the floor, and on a strike a hand, or the middle of both, is within 2 px of the point named', () => {
+    expect(SECOND_BLOWS.length).toBe(12)
+    let last = FIRST, moved = 0
+    for (const o of SECOND_BLOWS) {
+      expect(SECOND.some((k) => Math.abs(k.b - o.b) < 1e-6 && Math.hypot(k.x - o.at.x, k.y - o.at.y, (k.h ?? 0) - o.at.h) < 1e-6)).toBe(true)
+      expect(o.frame).toBeGreaterThan(last)
+      expect(o.frame).toBeLessThan(LAST)
+      expect(o.frame - o.b * FRAMES).toBeGreaterThanOrEqual(-0.03)
+      expect(o.frame - o.b * FRAMES).toBeLessThan(1)
+      last = o.frame
+      const p = on(o.frame), off = (q: StandPose): number => Math.hypot(q.x - o.at.x, q.y - o.at.y, q.ground - o.at.h)
+      if (off(p) >= 0.6) { moved++; expect(o.does).toBe('lands'); expect(off(on(o.frame - 1))).toBeLessThan(8) }
+      if (o.does === 'lands') expect(p.ground).toBeLessThan(0.5)
+      if (o.does === 'strikes') {
+        const a = hand(p, 0), b = hand(p, 1), to = (q: { x: number; y: number; z: number }): number => Math.hypot(q.x - o.on!.x, q.y - o.on!.y, q.z - o.on!.h)
+        expect(Math.min(to(a), to(b), to({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }))).toBeLessThan(2)
+      }
+    }
+    expect(moved).toBe(1)
+    expect(SECOND_BLOWS.filter((o) => o.does !== 'lands').map((o) => o.by)).toEqual(['lid', 'helm', 'shot', 'side', 'swipe', 'pane'])
   })
 
   it('40.4: after the blast his fall starts slowly, so eight pictures are alike from the blast frame and the ninth is not', () => {
