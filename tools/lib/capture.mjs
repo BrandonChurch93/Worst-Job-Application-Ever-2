@@ -19,7 +19,9 @@ export const formatOf = (id) => {
 }
 
 // Builds the site again when the source has changed since dist/ was made, so no picture comes from a stale build.
+// Vite reads a `.env` file of the tree into the build, so a setting written there would reach dist/ unseen by this tool: with one in the tree it stops.
 export function ensureBuild() {
+  for (const f of fs.readdirSync(at())) if (f === '.env' || f.startsWith('.env.')) throw new Error(`A .env file lies in the tree (${f}): what it sets would reach the build unseen. Take it out of the tree and run again.`)
   if (buildIsCurrent(at())) return
   execFileSync('npx', ['vite', 'build'], { cwd: at(), stdio: ['ignore', 'ignore', 'inherit'] })
   if (!buildIsCurrent(at())) throw new Error('The build in dist/ does not match the source after building')
