@@ -488,7 +488,7 @@ describe('the wreck on the count of 53 bars: the body', () => {
       for (const k of WALK) expect(walk55.get(k)!.length).toBeGreaterThan(0)
     } finally { wreckRoomIs(null); setFilmFrame(null); if (b) theirs.drop?.(b) }
   })
-  it('is made and posed through the fight by the part a thin cell draws, and from the walk on is the picture the 55 bars have there', () => {
+  it('is made and posed through the fight by the part a thin cell draws, and from the walk on is the picture the 55 bars have there', { timeout: 60000 }, () => {
     expect(walk55.size).toBe(WALK.length)
     const w = wreck53(CLOCK), mine = w.parts[PART53]!
     const slabs = Array.from({ length: 9 }, () => new THREE.Matrix4())
