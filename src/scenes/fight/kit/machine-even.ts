@@ -30,13 +30,15 @@ const ENTRY = { x: 700, y: 535, heading: LEFT, from: '29.1', until: '35.1' } as 
 // 29.1, a blow from below under the chin while it is leaned back: DRIVEN. The whole figure skids one foothold straight back, its feet scraping,
 // and its nose is THROWN UP over the lean it came in with. It does not right itself: it REELS, the nose sinking back with a wobble, the body
 // swaying over its feet so that a forefoot leaves the floor, reaches and comes down again, twice.
-// 29.3+, 29.4, 29.4+, three fists on the helm while it reels, each a bigger answer than the last. Each knocks it back toward its deepest lean,
-// most of it on the frame after the fist. The first SNAPS its head over to its right. The second snaps it over to its left, further, the helm's
-// lamps dip and the body GIVES a footfall to its left: two feet lifted and stamped. The third STAGGERS it: it lurches further to its left in
-// lifted footfalls, over-steps, and catches itself a step back; its nose is thrown up, its knees give and the eye stutters.
+// 29.3+, 29.4, 29.4+, three fists on the helm while it reels, each a bigger answer of the whole body than the last, on the frame after the fist.
+// Each knocks it back toward its deepest lean. The first SNAPS its head over to its right, feet planted. The second snaps it over to its left,
+// further, the helm's lamps dip and the body is DRIVEN A WHOLE STEP to its left: one pair of feet is in the air on the frame after the fist and
+// stamped down, the other pair follows. The third STAGGERS it: nose thrown up, top over, knees giving, eye stuttering, it is thrown a step
+// further out past its footing, a pair of feet off the floor on the frame after the fist, and catches itself in a step back: four footfalls.
 // (The way to its left is also what the floor asks: straight back along the line it comes in on, its right forefoot would be dragged through the
 // foot plate of the pillar behind its right shoulder when it is next driven back.)
-// 30.1 to 30.2, nobody strikes: it COMES DOWN level and lands on its forefeet, the nose dipping and the knees taking it.
+// 30.1 to 30.2, nobody strikes: it hangs at its lean a moment and FALLS level, lunging half a stride forward with two feet thrown out ahead to
+// catch it; the nose dips, the knees take it and bounce; then it steps back onto its stand, lifting those two feet, and squares itself.
 // 30.2+, a kick into the eye: DRIVEN FAR. The eye flares; it skids three footholds back, sinking on its legs, and the skid dies on 30.3, where its
 // feet bite. It SHAKES the blow off as it stands up out of the sink, the eye guttering and then lit again, and braces low.
 //
@@ -55,10 +57,12 @@ const SKIDS: readonly { at: string; far: number; frames?: number; to?: string; s
 // The lean, by its share: 1 is the brace it comes in with, the deepest the body has; 0 is level. Between the beats named it goes smoothly (still on
 // each beat); `hit` is a fist: from that beat the share jumps, most of it on the first frame, whole on the second. `after`: frames after the beat.
 // Under `LEVELS.legs` of lean the legs go over from the brace's own to the standing ones, so the forefeet come down as the hull does.
+// It hangs at its lean until `from` frames after the beat and then FALLS level, fast, and is down `after` frames after the beat.
+const FALLS_LEVEL = { at: '30.1', from: 7, after: 15 } as const
 const LEAN: readonly (readonly [at: string, share: number, hit?: number, after?: number])[] = [
-  ['29.2', 0.76], ['29.2+', 0.88], ['29.3', 0.72], ['29.3+', 0.62, 0.9], ['29.4', 0.74, 0.96], ['29.4+', 0.84, 1], ['30.1', 0.94], ['30.2', 0, undefined, -2]
+  ['29.2', 0.76], ['29.2+', 0.88], ['29.3', 0.72], ['29.3+', 0.62, 0.82], ['29.4', 0.68, 0.96], ['29.4+', 0.55, undefined, -3], ['29.4+', 0.55, 1], ['30.1', 0.97, undefined, FALLS_LEVEL.from], [FALLS_LEVEL.at, 0, undefined, FALLS_LEVEL.after]
 ]
-const LEVELS = { at: '30.2', after: -2, legs: 0.3, dips: 0.045, gives: 10, over: 8 } as const
+const LEVELS = { at: FALLS_LEVEL.at, after: FALLS_LEVEL.after, legs: 0.3, dips: 0.06, gives: 20, over: 8, every: 7, dies: 24 } as const
 // The blow from below: the nose thrown up by `up` radians in two frames, over the lean; it sinks back over `sinks` frames, wobbling by `wobble`
 // every `every` frames until the wobble has died after `dies`.
 const REEL = { at: '29.1', up: -0.22, sinks: 34, wobble: 0.035, every: 11, dies: 56 } as const
@@ -66,7 +70,7 @@ const REEL = { at: '29.1', up: -0.22, sinks: 34, wobble: 0.035, every: 11, dies:
 const TIPS: readonly { at: string; after?: number; to: readonly [number, number]; down: number }[] = [
   { at: '29.3+', to: [0, -0.2], down: 10 },
   { at: '29.4', to: [0, 0.28], down: 10 },
-  { at: '29.4+', to: [-0.23, -0.14], down: 12 },
+  { at: '29.4+', to: [-0.24, 0.2], down: 12 },
   { at: LEVELS.at, after: LEVELS.after, to: [LEVELS.dips, 0], down: LEVELS.over },
   { at: '30.3', to: [0, 0.08], down: 3 },
   { at: '30.3', after: 4, to: [0, -0.07], down: 3 },
@@ -74,20 +78,25 @@ const TIPS: readonly { at: string; after?: number; to: readonly [number, number]
   { at: '30.4', to: [-0.03, 0], down: 8 },
   { at: '33.2+', to: [-0.04, 0.04], down: 14 },
   { at: '33.4', to: [0.02, 0.05], down: 9 },
-  { at: '34.2+', after: 3, to: [0.045, 0], down: 6 },
+  { at: '34.2+', after: 3, to: [0.043, 0], down: 6 },
   { at: '34.3', to: [0.06, -0.04], down: 12 }
 ]
 // The sinks: the knees give on the third fist and it comes up again as it comes level; it sinks through the long skid and stands up after it.
-const SINKS = { gives: '29.4+', by: 14, over: 3, level: ['30.1', '30.2'], low: 20, rises: 12 } as const
+const SINKS = { gives: '29.4+', by: 14, over: 3, level: ['30.1', '30.1+'], low: 20, rises: 12 } as const
 // ITS WAY TO ITS OWN LEFT, move by move (pixels; each starts so many frames after its beat and takes so many frames). With `sharp` it is driven:
 // fastest on its first frame. Without, it goes smoothly. The feet stand on a grid by the body's place, each pair of them lifting as the body
 // crosses a band of it: so a move across a band is a footfall of two feet, lifted and set down a foothold on.
 // The first four are the reel's sway (a forefoot and the hind foot across from it leave the floor and come down where they stood, twice); the
-// fifth is the give under the second fist; the last two are the stagger under the third, out past its footing and a step back onto it.
+// fifth is the whole step the second fist drives it; the last two are the stagger under the third, out past its footing and a step back onto it.
 const ASIDE: readonly { at: string; after: number; by: number; frames: number; sharp?: number }[] = [
   { at: '29.1', after: 10, by: 4, frames: 7 }, { at: '29.1', after: 17, by: -8, frames: 9 }, { at: '29.2', after: 6, by: 7, frames: 7 }, { at: '29.2+', after: 2, by: -7, frames: 9 },
-  { at: '29.4', after: 0, by: 16, frames: 7, sharp: 3 },
-  { at: '29.4+', after: 0, by: 38, frames: 7, sharp: 1.6 }, { at: '29.4+', after: 7, by: -18, frames: 7 }
+  { at: '29.4', after: 0, by: 36, frames: 9, sharp: 1.8 },
+  { at: '29.4+', after: 0, by: 39, frames: 7, sharp: 2 }, { at: '29.4+', after: 7, by: -39, frames: 8 }
+]
+// ITS WAY FORWARD AND BACK ALONG ITS OWN LINE as it comes level (pixels back along its line, the same way keyed): falling level it lunges
+// half a stride forward, two feet thrown out ahead to catch it; then it steps back onto the stand it fell from and squares itself.
+const ALONG: readonly { at: string; after: number; by: number; frames: number }[] = [
+  { at: FALLS_LEVEL.at, after: FALLS_LEVEL.from + 1, by: -20, frames: 7 }, { at: FALLS_LEVEL.at, after: 28, by: 20, frames: 10 }
 ]
 // The eye: `hot` is its level in these bars. The kick makes it flare, then it gutters, and it is lit again: `gutters` is
 // [frames after the kick, level], straight between.
@@ -140,7 +149,7 @@ const PIN = { high: 33.2, bears: ['33.1', '33.1+'], by: 5, over: 6, lit: 0.4, ey
 const PLATE = { at: '33.4', on: [108.1, 108, 162.2], to: { x: 680, y: 1010, z: 0 }, lamps: 1, low: 0.25, held: 4, back: 8, gives: 6, over: 8 } as const
 // 33.4+: the raised foot comes down a foothold back of where it was thrown off and STAMPS the floor: two frames of fall, down on the beat;
 // the hull sinks on the landing and bounces on its legs, once every `every` frames, until it has died away after `dies`; it does not tip.
-const STAMP = { at: '33.4+', sinks: 10, every: 12, dies: 26 } as const
+const STAMP = { at: '33.4+', sinks: 10, every: 8, dies: 26 } as const
 
 // ---- BAR 34: THE CANNON ----
 // From `rises[0]` to `rises[1]` the bay opens and the cannon climbs out of it, upright (the eye rising with it). It stands upright; then it
@@ -191,8 +200,8 @@ export const EVEN_POINTS = { chin: [125, 0, 150], eye: [HULL.eye.fore, 0, HULL.e
 export const EVEN_STRUCK: readonly { at: string; point: keyof typeof EVEN_POINTS; answer: string }[] = [
   { at: '29.1', point: 'chin', answer: 'driven one foothold, leaned, its nose thrown up; it reels, a forefoot pawing' },
   { at: '29.3+', point: 'face', answer: 'knocked back on planted feet, its head snapped over to its right' },
-  { at: '29.4', point: 'face', answer: 'its head snapped over to its left, further; helm lamps dip; it gives a footfall to its left' },
-  { at: '29.4+', point: 'face', answer: 'staggered to its left in three footfalls, nose thrown up, knees give, eye stutters' },
+  { at: '29.4', point: 'face', answer: 'its head snapped over to its left, further; helm lamps dip; driven a whole step to its left, two footfalls' },
+  { at: '29.4+', point: 'face', answer: 'staggered: thrown a step out to its left and back in four footfalls, nose thrown up, top over, knees give, eye stutters' },
   { at: '30.2+', point: 'eye', answer: 'eye flares; driven three footholds, sinking; the skid dies on the next beat; it shakes the blow off, the eye guttering' },
   { at: '33.4', point: 'plate', answer: 'the thigh plate bursts off the leg it stands on; knee lamps gutter; driven one foothold on three feet, lurching over the struck leg' },
   { at: '34.3', point: 'seat', answer: 'the cannon is torn off its seat; the hull, wrenched after it, pitches nose down and over to its right; hull lamps gutter, eye dims' }
@@ -249,8 +258,9 @@ const keyed = (n: number, keys: readonly (readonly [number, number])[]): number 
   }
   return v
 }
-// A landing taken on the legs: down on the first frame, then up and down about level, dying away.
-const bounced = (k: number, every: number, dies: number): number => (k <= 0 ? 0 : k < 1 ? k : (1 - unit((k - 1) / dies)) ** 2 * Math.cos((2 * Math.PI * (k - 1)) / every))
+// A landing taken on the legs: down on the first frame, then up to its standing height and down again, less each time, dying away. It never
+// comes up past its standing height: the legs are solved for a hull that is sunk, and a hull asked to stand taller than it stands does not.
+const bounced = (k: number, every: number, dies: number): number => (k <= 0 ? 0 : k < 1 ? k : (1 - unit((k - 1) / dies)) ** 2 * (1 + Math.cos((2 * Math.PI * (k - 1)) / every)) / 2)
 // The cannon's number for so many radians over level, and back; where its pivot is and how far its mouth, by the number.
 const UPRIGHT = Math.PI / 2 - BARREL.deck
 const numbered = (over: number): number => BARREL.upright + BARREL.swing * Math.sqrt(unit(1 - (over + BARREL.deck) / (Math.PI / 2)))
@@ -328,7 +338,7 @@ export function evenBody(c: Beats, asked: number): EvenBody {
   }
   const looms = ease((n - c.at(CANNON.rises[0])) / (strikes - c.at(CANNON.rises[0]))) * (1 - unit((n - stops) / SLAM.drops))
   const sag = SINKS.by * ease((n - c.at(SINKS.gives)) / SINKS.over) * (1 - ease((n - c.at(SINKS.level[0])) / (c.at(SINKS.level[1]) - c.at(SINKS.level[0])))) + sunk + BAY.braced * braced
-    + LEVELS.gives * knock(n - c.at(LEVELS.at) - LEVELS.after, LEVELS.over) + BAY.jolt * knock(n - c.at(BAY.opens[0]), BAY.over) + shudders
+    + LEVELS.gives * bounced(n - c.at(LEVELS.at) - LEVELS.after, LEVELS.every, LEVELS.dies) + BAY.jolt * knock(n - c.at(BAY.opens[0]), BAY.over) + shudders
     + PIN.by * bears + PLATE.gives * knock(n - blast, PLATE.over) + STAMP.sinks * bounced(n - stamps, STAMP.every, STAMP.dies) + CANNON.crouches * winds + CANNON.jolt * knock(n - stops, CANNON.over)
   const eye = EYE.hot + (EYE.low - EYE.hot) * dipped(n - c.at(EYE.stutters), 2, 3) + keyed(n - c.at(EYE.flares), EYE.gutters) - EYE.hot + (BAY.eye - EYE.hot) * calls + (SLAM.eye - EYE.hot) * (n > lands ? 0 : waits)
     + PIN.eye * bears + (PIN.dim - EYE.hot) * dipped(n - heaved, PIN.held, PIN.back) + (CANNON.eye - EYE.hot) * looms + (CANNON.dim - EYE.hot) * dipped(n - tears, CANNON.held, CANNON.back)
@@ -341,8 +351,10 @@ export function evenBody(c: Beats, asked: number): EvenBody {
   const lx = Math.sin(heading), ly = -Math.cos(heading)
   let aside = 0
   for (const a of ASIDE) { const k = n - c.at(a.at) - a.after; aside += a.by * (a.sharp ? slid(k, a.frames, a.sharp) : ease(k / a.frames)) }
+  let along = 0
+  for (const a of ALONG) along += a.by * ease((n - c.at(a.at) - a.after) / a.frames)
   // the walk to the stand of its own blow, from where the last skid left it
-  const x0 = ENTRY.x + bx * far + lx * aside, y0 = ENTRY.y + by * far + ly * aside
+  const x0 = ENTRY.x + bx * (far + along) + lx * aside, y0 = ENTRY.y + by * (far + along) + ly * aside
   const way = Math.hypot(WALK.stand.x - x0, WALK.stand.y - y0), cuts = [0, ...WALK.halts, way], off = spent + BAY.shuts
   const pace = (c.at(WALK.to) - off - WALK.halt * WALK.halts.length) / way
   let gone = 0, steps = 0
@@ -439,13 +451,14 @@ export function evenSkids(c: Beats): Skid[] {
 
 // THE FOOTFALLS of the struck body, for whoever raises dust under them: the frame a lifted foot is down again (so many frames after its beat),
 // which foot, and where, from the place the body comes in on (pixels back along its line, pixels to its left). Read off the posed figure; the
-// test holds them to it. The reel's pawing foot and the hind foot across from it, twice; the give under the second fist; the three footfalls
-// of the stagger; the forefeet landing as it comes level.
+// test holds them to it. The reel's pawing foot and the hind foot across from it, twice; the two footfalls of the step under the second
+// fist; the four of the stagger under the third; the two feet thrown out ahead as it falls level and the forefoot that comes down with the hull, and the same two as it steps back.
 const FALLS: readonly (readonly [at: string, after: number, foot: number, back: number, aside: number])[] = [
   ['29.1', 24, 0, -119, 134], ['29.1', 24, 3, 256, -207], ['29.2+', 9, 0, -119, 134], ['29.2+', 9, 3, 256, -207],
-  ['29.4', 3, 0, -119, 184], ['29.4', 3, 3, 256, -157],
-  ['29.4+', 3, 1, -173, -110], ['29.4+', 3, 2, 201, 232], ['29.4+', 6, 0, -119, 224], ['29.4+', 6, 3, 256, -117], ['29.4+', 12, 0, -119, 175], ['29.4+', 12, 3, 256, -167],
-  [LEVELS.at, LEVELS.after, 0, -119, 176], [LEVELS.at, LEVELS.after, 1, -174, -109]
+  ['29.4', 2, 0, -119, 184], ['29.4', 2, 3, 256, -157], ['29.4', 7, 1, -173, -108], ['29.4', 7, 2, 201, 233],
+  ['29.4+', 2, 0, -119, 224], ['29.4+', 2, 3, 256, -118], ['29.4+', 5, 1, -173, -68], ['29.4+', 5, 2, 201, 273],
+  ['29.4+', 11, 1, -173, -116], ['29.4+', 11, 2, 201, 225], ['29.4+', 14, 0, -119, 175], ['29.4+', 14, 3, 256, -166],
+  [FALLS_LEVEL.at, 13, 0, -168, 176], [FALLS_LEVEL.at, 13, 3, 207, -166], [FALLS_LEVEL.at, 14, 1, -167, -109], [FALLS_LEVEL.at, 35, 0, -118, 176], [FALLS_LEVEL.at, 35, 3, 257, -166]
 ]
 // THE FOOTFALLS OF ITS WALK: how far along its way the body is when a lifted foot is down again, which foot, and where, from the place the
 // walk starts on (page pixels). Read off the posed figure; the test holds them to it. A footfall is on the first frame the body is that far.

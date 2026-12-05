@@ -63,6 +63,28 @@ const posed = (n: number): { points: V3[]; feet: V3[] } => {
   return read()
 }
 const far = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!)
+// THE WHOLE BODY AS IT IS SEEN: the eight corners of every solid part of the posed figure that is shown, on the page (x, y, one after another).
+// Lamps, glow and the floor's disc are not body. Between two frames: `stirs` is how far its fastest corner goes, `heft` how far the middle of
+// all its corners goes (the whole bulk shifted, not a part of it).
+const corner = new THREE.Vector3()
+const seen = (n: number): Float32Array => {
+  posed(n)
+  const out: number[] = []
+  machine().look.object.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (!mesh.isMesh || mesh.geometry instanceof THREE.CircleGeometry) return
+    const stuff = mesh.material as THREE.Material
+    if (Array.isArray(stuff) || stuff.transparent || !(stuff instanceof THREE.MeshStandardMaterial)) return
+    let shown = true
+    for (let q: THREE.Object3D | null = mesh; q; q = q.parent) if (!q.visible) shown = false
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+    const b = mesh.geometry.boundingBox!
+    for (let i = 0; i < 8; i++) { corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(mesh.matrixWorld); out.push(shown ? corner.x + 960 : NaN, shown ? 540 - corner.y : NaN) }
+  })
+  return Float32Array.from(out)
+}
+const stirs = (a: Float32Array, b: Float32Array): number => { let most = 0; for (let i = 0; i < a.length; i += 2) { const d = Math.hypot(b[i]! - a[i]!, b[i + 1]! - a[i + 1]!); if (d > most) most = d } return most }
+const heft = (a: Float32Array, b: Float32Array): number => { let x = 0, y = 0, k = 0; for (let i = 0; i < a.length; i += 2) { if (Number.isNaN(a[i]!) || Number.isNaN(b[i]!)) continue; x += b[i]! - a[i]!; y += b[i + 1]! - a[i + 1]!; k++ } return Math.hypot(x, y) / k }
 const point = (n: number, name: keyof typeof EVEN_POINTS): V3 => { const p = EVEN_POINTS[name]; return name === 'plate' ? evenPlate(clock, n) : evenHull(clock, n, p[0], p[1], p[2]) }
 
 describe('the machine of bars 29 to 34, its switch off', () => {
@@ -113,17 +135,19 @@ describe('the machine of bars 29 and 30, struck: its moves by numbers', () => {
     expect(Math.max(...worst)).toBeGreaterThan(0)
   }, 240000)
 
-  it('is a plain function of the frame and moves as one track; it leans from the bar line until it lands level, two frames before the beat, and never after', () => {
+  it('is a plain function of the frame and moves as one track; it leans from the bar line until it has fallen level, and never after', () => {
     for (let n = FROM; n < END; n++) {
       const b = evenBody(clock, n)
       expect(evenBody(clock, n)).toEqual(b)
       expect(evenStance(clock, n)).toEqual(evenStance(clock, n))
-      expect(b.lean > 0, `frame ${n} leans`).toBe(n < clock.at('30.2') - 2)
+      expect(b.lean > 0, `frame ${n} leans`).toBe(n < clock.at('30.1') + 15)
       expect(b.lean).toBeLessThanOrEqual(1)
-      // no point of the hull goes further in a frame than the fastest thing in these bars: the head snapped over by a fist, and later the hull
-      // coming down with its own stamping foot
-      for (const name of ['chin', 'eye', 'face'] as const) expect(far(point(n, name), point(n - 1, name)), `frame ${n} ${name}`).toBeLessThan(n < UP ? 60 : 100)
+      // no point of the hull goes further in a frame than the fastest things in these bars: the head thrown by the last of the three fists, on
+      // the frame after it; the head snapped over by the fists before; and later the hull coming down with its own stamping foot
+      for (const name of ['chin', 'eye', 'face'] as const) expect(far(point(n, name), point(n - 1, name)), `frame ${n} ${name}`).toBeLessThan(n === clock.at('29.4+') + 1 ? 120 : n < UP ? 60 : 100)
     }
+    // it is never asked to stand taller than it stands: the hull sinks on its legs and comes up to its standing height, no higher
+    for (let n = FROM; n <= END; n++) expect(evenBody(clock, n).sag, `frame ${n} sinks`).toBeGreaterThanOrEqual(0)
     expect(evenBody(clock, FROM - 30)).toEqual(evenBody(clock, FROM))
     expect(evenBody(clock, END + 30)).toEqual(evenBody(clock, END))
   })
@@ -151,23 +175,30 @@ describe('the machine of bars 29 and 30, struck: its moves by numbers', () => {
     expect(new Set(tracks).size).toBe(EVEN_STRUCK.length)
     expect(new Set(EVEN_STRUCK.map((s) => s.answer)).size).toBe(EVEN_STRUCK.length)
     // the three fists grow. The first snaps the helm over to one side on planted feet; the second snaps it over to the other side, further, and
-    // the body gives a footfall; the third sends the whole body staggering, further than both
+    // drives the body a whole step; the third throws the whole body a step out past its footing, and it catches itself back on its stand
     const [one, two, three] = ['29.3+', '29.4', '29.4+'].map((beat) => clock.at(beat)) as [number, number, number]
     const snap = (c: number): number => point(c + 1, 'face')[1] - point(c, 'face')[1], goes = (c: number, k: number): number => evenBody(clock, c + k).y - evenBody(clock, c).y
     expect(-snap(one)).toBeGreaterThanOrEqual(20)
     expect(snap(two)).toBeGreaterThan(-snap(one))
     expect(goes(one, 12)).toBe(0)
-    expect(goes(two, 12)).toBeGreaterThanOrEqual(15)
-    expect(goes(three, 7)).toBeGreaterThan(2 * goes(two, 12))
+    expect(goes(two, 12)).toBeGreaterThanOrEqual(30)
+    expect(goes(three, 7)).toBeGreaterThan(goes(two, 12))
+    expect(goes(three, 15)).toBeCloseTo(0, 6)
+    // and the whole bulk of it answers on the frame after each fist, more each time: the third half again as much as the second, and more
+    const bulk = [one, two, three].map((c) => heft(seen(c), seen(c + 1))) as [number, number, number]
+    expect(bulk[0]).toBeGreaterThan(8)
+    expect(bulk[1]).toBeGreaterThan(1.5 * bulk[0])
+    expect(bulk[2]).toBeGreaterThanOrEqual(1.5 * bulk[1])
+    for (const c of [one, two, three]) expect(heft(seen(c - 1), seen(c)), `frame ${c}`).toBeLessThan(1)
     // and the helm is thrown fastest by the third: 50 pixels and more on the frame after it, and slower on every frame after that one
     const sped = (c: number, k: number): number => far(point(c + k, 'face'), point(c + k - 1, 'face'))
     expect(sped(three, 1)).toBeGreaterThanOrEqual(50)
     expect(sped(three, 1)).toBeGreaterThan(Math.max(sped(one, 1), sped(two, 1)))
     expect(sped(three, 2)).toBeLessThan(sped(three, 1) / 2)
     expect(sped(three, 3)).toBeLessThan(sped(three, 2))
-    rows.push(`the three fists: the helm's top goes ${snap(one).toFixed(1)}, ${snap(two).toFixed(1)} and ${snap(three).toFixed(1)} down the page on the frame after each; the body's place ${goes(one, 12).toFixed(1)}, ${goes(two, 12).toFixed(1)} and ${goes(three, 7).toFixed(1)} (and ${(goes(three, 14) - goes(three, 7)).toFixed(1)} back)`)
+    rows.push(`the three fists: the helm's top goes ${snap(one).toFixed(1)}, ${snap(two).toFixed(1)} and ${snap(three).toFixed(1)} down the page on the frame after each; the body's place ${goes(one, 12).toFixed(1)}, ${goes(two, 12).toFixed(1)} and ${goes(three, 7).toFixed(1)} (and ${(goes(three, 15) - goes(three, 7)).toFixed(1)} back); its whole bulk ${bulk.map((v) => v.toFixed(1)).join(', ')} on the frame after each`)
     // its feet: each is on the floor at the height it rests at while the body is leaned, or lifted
-    const skidded = clock.at('29.1') + 10, rest = posed(one).feet, level = clock.at('30.1')
+    const skidded = clock.at('29.1') + 10, rest = posed(one).feet, level = clock.at('30.1'), kick = clock.at('30.2+')
     const lifted = (n: number): boolean[] => posed(n).feet.map((p, i) => p[2] - rest[i]![2] > 6)
     // while it reels: the hind foot and the forefoot it stands on do not leave their places; the other forefoot leaves the floor twice,
     // reaches, and comes down where it stood; and under the first fist no foot moves at all
@@ -182,32 +213,40 @@ describe('the machine of bars 29 and 30, struck: its moves by numbers', () => {
     }
     expect(paws).toBe(2)
     for (const n of [clock.at('29.2'), one, two]) expect(far(posed(n).feet[0]!, rest[0]!), `frame ${n} foot 0`).toBeLessThan(2.5)
-    // every footfall the file names is one: the foot is in the air two frames before, down on its frame, on the place named; and no foot
-    // comes down that the file does not name (to the frame)
+    // every footfall the file names is one: the foot is in the air a frame or two before, down on its frame, on the place named; and no foot
+    // comes down that the file does not name (to the frame). Once it has begun to fall level a foot is up when it is well off the floor.
+    const aloft = (n: number): boolean[] => (n < level ? lifted(n) : posed(n).feet.map((p) => p[2] > 8))
     const falls = evenFootfalls(clock).filter((f) => f.frame < UNTIL)
     for (const f of falls) {
       const p = posed(f.frame).feet[f.foot]!
-      if (f.frame < level) expect(lifted(f.frame - 2)[f.foot], `frame ${f.frame} foot ${f.foot} was up`).toBe(true)
-      // (the forefeet come down with the hull as it comes level, slowly: off the floor eight frames before, on it on the frame it lands)
-      else { expect(posed(f.frame - 8).feet[f.foot]![2], `frame ${f.frame} foot ${f.foot} was up`).toBeGreaterThan(1.5); expect(p[2]).toBeLessThan(0.25) }
+      expect(aloft(f.frame - 1)[f.foot] || aloft(f.frame - 2)[f.foot], `frame ${f.frame} foot ${f.foot} was up`).toBe(true)
+      if (f.frame > three + 15 && f.frame <= kick) expect(p[2], `frame ${f.frame} foot ${f.foot} is down`).toBeLessThan(3)
       expect(Math.hypot(p[0] - f.on.x, p[1] - f.on.y), `frame ${f.frame} foot ${f.foot}`).toBeLessThan(2.5)
       rows.push(`footfall: frame ${f.frame}, foot ${f.foot}, (${p[0].toFixed(1)}, ${p[1].toFixed(1)})`)
     }
-    let was = lifted(skidded)
-    for (let n = skidded + 1; n < level; n++) {
-      const now = lifted(n)
-      now.forEach((l, i) => { if (was[i] && !l) expect(falls.some((f) => Math.abs(f.frame - n) <= 1 && f.foot === i), `frame ${n} foot ${i} comes down`).toBe(true) })
+    let was = aloft(skidded)
+    for (let n = skidded + 1; n <= kick; n++) {
+      const now = aloft(n)
+      if (n !== level) now.forEach((l, i) => { if (was[i] && !l) expect(falls.some((f) => Math.abs(f.frame - n) <= 1 && f.foot === i), `frame ${n} foot ${i} comes down`).toBe(true) })
       was = now
     }
-    // the second fist's footfall is two feet set down a foothold to its left; the stagger is three footfalls, and when it is done every foot
-    // has been lifted and the body is at rest on the place the next blow finds it
-    const before = posed(two).feet, after = posed(two + 4).feet
-    for (const i of [0, 3]) { expect(after[i]![1] - before[i]![1], `foot ${i}`).toBeGreaterThan(FOOTHOLD); expect(after[i]![1] - before[i]![1]).toBeLessThan(FOOTHOLD + 12) }
-    for (const i of [1, 2]) expect(far(after[i]!, before[i]!)).toBeLessThan(8)
-    expect(new Set(falls.filter((f) => f.frame > three && f.frame < level).map((f) => f.frame)).size).toBe(3)
-    expect(new Set(falls.filter((f) => f.frame > three && f.frame < level).map((f) => f.foot)).size).toBe(4)
-    expect(evenBody(clock, three + 14)).toMatchObject({ x: 740, y: 567 })
-    expect(evenBody(clock, three + 44)).toMatchObject({ x: 740, y: 567 })
+    // the second fist drives it a whole step: the near forefoot and the hind foot across from it are off the floor on the frame after the
+    // fist, the other two follow, and every foot is set down a foothold to its left
+    expect(lifted(two + 1)).toEqual([true, false, false, true])
+    const before = posed(two).feet, after = posed(two + 9).feet
+    for (const i of [0, 1, 2, 3]) { expect(after[i]![1] - before[i]![1], `foot ${i}`).toBeGreaterThan(FOOTHOLD - 4); expect(after[i]![1] - before[i]![1]).toBeLessThan(FOOTHOLD + 4) }
+    expect(new Set(falls.filter((f) => f.frame > two && f.frame <= three).map((f) => f.frame)).size).toBe(2)
+    // the third staggers it at once: the same two feet are off the floor on the frame after the fist; out and back it is four footfalls, every
+    // foot lifted twice, and the body is back on its stand on the beat after
+    expect(lifted(three + 1)).toEqual([true, false, false, true])
+    expect(new Set(falls.filter((f) => f.frame > three && f.frame <= three + 15).map((f) => f.frame)).size).toBe(4)
+    for (const i of [0, 1, 2, 3]) expect(falls.filter((f) => f.frame > three && f.frame <= three + 15 && f.foot === i).length, `foot ${i}`).toBe(2)
+    expect(evenBody(clock, three + 15)).toMatchObject({ x: 740, y: 567 })
+    // then it falls level, lunging half a stride forward onto two feet thrown out ahead, and steps back onto its stand before the kick comes
+    const lunged = evenBody(clock, level + 20)
+    expect(lunged).toMatchObject({ x: 740 - FOOTHOLD / 2, y: 567, lean: 0 })
+    expect(new Set(falls.filter((f) => f.frame > three + 15 && f.frame < kick).map((f) => f.frame)).size).toBe(3)
+    for (let n = kick - 2; n <= kick; n++) expect(evenBody(clock, n), `frame ${n}`).toMatchObject({ x: 740, y: 567, lean: 0 })
     if (process.env.ZZ_OUT) writeFileSync(process.env.ZZ_OUT, rows.join('\n') + '\n')
   })
 
@@ -308,6 +347,20 @@ describe('the machine of bars 29 to 34: it is never at rest for long', () => {
       was = now
     }
     if (process.env.ZZ_OUT) console.log(`AT REST, frames ${first} to ${last}: longest run ${longest} frames, ${ends - longest + 1} to ${ends}`)
+  }, 240000)
+
+  // The harder reading of rest: the whole body as it is seen, and a frame on which no corner of it goes four pixels on the page is rest.
+  it('has some corner of its body going four pixels a frame or more on the page in every nine frames running, from the first of the three fists to the kick', () => {
+    const first = clock.at('29.3+'), last = clock.at('30.2+')
+    let was = seen(first), run = 0, longest = 0, ends = first
+    for (let n = first + 1; n <= last; n++) {
+      const now = seen(n)
+      run = stirs(was, now) >= 4 ? 0 : run + 1
+      if (run > longest) { longest = run; ends = n }
+      expect(run, `frame ${n}`).toBeLessThanOrEqual(8)
+      was = now
+    }
+    if (process.env.ZZ_OUT) console.log(`AT REST BY FOUR PIXELS, frames ${first} to ${last}: longest run ${longest} frames, ${ends - longest + 1} to ${ends}`)
   }, 240000)
 })
 
@@ -618,11 +671,12 @@ describe('the machine of bars 33 and 34, pinned, blasted and clubbing: its moves
     expect(Math.hypot(down[0] - 483.5, down[1] - 561.4)).toBeLessThan(1.5)
     for (let n = STAMP - 2; n <= STAMP + 12; n++) expect(evenBody(clock, n).tip, `frame ${n}`).toEqual([0, 0])
     expect(evenBody(clock, STAMP).sag).toBeCloseTo(0, 6)
-    // down on the frame after, up past level six frames on, down again, and level for good twenty-six frames after the first
+    // down on the frame after, up at its standing height four frames on and no higher, down again less far, and level for good twenty-six
+    // frames after the first
     expect(evenBody(clock, STAMP + 1).sag).toBeCloseTo(10, 6)
-    expect(evenBody(clock, STAMP + 7).sag).toBeLessThan(-4)
-    expect(evenBody(clock, STAMP + 13).sag).toBeGreaterThan(2)
-    expect(Math.abs(evenBody(clock, STAMP + 13).sag)).toBeLessThan(Math.abs(evenBody(clock, STAMP + 7).sag))
+    expect(evenBody(clock, STAMP + 5).sag).toBeCloseTo(0, 6)
+    expect(evenBody(clock, STAMP + 9).sag).toBeGreaterThan(2)
+    expect(evenBody(clock, STAMP + 9).sag).toBeLessThan(evenBody(clock, STAMP + 1).sag / 2)
     for (let n = STAMP + 27; n <= clock.at('34.2+') - 18; n++) expect(evenBody(clock, n).sag, `frame ${n}`).toBeCloseTo(0, 6)
     expect(evenBody(clock, STAMP)).toMatchObject({ x: 700, y: 704, heading: Math.PI, shove: { x: 0, y: 0 } })
     out(rows)
