@@ -19,6 +19,8 @@ import { makeBodies } from '../../../arena/lava/bodies'
 import { SLAB_MIDDLES, slabAt, slabPose } from '../../../arena/lava/slabs'
 import { CUE, filmFrameNow, setFilmFrame } from '../../../boss/film/cues'
 import { makeLava, type Lava } from '../../../arena/lava'
+import { madeWithBarSwitch } from '../../../arena/lava/bar'
+import { SCREEN } from '../../../boss/film/screen'
 import { lavaDay, lavaFill, lavaNear } from '../../../arena/lava/under'
 import { ARENA, EYE, PAGE, PANES, PILLARS, SLABS } from '../../../arena/layout'
 import { gunsSteps, makeKit, makePanes, makePillars, poseGun, type Kit } from '../../../arena/props'
@@ -89,6 +91,8 @@ export interface RoomState {
   lava?: number | null
   // 0 to 1: how much of the old lava's smoke columns stands (0: none; 1: the old film's own size). Left out: the old film's own.
   smoke?: number
+  // true: on this frame the health bar's rectangle is not cut out of the room's lava body (only a body made for it obeys). Left out: it is cut as ever.
+  bar?: boolean
   // Dust lying low on the floor: one ring that runs out from a place, and a puff along the seams of each slab (in the order of SLABS). Left out: none.
   dust?: RoomDust | null
 }
@@ -520,6 +524,8 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
   ground.slabs.top.parent!.add(rocks)
   const AT_REST = -1
   let lava: Lava | null = null
+  // 1: the health bar's rectangle is cut out of the room's lava body; 0: not. Set on every pose from the state.
+  const barCut = { value: 1 }
   const pillarSlab = PILLARS.map((p) => slabAt(p.x, p.y))
   const paneSlab = PANES.map((p) => slabAt(p.x, (p.y0 + p.y1) / 2))
   const gunSlab = ARENA.corners.map((c) => slabAt(c.x, c.y))
@@ -681,9 +687,10 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     // The lava's light of the first fixed frame: the old film's own lava, made when it is first wanted, posed at the old film's frame the state names over
     // the slabs as they now lie. That frame is set just before its pose and set back straight after it, inside this call (the contract's rule 4). On every
     // other frame the body is hidden and the three numbers of the old lava that the scene does not itself put back at rest are put back here.
+    barCut.value = s.bar ? 0 : 1
     if (s.lava != null) {
       if (!lava) {
-        lava = makeLava(ROOM_LAVA.seed)
+        lava = madeWithBarSwitch(ROOM_BAR.free && !SCREEN.bar ? barCut : null, () => makeLava(ROOM_LAVA.seed))
         root.add(lava.object)
       }
       const before = filmFrameNow()
@@ -915,6 +922,16 @@ export const ROOM_LAVA = {
   on: true, from: two('54.1', '52.1'), runs: two('54.3', '52.3'), border: two('56.1', '54.1'), smoke: [two('55.1', '53.1'), two('56.1', '54.1')], seed: 20261124, boss: { x: 829, y: 544 },
   button: { x: 960, y: 650, w: 176.96949152542373, h: 57.45762711864407, rot: 0, top: 9.493220338983052 }
 } as const
+// THE HEALTH BAR'S RECTANGLE OVER THE ROOM'S LAVA, a trial. The old lava leaves its flames, embers, drops and smoke out of a rectangle at the top of the
+// picture, the place of a health bar. `free`: true makes the room's own lava body so that the rectangle is not cut out of it while the film draws no
+// health bar (SCREEN.bar off), from the body's first frame up to `until`; from `until` (a scene frame: where the lens moves fastest in its last ease before the
+// border) to the scene's last frame the rectangle is cut as ever, so the change back falls in the lens's fastest move and the last frames are as ever. With the bar drawn the rectangle is cut on every frame. false: the
+// body is made as ever, with the old text. `free` is read when the body is made. The keep-out round the Submit button is the same either way, and no
+// other lava body is made through it.
+export const ROOM_BAR = { free: false as boolean, until: two(5818, 5590) }
+export function roomBarFreeAt(n: number, free: boolean = ROOM_BAR.free): boolean {
+  return free && !SCREEN.bar && roomLavaAt(n) !== undefined && n < ROOM_BAR.until
+}
 export function roomLavaAt(n: number): number | undefined {
   if (!ROOM_LAVA.on || n <= exact(ROOM_LAVA.from)) return undefined
   const a = exact(ROOM_LAVA.runs), b = exact(ROOM_LAVA.border)
@@ -1466,7 +1483,7 @@ export function roomStateAt(n: number, low = 0, fade: readonly number[] = []): R
   ROOM_IDS.forEach((id, i) => { if ((fade[i] ?? 0) > 0) faded[id] = fade[i]! })
   const guns = ROOM_GUNS.map((g, i) => ({ aim: REST_AIM[i]!, dead: from(n, g.dead), gone: from(n, g.gone) })) as unknown as RoomState['guns']
   const lean = roomLeanAt(n)
-  return { ...(lean ? { lean } : {}), time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at, f.early ?? 0)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n), bed: ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]), rocks: roomRocksAt(n), dust: roomDustAt(n), lava: roomLavaAt(n), smoke: ramp(n, ROOM_LAVA.smoke[0], ROOM_LAVA.smoke[1]) }
+  return { ...(lean ? { lean } : {}), time: roomTime(n), rise: roomRise(n), down: ROOM_FALLS.filter((f) => from(n, f.at, f.early ?? 0)).map((f) => f.id), guns, fade: faded, upright: low, shade: low, slabs: roomSlabsAt(n), bed: ramp(n, ROOM_FLOOR.settles[0], ROOM_FLOOR.settles[1]), rocks: roomRocksAt(n), dust: roomDustAt(n), lava: roomLavaAt(n), smoke: ramp(n, ROOM_LAVA.smoke[0], ROOM_LAVA.smoke[1]), ...(roomBarFreeAt(n) ? { bar: true } : {}) }
 }
 
 // How low the lens of a frame looks, 0 (straight down on the page) to 1 (along the floor): what stands is stood upright and in shade by it.

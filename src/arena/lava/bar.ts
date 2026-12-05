@@ -74,11 +74,23 @@ function aimKeep(camera: THREE.Camera): void {
   keepHalf.value.set(u, v)
 }
 
+// What `make` makes while a holder is given reads that holder on every picture: at 1 the bar's rectangle is cut out of it as ever, at 0 it is not
+// (for pictures in which no health bar is drawn); the button is kept clear as ever. With null, and in every making outside this call, a material is
+// made as ever, with the very text it had. Nothing is kept after the call.
+export interface BarSwitch { value: number }
+let barSwitch: BarSwitch | null = null
+export function madeWithBarSwitch<T>(holder: BarSwitch | null, make: () => T): T {
+  const was = barSwitch
+  barSwitch = holder
+  try { return make() } finally { barSwitch = was }
+}
+
 // Makes a material keep clear of the bar, and of the button while it is kept. Only for what the film alone draws.
 // `bar`: false for what is drawn only where no health bar is (the film, while its switch SCREEN.bar is off): the bar's rectangle is then
 // not cut out of it; the button is kept clear as ever.
 export function clearOfBar<T extends THREE.Material>(material: T, bar = true): T {
   const b = BAR_CLEAR
+  const held = bar ? barSwitch : null
   const n = (v: number): string => v.toFixed(5)
   const lo = `vec2( ${n((b.x0 / b.w) * 2 - 1)}, ${n(1 - (b.y1 / b.h) * 2)} )`, hi = `vec2( ${n((b.x1 / b.w) * 2 - 1)}, ${n(1 - (b.y0 / b.h) * 2)} )`
   const before = material.onBeforeCompile
@@ -88,10 +100,11 @@ export function clearOfBar<T extends THREE.Material>(material: T, bar = true): T
     shader.uniforms.uKeepAt = keepAt
     shader.uniforms.uKeepAxes = keepAxes
     shader.uniforms.uKeepHalf = keepHalf
+    if (held) shader.uniforms.uBarCut = held
     const end = shader.vertexShader.lastIndexOf('}')
     shader.vertexShader = 'varying vec4 vBarClip;\n' + shader.vertexShader.slice(0, end) + '\tvBarClip = gl_Position;\n}' + shader.vertexShader.slice(end + 1)
     shader.fragmentShader =
-      'varying vec4 vBarClip;\nuniform vec3 uKeepAt;\nuniform vec4 uKeepAxes;\nuniform vec2 uKeepHalf;\n' +
+      'varying vec4 vBarClip;\nuniform vec3 uKeepAt;\nuniform vec4 uKeepAxes;\nuniform vec2 uKeepHalf;\n' + (held ? 'uniform float uBarCut;\n' : '') +
       shader.fragmentShader.replace(
         /void\s+main\s*\(\s*\)\s*\{/,
         `void main() {
@@ -99,7 +112,7 @@ export function clearOfBar<T extends THREE.Material>(material: T, bar = true): T
 		vec2 barAt = vBarClip.xy / vBarClip.w;
 		vec2 barOut = max( ${lo} - barAt, barAt - ${hi} ) * vec2( ${n(b.w / 2)}, ${n(b.h / 2)} );
 		float barFar = max( barOut.x, barOut.y );
-		if ( ${bar ? 'true' : 'false'} && barFar < ${n(b.soft)} && fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) >= barFar / ${n(b.soft)} ) discard;
+		if ( ${held ? 'uBarCut > 0.5' : bar ? 'true' : 'false'} && barFar < ${n(b.soft)} && fract( sin( dot( gl_FragCoord.xy, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) >= barFar / ${n(b.soft)} ) discard;
 		if ( uKeepAt.z > 0.5 ) {
 			vec2 keepOff = barAt - uKeepAt.xy;
 			float keepDet = uKeepAxes.x * uKeepAxes.w - uKeepAxes.y * uKeepAxes.z;
@@ -111,7 +124,7 @@ export function clearOfBar<T extends THREE.Material>(material: T, bar = true): T
 	}`
       )
   }
-  material.customProgramCacheKey = () => `${key.call(material)}-clear-of-bar${bar ? '' : '-no-bar'}`
+  material.customProgramCacheKey = () => `${key.call(material)}-clear-of-bar${held ? '-bar-switch' : bar ? '' : '-no-bar'}`
   const drawn = material.onBeforeRender
   material.onBeforeRender = (renderer, scene, camera, geometry, object, group) => {
     drawn.call(material, renderer, scene, camera, geometry, object, group)
