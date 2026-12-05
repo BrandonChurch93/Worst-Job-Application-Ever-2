@@ -284,7 +284,8 @@ const pushes: PlainKey[] = PUSHES.flatMap(([n, rise, fall, by, turn]) => [
   { b: THUMP - (n - rise) / FRAMES, ...LAIN, ...prop(by), point: LAIN.point + turn, ease: 'out' },
   { b: THUMP - (n - rise - fall) / FRAMES, ...LAIN, ease: 'in' }
 ])
-const PEEKS = { ...LAIN, h: F + 3, up: PEEK, point: DARTS.point } as const, GLANCES = 24, LINGERS = 4
+const PEEKS = { ...LAIN, h: F + 3, up: PEEK, point: DARTS.point } as const, GLANCE = [3, 6, 30] as const, LINGERS = 4
+const PEEKED = picture(WHEN.dazed + 0.3, 0), LOOKS = { ...PEEKS, point: PEEKS.point - GLANCE[2] } as const
 const REELS = [[7, 22], [15, -15], [22, 10]] as const
 const reels: PlainKey[] = REELS.map(([n, by]) => ({ b: WHEN.looks + n / FRAMES, ...STEADY, x: STEADY.x - STANDS * Math.sin((by * Math.PI) / 180), h: planted(STEADY.point + by, STEADY.point), point: STEADY.point + by, ease: 'smooth' }))
 
@@ -295,11 +296,10 @@ export const SEESAW: readonly PlainKey[] = [
   { b: THUMP + 8 / FRAMES, ...LAIN, ease: 'in' },
   { b: WHEN.dazed, ...LAIN },
   { b: WHEN.dazed + 0.3, ...PEEKS, ease: 'out' },
-  { b: WHEN.dazed + 0.36, ...PEEKS, point: PEEKS.point + GLANCES },
-  { b: WHEN.dazed + 0.42, ...PEEKS, point: PEEKS.point + GLANCES },
-  { b: WHEN.dazed + 0.5, ...PEEKS, point: PEEKS.point - GLANCES },
-  { b: WHEN.dazed + 0.56, ...PEEKS, point: PEEKS.point - GLANCES },
-  { b: WHEN.dazed + 0.6, ...PEEKS },
+  { b: PEEKED + (GLANCE[0] - 1 - SLACK) / FRAMES, ...LOOKS },
+  { b: PEEKED + (GLANCE[0] + GLANCE[1] - 2 + SLACK) / FRAMES, ...LOOKS },
+  { b: PEEKED + (2 * GLANCE[0] + GLANCE[1] - 2 - SLACK) / FRAMES, ...PEEKS },
+  { b: PEEKED + (2 * GLANCE[0] + GLANCE[1] - 2 + SLACK) / FRAMES, ...PEEKS },
   { b: WHEN.dazed + 0.85, x: K.x, y: K.y, ...DARTS, ease: 'in' },
   { b: GOES, x: K.x, y: K.y, ...DARTS },
   { b: CUT - CUTS / FRAMES, ...ran(CUT - CUTS / FRAMES), ...DARTS },

@@ -148,6 +148,7 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
       if (c.z < TOP.h + 30) expect(c.x).toBeGreaterThan(WORD + 21)
     }
     for (let b = press; b <= hit; b += STEP) expect(least(b)).toBeGreaterThanOrEqual(least(hit) - 1e-9)
+    for (let b = press - 9 * STEP; b <= hit; b += STEP) for (const c of all(b)) if (c.z < 148) expect(c.x).toBeGreaterThanOrEqual(1202.1 + 0.22 * (c.y - 580))
   })
 
   it('first knock: he comes over the button without slowing, draws back from it and up, his lean turned over, no part of him lower on the way than his tip when it touches, waits there a few pictures, and drops onto it in three, his tip drawn back off it after; from his way in to the blow no stretch of over eight pictures passes with every corner of him under four page pixels a picture', () => {
@@ -168,7 +169,7 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(off(press)).toBeLessThan(off(top))
     const reach = (b: number): number => Math.hypot(nib(b).x - PLACES.button[0], nib(b).y - PLACES.button[1])
     expect(reach(press + 6 * STEP) - reach(press)).toBeGreaterThan(3)
-    expect(rests(shot(beat(9, 1), 1), hit)).toBeLessThanOrEqual(8)
+    expect(rests(shot(beat(9, 1), 1), hit)).toBeLessThanOrEqual(7)
   })
 
   it('first knock: the picture after the blow is his fastest of the flight, no step is under 25 px and each is lower on the page; his path is one arc with no corner that rises above the lid on his first two pictures, stands 15 px or more above the straight way and 12 px or more page-left of it on his first four, is within 4 px of it across the page from the fifth, and comes down onto it at the floor; he spins the same way at one rate, more than half a turn, and meets the floor a quarter beat after the blow standing on his tip', () => {
@@ -330,7 +331,7 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect([shoves, pressed]).toEqual([6, 6])
     expect(Math.abs(keyAt(BEATING, off).point - a.point)).toBeGreaterThan(12)
     expect(top).toBeGreaterThan(10)
-    expect(rests(hit + STEP, up + 3 * STEP)).toBeLessThanOrEqual(8)
+    expect(rests(hit + STEP, up + 3 * STEP)).toBeLessThanOrEqual(7)
     const back = keyAt(BEATING, up)
     expect(across(up, SPOT.slam.x, SPOT.slam.y)).toBeLessThan(1e-6)
     expect(back.up).toBeLessThan(0.01)
@@ -414,7 +415,7 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(low).toBeGreaterThan(0.4)
     expect(keyAt(BEATING, to - 2 * STEP).up).toBe(1)
     expect(gone(from + 3 * STEP, from + 5 * STEP)).toBeGreaterThan(6)
-    expect(rests(from, hit)).toBeLessThanOrEqual(8)
+    expect(rests(from, hit)).toBeLessThanOrEqual(7)
   })
 
   it('second knock: driven flat he lies four pictures, claws a few pixels on with a twist and slides back twisting the other way, on his spot again by the eleventh picture, tries to rise, and is ducked and at rest when the next touch comes, with no stretch of over eight pictures in which every point of his outline is under four a picture, height counted; it sends him spinning over the ground, lying level, the longest step first, to the second spot inside fourteen pictures', () => {
@@ -510,7 +511,7 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     const way = Math.hypot(SPOT.mark.x - drop.x, SPOT.mark.y - drop.y)
     const along = (b: number): number => ((at(b)[0] - drop.x) * (SPOT.mark.x - drop.x) + (at(b)[1] - drop.y) * (SPOT.mark.y - drop.y)) / way
     expect(way).toBeGreaterThan(50)
-    expect(rests(hit + STEP, end)).toBeLessThanOrEqual(8)
+    expect(rests(hit + STEP, end)).toBeLessThanOrEqual(7)
     let pulls = 0, moving = false
     const tries: number[] = []
     for (let b = from; b <= end + STEP / 2; b += STEP) {
@@ -681,24 +682,30 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     const lift = tip(T.dazed + 0.3).z - tip(T.dazed).z
     expect(lift).toBeGreaterThan(20)
     expect(lift).toBeLessThan(45)
-    expect(gone(T.dazed + 0.3, T.dazed + 0.6)).toBe(0)
+    expect(gone(T.dazed + 0.3, shot(T.dazed + 0.6, 2))).toBe(0)
     const up = keyAt(BEATING, T.dazed + 0.85)
     expect([up.x, up.y, up.up]).toEqual([SPOT.skid.x, SPOT.skid.y, 1])
     for (let b = T.dazed; b <= T.goes; b += STEP) expect(across(b, SPOT.skid.x, SPOT.skid.y)).toBeLessThan(1e-6)
     expect(gone(T.dazed + 0.85, shot(T.goes))).toBe(0)
   })
 
-  it('15.3: with his tip raised he looks to one side and then to the other, past twenty degrees each way, and is back where he began before he stands, his place unmoved and no pose kept longer than eight pictures', () => {
-    const from = T.dazed + 0.3, to = T.dazed + 0.6, base = keyAt(BEATING, from).point
-    let most = 0, least = 0
-    for (let b = shot(from, 1); b <= to; b += STEP) {
-      most = Math.max(most, keyAt(BEATING, b).point - base)
-      least = Math.min(least, keyAt(BEATING, b).point - base)
-      expect(keyAt(BEATING, b).up).toBe(keyAt(BEATING, from).up)
+  it('15.3: with his tip raised he looks one way only, to the page right, turning thirty degrees in three pictures, keeping the look for six and coming back in three, never the other way, his place unmoved and no pose kept longer than eight pictures', () => {
+    const from = shot(T.dazed + 0.3), base = keyAt(BEATING, T.dazed + 0.3).point
+    const by = (b: number): number => keyAt(BEATING, b).point - base
+    expect(Math.abs(by(from - STEP))).toBeLessThan(0.5)
+    expect(by(from)).toBeLessThan(-2)
+    expect(by(from + STEP)).toBeLessThan(by(from))
+    expect(Math.abs(by(from + 2 * STEP) + 30)).toBeLessThan(1e-6)
+    for (let n = 3; n <= 7; n++) expect(heroBeating(from + n * STEP).state).toEqual(heroBeating(from + 2 * STEP).state)
+    expect(by(from + 8 * STEP)).toBeGreaterThan(by(from + 7 * STEP))
+    expect(by(from + 9 * STEP)).toBeGreaterThan(by(from + 8 * STEP))
+    expect(by(from + 9 * STEP)).toBeLessThan(-2)
+    expect(Math.abs(by(from + 10 * STEP))).toBeLessThan(1e-6)
+    for (let n = 0; n <= 10; n++) {
+      expect(by(from + n * STEP)).toBeLessThan(1e-6)
+      expect(keyAt(BEATING, from + n * STEP).up).toBe(keyAt(BEATING, T.dazed + 0.3).up)
     }
-    expect(most).toBeGreaterThan(20)
-    expect(least).toBeLessThan(-20)
-    expect(keyAt(BEATING, to).point).toBe(base)
+    expect(tip(from + 2 * STEP).x - tip(T.dazed + 0.3).x).toBeGreaterThan(25)
     expect(idles(shot(T.dazed, 1), shot(T.dazed + 0.85))).toBeLessThanOrEqual(7)
   })
 
