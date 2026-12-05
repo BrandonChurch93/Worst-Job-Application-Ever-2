@@ -308,8 +308,8 @@ describe('the room on the cut of 53 bars', () => {
       const near = (n: number) => (room.roomRocksAt(n) ?? []).filter((r) => Math.hypot(r.x - x, r.y - y) < 200).length
       expect(near(frame), `rocks ${frame}`).toBeGreaterThan(near(frame - 1))
     }
-    // His own falls and take-offs, and the low dust with his tumble out of pillar 0 to his rest on 3114.
-    const his: [number, number, number][] = [[2994, 312, 522], [3095, 157, 390], [3098, 140, 399], [3101, 126, 407], [3106, 107, 421], [3109, 104, 428], [3111, 101, 432], [3114, 98, 437], [3173, 112, 470]]
+    // His own falls and take-offs, and the low dust with his slide down pillar 0 and his roll to his rest on 3114.
+    const his: [number, number, number][] = [[2994, 312, 522], [3092, 223, 424], [3095, 198, 430], [3098, 175, 433], [3100, 161, 434], [3106, 126, 436], [3110, 110, 437], [3114, 98, 437], [3173, 112, 470]]
     // He runs past the fallen top on the floor: no dust where he once took off and landed, on those frames or the frame after.
     expect([at(3012, 472, 360), at(3013, 472, 360), at(3018, 537, 282), at(3019, 537, 282)]).toEqual([false, false, false, false])
     for (const [frame, x, y] of his) expect([at(frame - 1, x, y), at(frame, x, y)], `his dust ${frame}`).toEqual([false, true])
@@ -338,7 +338,7 @@ describe('the room on the cut of 53 bars', () => {
     expect(rings(2855).some((r) => r.y === 572.9 && r.x > 393.7 && r.x < 427.7)).toBe(true)
     expect([at(3342, 680, 924), at(3343, 680, 924)]).toEqual([false, true])
     // His skid clear on 33.4+: dust with him from its first frame to its last.
-    expect([at(3299, 418, 596), at(3300, 418, 596), at(3303, 408, 606)]).toEqual([false, true, true])
+    expect([at(3299, 402, 623), at(3300, 402, 623), at(3303, 395, 636)]).toEqual([false, true, true])
     // The machine's footfalls at its two bucks, under the second and third fists, on to the kick and in its stagger after it: dust on each footfall's own frame.
     const steps: [number, number, number][] = [[2782, 581, 669], [2782, 956, 328], [2794, 527, 387], [2794, 901, 728], [2831, 581, 719], [2831, 956, 378], [2836, 527, 427], [2836, 901, 768], [2845, 581, 759], [2845, 956, 417], [2848, 527, 467], [2848, 901, 808],
       [2854, 527, 419], [2854, 901, 760], [2857, 581, 710], [2857, 956, 369], [2871, 532, 711], [2871, 907, 369], [2872, 533, 426], [2893, 582, 711], [2893, 957, 369],

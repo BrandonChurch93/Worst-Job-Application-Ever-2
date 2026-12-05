@@ -1090,7 +1090,7 @@ function reading(NEW: boolean, C: typeof clock) {
     // BARS 29 TO 34. The machine is knocked back with its feet planted: low dust round it on the recoil of 29.1 and along the skid of 30.2+ (the rides
     // below); where the skid ends on 30.3 its hind feet bite and their end of the middle slab is driven down and held until it walks off. `deep` is small
     // there because the whole machine stands on that slab: the place is the middle of the two hind prints (the machine's own measure) and `turn` is set
-    // so the slab hinges near the forefeet, which keep the floor. Dust and a few rocks rise at each hind print. He is thrown through pillar 0 on 32.1: dust and rocks at its foot. The slam of 32.4+ stamps him
+    // so the slab hinges near the forefeet, which keep the floor. Dust and a few rocks rise at each hind print. He is thrown against pillar 0 on 32.1: dust and rocks at its foot. The slam of 32.4+ stamps him
     // flat under the landed sole, his middle at (442,548): his slab is driven down and held tilted under the pin, and settles in dust when he heaves the foot off on 33.2+. He blasts the
     // standing leg on 33.4: the hull is driven a foothold back on three feet (the ride below) and its thigh plate comes down at (680,1010) eighteen
     // frames on, a small puff. The raised foot comes down a foothold back on 33.4+ and stamps the same slab down, held to the bar line.
@@ -1144,18 +1144,18 @@ function reading(NEW: boolean, C: typeof clock) {
     // The thirteenth rocket bursts on him where he stands on the fallen top of pillar 1 on 31.4+: the slab at the top's foot is driven down and held
     // tilted until the lens leaves the high view, with dust and small rocks from the floor under the blast.
     { name: 'under the thirteenth', on: true, at: '31.4+', x: 483, y: 308, deep: 8, turn: 0.5, holds: '32.4', back: '32.4+', blow: { dust: { reach: 150 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
-    // He meets pillar 0 on 32.1 coming from (483,308): the pieces are thrown out of its far side, ahead of him (`clear` is the side he comes from, left
+    // He meets pillar 0 on 32.1 coming from (483,308): the pieces are thrown out of its far side (`clear` is the side he comes from, left
     // free), with dust on that frame. The pillar's top comes down beside him about twenty-five frames on, its middle at (101,325): the slab is shaken, with dust
     // (the top, its place and its frame are the wreck's).
     { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { clear: { x: 483, y: 308 }, dust: { reach: 200 }, rocks: { count: 9, open: 1.9, large: { count: 0, size: [28, 38] } } } },
     { name: 'top of pillar 0 lands', on: true, at: '32.1', after: 25, x: 101, y: 325, deep: 4, turn: 0.5, holds: '32.2', back: '32.2+', blow: { dust: { reach: 160 }, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
     // His own falls and take-offs in bars 31 and 32 (his keys' places, frames counted from 31.1 and from 32.1): a small puff where he comes down on the
-    // floor after the knock; where he first meets the floor out of pillar 0, and low dust with him as he rolls to his rest, each on a frame a part of
-    // him is on the floor (his roll leaves it twice); a small puff where he
+    // floor after the knock; where he first meets the floor at the foot of pillar 0, and low dust with him as he slides down its face and rolls round its
+    // down-page side to his rest, each on a frame a part of him is on the floor; a small puff where he
     // leaves the floor for his dart. His run past the fallen top is on the floor and raises none. No slab moves, no rock.
-    ...([['31.1', 22, 312, 522, 60], ['32.1', 9, 157, 390, 80], ['32.4', 1, 112, 470, 50]] as const)
+    ...([['31.1', 22, 312, 522, 60], ['32.1', 6, 223, 424, 80], ['32.4', 1, 112, 470, 50]] as const)
       .map(([at, after, x, y, reach], i): RoomDrive => ({ name: `his fall or take-off ${i + 1}`, on: true, at, after, x, y, deep: 0, turn: 0, holds: at, back: at, blow: { dust: { reach }, rocks: false } })),
-    ...([[12, 140, 399], [15, 126, 407], [20, 107, 421], [23, 104, 428], [25, 101, 432], [28, 98, 437]] as const)
+    ...([[9, 198, 430], [12, 175, 433], [14, 161, 434], [20, 126, 436], [24, 110, 437], [28, 98, 437]] as const)
       .map(([after, x, y], i): RoomDrive => ({ name: `his tumble ${i + 1}`, on: true, at: '32.1', after, x, y, deep: 0, turn: 0, holds: '32.1', back: '32.1', blow: { dust: { reach: 60, lasts: 1 }, rocks: false } })),
     // The slam of 32.4+ drives him down under the sole: his slab is down on the contact's own frame, as deep as under the first slam, and stays down.
     // The dust starts as a ring at the edge of the sole's print (its middle at (446,544), 54 by 50) and runs out from there.
@@ -1248,8 +1248,8 @@ function reading(NEW: boolean, C: typeof clock) {
     { name: 'his slide back', on: true, from: '30.3', to: '30.3+', frames: 5, a: { x: 458, y: 567 }, b: { x: 409.5, y: 567 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
     // The blast of 33.4 drives the hull one foothold back on three feet, twelve frames from the frame after: dust round it, no rock.
     { name: 'blasted back', on: true, from: '33.4', to: '33.4+', after: 1, frames: 12, a: { x: 660, y: 704 }, b: { x: 700, y: 704 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
-    // He skids clear on 33.4+, three frames, from (418,596) to (408,606): low dust with him.
-    { name: 'his skid clear', on: true, from: '33.4+', to: '34.1', frames: 3, a: { x: 418, y: 596 }, b: { x: 408, y: 606 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
+    // He is thrown clear on 33.4+ and skids three frames, from (402,623) to (395,636): low dust with him.
+    { name: 'his skid clear', on: true, from: '33.4+', to: '34.1', frames: 3, a: { x: 402, y: 623 }, b: { x: 395, y: 636 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
     // The burst of 36.1 slams the hull down on its legs, and on the frames after it three planted feet are driven over the floor: the right
     // forefoot and the left hind foot for four frames, the right hind foot for two before it is lifted. Low dust under each, from where the
     // foot is on the first of those frames to where it is on the last; no rock.
