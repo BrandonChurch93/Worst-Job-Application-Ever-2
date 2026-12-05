@@ -2,7 +2,7 @@
 // frame. Places are in balls as src/table/layout.ts writes them; the numbers of each view stand in ONE table at its head, to be tuned on pictures.
 import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ, railOf, table } from '../../../../table/layout'
 import type { Take } from './take'
-import { BACK_TO_START, NAMES, door2Cut, houseCut, secondGo } from './take'
+import { BACK_TO_START, NAMES, STREET_FIRES, afterBlow, door2Cut, houseCut, secondGo } from './take'
 import * as SWITCHES from '../../switches'
 import { add, aim, eased, len, mix, mix3, mixView, mul, seen, share, smooth, sub, unit, type V3, type View } from './math'
 
@@ -980,8 +980,10 @@ const NEAR = {
   across: [0.5, 0.56] as [number, number], down: 0.58
 }
 const HIGHWAY_FOOT = railOf('highway').points[0]!
-const fallNear = (take: Take, n: number): View => {
-  const kick = at(take, 'triple'), land = at(take, 'streetLand'), crack = crackFrame(take), mouth = at(take, 'house')
+const fallNear = (take: Take, n: number): View => nearBy(take, n, crackFrame(take), at(take, 'house'))
+// (the same view with the crack's frame and the frame it ends on given by the caller)
+const nearBy = (take: Take, n: number, crack: number, mouth: number): View => {
+  const kick = at(take, 'triple'), land = at(take, 'streetLand')
   // the frame he is at the highway's foot: the first after the crack on which he is that near it (the mouth's own frame if he never is)
   let foot = mouth
   for (let i = crack + 1; i < mouth; i++) if (ball(take, i)[0] <= HIGHWAY_FOOT[0]! + NEAR.reach) { foot = i; break }
@@ -1018,6 +1020,28 @@ const SIGNV = {
 }
 // OFF unless the scene's switches say `view06Sign = true` (the line in ../../switches.ts is the wiring helper's); off, every figure is as before
 export const VIEW06_SIGN: boolean = (SWITCHES as unknown as Record<string, unknown>).view06Sign === true
+// THE STREET'S ONE STANDING PICTURE WITH BOTH SIGNS (ruling T131 hg; scratch, its own switch `view06Both`, off): the police's sign over him on
+// his blow at the police's wall and the firehouse's sign and doors across the Street, cause and answer in one picture with no cut. Seen from
+// the front and high, the garage hides the police's sign (seen on drawn frames); so the lens stands LOW before the Street, a little to the
+// police's side, at the height of the signs: the police's sign is then read between two turns of the garage's ramp, and he on his blow is
+// an eighth of the height. The look bisects the two signs' outer ends; the glass is just so wide that both ends stand `fit` of half the width from the
+// middle. The signs' places are read from the layout's two models (the sign's height and depth are the firehouse sign's own, above).
+const BOTH = {
+  // where the lens stands (balls)
+  stand: [13, Y2 + 12, G2 + 2.6] as V3,
+  // how far from the picture's middle the two signs' outer ends stand (of half the width), and where the middle between them stands
+  fit: 0.91, across: 0.485, down: 0.24
+}
+export const VIEW06_BOTH: boolean = (SWITCHES as unknown as Record<string, unknown>).view06Both === true
+const bothStand = (): View | null => {
+  const house = table.models.find((m) => m.id === 'street.firehouse'), police = table.models.find((m) => m.id === 'street.police')
+  if (!house || !police) return null
+  const right = police.signAt ? police.box[0] + police.signAt[0] + police.signAt[1] / 2 : police.box[0] + police.box[2]
+  const a = unit(sub([house.box[0], SIGNV.mid[1], SIGNV.mid[2]], BOTH.stand)), b = unit(sub([right, SIGNV.mid[1], SIGNV.mid[2]], BOTH.stand))
+  const apart = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])))
+  const fov = (Math.atan(Math.tan(apart / 2) / (BOTH.fit * (16 / 9))) * 360) / Math.PI
+  return { eye: BOTH.stand, at: aim(BOTH.stand, add(BOTH.stand, unit(add(a, b))), BOTH.across, BOTH.down, fov), fov, open: 0 }
+}
 const fallSign = (take: Take, n: number): View => {
   const land = at(take, 'streetLand'), crack = crackFrame(take), cut = houseCut(take)
   if (n <= land || crack <= land || cut <= crack) return fallNear(take, n)
@@ -1044,8 +1068,27 @@ const fallSign = (take: Take, n: number): View => {
   const e = roundHim(b, mix3(polar(near.eye), polar(stand.eye), k)), f = mix(near.fov, stand.fov, k)
   return keep({ eye: e, at: aim(e, b, mix(from.x, to.x, k), mix(from.y, to.y, k), f), fov: f, sharp: b, open: 0 }, b)
 }
+// THE STREET THAT FIRES AT HIM (rulings T131 gg, hg, hp, hw; scratch, behind `view06Both`, off, and only on a take that names it): three
+// pictures and two cuts, each cut on the first film picture after a blow's stand. To the right slingshot's crack the near view above, with the
+// crack read by its name. From there THE ONE STANDING PICTURE WITH BOTH SIGNS, locked, through his blow on the police's wall and the steel
+// ball's start to his last blow on the top wall. From there THE BATS' STANDING PICTURE, locked: both bats, the gap between their tips, both
+// slingshots and the garage's foot, where the steel ball comes out and meets him over the right bat. A locked picture turns only if he would
+// leave it (found outranks the sign, ruling T130 r).
+const BATS = {
+  // where the lens stands and the place it looks at (balls), and its glass
+  stand: [MID, Y2 + 12.4, G2 + 7.5] as V3, look: [MID, Y2 + 8.2, G2] as V3, fov: 44
+}
+const batsStand = (): View => ({ eye: BATS.stand, at: BATS.look, fov: BATS.fov, open: 0 })
+const streetFires = (take: Take, n: number): View => {
+  const crack = at(take, 'slingCrack'), first = afterBlow(take, crack), second = afterBlow(take, at(take, 'wallTop2'))
+  if (n < first) return nearBy(take, n, crack, at(take, 'policeHit'))
+  const b = ball(take, n)
+  const both = n < second ? bothStand() : null
+  return keep({ ...(both ?? batsStand()), sharp: b }, b)
+}
 // (the far view below stands where the take has no name for the firehouse's mouth: the view then runs on through the hold)
-export const secondFall = (take: Take, n: number): View => (at(take, 'house') <= at(take, 'slam') ? (VIEW06_SIGN ? fallSign(take, n) : fallNear(take, n)) : fallFar(take, n))
+export const secondFall = (take: Take, n: number): View =>
+  VIEW06_BOTH && STREET_FIRES ? streetFires(take, n) : at(take, 'house') <= at(take, 'slam') ? (VIEW06_SIGN ? fallSign(take, n) : fallNear(take, n)) : fallFar(take, n)
 const fallFar = (take: Take, n: number): View => {
   const b = ball(take, n)
   const crack = crackFrame(take)

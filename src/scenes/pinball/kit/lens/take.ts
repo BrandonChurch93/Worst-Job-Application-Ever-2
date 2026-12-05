@@ -64,6 +64,14 @@ export const NAMES = {
   plungerBlow2: first('plungerBlow.2|launch.2|out'),
   sling12: first('sling1.2|out'),
   doorStrike2: first('doorStrike.2|out'),
+  // THE STREET THAT FIRES AT HIM (ruling T131 hw; a scratch take's names): the right slingshot's crack by its own name, his blow on the police's
+  // wall with the steel ball's start, the last blow on the top wall before he falls to the bats, and the meeting. A take without one answers
+  // with the scene's end, which no view of the Street reaches
+  slingCrack: first('slingCrack|out'),
+  policeHit: first('policeHit.0|out'),
+  steelOut: first('steelOut.1|out'),
+  wallTop2: first('wallTop.2|out'),
+  steelHit: first('steelHit.1|out'),
   sling1: first('sling1|shot1.3|s02'),
   doorStrike: first('doorStrike|sling1|shot1.3|s02'),
   doorTurn3: first('doorTurn3|doorThrow|shot2.1|s02'),
@@ -100,6 +108,8 @@ export const frameOf = (row: string): number => {
   const name = first(row)
   return has(name) ? at(name) : 0
 }
+// THE STREET FIRES: does the take lay his blow on the police's wall, the steel ball's start and the meeting (it names all five)?
+export const STREET_FIRES: boolean = has('slingCrack') && has('policeHit.0') && has('steelOut.1') && has('wallTop.2') && has('steelHit.1')
 // BACK TO START: does the take send him back to the cup and up the lane a second time (it names both leaps and the lane's second end)?
 export const BACK_TO_START: boolean = has('leap.1') && has('leap.2') && has('laneOut.2') && has('doorBack') && has('laneMouth') && has('plungerBlow.2') && has('doorStrike.2')
 // The cut back into the door's view on his second go. A CUT THAT CHANGES THE PLACE FALLS ON A SEEN BLOW (ruling T131 bu 3): where the take
