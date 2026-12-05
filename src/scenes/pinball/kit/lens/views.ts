@@ -2,7 +2,7 @@
 // frame. Places are in balls as src/table/layout.ts writes them; the numbers of each view stand in ONE table at its head, to be tuned on pictures.
 import { APRON_Y, MID, SPIRAL, SPIRAL_TOP, TIER_Y, floorZ, railOf, table } from '../../../../table/layout'
 import type { Take } from './take'
-import { BACK_TO_START, NAMES, STREET_FIRES, STREET_POST, afterBlow, door2Cut, houseCut, secondGo } from './take'
+import { BACK_TO_START, NAMES, STREET_FIRES, STREET_LAST_BLOWS, STREET_POST, afterBlow, door2Cut, houseCut, secondGo } from './take'
 import * as SWITCHES from '../../switches'
 import * as LATE from './late'
 import { add, aim, eased, len, mix, mix3, mixView, mul, seen, share, smooth, sub, unit, type V3, type View } from './math'
@@ -1085,6 +1085,8 @@ const BATS = {
   // and this share where the Street's end cuts away from this picture before the slingshot's blow: the board is then under the picture's
   // foot, and the steel ball is whole in the picture to its last frame
   liftCut: 20 / 540,
+  // with its own word: the share of its height the picture shows more along its foot by its last blow, the top edge held
+  foot: 30 / 540,
   // how many film pictures before the steel ball meets him the picture begins, where it is cut to out of the nearer picture
   lead: 3
 }
@@ -1105,8 +1107,20 @@ const endCuts = (take: Take): boolean => {
   const f = (LATE as unknown as StreetEnd).streetEndFrames?.(take)
   return !!f && streetEnd(take, f.first) !== null
 }
-const batsStand = (take: Take): View =>
-  ({ eye: BATS.stand, at: VIEW06_CUT_LATER || VIEW06_UNSEEN ? aim(BATS.stand, BATS.look, 0.5, 0.5 + (endCuts(take) ? BATS.liftCut : BATS.lift), BATS.fov) : BATS.look, fov: BATS.fov, open: 0 })
+// THE STEEL BALL WHOLE TO THE PICTURE'S LAST FRAME (scratch, its own switch `view06SteelWhole`, off, and only on a take that names the click
+// on the bat and the slingshot's blow after it, and only where the Street's end does not cut away before that blow). The steel ball rolls
+// down to the drain while he flies off to the slingshot, and on the slingshot's blow its round all but touches the picture's foot. On, the
+// glass opens so that the picture shows `foot` of its height more along its foot with its top edge held: eased from the first film picture
+// after the click to the frame before the slingshot's blow, so the lens stands on both blows; no cut moves. Off, the picture is as it was.
+export const VIEW06_STEEL_WHOLE: boolean = (SWITCHES as unknown as Record<string, unknown>).view06SteelWhole === true
+const batsStand = (take: Take, n: number): View => {
+  const lifted = VIEW06_CUT_LATER || VIEW06_UNSEEN
+  const cuts = endCuts(take)
+  const more = lifted && VIEW06_STEEL_WHOLE && STREET_LAST_BLOWS && !cuts ? BATS.foot * eased(n, afterBlow(take, at(take, 'click1')), at(take, 'slingHazard') - 1) : 0
+  if (more <= 0) return { eye: BATS.stand, at: lifted ? aim(BATS.stand, BATS.look, 0.5, 0.5 + (cuts ? BATS.liftCut : BATS.lift), BATS.fov) : BATS.look, fov: BATS.fov, open: 0 }
+  const fov = (Math.atan(Math.tan((BATS.fov * Math.PI) / 360) * (1 + more)) * 360) / Math.PI
+  return { eye: BATS.stand, at: aim(BATS.stand, BATS.look, 0.5, (0.5 + BATS.lift) / (1 + more), fov), fov, open: 0 }
+}
 // THE STEEL BALL IS WHOLE IN THE PICTURE OR NOT SEEN, NEVER HALF, AND NO CUT FALLS ON THE FIRST FILM PICTURES AFTER A BLOW (scratch, its
 // own switch `view06Unseen`, off, and only on a take that names the post under the police's sign and the two kicks after it). The ball
 // climbs the highway's rail out of any picture that holds both signs, and a ball crosses a picture's edge over more than one film
@@ -1172,16 +1186,23 @@ export const streetCuts = (take: Take): number[] => {
   const f = streetFrames(take)
   return f.unseen ? [f.first, f.post, f.bats] : [f.first, f.second]
 }
+// THE NEAR VIEW AS ONE STANDING PICTURE (scratch, its own switch `view06RideStands`, off, and only on a take whose Street fires). The
+// lens that goes with him off the Office keeps him on one spot while the Street swings round him at each blow, and its way leads through
+// the garage's frame. On, the lens stands in ONE place low over the Street's floor, south of the right slingshot, and looks north past
+// the highway's foot from the view's first frame to the cut into the picture with both signs: he comes down off the Office at the left,
+// lands, strikes the slingshot's post and the top wall, and moves in a picture that does not. No cut moves. Off, the near view is as it was.
+const RIDE_STANDS = { stand: [MID + 1.6, Y2 + 8.15, G2 + 1.4] as V3, look: [MID + 2.528, Y2 + 4.373, G2 + 0.795] as V3, fov: 40 }
+export const VIEW06_RIDE_STANDS: boolean = (SWITCHES as unknown as Record<string, unknown>).view06RideStands === true
 const streetFires = (take: Take, n: number): View => {
   const { unseen, first, second, post, bats } = streetFrames(take)
-  if (n < first) return nearBy(take, n, at(take, 'slingCrack'), at(take, 'policeHit'))
+  if (n < first) return VIEW06_RIDE_STANDS ? { eye: RIDE_STANDS.stand, at: RIDE_STANDS.look, fov: RIDE_STANDS.fov, open: 0, sharp: ball(take, n) } : nearBy(take, n, at(take, 'slingCrack'), at(take, 'policeHit'))
   const b = ball(take, n)
   if (unseen) {
     const both = n < post ? bothStand() : null
-    return keep({ ...(both ?? (n < bats ? nearerStand(take, n, post) : batsStand(take))), sharp: b }, b)
+    return keep({ ...(both ?? (n < bats ? nearerStand(take, n, post) : batsStand(take, n))), sharp: b }, b)
   }
   const both = n < second ? bothStand() : null
-  return keep({ ...(both ?? batsStand(take)), sharp: b }, b)
+  return keep({ ...(both ?? batsStand(take, n)), sharp: b }, b)
 }
 // (the far view below stands where the take has no name for the firehouse's mouth: the view then runs on through the hold)
 export const secondFall = (take: Take, n: number): View =>

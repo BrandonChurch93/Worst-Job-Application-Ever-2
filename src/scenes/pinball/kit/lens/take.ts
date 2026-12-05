@@ -88,6 +88,8 @@ export const NAMES = {
   signPost: first('signPost|out'),
   signKick: first('signKick|out'),
   signKick2: first('signKick.2|out'),
+  // (the slingshot's blow that ends the bats' picture; a take without it puts it at its end)
+  slingHazard: first('slingHazard|out'),
   sling1: first('sling1|shot1.3|s02'),
   doorStrike: first('doorStrike|sling1|shot1.3|s02'),
   doorTurn3: first('doorTurn3|doorThrow|shot2.1|s02'),
@@ -127,6 +129,8 @@ export const frameOf = (row: string): number => {
 // THE STREET FIRES: does the take lay his blow on the police's wall, the steel ball's start and the meeting (it names all five)?
 export const STREET_FIRES: boolean = has('slingCrack') && has('policeHit.0') && has('steelOut.1') && has('wallTop.2') && has('steelHit.1')
 export const STREET_POST: boolean = STREET_FIRES && has('signPost') && has('signKick') && has('signKick.2')
+// does the take name the last two blows of the bats' picture, the click on the bat and the slingshot's blow after it?
+export const STREET_LAST_BLOWS: boolean = STREET_FIRES && has('click1') && has('slingHazard')
 // BACK TO START: does the take send him back to the cup and up the lane a second time (it names both leaps and the lane's second end)?
 export const BACK_TO_START: boolean = has('leap.1') && has('leap.2') && has('laneOut.2') && has('doorBack') && has('laneMouth') && has('plungerBlow.2') && has('doorStrike.2')
 // The cut back into the door's view on his second go. A CUT THAT CHANGES THE PLACE FALLS ON A SEEN BLOW (ruling T131 bu 3): where the take
