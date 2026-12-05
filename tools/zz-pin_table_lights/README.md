@@ -114,3 +114,8 @@ Added at midday:
 | rng.sh | /tmp | | lays a kit, a switch file and a take, runs the range probe and writes the draw list's hash for every quarter frame; restores the tree |
 | dr16.sh, dr17.sh | /tmp | | draws on stand-ins: the Street's twelfth take with its path file; the eleventh lay with the effects' pair laid in; restore the tree |
 | clean-comments.py, cmp-code.mjs | /tmp | | the comment lines' cleaning for mend14, and the check that two kits compile to the same code once the comment lines are dropped |
+| table-lights.mend15.scratch.ts | /tmp/kit-m31.ts | cbf52671ee508cf301ce75cc431a6f15 | mend14 with the switch jackpotOnGoldStrike (the strobe from goldStrike to the pipe) and the flood of goldFloodBySteps held from the third catch on (see its top line); every switch off |
+| dr18.sh | /tmp | | as dr16.sh on a stand-in of the door's take with its path file; restores the tree |
+| door.sh, door2.sh, zz-door2.test.scratch.ts | /tmp, tests/ | | probes on the door's take: the names asked and not found, the list's hashes, and the levels of the gold light, the door, the windows, the hall's pool and the catch's flash by frame; restore the tree |
+| rng.sh | /tmp | | now also lays the door's take by the word door |
+| sheet-plate.py, sheet-flood.py | /tmp | | lay the tiles of the lowered dark blow on the plate and of the flood's steps, off beside on, into labelled sheets (the sheets themselves stay off the repo) |
