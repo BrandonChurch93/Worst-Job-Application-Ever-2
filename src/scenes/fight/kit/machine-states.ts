@@ -6,6 +6,7 @@ import { K, legIk } from '../../../boss/look1/pose'
 import { lookKit, pillOutline, plateAt, ringPlate } from '../../../boss/look1/kit'
 import type { Emitter } from '../../../real/types'
 import { GRID, at } from '../clock'
+import { PLAN, type Plan } from '../clock/now'
 
 export const LAMP = { greaves: 0, knees: 1, hull: 2, blades: 3, helm: 4 } as const
 
@@ -24,13 +25,30 @@ export interface MachineStates {
   tip?: readonly [fore: number, left: number]
   press?: number
   chips?: boolean
+  lidFlies?: boolean
   floor?: number
   seam?: number
+  struck?: number
+  tell?: { legs: readonly number[]; level: number }
 }
 
 export const CALM: MachineStates = { lamps: [1, 1, 1, 1, 1], eye: 1, core: 0.3, white: 0, glass: 0, guard: false, burst: -1, bores: [0, 0, 0], sag: 0, roar: 0 }
 
-export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 20, lean: 0.5, at: -0.32, colour: [0.1, 0.11, 0.11], dark: 0.3 } } as const
+export const LID_SHOWN = { on: true as boolean }
+export const LID = { over: 16, thick: 10, gap: 5, open: 1.75, side: -1, rim: 7, rimTall: 12, clear: 0.03, tint: [0.5, 0.72, 0.66], streak: { wide: 20, lean: 0.5, at: -0.32, colour: [0.1, 0.11, 0.11], dark: 0.3 } } as const
+export const LID_PARTS = {
+  pane: true as boolean,
+  rim: true as boolean,
+  streak: true as boolean,
+  glint: true as boolean
+}
+export const LID_PARTS_53 = {
+  pane: true as boolean,
+  rim: false as boolean,
+  streak: true as boolean,
+  glint: true as boolean
+}
+export const lidPartsOf = (plan: Plan): typeof LID_PARTS => (plan === 'plan53' ? LID_PARTS_53 : LID_PARTS)
 export const BURST = { lid: { up: 1500, pull: 1700, fore: -260, spin: [7, 4.5] }, wing: { out: 1150, up: 560, pull: 1500, spin: 5 }, guard: { fore: 1300, up: 420, pull: 1500, spin: 3 }, gone: 1.3 } as const
 export const BORE = { r: 27, ys: [-74, 0, 74], z: (HULL.top + HULL.belly) / 2, proud: 3, hot: [3.2, 2.2, 1.1], ring: 9 } as const
 export const ROARS = { part: 0.5, drop: 0.3, wing: 0.42, bow: 0.16 } as const
@@ -47,10 +65,42 @@ export const bareAt = (n: number): number => {
 export const PRESS = { deep: 7 } as const
 export const GLINT = { wide: 16, colour: [2.6, 2.8, 2.9], reach: 0.92 } as const
 export const LEAN = { on: false as boolean } as const
-export const DEATH = { on: true as boolean, from: '35.1', at: '53.3', over: 6 } as const
-export const darkOf = (burst: number): number => DEATH.on ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(DEATH.at) - at(DEATH.from))) / DEATH.over)) : 0
+export const DEATH = { on: true as boolean, strike: false as boolean, from: '35.1', at: '53.3', over: 6, late: { at: '53.4', lamps: [0, 6], eye: [6, 12], back: '54.1' } } as const
+const part = (k: number, a: number, b: number): number => Math.min(1, Math.max(0, (k - a) / (b - a)))
+const past = (burst: number, beat: string): number => burst * GRID.fps - (at(beat) - at(DEATH.from))
+const late = (burst: number, struck?: number): number => struck ?? past(burst, DEATH.late.at)
+export const darkOf = (burst: number, struck?: number): number => !DEATH.on ? 0 : DEATH.strike ? part(late(burst, struck), DEATH.late.lamps[0], DEATH.late.lamps[1]) : part(past(burst, DEATH.at), 0, DEATH.over)
+export const eyeDarkOf = (burst: number, struck?: number): number => DEATH.on && DEATH.strike ? part(late(burst, struck), DEATH.late.eye[0], DEATH.late.eye[1]) : 0
+export const cardsOf = (burst: number, struck?: number): number => {
+  if (!DEATH.on || !DEATH.strike) return 1
+  const k = late(burst, struck)
+  return k >= at(DEATH.late.back) - at(DEATH.late.at) ? 1 : 1 - part(k, DEATH.late.lamps[0], DEATH.late.lamps[1])
+}
+export const CARDS = [50, 52] as const
+export const FOLD = { on: false as boolean, blade: 0, up: 25, from: '53.3', over: 6, until: '54.1' } as const
+export const foldOf = (burst: number): number => {
+  if (!FOLD.on || past(burst, FOLD.until) >= 0) return 0
+  const k = part(past(burst, FOLD.from) + FOLD.over, 0, FOLD.over)
+  return FOLD.up * k * k * (3 - 2 * k)
+}
+export const TELL = { on: false as boolean, lamps: 2.6, eye: 1.8, notch: 4 } as const
+export const FORELEGS = [0, 1] as const
+export const LEFT_FORELEG = [0] as const
+export const told = <S extends Partial<MachineStates>>(s: S, legs: readonly number[], n: number, from: number, contact: number): S => {
+  if (!TELL.on || n < from || n >= contact) return s
+  const k = Math.min(1, (n - from) / Math.max(1, contact - 1 - from)), e = k * k * (3 - 2 * k)
+  return { ...s, eye: (s.eye ?? CALM.eye) * (1 + (TELL.eye - 1) * e), tell: { legs, level: 1 + (TELL.lamps - 1) * e } }
+}
+export const notched = <S extends Partial<MachineStates>>(s: S, legs: readonly number[], n: number, notches: readonly number[], contact: number): S => {
+  if (!TELL.on || notches.length === 0 || n < notches[0]! || n >= contact) return s
+  let e = 0
+  for (const from of notches) { const k = Math.min(1, Math.max(0, (n - from + 1) / TELL.notch)); e += (k * k * (3 - 2 * k)) / notches.length }
+  return { ...s, eye: (s.eye ?? CALM.eye) * (1 + (TELL.eye - 1) * e), tell: { legs, level: 1 + (TELL.lamps - 1) * e } }
+}
+export const LIFT = { reach: 0.8 } as const
 export const EYE_OUT = { on: true as boolean, line: false as boolean, from: '35.1', by: '51.3', over: 8 } as const
-export const shutOf = (burst: number): number => EYE_OUT.on ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(EYE_OUT.by) - at(EYE_OUT.from)) + EYE_OUT.over) / EYE_OUT.over)) : 0
+export const shutOf = (burst: number): number => EYE_OUT.on && !(DEATH.on && DEATH.strike) ? Math.min(1, Math.max(0, (burst * GRID.fps - (at(EYE_OUT.by) - at(EYE_OUT.from)) + EYE_OUT.over) / EYE_OUT.over)) : 0
+export const lineOf = (lids: number, eye: number, out: number): number => out > 0 ? lids : EYE_OUT.line ? Math.min(1, lids * Math.max(1, eye)) : 1
 export const WHITE = { ring: false as boolean, lamp: false as boolean, colour: [3.4, 3, 2.4], reach: 26, glow: { colour: [1, 0.48, 0.15] as [number, number, number], own: 1, power: 0.25, reach: 260, high: 6, sheen: 0 }, deck: 0.5 } as const
 
 type Basic = THREE.MeshBasicMaterial
@@ -77,6 +127,9 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const kneeRing = all.find((m) => m.geometry.type === 'TorusGeometry' && (m.geometry as THREE.TorusGeometry).parameters.radius === ARMOUR.kneeSeam.r)
   const knees = one('knee lamps', kneeRing)
   const greaves = one('greave lamps', all.find((m) => m.geometry.type === 'BoxGeometry' && isBasic(m.material) && under(m, /^(thigh|shin)\./)))
+  const own = (m: Basic): Basic => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c }
+  const legLamps = TELL.on ? all.filter((m) => m.material === greaves || m.material === knees).map((mesh) => { let leg = -1; for (let q: THREE.Object3D | null = mesh; q; q = q.parent) { const hit = /^(thigh|shin)\.(\d+)$/.exec(q.name); if (hit) { leg = Number(hit[2]); break } } return { mesh, leg, knee: mesh.material === knees } }) : []
+  const legGreave = TELL.on ? own(greaves) : null, legKnee = TELL.on ? own(knees) : null
   const hullSeams = all.filter((m) => boxed(m, ARMOUR.seam.long, ARMOUR.seam.wide))
   const hullLine = one('hull seam lamps', hullSeams[0])
   const helmEdges = all.filter((m) => boxed(m, ARMOUR.helm.edge.wide, ARMOUR.helm.edge.wide))
@@ -97,6 +150,11 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const halves = helmEdges.map((m) => m.parent!).filter((g, i, a) => a.indexOf(g) === i)
   if (halves.length !== 2) throw new Error('machine states: helm halves not found')
   const helm = halves[0]!.parent!
+  const crown = ARMOUR.helm.crown[FOLD.blade]!
+  const folded = halves.flatMap((h) => h.children).flatMap((h) => h.children).find((g) => Math.abs(g.position.x - crown.at[0]) < 1e-6 && Math.abs(g.position.y - crown.at[1]) < 1e-6 && Math.abs(g.position.z - crown.at[2]) < 1e-6)
+  if (!folded) throw new Error('machine states: the crown blade not found')
+  const hinge = new THREE.Vector3(0, 0, 1).cross(new THREE.Vector3(crown.aim[0], crown.aim[1], crown.aim[2])).normalize()
+  const fold = new THREE.Quaternion()
   const eyeGroup = helm.children.find((c) => c.children.some((s) => (s as THREE.Sprite).isSprite))
   if (!eyeGroup) throw new Error('machine states: eye not found')
   const pupil = one('pupil', eyeGroup.children[0] as THREE.Mesh)
@@ -133,11 +191,14 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   }
   const chips = object.getObjectByName('boss-look1-fx')?.children[1] as THREE.InstancedMesh | undefined
   if (!chips || !chips.isInstancedMesh) throw new Error('machine states: the old chips not found')
+  const cards = CARDS.map((order) => object.getObjectByName('boss-look1-fx')?.children.find((c) => (c as THREE.InstancedMesh).isInstancedMesh && c.renderOrder === order) as THREE.InstancedMesh | undefined)
+  if (cards.some((c) => !c)) throw new Error('machine states: the old glow and bar cards not found')
   const legs = [0, 1, 2, 3].map((i) => ({ upper: figure.getObjectByName(`thigh.${i}`), lower: figure.getObjectByName(`shin.${i}`), foot: figure.getObjectByName(`foot.${i}`) }))
   if (legs.some((l) => !l.upper || !l.lower || !l.foot)) throw new Error('machine states: legs not found')
 
   const outer = pillOutline(BTN.w + 2 * LID.over, BTN.h + 2 * LID.over, BTN.r + LID.over, 8)
   const lid = new THREE.Group()
+  lid.name = 'fight-machine-lid'
   const leaf = new THREE.Group()
   const clear = new THREE.MeshBasicMaterial({ color: new THREE.Color(...LID.tint), transparent: true, opacity: LID.clear, depthWrite: false })
   const pane = new THREE.Mesh(plateAt(outer, 0, LID.thick, 3), clear)
@@ -151,7 +212,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   pane.renderOrder = 60
   pane.userData.order = 60
   pane.castShadow = false
-  const frame = new THREE.Mesh(ringPlate(pillOutline(BTN.w + 2 * LID.over + 2, BTN.h + 2 * LID.over + 2, BTN.r + LID.over + 1, 8), pillOutline(BTN.w + 2 * (LID.over - LID.rim), BTN.h + 2 * (LID.over - LID.rim), BTN.r + LID.over - LID.rim, 8).reverse(), LID.thick + 2, 1), kit.glassEdge)
+  const frame = new THREE.Mesh(ringPlate(pillOutline(BTN.w + 2 * LID.over + 2, BTN.h + 2 * LID.over + 2, BTN.r + LID.over + 1, 8), pillOutline(BTN.w + 2 * (LID.over - LID.rim), BTN.h + 2 * (LID.over - LID.rim), BTN.r + LID.over - LID.rim, 8).reverse(), LID.rimTall, 1), kit.glassEdge)
   frame.position.z = -1
   frame.castShadow = false
   const glintMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
@@ -191,10 +252,11 @@ export function machineStates(object: THREE.Object3D): StatesOf {
   const faced = new THREE.Quaternion()
   const set = (s: MachineStates, light?: (e: Emitter) => void): void => {
     const live = kneeRing!.visible && figure.visible
-    const lives = 1 - darkOf(s.burst)
+    const lives = 1 - darkOf(s.burst, s.struck)
     const lampOf = (i: number): number => Math.max(0, s.lamps[i] ?? 1) * lives
-    const eye = Math.max(0, s.eye) * (1 - shutOf(s.burst))
-    streak.material.color.copy(streakRed).multiplyScalar(EYE_OUT.line ? 1 - shutOf(s.burst) : 1)
+    const out = eyeDarkOf(s.burst, s.struck), lids = (1 - shutOf(s.burst)) * (1 - out)
+    const eye = Math.max(0, s.eye) * lids
+    streak.material.color.copy(streakRed).multiplyScalar(lineOf(lids, s.eye, out))
     for (const m of hullSeams) m.scale.set(1, s.seam ?? 1, s.seam ?? 1)
     if (live) {
       greaves.color.multiplyScalar(lampOf(LAMP.greaves))
@@ -221,18 +283,38 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       const c = Math.max(0, s.core) * lives, base = Math.min(1, c / CALM.core)
       coreMat.color.setRGB(C.dim[0] * base + (C.white[0] - C.dim[0]) * c, C.dim[1] * base + (C.white[1] - C.dim[1]) * c, C.dim[2] * base + (C.white[2] - C.dim[2]) * c)
     }
+    if (legGreave && legKnee) {
+      const legs = s.tell ? s.tell.legs : [], level = s.tell ? Math.max(0, s.tell.level) : 1
+      legGreave.color.copy(greaves.color).multiplyScalar(level)
+      legKnee.color.copy(knees.color).multiplyScalar(level)
+      for (const l of legLamps) l.mesh.material = legs.includes(l.leg) ? (l.knee ? legKnee : legGreave) : l.knee ? knees : greaves
+    }
     if (s.chips !== true) chips.visible = false
+    const up = foldOf(s.burst)
+    if (up > 0) folded.quaternion.premultiply(fold.setFromAxisAngle(hinge, (-up * Math.PI) / 180))
+    const burn = cardsOf(s.burst, s.struck)
+    if (burn < 1) for (const c of cards) {
+      const a = c!.instanceColor
+      if (!a) continue
+      const v = a.array as Float32Array
+      for (let i = 0; i < c!.count * 3; i++) v[i] = v[i]! * burn
+      a.needsUpdate = true
+    }
     const t = s.burst
     const thrown = t >= 0
     const shown = figure.visible && body.visible && button.visible
-    lid.visible = shown && live && (!thrown || t < BURST.gone)
+    lid.visible = LID_SHOWN.on && shown && live && (!thrown || (s.lidFlies !== false && t < BURST.gone))
     lid.position.set(button.position.x, button.position.y + LID.side * (BTN.h / 2 + LID.over), button.position.z + BTN.tall + LID.gap)
     const shut = Math.min(1, Math.max(0, s.glass))
     lid.rotation.set(-LID.side * LID.open * (1 - shut), 0, 0)
     const flash = thrown ? 0 : Math.sin(Math.PI * shut)
     const lit = LID.streak.dark + (1 - LID.streak.dark) * Math.min(1, lampOf(LAMP.hull))
     streakMat.color.setRGB(LID.streak.colour[0] * lit, LID.streak.colour[1] * lit, LID.streak.colour[2] * lit)
-    glint.visible = flash > 0.01
+    const parts = lidPartsOf(PLAN)
+    pane.visible = parts.pane
+    frame.visible = parts.rim
+    shine.visible = parts.streak
+    glint.visible = parts.glint && flash > 0.01
     glint.position.x = (shut - 0.5) * (BTN.w + 2 * LID.over) * GLINT.reach
     glintMat.color.setRGB(GLINT.colour[0] * flash, GLINT.colour[1] * flash, GLINT.colour[2] * flash)
     const lampShare = WHITE.lamp ? WHITE.glow.own * Math.min(1, s.white) : 0
@@ -296,7 +378,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
       helm.position.set((px - spin.x) * tall, 0, (pz - spin.z) * tall)
     }
     const sag = live ? s.sag / K : 0, fore = (live ? ROARS.bow * s.roar : 0) + (s.tip?.[0] ?? 0), left = s.tip?.[1] ?? 0, tip = Math.hypot(fore, left)
-    if (figure.visible && (sag > 0 || tip > 0)) {
+    if (figure.visible && (sag !== 0 || tip > 0)) {
       stood.copy(body.position)
       faced.copy(body.quaternion).invert()
       body.position.z -= sag
@@ -308,6 +390,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
         const h = HIPS[i]!
         arm.copy(up.position).sub(stood).applyQuaternion(faced).applyQuaternion(body.quaternion).add(body.position)
         const hip: [number, number, number] = [arm.x, arm.y, arm.z]
+        if (sag < 0) { const wide = Math.hypot(hip[0] - foot.position.x, hip[1] - foot.position.y), reach = (LEG.a + LEG.b) * long * LIFT.reach; foot.position.z = Math.max(foot.position.z, hip[2] - Math.sqrt(Math.max(0, reach * reach - wide * wide))) }
         const ik = legIk(hip, [foot.position.x, foot.position.y, foot.position.z], (h[0] * h[1] > 0 ? 1 : -1) * LEG.lean, LEG.a * long, LEG.b * long)
         up.position.set(...hip)
         up.rotation.set(0, -ik.up, ik.yaw)
