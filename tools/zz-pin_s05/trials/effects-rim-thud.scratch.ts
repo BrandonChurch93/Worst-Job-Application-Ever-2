@@ -87,9 +87,11 @@ const reachOn = (): boolean => (switches as Record<string, unknown>)[REACH.word]
 // (the kit's calls take neither). In the rough pass's mark the tongues of his fire are no fatter than `slim` times their own breadth (the
 // rough pass draws fewer of them and fattens each), so the fire behind him is a tail narrower than his glass and not a cloud wider than
 // he. In the mark that cuts his fire away where it comes nearer the lens than he, the cut begins `far[0]` balls nearer the lens than his
-// middle and is whole at `far[1]`, so a tail that streams toward the lens is not cut to a stub half a ball behind him. Off: nothing is
-// written.
-const TAIL = { word: 'tailNoBroaderThanHe', slim: 1, far: [3, 8] as const, rough: 'kitfx.cheap', cut: 'kitfx.back' }
+// middle and is whole at `far[1]`, so a tail that streams toward the lens is not cut to a stub half a ball behind him. From the cut named
+// `after` on, a third mark is written too, the kit's mark of the one body of flame: its half width at his glass is at the most `half`
+// balls and its pieces stray at the most `stray` balls aside (a narrower body is a shorter tail there, so it is not capped lower).
+// Off: nothing is written.
+const TAIL = { word: 'tailNoBroaderThanHe', slim: 1, far: [3, 8] as const, after: EV.cutLow, half: 0.9, stray: 0.1, rough: 'kitfx.cheap', cut: 'kitfx.back', body: 'kitfx.body' }
 const tailOn = (): boolean => (switches as Record<string, unknown>)[TAIL.word] === true
 // HE IS FOUND ON THE SHORT HOP BETWEEN TWO WINGS, a trial behind a word of its own (`word`), off unless a scene's switch file sets it true,
 // and read only with the wings' light and the pale ball on, on a take that carries both of the names here: from the wing's catch named
@@ -474,11 +476,12 @@ export const draw: Draw = (a, out) => {
     kit.comet(out, { n, ball, ...rimFire(), was: tower ? down : was, ...(tower ? { long: reach / fire, near: [0, 0] as const } : {}), lit: has(HANDED.lit) ? n - at(HANDED.lit) : litAge(n), air: climb ? n - spanTake.frameOf(EV.blow) + 1 : b.st === 'air' ? n - spanTake.frameOf(!slung() && n >= spanTake.frameOf(EV.roof) ? EV.roof : EV.throw) : b.st === 'roll' && n < spanTake.frameOf(EV.throw) ? Math.max(0, flip) : 0, level: fire, ...(slung() && n >= spanTake.frameOf(EV.blow) && n < lastThrow() ? { long: SLING.tail } : {}), ...(tossOn() && warmOn() && kitStreak && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { warm: 1 } : {}), ...(skirtOff() && flown >= 0 && n < spanTake.frameOf(EV.blow) ? { skirt: 0 } : {}), ...(n >= spanTake.frameOf(EV.winLand) && n < ride ? { under: true, long: DOWN.long } : {}), ...(n >= ride ? { long: burnsOn ? Math.min(BURNS.long, clearOf) : PIPE.long, piece: PIPE.piece, near: [0, 0] as const } : {}) })
     // The crown burns at his fire's own level (the kit writes his fire anew on this call: one level for both).
     if (!tower) kit.crown(out, { n, ball, ...rimFire(), was, k: Math.min(1, b.speed / FULL), level: fire })
-    // The tail no broader than he (see TAIL): in the flight alone, written into the kit's two marks of this frame.
+    // The tail no broader than he (see TAIL): in the flight alone, written into the kit's own marks of this frame.
     if (tailOn() && !tower && flown >= 0 && n < spanTake.frameOf(EV.blow)) for (const it of out) {
       const v = (it as { v?: number[] }).v
       if (v && it.id === TAIL.rough && v.length > 5) v[5] = Math.min(v[5]!, TAIL.slim)
       if (v && it.id === TAIL.cut && v.length > 4) { v[3] = TAIL.far[0]; v[4] = TAIL.far[1] }
+      if (v && it.id === TAIL.body && v.length > 6 && has(TAIL.after) && n >= at(TAIL.after)) { v[2] = Math.min(v[2]!, TAIL.half); v[6] = Math.min(v[6]!, TAIL.stray) }
     }
     // His fire's root narrow where the rail holds him (see ROOT).
     if (rootOn(n)) for (const it of out) {
