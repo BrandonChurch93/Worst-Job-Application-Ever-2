@@ -22,6 +22,8 @@ type Panel = (row: Caption, at: At, out: DrawList) => void
 const wire = (KIT['./kit/wreck.ts'] as { wreckRoomIs?: (read: unknown) => void } | undefined)?.wreckRoomIs
 const made = (KIT['./kit/room.ts'] as { roomMade?: unknown } | undefined)?.roomMade
 if (wire && made) wire(made)
+// Where a line of words begins and ends on the second plan: the words' kit says (inside a carried run, the carried frame); without it, the plan's own frame.
+const lineAt = (KIT['./kit/words.ts'] as { lineFrame?: (name: string) => number } | undefined)?.lineFrame ?? plan53.at
 
 export const ID = 'fight'
 const cell = (span: Span | NewSpan, layer: Layer): Cell | undefined => CELLS[`./${span.folder}/${layer}.ts`]
@@ -100,7 +102,7 @@ const newFrameOf = (n: number): ReturnType<Scene['frameAt']> => {
   }
   const panel = KIT['./kit/words.ts']?.panel
   const words = cell(span, 'words')
-  if (panel && words) { for (const row of words.captions ?? []) if (n >= plan53.at(row.in) && n < plan53.at(row.out)) panel(row, at, list) }
+  if (panel && words) { for (const row of words.captions ?? []) if (n >= lineAt(row.in) && n < lineAt(row.out)) panel(row, at, list) }
   else if (panel && old) for (const row of cell(old.span, 'words')?.captions ?? []) if (old.frame >= frameAt(row.in) && old.frame < frameAt(row.out)) panel(row, old.at, list)
   const hero = cell(span, 'hero'), lens = cell(span, 'lens')
   const arrow = (hero ? hero.cursor?.(at) : old ? cell(old.span, 'hero')?.cursor?.(old.at) : null) ?? null
@@ -119,7 +121,7 @@ const newCues = (): SceneCue[] => [
   ...SPANS.flatMap((s) => (cell(s, 'cues')?.cues ?? []).flatMap((c) => { const f = carried(frameAt(c.at), 'cues'); return f === null ? [] : [{ frame: f, name: c.name, at: plan53.nameAt(f).name }] }))
 ].sort((a, b) => a.frame - b.frame)
 const newCaptions = (): SceneCaption[] => [
-  ...NEW_SPANS.flatMap((s) => (cell(s, 'words')?.captions ?? []).map((c) => ({ from: plan53.at(c.in), to: plan53.at(c.out), text: c.text }))),
+  ...NEW_SPANS.flatMap((s) => (cell(s, 'words')?.captions ?? []).map((c) => ({ from: lineAt(c.in), to: lineAt(c.out), text: c.text }))),
   ...SPANS.flatMap((s) => (cell(s, 'words')?.captions ?? []).flatMap((c) => {
     const from = carried(frameAt(c.in), 'words'), run = plan53.fromToday(frameAt(c.in)), last = plan53.fromToday(frameAt(c.out) - 1)
     if (from === null || !run) return []
