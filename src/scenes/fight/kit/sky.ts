@@ -45,6 +45,12 @@ export function carriedFrame(a: At): number {
   const there = plan53.today(a.scene)
   return there ? cut55.acted(Math.min(there.frame, cut55.GRID.frames - 1)) : -1
 }
+// The same asked with a frame alone, as the room asks: the sequence is the one the clock of the cut of 53 bars has that frame in.
+const carriedAt = (n: number): number => {
+  if (PLAN !== 'plan53') return -1
+  const seq = plan53.sequenceAt(n), there = plan53.today(n)
+  return seq && there && CARRIED.includes(seq.id) ? cut55.acted(Math.min(there.frame, cut55.GRID.frames - 1)) : -1
+}
 
 // The drift alone, on the frames of a new sequence that lie between a carried one and the nearest cut of the lens: there the drift runs on by the
 // clock of the carried frames beside it, so that its step lies on that cut and not inside a shot. Each: the sequence, and the places the stretch runs
@@ -121,7 +127,10 @@ export interface SkyState { storm: number; dark: number; flash: number; ring: nu
 const strikes = (n: number, w: (typeof SKY.whites)[number], r: Reader): { f: number; share: number }[] =>
   (w.bolt ?? [0]).map((_, i) => ({ f: r.since(n, r.name(w.at)) - Math.round(i * SKY.strike.again * r.fps), share: w.bolt ? SKY.strike.share[i] ?? 0 : 1 }))
 
-export function skyAt(n: number, r: Reader = OWN): SkyState {
+// THE TALE OF A FRAME. Asked with a frame alone it is told for the cut that plays: on a frame of a carried sequence it is the 55-bar cut's tale of the
+// frame carried there, every figure of it, and on any other frame the tale by the clock that plays.
+export function skyAt(n: number, r?: Reader): SkyState {
+  if (!r) { const there = carriedAt(n); return there < 0 ? skyAt(n, OWN) : skyAt(there, OLD) }
   const ramp = (f: number, from: string, until: string): number => r.ramp(f, r.name(from), r.name(until))
   const storm = ramp(n, SKY.comes[0], SKY.comes[1])
   const knots = SKY.dusk.map(([at, v]) => [at, Math.max(v, SKY.least)] as const)

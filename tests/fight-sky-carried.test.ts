@@ -15,6 +15,8 @@ const md5 = (s: string): string => createHash('md5').update(s).digest('hex')
 const CARRIED = [['n1', 114, 456], ['n3', 1829, 2742], ['n5', 4229, 4685], ['n6', 4686, 5600]] as const
 const LOW = 5, DRIFT = 4
 const LENT = [['n2', 1714, 1828], ['n4', 2743, 2799]] as const
+const WHOLE = [[0, 456], [1829, 2742], [4229, 5600]] as const, OTHER = [[457, 1828], [2743, 4228]] as const
+const FIGURES = ['storm', 'dark', 'flash', 'ring', 'seconds', 'stroke', 'x', 'y', 'heavy', 'hard'] as const
 
 describe('the fight sky on frames carried from the 55-bar cut', () => {
   it('as committed plays the 55-bar cut with every figure of its shape equal by hash to what it was, and no frame is read as carried', async () => {
@@ -89,5 +91,33 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
     for (let n = 1715; n <= 2799; n++) expect(step(n), `frame ${n}`).toBe(1)
     for (const n of [115, 456, 457, 1713, 2801, 4229, 4686, 5142, 5144, 5599]) expect(step(n), `frame ${n}`).toBe(1)
     expect(step(5600)).toBe(0)
+  })
+
+  it('on the cut of 53 bars tells, asked with a frame alone, the 55-bar cut\'s tale of the same frame on every carried frame, figure for figure, and on every other frame its own tale as it was, by hash', async () => {
+    const a = await load('cut55'), b = await load('plan53')
+    const { today, acted, sequenceAt } = b.now.plan53, end = a.now.cut55.GRID.frames - 1
+    let told = 0
+    for (const [first, last] of WHOLE) {
+      for (let i = first; i <= last; i++) {
+        for (const n of [i, i + 0.375]) {
+          const t = today(n)
+          expect(t, `frame ${n}`).not.toBeNull()
+          expect(['n1', 'n3', 'n5', 'n6'], `frame ${n}`).toContain(sequenceAt(n)?.id)
+          expect(acted(n), `frame ${n}`).toBe(n)
+          const x = b.sky.skyAt(n), y = a.sky.skyAt(a.now.cut55.acted(Math.min(t!.frame, end)))
+          expect(Object.keys(x).sort(), `frame ${n}`).toEqual([...FIGURES].sort())
+          for (const k of FIGURES) expect(x[k], `${k} on ${n}`).toBe(y[k])
+          told++
+        }
+      }
+    }
+    expect(told).toBe(2 * (457 + 914 + 1372))
+    expect(today(5600)!.frame).toBe(end + 1)
+    const last = a.sky.skyAt(end), past = a.sky.skyAt(end + 1)
+    for (const k of FIGURES) if (k !== 'seconds') expect(past[k], k).toBe(last[k])
+    const rows: string[] = []
+    for (const [first, last] of OTHER) for (let n = first; n <= last; n++) rows.push(JSON.stringify([n, b.sky.skyAt(n), b.sky.skyAt(n + 0.375)]))
+    expect(rows.length).toBe(2858)
+    expect(md5(rows.join('\n'))).toBe('80c2f0f6c11212d13814430e99bd0c4d')
   })
 })
