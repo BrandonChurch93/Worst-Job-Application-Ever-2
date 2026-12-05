@@ -43,6 +43,16 @@ const WIDE = 960, HIGH = 540
 const TURN = 40
 // The most his tip may move from one frame held still to the next: the chord between the two tips, each of length 1, as one fixed eye seats him.
 const STILL = 0.25
+// THE OPEN FAULTS OF HIS SPEED AND OF THE TAKE'S CLOCK ON THE STREET, each list at its length: a list here can only shrink.
+// SLOW: the frames he runs under 8 of 10, from the top wall's frame to the frame before the steel ball's blow.
+// STOOD: the frames whose true seconds do not grow, the two frames after each of the two blows that stop the clock.
+// OFF_PACE: the frames the clock does not run at the true pace: the four it stands on and the frames the take eases into four named contacts.
+const OPEN = { slow: 18, stood: 4, offPace: 21 }
+// The frames the take eases so that a contact falls on a frame the film shows, each run by the contact it leads into: how many frames
+// it is, and how many frames at the true pace lie between it and the contact. No frame is typed: each is a length from a name.
+const EASED: readonly { into: 'signPost' | 'signKick' | 'land' | 'steel'; frames: number; run: number }[] = [
+  { into: 'signPost', frames: 2, run: 1 }, { into: 'signKick', frames: 10, run: 1 }, { into: 'land', frames: 1, run: 1 }, { into: 'steel', frames: 4, run: 0 }
+]
 // THE CALLS WITHOUT A CUE ON THE STREET, each by its sound and the name it hangs on. The firehouse's and Student Loans' names lie outside the
 // sequence on such a take, so nothing of them sounds here. His fire's two sounds and his roll hang on the firehouse's kick as well: on the
 // Street he burns from the steel ball's blow, and no sound of this list is called for that. Each call named here is asked to be STILL
@@ -170,6 +180,12 @@ describe.runIf(onStreet)('pinball scene, sequence 3 on the Street: the take has 
     expect(leaps).toEqual([...new Set(named)].sort((a, b) => a - b))
     for (const n of leaps) { expect(n % 2, `cut on ${n}: the film shows the even frames`).toBe(0); expect(contacts(), `cut on ${n}`).not.toContain(n) }
   })
+  // The names this sequence may ask of the take are these and no other: a name added to the table or taken from it fails here until this
+  // list is changed with it.
+  it('THE TABLE OF NAMES HOLDS EXACTLY ITS NAMES, eighteen, and no other', () => {
+    const names = ['cutIn', 'slam', 'thump1', 'thump2', 'thump3', 'bounce1', 'bounce2', 'bounce3', 'squeeze', 'kick', 'cut2', 'loans', 'sling', 'wall', 'land', 'click', 'bank', 'out']
+    expect(Object.keys(EVENTS).sort()).toEqual([...names].sort())
+  })
   it('every name of the table of names is in the take; the house\'s names lie outside the sequence; the Street\'s fall in order', () => {
     expect(Object.values(EVENTS).every((name) => has(name))).toBe(true)
     for (const e of ['slam', 'thump1', 'thump2', 'squeeze', 'kick', 'loans'] as const) expect(inside(at(e)), e).toBe(false)
@@ -185,23 +201,49 @@ describe.runIf(onStreet)('pinball scene, sequence 3 on the Street: the take has 
       else expect(contacts().some((f) => n >= f && n < f + 4), `frame ${n}: the clock stands`).toBe(true)
     }
   })
-  it('HE KEEPS HIS SPEED: 8 of 10 or more in true balls a second but where the top wall has struck him (6 of 10 until the steel ball strikes him) and on the bat that sags under him (about 5); he loses speed only on a named contact', () => {
+  // HIS SPEED. The bound is 8 of 10 of his full speed, and about 5 on the bat that sags under him. THE OPEN FAULTS are the frames from the
+  // top wall's frame to the frame before the steel ball's blow: the wall takes his speed and he has it back only from that blow. Each of
+  // them is asked to be STILL under the bound, and to keep 6 of 10 or more; the list is asked to be no longer than it is.
+  it('HE KEEPS HIS SPEED: never under 8 of 10 in true balls a second but on the bat that sags under him, where he keeps about 5, and on 18 named frames, the open faults: from the top wall\'s frame to the frame before the steel ball\'s blow, where he keeps 6 of 10 or more; he loses speed only on a named contact', () => {
     const full = 36
+    const open = frames.filter((n) => n >= at('wall') && n < steel()!)
+    expect(open.length).toBeLessThanOrEqual(OPEN.slow)
     for (const n of frames) {
-      const least = n >= at('land') && n < at('click') ? 0.45 : n >= at('wall') && n < steel()! ? 0.6 : 0.79
-      expect(ballAt(n).speed, `frame ${n}`).toBeGreaterThanOrEqual(least * full)
+      if (open.includes(n)) {
+        expect(ballAt(n).speed, `frame ${n}: an open fault, struck from the list when cured`).toBeLessThan(0.79 * full)
+        expect(ballAt(n).speed, `frame ${n}`).toBeGreaterThanOrEqual(0.6 * full)
+      } else expect(ballAt(n).speed, `frame ${n}`).toBeGreaterThanOrEqual((n >= at('land') && n < at('click') ? 0.45 : 0.79) * full)
     }
     // A fall of his speed from one frame to the next by more than half a ball a second has a cause the take names on that frame or the one before.
     const causes = [...contacts(), at('land')]
     for (const n of frames.slice(1)) if (ballAt(n - 1).speed - ballAt(n).speed > 0.5) expect(causes.some((f) => f === n || f === n - 1), `frame ${n}`).toBe(true)
   })
-  it('the take\'s true seconds never run back and stand only where its clock stands; no cell names a slowing; the clock eases to three quarters of the true pace and no slower', () => {
+  // THE TAKE'S CLOCK. The bounds are: the true seconds only grow, and he runs at the true pace. THE OPEN FAULTS, by the take's names: the
+  // clock stands on the first Street blow's frame and on the steel ball's blow's, and on the frame after each, so the seconds do not grow
+  // on the two frames after each of those blows; and the take eases the frames that run up to four named contacts. Each open frame is
+  // asked to be STILL a fault, and each list to be no longer than it is.
+  it('THE TAKE\'S TRUE SECONDS ONLY GROW but on four named frames, the open faults: the two frames after the first Street blow and after the steel ball\'s blow; no cell names a slowing; HE RUNS AT THE TRUE PACE but on 21 named frames, the open faults: the four the clock stands on and the frames the take eases into the sign post, the sign\'s kick, his landing and the steel ball\'s blow; no pace under three quarters', () => {
     expect(Object.keys(EVENTS).some((e) => e.startsWith('slow'))).toBe(false)
+    const stops = [blows()[0]!.n, steel()!]
+    const stood = stops.flatMap((f) => [f + 1, f + 2])
+    expect(new Set(stood).size).toBe(stood.length)
+    expect(stood.length).toBeLessThanOrEqual(OPEN.stood)
     for (const n of frames.slice(1)) {
-      if (rateAt(n - 1) === 0) expect(timeAt(n), `frame ${n}`).toBe(timeAt(n - 1))
+      if (stood.includes(n)) expect(timeAt(n), `frame ${n}: an open fault, struck from the list when cured`).toBe(timeAt(n - 1))
       else expect(timeAt(n), `frame ${n}`).toBeGreaterThan(timeAt(n - 1))
+      expect(rateAt(n - 1) === 0, `frame ${n}: the seconds stand only where the clock stands`).toBe(stood.includes(n))
     }
-    if (!has('slowBegin')) for (const n of frames) if (rateAt(n) !== 0) { expect(rateAt(n), `frame ${n}`).toBeGreaterThanOrEqual(0.75); expect(rateAt(n), `frame ${n}`).toBeLessThanOrEqual(1.05) }
+    const contact = { signPost: has('signPost') ? takeAt('signPost') : -1, signKick: has('signKick') ? takeAt('signKick') : -1, land: at('land'), steel: steel()! }
+    for (const e of EASED) expect(inside(contact[e.into]), `${e.into}: a contact of the sequence`).toBe(true)
+    const eased = EASED.flatMap((e) => Array.from({ length: e.frames }, (_, i) => contact[e.into] - e.run - e.frames + i))
+    const offPace = [...stops.flatMap((f) => [f, f + 1]), ...eased]
+    expect(new Set(offPace).size).toBe(offPace.length)
+    expect(offPace.length).toBeLessThanOrEqual(OPEN.offPace)
+    if (!has('slowBegin')) for (const n of frames) {
+      if (offPace.includes(n)) expect(rateAt(n), `frame ${n}: an open fault, struck from the list when cured`).not.toBe(1)
+      else expect(rateAt(n), `frame ${n}`).toBe(1)
+      if (rateAt(n) !== 0) { expect(rateAt(n), `frame ${n}`).toBeGreaterThanOrEqual(0.75); expect(rateAt(n), `frame ${n}`).toBeLessThanOrEqual(1.05) }
+    }
   })
 })
 
