@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import * as cut55 from '../src/scenes/fight/clock'
 import { at, today } from '../src/scenes/fight/clock/plan53'
-import { EVEN_ARC, EVEN_OVER_TOP, type EvenTrials, EVEN_BLOWS, EVEN_BROW, EVEN_CONTACTS, EVEN_CREST, EVEN_GLASS, EVEN_HOLDS, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenLidOn, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, heroEvenRim, evenTopFace, evenHelmOn, EVEN_OWN_HELM, EVEN_ARM_MOST, EVEN_OPEN_MOST, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
+import { EVEN_ARC, EVEN_FISTS, EVEN_OVER_TOP, type EvenTrials, EVEN_BLOWS, EVEN_BROW, EVEN_CONTACTS, EVEN_CREST, EVEN_GLASS, EVEN_HOLDS, EVEN_LEAP, EVEN_OWN_BARREL, EVEN_OWN_HULL, EVEN_OWN_SOLE, EVEN_SPAN, EVEN_TAKEN, evenBarrel, evenBarrelOn, evenBarrelStandIn, evenCannon, evenFalls, evenLidOn, evenFallsStandIn, EVEN_OWN_TABLE, evenHull, evenSole, evenSoleStandIn, heroEvenRim, evenTopFace, evenHelmOn, EVEN_OWN_HELM, EVEN_ARM_MOST, EVEN_OPEN_MOST, evenStand, evenStandIn, heroEvenAt, heroEvenGlow, heroEvenLimb, heroEvenPoints, heroEvenShots, heroEvenSpot } from '../src/scenes/fight/kit/fight-hero-even'
 import { heroAt } from '../src/scenes/fight/kit/fight-hero-keys'
 import { LENGTH, SCALE, onPage } from '../src/scenes/fight/kit/fight-moves'
 import { POSES, STAND, jawOf, reachOf, shoulderOf, type StandPose } from '../src/cursor/stand/rig'
@@ -259,6 +259,42 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     prints.push(['THE ARC, its switch on (plan53; his middle\'s height and whole step on each frame from the let-go to the first fist, pixels)',
       `  the top on ${top}, ${high(top).toFixed(1)} up (${(high(top) - high(lets)).toFixed(1)} over the let-go); the deepest any point of him lies under the helm's skin ${deepest === -Infinity ? 'none read' : deepest.toFixed(1)}; his fist from its point two frames and one frame before the beat ${gap(lands - 2).toFixed(1)}, ${gap(lands - 1).toFixed(1)}`,
       `  ${Array.from({ length: lands - lets + 1 }, (_, j) => `${lets + j} ${high(lets + j).toFixed(1)} ${step(lets + j).toFixed(2)}`).join(', ')}`, ''].join('\n'))
+  })
+
+  it('the fists\' switch touches its own frames alone: off, asked by name or not asked, he is the same on every frame; on, with the arc or without it, the eleven frames before the second fist and the eleven before the third are another and every other frame the same; then each of those two fists comes from a third further back than the one before and a pixel more, each step in longer than the one before', () => {
+    expect(EVEN_FISTS).toEqual({ from: at('29.3+'), to: at('29.4+') })
+    for (let n = at('21.1'); n < at('35.1'); n++) expect(heroEvenAt(n, false, false, false, false, { fists: false }), `frame ${n}`).toEqual(heroEvenAt(n))
+    const ways = [at('29.4'), at('29.4+')].flatMap((c) => Array.from({ length: 11 }, (_, j) => c - 11 + j)), lines: string[] = []
+    for (const [name, off, on] of [['the fists alone', {}, { fists: true }], ['the arc and the fists', { arc: true }, { arc: true, fists: true }]] as const) {
+      const other: number[] = []
+      for (let n = at('21.1'); n < at('35.1'); n++) if (JSON.stringify(heroEvenAt(n, false, false, false, false, on)) !== JSON.stringify(heroEvenAt(n, false, false, false, false, off))) other.push(n)
+      expect(other, name).toEqual(ways)
+      // the pull of the hose and its capped form are read on these frames as on any other: his place is the same with them
+      for (const n of ways) for (const [pulled, capped] of [[true, false], [false, true]] as const) { const a = heroEvenAt(n, false, false, pulled, capped, on)!.pose, b = heroEvenAt(n, false, false, false, false, on)!.pose; expect([a.x, a.y, a.ground, a.hip, a.lean], `frame ${n}`).toEqual([b.x, b.y, b.ground, b.hip, b.lean]) }
+      const mid = (n: number): P3 => p3(heroEvenPoints(n, false, on)!.middle), far = (a: P3, b: P3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+      const place = (n: number): P3 => { const s = heroEvenSpot(n, false, false, on)!; return [s.x, s.y, s.z] }
+      const lunges = (['29.3+', '29.4', '29.4+'] as const).map((beat) => { const c = at(beat), steps = [5, 4, 3, 2, 1, 0].map((j) => far(mid(c - j), mid(c - j - 1))); return { beat, c, long: far(mid(c), mid(c - 6)), steps, peak: Math.max(...steps) } })
+      for (const [i, l] of lunges.entries()) {
+        if (i === 0) continue
+        // with the arc on the draw-backs are fitted to the first fist as the machine's own helm gives it: with the stand-in helm that fist is longer
+        // and quicker, and the second fist's two lines are not read
+        if (on.arc !== true || EVEN_OWN_HULL || i > 1) {
+          expect(l.long, `${name} ${l.beat}`).toBeGreaterThanOrEqual((lunges[i - 1]!.long * 4) / 3 + 1)
+          expect(l.peak, `${name} ${l.beat}`).toBeGreaterThanOrEqual((lunges[i - 1]!.peak * 4) / 3)
+        }
+        for (let j = 1; j < 6; j++) expect(l.steps[j]!, `${name} ${l.beat} step ${j}`).toBeGreaterThan(l.steps[j - 1]!)
+        // the contact before is held two frames, and he is on his way back on the frame after
+        for (const n of [lunges[i - 1]!.c + 1, lunges[i - 1]!.c + 2]) expect(far(mid(n), mid(n - 1)), `${name} frame ${n}`).toBeLessThan(0.5)
+        expect(far(mid(lunges[i - 1]!.c + 3), mid(lunges[i - 1]!.c + 2)), name).toBeGreaterThan(15)
+      }
+      // one track: no step of his spot as long as 43; his length is the kit's
+      let longest = 0
+      for (let n = EVEN_FISTS.from + 1; n <= EVEN_FISTS.to; n++) { longest = Math.max(longest, far(place(n), place(n - 1))); const q = heroEvenAt(n, false, false, false, false, on)!.pose; expect(q.stretch, `frame ${n}`).toBeGreaterThanOrEqual(0.88); expect(q.stretch, `frame ${n}`).toBeLessThanOrEqual(1.08) }
+      expect(longest, name).toBeLessThan(43)
+      if (on.arc === true && !EVEN_OWN_HULL) lines.push(`  NOT READ with the stand-in helm: the second fist a third longer and quicker than the arc's first (long ${lunges[1]!.long.toFixed(1)} against ${((lunges[0]!.long * 4) / 3 + 1).toFixed(1)} asked, longest step ${lunges[1]!.peak.toFixed(1)} against ${((lunges[0]!.peak * 4) / 3).toFixed(1)})`)
+      lines.push(`  ${name}: ${lunges.map((l) => `${l.beat} (${l.c}) long ${l.long.toFixed(1)}, steps in ${l.steps.map((v) => v.toFixed(1)).join(' ')}`).join('; ')}; the longest step of his spot ${longest.toFixed(1)}`)
+    }
+    prints.push(['THE FISTS FROM FURTHER BACK, their switch on (plan53; his middle from six frames before each contact to the contact and its six steps in, pixels)', ...lines, ''].join('\n'))
   })
 
   it('he jumps back off the helm from the third fist: gone on the frame after the contact, that frame his longest, in the air nine frames, then a slide on his shoes', () => {
