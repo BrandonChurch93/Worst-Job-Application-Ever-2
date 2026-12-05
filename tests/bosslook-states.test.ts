@@ -179,6 +179,40 @@ describe('the machine of the fight scene: states kit, s1 and s5', () => {
     poses.forEach((more, k) => { const got = read(more); expect(got.shown).toEqual(whole[k]!.shown); expect(got.all).toBe(whole[k]!.all) })
   })
 
+  it('a stance can ask that the lid thrown off by the burst is not shown: asked, the lid is hidden from the first frame of the burst and every other part stands as it did; not asked, or with no burst, nothing differs', () => {
+    const m = make()
+    const a = falseWin(at('33.1'))
+    const lid = m.look.object.getObjectByName('fight-machine-lid')!
+    const read = (more: object, hide = false): { lid: boolean; all: string } => {
+      stand(m, a.stand, { ...a.states, ...more })
+      const shown = lid.visible
+      if (hide) lid.visible = false
+      const all = sums(m.look.object)
+      lid.visible = shown
+      return { lid: shown, all }
+    }
+    for (const guard of [false, true]) for (const glass of [0, 0.5, 1]) {
+      for (const burst of [-1, 0, 1 / 60, 0.5, 1.2]) {
+        const was = read({ glass, burst, guard })
+        expect(was.lid).toBe(true)
+        expect(read({ glass, burst, guard, lidFlies: true })).toEqual(was)
+        const got = read({ glass, burst, guard, lidFlies: false })
+        if (burst < 0) expect(got).toEqual(was)
+        else {
+          expect(got.lid).toBe(false)
+          expect(got.all).toBe(read({ glass, burst, guard }, true).all)
+          expect(got.all).not.toBe(was.all)
+        }
+      }
+      for (const burst of [1.3, 2, 20]) {
+        const was = read({ glass, burst, guard })
+        expect(was.lid).toBe(false)
+        expect(read({ glass, burst, guard, lidFlies: false })).toEqual(was)
+      }
+    }
+    m.look.dispose()
+  })
+
   it('the rim round the shut glass stands low: a sight ten degrees over the plate, from any side, reaches every edge of the letters past it; the pane keeps its top, the rim ends under it', () => {
     const m = make()
     const a = falseWin(at('33.1'))

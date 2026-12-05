@@ -24,6 +24,7 @@ export interface MachineStates {
   tip?: readonly [fore: number, left: number]
   press?: number
   chips?: boolean
+  lidFlies?: boolean
   floor?: number
   seam?: number
   struck?: number
@@ -294,7 +295,7 @@ export function machineStates(object: THREE.Object3D): StatesOf {
     const t = s.burst
     const thrown = t >= 0
     const shown = figure.visible && body.visible && button.visible
-    lid.visible = LID_SHOWN.on && shown && live && (!thrown || t < BURST.gone)
+    lid.visible = LID_SHOWN.on && shown && live && (!thrown || (s.lidFlies !== false && t < BURST.gone))
     lid.position.set(button.position.x, button.position.y + LID.side * (BTN.h / 2 + LID.over), button.position.z + BTN.tall + LID.gap)
     const shut = Math.min(1, Math.max(0, s.glass))
     lid.rotation.set(-LID.side * LID.open * (1 - shut), 0, 0)
