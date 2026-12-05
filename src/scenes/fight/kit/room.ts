@@ -117,6 +117,10 @@ export interface Room {
   // faded or the room is not posed). For the wreck's layer:
   // its layer may leave a FALLEN pillar's stump out of a lens's way by this record. The room itself draws nothing new by it. Read, never written.
   faded: Readonly<Record<string, number>> | null
+  // The share of its colour and of its mirror the standing metal keeps as last posed: 1 seen from straight above, down to 0.4 for a lens along the
+  // floor (1 when the room is not posed). For the wreck's layer, so a fallen pillar's bodies can stand in the same shade as the whole ones beside
+  // them. Read, never written.
+  lit: number
   pose(state: RoomState, light?: RoomLight): void
   dispose(): void
 }
@@ -146,6 +150,21 @@ const REST: RoomGun = { aim: 0 }
 // seams' bed. `wide`, `high`: its size about the page's middle: the page's own, so nothing of it lies under the apron or shows past the floor's edge.
 // `crust`: its colour, a dark brown: MEASURED (film 12832 beside 12833 on the join with the lens's roll laid) the
 // gaps stood at about (79,65,56) and (89,66,47) where the first fixed frame has (43,33,31) and (47,37,33), so the first PICK (0.58, 0.3, 0.14) was cut until the gaps stood near the fixed frame's.
+// A trial, off unless asked: the crust goes down to lie `under` below the deepest rim of a tipped slab on the frames where a rim goes deeper than the
+// crust's own place, so no slab's top is ever under it. Off, and on every frame where no rim is that deep, the crust lies where it always lay. Frames
+// with lava laid and the cut of 55 bars are left out.
+export const ROOM_CRUST = { on: false as boolean, under: 1 }
+const rimPoint = new THREE.Vector3(), rimMatrix = new THREE.Matrix4()
+// How deep the crust lies under the slabs as posed (a plain function of what it is given).
+export function roomCrustDepth(slabs: RoomState['slabs'], lava: number | null | undefined, on: boolean = ROOM_CRUST.on): number {
+  if (!on || !NEW || lava != null || !slabs) return BED.z
+  let low = 0
+  SLABS.forEach((slab, i) => {
+    roomSlabMatrix(i, slabs[i], rimMatrix)
+    for (const q of slab.outline) low = Math.min(low, rimPoint.set(q.x - 960, 540 - q.y, 0).applyMatrix4(rimMatrix).z)
+  })
+  return Math.min(BED.z, low - ROOM_CRUST.under)
+}
 const BED = { banked: 0.985, z: -ARENA.seamDepth - 1, wide: PAGE.w, high: PAGE.h, crust: [0.13, 0.065, 0.04] } as const
 
 export function* roomSteps(seed: number = config.seed): Steps<Room> {
@@ -518,6 +537,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     const stood = s.rise ?? t
     root.visible = t >= 0
     room.faded = root.visible && s.fade && Object.keys(s.fade).length ? s.fade : null
+    room.lit = 1
     if (!root.visible) return
     const down = new Set(s.down ?? [])
     const faded = s.fade ?? null
@@ -532,6 +552,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
       } else g.matrixAutoUpdate = true
     }
     const lit = 1 - 0.6 * clamp(s.shade ?? 0)
+    room.lit = lit
     kit.standing.color.copy(metal.colour).multiplyScalar(lit)
     kit.standing.envMapIntensity = metal.mirrored * lit
 
@@ -618,6 +639,8 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
         g.matrix.copy(by[i]!)
         g.matrixWorldNeedsUpdate = true
       })
+      const bedZ = roomCrustDepth(s.slabs, s.lava)
+      crust.position.set(ARENA.leanX * bedZ, ARENA.lean * bedZ, bedZ)
       // The ground's own riders were set at rest by the bodies: carry them on.
       for (const r of ground.slabs.riders) {
         r.object.matrix.premultiply(by[r.slab]!)
@@ -791,6 +814,7 @@ export function* roomSteps(seed: number = config.seed): Steps<Room> {
     wounds: ground.wounds,
     slabs: by,
     faded: null,
+    lit: 1,
     pose,
     dispose(): void {
       ground.dispose()
@@ -1025,12 +1049,13 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // foot stands in the hole until it lifts on 10.4.
   { name: 'slam', on: true, at: '10.2+', after: -1, x: 1000, y: 612, deep: 22, turn: 0.5, holds: '10.4', back: '11.1' },
   // Knock 2, the three rockets, a beat apart: the first drives him flat where he stands on 11.2, the second takes him on 11.3 where the first left him, at (914,584.5), and knocks him
-  // along (rocks and dust only, `deep` 0). The third takes him in the air on 11.4, carries him three frames and goes into the floor at (731,410): the
-  // room answers there, on that frame (`after` counts frames from the row's cue). Both places lie on the middle slab and no old wound is spent: a small
+  // along (rocks and dust only, `deep` 0). The third meets him in the air on 11.4 over (788,510) and bursts there: the
+  // room answers under the burst on that frame. Both places lie on the middle slab and no old wound is spent: a small
   // dip each, rocks, dust. The light that dies there is the wreck helper's; the room puts no ring and no light on the floor.
   { name: 'burst one', on: true, at: '11.2', x: 920, y: 585, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   { name: 'burst two', on: true, at: '11.3', x: 914, y: 584.5, deep: 0, turn: 0, holds: '11.3+', back: '11.4', blow: { dust: { reach: 120 }, rocks: { count: 5, large: { count: 0, size: [28, 38] } } } },
-  { name: 'burst three', on: true, at: '11.4', after: 3, x: 731, y: 410, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
+  { name: 'he lands flat after the throw', on: true, at: '11.4+', after: 9, x: 749, y: 450, deep: 0, turn: 0, holds: '11.4+', back: '11.4+', blow: { dust: { reach: 80 }, rocks: false } },
+  { name: 'burst three', on: true, at: '11.4', x: 788, y: 510, deep: 7, turn: 0.5, holds: '11.4+', back: '12.1', blow: { rocks: { count: 6 } } },
   // Knock 3, the pin (the same mend): he is held against pillar 1 on the beam's head from 13.1+ and each kick steps it up: dust jumps at the pillar's
   // foot when he slaps onto it on the bar's second kick, 13.1+, again on 13.4, rocks on 14.1, and the dust doubles on 14.2+. The place is the near side of the foot, toward the bore. No slab moves.
   { name: 'pin one', on: true, at: '13.1+', x: 617, y: 366, deep: 0, turn: 0, holds: '13.2', back: '13.2+', blow: { dust: { reach: 110 }, rocks: false } },
@@ -1055,26 +1080,46 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'skid ends', on: true, at: '30.3', x: 1048.5, y: 568, deep: 12, turn: 0.18, holds: '31.3', back: '32.1', blow: false },
   { name: 'left hind foot bites', on: true, at: '30.3', x: 1021, y: 767, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   { name: 'right hind foot bites', on: true, at: '30.3', x: 1076, y: 369, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
-  // BAR 29, the three fists. The second drives the machine one footfall back, three frames after 29.4; the third staggers it in three lifted footfalls,
-  // three, six and twelve frames after 29.4+. Each time two feet come down together (the machine's own prints): dust at each.
-  ...footfalls('second fist', '29.4', 3, [[581, 719], [956, 378]]),
-  ...footfalls('stagger, first step', '29.4+', 3, [[527, 425], [901, 767]]),
-  ...footfalls('stagger, second step', '29.4+', 6, [[581, 759], [956, 418]]),
-  ...footfalls('stagger, third step', '29.4+', 12, [[581, 710], [956, 368]]),
-  // BAR 30, his own falls. After the third fist he drops to the floor at (569,535) on 30.1; he leaves it again from (292,567) on the frame after 30.2;
-  // kicked back, he comes down in a skid at (458,567) on 30.3 (his slide is a ride below). Dust at each, no rock: the floor is not broken by him.
-  { name: 'he drops', on: true, at: '30.1', x: 569, y: 535, deep: 0, turn: 0, holds: '30.1+', back: '30.2', blow: { dust: { reach: 110 }, rocks: false } },
-  { name: 'he takes off', on: true, at: '30.2', after: 1, x: 292, y: 567, deep: 0, turn: 0, holds: '30.2+', back: '30.3', blow: { dust: { reach: 50 }, rocks: false } },
+  // BARS 29 and 30, the machine's footfalls at its two bucks, under the second and third fists and on to the kick (the machine's own prints and
+  // frames): each time the feet named come down together, dust at each (less at the lighter paw after the bucks). Frames are counted from 29.2,
+  // 29.3, 29.4, 29.4+, 30.1 and 30.1+.
+  ...footfalls('first buck', '29.2', 10, [[581, 669], [956, 328]]),
+  ...footfalls('second buck', '29.2', 22, [[527, 387], [901, 728]]),
+  ...footfalls('paw after the bucks', '29.3', 7, [[581, 669], [956, 328]], 70),
+  ...footfalls('second fist', '29.4', 2, [[581, 719], [956, 378]]),
+  ...footfalls('second fist, second step', '29.4', 7, [[527, 427], [901, 768]]),
+  ...footfalls('stagger, first step', '29.4+', 2, [[581, 759], [956, 417]]),
+  ...footfalls('stagger, second step', '29.4+', 5, [[527, 467], [901, 808]]),
+  ...footfalls('stagger, third step', '29.4+', 11, [[527, 419], [901, 760]]),
+  ...footfalls('stagger, fourth step', '29.4+', 14, [[581, 710], [956, 369]]),
+  ...footfalls('it sets itself, first step', '30.1', 14, [[532, 711], [907, 369]]),
+  ...footfalls('it sets itself, second step', '30.1+', 0, [[533, 426]]),
+  ...footfalls('it sets itself, third step', '30.1+', 21, [[582, 711], [957, 369]]),
+  // Kicked back, it staggers on from its skid in four steps (frames counted from 30.3 and 30.3+).
+  ...footfalls('after the kick, first step', '30.3', 6, [[695, 426], [1069, 767]]),
+  ...footfalls('after the kick, second step', '30.3', 10, [[742, 711], [1117, 369]]),
+  ...footfalls('after the kick, third step', '30.3+', 6, [[694, 711], [1068, 369]]),
+  ...footfalls('after the kick, fourth step', '30.3+', 10, [[645, 426], [1020, 767]]),
+  // His jump back off the third fist: he touches the floor at (427.7,572.9) nine frames after 29.4+ and slides on (a ride below). Low dust, no rock.
+  { name: 'he touches down', on: true, at: '29.4+', after: 9, x: 427.7, y: 572.9, deep: 0, turn: 0, holds: '30.1', back: '30.1+', blow: { dust: { reach: 90 }, rocks: false } },
+  // BAR 30, his own falls. He leaves the floor from (232.7,567) on the frame after 30.2; kicked back, he comes down in a skid at (458,567) on 30.3
+  // (his slide is a ride below). Dust at each, no rock: the floor is not broken by him.
+  { name: 'he takes off', on: true, at: '30.2', after: 1, x: 232.7, y: 567, deep: 0, turn: 0, holds: '30.2+', back: '30.3', blow: { dust: { reach: 50 }, rocks: false } },
   { name: 'he lands in a skid', on: true, at: '30.3', x: 458, y: 567, deep: 0, turn: 0, holds: '30.3+', back: '30.4', blow: { dust: { reach: 90 }, rocks: false } },
   // BAR 31, the other ten rockets: each opens its own hole (the wreck's) and the room gives a low puff there on its landing frame, counted in frames
   // from 31.1 (the machine's own table of the volley).
   ...([[0, 1465, 563], [10, 1782, 740], [20, 82, 987], [25, 77, 203], [30, 1838, 237], [35, 1318, 197], [40, 1269, 716], [45, 1121, 474], [50, 1831, 82], [55, 593, 228]] as const)
     .map(([after, x, y], i): RoomDrive => ({ name: `rocket puff ${i + 1}`, on: true, at: '31.1', after, x, y, deep: 0, turn: 0, holds: '31.1', back: '31.1', blow: { dust: { reach: 70 }, rocks: false } })),
-  // The machine walks in to its slam stand while the rockets fall and after, in seven legs: two feet come down together each time (the machine's own
-  // prints, frames counted from 31.1), dust at each.
+  // The machine walks in to its slam stand while the rockets fall and after: two feet come down together each time (the machine's own prints,
+  // frames counted from 31.1), dust at each. Its last two strides end on the beats 32.2 and 32.3: on each of them the slab under the forefoot
+  // that comes down on the beat gives a little, level, on that frame, with three small rocks at that foot thrown out from under the hull, and is
+  // back within the half beat.
   ...([[16, 655, 759, 1030, 418], [23, 605, 417, 980, 759], [40, 611, 467, 986, 809], [41, 612, 752, 987, 410], [59, 565, 462, 940, 803], [62, 622, 799, 997, 458], [78, 572, 796, 947, 455],
-    [88, 525, 506, 900, 848], [109, 534, 839, 909, 498], [133, 490, 547, 865, 889], [136, 492, 831, 867, 489], [154, 445, 541, 820, 882], [156, 501, 879, 875, 538]] as const)
+    [88, 525, 506, 900, 848], [109, 534, 839, 909, 498], [141, 490, 547, 865, 889], [142, 492, 831, 867, 489], [171, 501, 879, 875, 538]] as const)
     .flatMap(([after, ax, ay, bx, by], i) => footfalls(`walk in, step ${i + 1}`, '31.1', after, [[ax, ay], [bx, by]], 90)),
+  ...footfalls('walk in, the hind foot before 32.3', '31.1', 170, [[820, 882]], 90),
+  { name: 'the floor gives on 32.2', on: true, at: '31.1', after: 142, x: 492, y: 831, deep: 5, turn: 0, throw: 0.2, holds: '32.2', back: '32.2+', blow: { clear: { x: 304, y: 972 }, dust: false, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
+  { name: 'the floor gives on 32.3', on: true, at: '31.1', after: 171, x: 501, y: 879, deep: 5, turn: 0, throw: 0.2, holds: '32.3', back: '32.3+', blow: { clear: { x: 342, y: 1054 }, dust: false, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
   // BAR 31, the rockets that chase him. Two of them move him and break the floor: the knock beside him on 31.1+ and the throw at his heels on 31.3.
   // Under each the slab is driven down and tilted, with dust and small rocks, and comes back within the bar (the holes are the wreck's).
   { name: 'the knock', on: true, at: '31.1+', x: 408, y: 674, deep: 8, turn: 0.5, holds: '31.3', back: '31.4', blow: { dust: { reach: 150 }, rocks: { count: 4, large: { count: 0, size: [28, 38] } } } },
@@ -1087,27 +1132,29 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   // (the top, its place and its frame are the wreck's).
   { name: 'through pillar 0', on: true, at: '32.1', x: 185, y: 372, deep: 0, turn: 0, holds: '32.1+', back: '32.2', blow: { clear: { x: 483, y: 308 }, dust: { reach: 200 }, rocks: { count: 9, open: 1.9, large: { count: 0, size: [28, 38] } } } },
   { name: 'top of pillar 0 lands', on: true, at: '32.1', after: 25, x: 101, y: 325, deep: 4, turn: 0.5, holds: '32.2', back: '32.2+', blow: { dust: { reach: 160 }, rocks: { count: 3, large: { count: 0, size: [28, 38] } } } },
-  // His own falls and take-offs in bars 31 and 32 (his keys' places, frames counted from 31.1 and from 32.1): a small puff where he comes down on a
-  // knee and a hand after the knock, where he takes off over the fallen top and where he lands past it; where he first meets the floor out of
-  // pillar 0, and low dust with him as he rolls to his rest; a small puff where he leaves the floor for his dart. No slab moves, no rock.
-  ...([['31.1', 20, 298, 602, 60], ['31.1', 40, 472, 360, 50], ['31.1', 46, 537, 282, 60], ['32.1', 9, 141, 390, 80], ['32.4', 1, 112, 470, 50]] as const)
+  // His own falls and take-offs in bars 31 and 32 (his keys' places, frames counted from 31.1 and from 32.1): a small puff where he comes down on the
+  // floor after the knock; where he first meets the floor out of pillar 0, and low dust with him as he rolls to his rest; a small puff where he
+  // leaves the floor for his dart. His run past the fallen top is on the floor and raises none. No slab moves, no rock.
+  ...([['31.1', 22, 312, 522, 60], ['32.1', 9, 161, 390, 80], ['32.4', 1, 112, 470, 50]] as const)
     .map(([at, after, x, y, reach], i): RoomDrive => ({ name: `his fall or take-off ${i + 1}`, on: true, at, after, x, y, deep: 0, turn: 0, holds: at, back: at, blow: { dust: { reach }, rocks: false } })),
-  ...([[12, 130, 399], [15, 121, 407], [18, 114, 416], [21, 108, 424], [25, 101, 432], [28, 98, 437]] as const)
+  ...([[12, 142, 399], [15, 127, 407], [18, 116, 416], [21, 109, 424], [25, 101, 432], [28, 98, 437]] as const)
     .map(([after, x, y], i): RoomDrive => ({ name: `his tumble ${i + 1}`, on: true, at: '32.1', after, x, y, deep: 0, turn: 0, holds: '32.1', back: '32.1', blow: { dust: { reach: 60, lasts: 1 }, rocks: false } })),
   // The slam of 32.4+ drives him down under the sole: his slab is down on the contact's own frame, as deep as under the first slam, and stays down.
-  { name: 'stamped flat', on: true, at: '32.4+', after: -1, x: 444, y: 561, deep: 22, turn: 0.5, holds: '33.2+', back: '33.3' },
+  // The dust starts as a ring at the edge of the sole's print (its middle at (446,544), 54 by 50) and runs out from there.
+  { name: 'stamped flat', on: true, at: '32.4+', after: -1, x: 444, y: 561, deep: 22, turn: 0.5, holds: '33.2+', back: '33.3', blow: { dust: false } },
+  { name: 'dust round the sole', on: true, at: '32.4+', x: 446, y: 544, deep: 0, turn: 0, holds: '32.4+', back: '32.4+', blow: { dust: { from: 40, ahead: 0, reach: 150 }, rocks: false } },
   { name: 'heaved off', on: true, at: '33.2+', x: 444, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
   { name: 'plate lands', on: true, at: '33.4', after: 18, x: 680, y: 1010, deep: 0, turn: 0, holds: '34.1', back: '34.2', blow: { dust: { reach: 60 }, rocks: false } },
   { name: 'stamp', on: true, at: '33.4+', x: 484, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
-  // He runs in and leaves the floor at (523,690) on 34.2: a small puff.
-  { name: 'he leaves the floor', on: true, at: '34.2', x: 523, y: 690, deep: 0, turn: 0, holds: '34.2+', back: '34.3', blow: { dust: { reach: 50 }, rocks: false } },
-  // BAR 37. Struck on 37.3 the machine is driven back on its feet along y 722 (the ride below) and its back end goes through pillar 6 on 37.4: dust
-  // and small rocks at the pillar's foot. On 37.4+ it rocks back to its deepest lean with its feet planted: each hind foot stands on its own slab,
-  // and each is driven down and held tilted until it comes off the lean on 38.1. The hind prints are RECKONED from the machine's stand and the
-  // spread of its feet; the machine's own prints set them true.
+  // He runs round and leaves the floor at (680,924) on 34.2: a small puff.
+  { name: 'he leaves the floor', on: true, at: '34.2', x: 680, y: 924, deep: 0, turn: 0, holds: '34.2+', back: '34.3', blow: { dust: { reach: 50 }, rocks: false } },
+  // BAR 37. Struck on 37.3 the machine is driven back on its feet from (800,694) to (1200,722) (the ride below) and its back end goes through pillar 6 on 37.4: dust
+  // and small rocks at the pillar's foot. The pillar sets it one foothold forward, to (1160,722); on 37.4+ each hind foot stands on its own slab,
+  // and each is driven down and held tilted until 38.1. The hind prints are the machine's own spread, measured on its form standing level, about
+  // that stand; its keyed feet set the places and the frames true.
   { name: 'through pillar 6', on: true, at: '37.4', x: 1397, y: 722, deep: 0, turn: 0, holds: '37.4+', back: '38.1', blow: { dust: { reach: 200 }, rocks: { count: 6, large: { count: 0, size: [28, 38] } } } },
-  { name: 'leans back, left hind', on: true, at: '37.4+', x: 1395, y: 914, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
-  { name: 'leans back, right hind', on: true, at: '37.4+', x: 1381, y: 528, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
+  { name: 'leans back, left hind', on: true, at: '37.4+', x: 1348, y: 926, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
+  { name: 'leans back, right hind', on: true, at: '37.4+', x: 1348, y: 531, deep: 12, turn: 0.5, holds: '38.1', back: '38.1+', blow: { dust: { reach: 140 }, rocks: { count: 3 } } },
   // BAR 38. He dives over the machine and comes down on his feet at (1470,640) on the frame after 38.2: dust there, no rock. His hop on the spot lands
   // on 38.4: a small puff.
   { name: 'he lands from the dive', on: true, at: '38.2', after: 1, x: 1470, y: 640, deep: 0, turn: 0, holds: '38.3', back: '38.3+', blow: { dust: { reach: 100 }, rocks: false } },
@@ -1156,13 +1203,17 @@ export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
   { name: 'recoil', on: true, from: '29.1', to: '29.1+', after: 1, frames: 10, a: { x: 701, y: 530 }, b: { x: 741, y: 530 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // The skid of 30.2+: the hull, level again and a side step down the page, is driven 120 back along the page's width to (860,567), dust round it all the way, no rock.
   { name: 'skid', on: true, from: '30.2+', to: '30.3', a: { x: 740, y: 567 }, b: { x: 860, y: 567 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
-  // He turns in a skid at the end of his run back, four frames from 30.1+, and slides back from his landing of 30.3 for eleven: low dust with him.
-  { name: 'his skid turn', on: true, from: '30.1+', to: '30.2', frames: 4, a: { x: 347, y: 560 }, b: { x: 282, y: 567 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
-  { name: 'his slide back', on: true, from: '30.3', to: '30.3+', frames: 11, a: { x: 458, y: 567 }, b: { x: 410, y: 567 }, every: 3, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
+  // He slides on from his touch-down nine frames after 29.4+, five frames, to (393.7,572.9): low dust with him.
+  { name: 'his slide on', on: true, from: '29.4+', to: '30.1', after: 9, frames: 5, a: { x: 427.7, y: 572.9 }, b: { x: 393.7, y: 572.9 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
+  // He turns in a skid at the end of his run back, three frames from the frame after 30.1+ to (222.7,567), and slides back from his landing of 30.3 for five: low dust with him.
+  { name: 'his skid turn', on: true, from: '30.1+', to: '30.2', after: 1, frames: 3, a: { x: 241, y: 568 }, b: { x: 222.7, y: 567 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
+  { name: 'his slide back', on: true, from: '30.3', to: '30.3+', frames: 5, a: { x: 458, y: 567 }, b: { x: 409.5, y: 567 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
   // The blast of 33.4 drives the hull one foothold back on three feet, twelve frames from the frame after: dust round it, no rock.
   { name: 'blasted back', on: true, from: '33.4', to: '33.4+', after: 1, frames: 12, a: { x: 660, y: 704 }, b: { x: 700, y: 704 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
+  // He skids clear on 33.4+, three frames, from (418,596) to (408,606): low dust with him.
+  { name: 'his skid clear', on: true, from: '33.4+', to: '34.1', frames: 3, a: { x: 418, y: 596 }, b: { x: 408, y: 606 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
   // The straight left of 37.3 drives it back ten footholds along y 722 in footfalls, from the frame after: dust at each, no rock.
-  { name: 'driven back', on: true, from: '37.3', to: '37.4+', after: 1, frames: 34, a: { x: 800, y: 722 }, b: { x: 1200, y: 722 }, every: 3.4, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
+  { name: 'driven back', on: true, from: '37.3', to: '37.4+', after: 1, frames: 34, a: { x: 800, y: 694 }, b: { x: 1200, y: 722 }, every: 3.4, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // His slide of 42.1: from his first touch to the cleared ring where he rose.
   { name: 'his slide', on: true, from: '42.1', to: '42.1+', a: { x: 350, y: 517 }, b: { x: 275, y: 517 }, every: 3, blow: { dust: { reach: 70, lasts: 1 }, rocks: false } }
 ])
