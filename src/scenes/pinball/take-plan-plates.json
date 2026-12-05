@@ -1,0 +1,25 @@
+{
+  "about": {"v": "the plates: one more lap of the door's bout, into the boardroom's bank of plates", "what": "the numbers of THE PLATES (pipeline/change002/pinball-take-plates.mjs): among the bout's laps the wing lets him go hard on the door's down-table side, up and to the left; he strikes one plate of the boardroom's bank, which falls and takes pace from him; he rises onto the west end of the top left guide's wire, which turns him down the page, and he comes home to the door, where a wing meets him head on"},
+  "thePlates": {"v": false, "what": "SWITCH, off: on, the lap is laid among the bout's laps; off, every take is as it was. TAKE_PLATES=1 in the environment turns it on for a trial."},
+  "lap": {"v": 3, "what": "the number of the lap among the door's laps (the bout's first is 2)"},
+  "inPlaceOf": {"v": 1, "what": "how many of the bout's own laps from that number on are left out: the plates' lap stands in their place (the lap it replaces is one to the left)"},
+  "in": {"v": 0.55, "what": "part of full speed along the door's circle that the catching wing's blow leaves him, where plateFrames is empty; it is also the pace at which the letting go is sought"},
+  "plateFrames": {"v": [12, 14, 16, 18], "what": "frames from the catch (after its stand) to the plate's blow: the first of these that the wing can give, with his pace at the catch between half of full and the pace of the letting go, is laid, and the pace at the catch is found from it; so the plate's blow falls on an even frame after any lap before"},
+  "out": {"v": 1.1, "what": "part of full speed at which the wing lets him go; his pace rises evenly between the two"},
+  "most": {"v": 1.1, "what": "the most the wing may let him go at, part of full speed (the saves keep the harder throws for themselves)"},
+  "turns": {"v": 0, "what": "whole turns the wing carries him before the turn that ends at the letting go"},
+  "leastTurn": {"v": 20, "what": "degrees: the least the wing carries him round before it lets him go; a place nearer than this to the catch is reached a whole turn later"},
+  "letGo": {"v": 131.5, "what": "degrees round the door (0 to the right, 90 down the page) near which he is let go, along the circle: up and to the left"},
+  "letGoSeek": {"v": 0.3, "what": "degrees either side of that place in which the letting go is sought on every lay"},
+  "letGoStep": {"v": 0.002, "what": "degrees between the places tried"},
+  "road": {"v": [
+    {"name": "plateFall", "on": "corporate.boardroom.drop.3", "keep": 0.5, "stop": 2},
+    {"name": "plateWire", "on": "corporate.top.guide.left", "keep": 1}
+  ], "what": "the blows of the road in their order: the name of each for the sound, the thing struck, the part of his pace it leaves him, the frames he stands on it (the falling plate leaves him 0.5 of what he came with and holds him two frames; the wire's west end turns him home)"},
+  "least": {"v": 0.45, "what": "part of full speed: his pace after no blow of the road may be under this"},
+  "headOn": {"v": 0.7, "what": "the least part of his way home that must lie against the wing's turning where he meets the door's circle"},
+  "downTable": {"v": true, "what": "he must be caught on the door's down-table side (the side toward the bats), where the lens finds him"},
+  "catchAt": {"v": 165, "what": "degrees round the door at which he should be caught: of the places that take the road the one is laid that brings him nearest"},
+  "catchStop": {"v": 2, "what": "frames he stands on the catch"},
+  "names": {"v": {"fling": "doorFling", "catch": "doorCatch"}, "what": "the names of the letting go and of the catch, each with the lap's number after a point"}
+}

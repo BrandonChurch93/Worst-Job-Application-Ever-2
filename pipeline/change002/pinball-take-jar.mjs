@@ -118,7 +118,13 @@ export const jar = (H, at, Q, planFile = PLAN) => {
   let dA = null
   const seen = []
   let a = wayA(from + 0.1)
-  for (let d = from + 0.105; d < from + 2 * Math.PI; d += 0.005) {
+  // where the plan gives the place of the letting go, he is let go there whatever the catch before (a place nearer the catch than the plan's least
+  // turn is reached a whole turn later); else the place is found from the plan's frames to the slingshot's face
+  if (J.letGo !== null && J.letGo !== undefined) {
+    dA = ((((J.letGo / deg - th0) * sense) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)
+    if (dA < J.leastTurn / deg) dA += 2 * Math.PI
+    dA += from
+  } else for (let d = from + 0.105; d < from + 2 * Math.PI; d += 0.005) {
     const b = wayA(d)
     if (b.ok) seen.push(b.T * fps)
     if (a.ok && b.ok && (a.T - aim) * (b.T - aim) <= 0) { dA = root1((x) => wayA(x).T - aim, d - 0.005, d); break }
@@ -143,9 +149,19 @@ export const jar = (H, at, Q, planFile = PLAN) => {
     const o = kick(off)
     if (o.ok) { if (run) run[1] = off; else runs.push(run = [off, off]); if (!best || run[1] - run[0] > best[1] - best[0]) best = run } else { run = null; if (!lost || o.i > lost.i) lost = { ...o, off } }
   }
-  if (process.env.TAKE_JAR_SEEK) console.error(say + 'face part ' + f3(share(F, nF)) + '; runs of kicks that take the road: ' + runs.map((x) => f3(x[0]) + ' to ' + f3(x[1])).join(', '))
+  if (process.env.TAKE_JAR_SEEK) console.error(say + 'let go at ' + (A.th * deg).toFixed(6) + ' degrees, face part ' + f3(share(F, nF)) + '; runs of kicks that take the road: ' + runs.map((x) => f3(x[0]) + ' to ' + f3(x[1])).join(', '))
   if (!best) throw new Error(say + 'no kick within ' + seekBy + ' degrees of ' + seekAt + ' off the slingshot\'s square takes the road; the best, at ' + f3(lost.off) + ', meets ' + lost.met + ' where the road\'s blow ' + (lost.i + 1) + ' wants ' + J.road[lost.i].on)
-  const off = (best[0] + best[1]) / 2
+  // of the run's kicks the one is laid that brings him back onto the slingshot's face at the plan's part of it (so the lap ends the same whatever the
+  // step of the seek); where the plan gives no part, the middle of the run
+  let off = (best[0] + best[1]) / 2
+  const backPart = (x) => { const o = kick(x); if (!o.ok) return null; const h = o.rows[o.rows.length - 1]; return share(h.p, h.n) }
+  if (J.backPart !== null && J.backPart !== undefined) {
+    const tries = []
+    for (let i = 0; i <= 40; i++) { const x = best[0] + ((best[1] - best[0]) * i) / 40, sh = backPart(x); if (sh !== null) tries.push([x, sh - J.backPart]) }
+    off = tries.reduce((x, y) => (Math.abs(y[1]) < Math.abs(x[1]) ? y : x))[0]
+    for (let i = 1; i < tries.length; i++) if (tries[i - 1][1] * tries[i][1] <= 0) { const x = root1((u) => (backPart(u) ?? tries[i][1] + J.backPart) - J.backPart, tries[i - 1][0], tries[i][0]); if (backPart(x) !== null) off = x; break }
+    if (process.env.TAKE_JAR_SEEK) console.error(say + 'back on the face at parts ' + tries.filter((_, i) => i % 8 === 0).map((x) => (x[1] + J.backPart).toFixed(4)).join(' ') + ' along the run; laid at ' + off.toFixed(6) + ', part ' + (backPart(off) ?? NaN).toFixed(6))
+  } else if (process.env.TAKE_JAR_SEEK) console.error(say + 'the run\'s middle brings him back onto the face at part ' + (backPart(off) ?? NaN).toFixed(6))
   if (Math.abs(off) > P.kickCone) throw new Error(say + 'the kick lies ' + f3(off) + ' degrees off the slingshot\'s square')
   const rows = kick(off).rows
   const aB = Math.atan2(nF[1], nF[0]) + off / deg
