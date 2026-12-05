@@ -41,6 +41,9 @@ const OLD: Reader = PLAN !== 'plan53' ? OWN : {
 // carried past that cut's end takes its last frame. The frames from 28.4a until 29.1 are drawn new and are not carried. -1: not a carried frame.
 const CARRIED: readonly string[] = ['n1', 'n3', 'n5', 'n6']
 const early = (n: number): boolean => n >= plan53.at('28.4a') && n < plan53.at('29.1')
+// The ring over his power-up on the cut of 53 bars: read by that cut's own clock it is shut from 28.4a on, the frame the lens cuts to a new shot. Its
+// closing would otherwise run on some frames into that shot. A carried frame keeps the ring the 55-bar cut has on it.
+const shut = (n: number, r: Reader): boolean => PLAN === 'plan53' && r === OWN && n >= plan53.at('28.4a')
 export function carriedFrame(a: At): number {
   if (PLAN !== 'plan53' || !CARRIED.includes(a.seq) || early(a.scene)) return -1
   const there = plan53.today(a.scene)
@@ -147,7 +150,7 @@ export function skyAt(n: number, r?: Reader): SkyState {
   })
   if (flash < 0.002) { flash = 0; stroke = -1 }
   const over = stroke < 0 ? SKY.machine : SKY.whites[stroke]!.over
-  const ring = ramp(n, SKY.ring.opens[0], SKY.ring.opens[1]) * (1 - ramp(n, SKY.ring.closes[0], SKY.ring.closes[1]))
+  const ring = shut(n, r) ? 0 : ramp(n, SKY.ring.opens[0], SKY.ring.opens[1]) * (1 - ramp(n, SKY.ring.closes[0], SKY.ring.closes[1]))
   const heavy = storm * Math.min(1, Math.max(0, (1 - dark) / (1 - SKY.least))) * (1 - ramp(n, SKY.night[0], SKY.night[1]))
   const hard = storm * (1 - ramp(n, SKY.leaves[0], SKY.leaves[1]))
   return { storm, dark: storm * dark, flash, ring, seconds: n / r.fps, stroke, x: over[0], y: over[1], heavy, hard }

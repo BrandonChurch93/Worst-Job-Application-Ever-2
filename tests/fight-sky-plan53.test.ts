@@ -55,7 +55,9 @@ describe('the fight sky and words under the clock\'s switch', () => {
       shared++
       const x = b.sky.skyAt(n), y = a.sky.skyAt(t.frame)
       for (const k of STEPPED) expect(x[k], `${k} on ${n}`).toBe(y[k])
-      for (const k of RAMPED) most[k] = Math.max(most[k] ?? 0, Math.abs(x[k] - y[k]))
+      const cut = n >= at('28.4a') && n < at('29.1')
+      for (const k of RAMPED) if (k !== 'ring' || !cut) most[k] = Math.max(most[k] ?? 0, Math.abs(x[k] - y[k]))
+      if (n >= at('28.4a') && n <= at('29.1')) expect(x.ring, `ring on ${n}`).toBe(0)
       expect(b.sky.oldFrameAt(n), `old frame on ${n}`).toBe(a.sky.oldFrameAt(t.frame))
       expect(b.sky.lampAt(n), `lamp on ${n}`).toEqual(a.sky.lampAt(t.frame))
     }

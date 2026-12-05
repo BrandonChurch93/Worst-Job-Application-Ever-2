@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 // The sky on the frames the cut of 53 bars carries whole from the 55-bar cut. There the sky's shape is that cut's shape on the carried frame, the drift of its
 // clouds too. Beside one of those spans the drift alone runs on by the carried clock as far as the nearest cut of the lens, so its step lies on that cut. The
-// seven frames before 29.1 are drawn new: there the drift runs by their own clock. Everywhere else, and on the 55-bar cut itself, the shape is what it was. One
+// seven frames before 29.1 are drawn new: there the drift runs by their own clock and the ring is shut. Everywhere else, and on the 55-bar cut itself, the shape is what it was. One
 // figure of the shape is read from the lens: on the frames that are not carried it is asked against the pose the lens cell hands on the frame and stands apart
 // from the sum of the sky's own figures. It has two sums of its own, and on bar 35 it is 0 where the table of the lens has no row and 1 under the row V5-calm.
 const PLAN = '../src/scenes/fight/clock/plan.json'
@@ -79,7 +79,7 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
       const x = b.sky.skyShape(at).v!, y = a.sky.skyShape(was).v!
       for (let i = 0; i < 14; i++) if (i !== LOW && i !== DRIFT && i !== RING) expect(x[i], `figure ${i} on ${n}`).toBe(y[i])
       expect(x[DRIFT], `frame ${n}`).toBe(n / b.now.plan53.GRID.fps)
-      expect(Math.abs(x[RING]! - y[RING]!), `ring on ${n}`).toBeLessThan(0.004)
+      expect(x[RING], `ring on ${n}`).toBe(0)
     }
     console.log(`frames whose lens figure is not the 55-bar cut's: ${JSON.stringify(off)}`)
   })
@@ -118,7 +118,7 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
     expect(rows.length).toBe(2858)
     expect(asked).toBe(2858)
     expect(lent.length).toBe(115)
-    expect(md5(rows.join('\n'))).toBe('14bfcbc6080a4e28f1d9853b77980df6')
+    expect(md5(rows.join('\n'))).toBe('f37d518be5c84a934499ddf5a6b211f2')
     expect([at('35.1'), at('36.1')]).toEqual([3429, 3543])
     expect([held.n2.length, held.n4.length]).toEqual([1372, 1372])
     expect(md5(held.n2.join('\n'))).toBe('727223ca856c28ae6a9eee8b138761d4')
@@ -164,7 +164,7 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
       const x = b.sky.skyAt(n), y = a.sky.skyAt(a.now.cut55.acted(today(n)!.frame))
       for (const k of FIGURES) if (k !== 'seconds' && k !== 'ring') expect(x[k], `${k} on ${n}`).toBe(y[k])
       expect(x.seconds, `frame ${n}`).toBe(n / b.now.plan53.GRID.fps)
-      expect(Math.abs(x.ring - y.ring), `ring on ${n}`).toBeLessThan(0.004)
+      expect(x.ring, `ring on ${n}`).toBe(0)
     }
     expect(today(5600)!.frame).toBe(end + 1)
     const last = a.sky.skyAt(end), past = a.sky.skyAt(end + 1)
@@ -172,6 +172,6 @@ describe('the fight sky on frames carried from the 55-bar cut', () => {
     const rows: string[] = []
     for (const [first, last] of OTHER) for (let n = first; n <= last; n++) rows.push(JSON.stringify([n, b.sky.skyAt(n), b.sky.skyAt(n + 0.375)]))
     expect(rows.length).toBe(2858)
-    expect(md5(rows.join('\n'))).toBe('80c2f0f6c11212d13814430e99bd0c4d')
+    expect(md5(rows.join('\n'))).toBe('850da864ce33a9d0e5ad07ad29a68f96')
   })
 })
