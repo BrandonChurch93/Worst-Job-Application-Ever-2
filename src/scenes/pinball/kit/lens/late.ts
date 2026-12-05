@@ -535,7 +535,7 @@ export const MOUTH = {
 // ground (T131 cj; ONE word for four things laid before the words were: the dark hold nearer and lower with the flipper whole, the way down from the roof
 // to the mouth, the ramp's foot and the trestle's legs in the picture on the throw, the pipe brought to rest): off, every frame's lens is the base's, read
 // from ./late-base, and no other word is read; on, the lens is this file's. Every other word stands on it.
-export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false, boutStands: false, returnByTop: false, pipeOnDrain: false }
+export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false, boutStands: false, returnByTop: false, pipeOnDrain: false, streetStands: false, jarStands: false }
 // crownMeets (a second lay of towerPasses, read only while towerPasses is on; rulings T125 hh, ll, mm): the lens comes down to `level` degrees over him, `lead`
 // frames before the first window, and stays there to `out` of the way to the sixth, so the front's rail he is about to break stands over his glass's
 // top rim and not inside his disc; `low` is added to his place down the picture while it holds.
@@ -1042,6 +1042,9 @@ export const winRide = (take: Take, n: number): View => {
   const from = LAYS.boutStands ? boutFrom(take) : NaN
   if (Number.isFinite(from) && n >= from) {
     const to = boutTo(take)
+    // (jarStands: on the jar's own frames the picture is the jar's standing one; before and after them the bout's picture is what it was)
+    const jar = LAYS.jarStands ? jarFrames(take) : null
+    if (jar && n >= jar.from && n < jar.to) return { ...jarPicture(), sharp: ball(take, n), open: 0 }
     // (the look is the standing picture's when he is held whole to the drain's name; its direction is kept, the glass is `glass`, and from the
     //  frame after the gold strike the lens goes straight down by boutSink, its look parallel)
     const still = boutPicture(take, from, to), down = boutSink(take, n)
@@ -1049,6 +1052,19 @@ export const winRide = (take: Take, n: number): View => {
   }
   return LAYS.throwEven ? evenThrow(take, n) : winRideRaw(take, n)
 }
+// jarStands (read only while boutStands is on; a take that names jarCorner and after it jarGuide, both inside the bout): THE JAR'S LAP HAS A
+// STANDING PICTURE OF ITS OWN. Its lens stands just inside the Corporate tier's top wall, on the beach's side of the middle, and looks down the
+// lane he laps, so the ladder's wire is not between the lens and him. It does not move, turn or change its glass. It is cut in on the film
+// picture (an even frame of the scene) the corner's blow is shown on and holds through `leave` film pictures after the picture the guide's blow is
+// shown on; the next picture is the bout's own again. The place, the look and the glass are laid from the tier's own edge and middle; the
+// frames are read off the take's names. A take that lacks either name gets no such picture. With the word off nothing here is read.
+export const JAR = { side: 1.7, in: 0.5, over: 2, look: [3.29, 3.42] as [number, number], fov: 49.5, leave: 3 }
+const jarFrames = (take: Take): { from: number; to: number } | null => {
+  const corner = asked(take, 'jarCorner'), guide = asked(take, 'jarGuide')
+  if (!(corner > boutFrom(take) && guide > corner && guide < boutTo(take))) return null
+  return { from: shownOn(corner), to: shownOn(guide) + 2 * JAR.leave + 2 }
+}
+export const jarPicture = (): View => ({ eye: [MID + JAR.side, Y0 + JAR.in, G0 + JAR.over], at: [MID + JAR.look[0], Y0 + JAR.look[1], G0 + 0.5], fov: JAR.fov })
 // The frames the standing picture holds him on. FROM: the take's mark for the carpet (shot5.4) where the take has it between the flight and
 // hqStrike, so the one cut of the bout falls before the blow and he flies into the picture from the lens's side; a take without the mark is cut
 // on the first frame after hqStrike's stand (no cut on a blow's frame nor on its stand). TO: the drain. A take without doorCatch after
@@ -1163,6 +1179,60 @@ export const pipeCut = (take: Take): number => {
   const from = LAYS.pipeByTurn ? Math.max(tube, row(take, 'pipeTurn1|shot5.6|out')) : tube
   return Math.max(tube, Math.min(from + PIPE_LATE.by, out - 1))
 }
+// streetStands (a take that names slingHazard, topStrike, flipperOn and policeHit.2 in that order): THE STREET'S END IS TWO STANDING PICTURES AND
+// ONE STEP BACK BETWEEN THEM, with no cut inside. The first stands over the bats' line beside the gap and looks up the Street; it begins `lead`
+// film pictures (even frames of the scene) before the picture the slingshot's blow is shown on, so the blow and his leaving share it, and it holds
+// through `stay` film pictures after the blow at the Street's top, with room for the thing he strikes there. The second stands behind the bats, further back, and holds from the picture
+// the bat's blow is shown on through `stay` film pictures after the last named blow. On the frames between the two the lens steps back from the
+// first place to the second, eased at both ends: no blow lies on those frames. Each picture's glass is the least that holds his whole glass,
+// `edge` clear of every side, on every frame it stands for; neither moves, turns or changes its glass while it stands. Every frame is read off
+// the take's names; a take that lacks one of them, or has them in another order, gets null and the views below answer as before. The word is
+// read only while `ground` is on; with either off the answer is always null.
+export const STREET_END = { one: { side: 2, back: 0, over: 4.4 }, two: { side: 1, back: 2.5, over: 4.4 }, edge: 0.04, size: 0.6, rounds: 40, lead: 1, stay: 2, past: 1 }
+// (the film picture a frame is first shown on: the film shows the scene's even frames)
+const shownOn = (n: number): number => 2 * Math.ceil(n / 2)
+export const streetEndFrames = (take: Take): { first: number; top: number; rest: number; stand: number; end: number } | null => {
+  const hazard = asked(take, 'slingHazard'), top = asked(take, 'topStrike'), bat = asked(take, 'flipperOn'), last = asked(take, 'policeHit.2')
+  if (!(hazard < top && top < bat && bat < last)) return null
+  const rest = shownOn(top) + 2 * STREET_END.stay, stand = shownOn(bat)
+  return rest < stand ? { first: shownOn(hazard) - 2 * STREET_END.lead, top, rest, stand, end: shownOn(last) + 2 * STREET_END.stay } : null
+}
+// A standing picture from `eye` that holds every middle of his glass in `road` whole, `edge` clear of every side: the least glass that does it,
+// his road's reach laid in the middle of the picture both ways. A sum over the places given; no memory.
+const standOn = (eye: V3, road: V3[], edge: number): View => {
+  let mid: V3 = [0, 0, 0]
+  for (const p of road) mid = add(mid, mul(p, 1 / road.length))
+  let fov = fovFor(gapOf(eye, mid), STREET_END.size), sx = 0.5, sy = 0.5
+  for (let round = 0; round < STREET_END.rounds; round++) {
+    const q = road.map((p) => seen({ eye, at: aim(eye, mid, sx, sy, fov), fov }, p))
+    const lo = Math.min(...q.map((h) => h.x - (h.ball * 9) / 32)), hi = Math.max(...q.map((h) => h.x + (h.ball * 9) / 32))
+    const top = Math.min(...q.map((h) => h.y - h.ball / 2)), low = Math.max(...q.map((h) => h.y + h.ball / 2))
+    const wider = Math.max((hi - lo) / (1 - 2 * edge), (low - top) / (1 - 2 * edge))
+    fov = (Math.atan(wider * Math.tan((fov * Math.PI) / 360)) * 360) / Math.PI
+    sx += (0.5 - (lo + hi) / 2) / wider
+    sy += (0.5 - (top + low) / 2) / wider
+  }
+  return { eye, at: aim(eye, mid, sx, sy, fov), fov }
+}
+export const streetEnd = (take: Take, n: number): View | null => {
+  if (!LAYS.ground || !LAYS.streetStands) return null
+  const f = streetEndFrames(take)
+  if (!f || n < f.first || n >= f.end + 2) return null
+  const gap = table.openings.find((q) => q.id === 'street.flipper.gap')
+  const home: V3 = [MID, gap ? gap.a[1] : APRON_Y - 1, G2]
+  const place = (k: { side: number; back: number; over: number }): V3 => [home[0] + k.side, home[1] + k.back, home[2] + k.over]
+  const road = (a: number, b: number): V3[] => {
+    const out: V3[] = []
+    for (let m = a; m <= b; m++) out.push(ball(take, m))
+    return out
+  }
+  // (the first picture also holds the place `past` balls beyond him along his way into the blow at the top, so the thing he strikes is in it)
+  const into = sub(ball(take, f.top), ball(take, f.top - 1)), struck = add(ball(take, f.top), mul(unit(into), STREET_END.past))
+  const one = standOn(place(STREET_END.one), [...road(f.first, f.rest), struck], STREET_END.edge)
+  const two = standOn(place(STREET_END.two), road(f.rest, f.end + 1), STREET_END.edge)
+  const v = n <= f.rest ? one : n >= f.stand ? two : mixView(one, two, eased(n, f.rest, f.stand))
+  return { ...v, sharp: ball(take, n), open: 0 }
+}
 // The frame a shot begins on: the take's frame for its name.
 const beginsAt = (take: Take, name: keyof typeof NAMES): number => at(take, name)
 export const lateShotAt = (take: Take, n: number): (typeof LATE_SHOTS)[number] | null => {
@@ -1177,6 +1247,9 @@ export const lateShotAt = (take: Take, n: number): (typeof LATE_SHOTS)[number] |
 }
 // (pipeLate: on the frames between the take's name for the pipe and the cut, view 16's lens stands on its last picture: he is under the floor)
 export const lateViewAt = (take: Take, n: number): View | null => {
+  // (streetStands: the Street's end answers first on its own frames; with the word off it answers null and nothing here is changed)
+  const end = streetEnd(take, n)
+  if (end) return end
   if (!LAYS.ground) return baseViewAt(take, n)
   const s = lateShotAt(take, n)
   return s ? s.lens(take, LAYS.pipeLate && s.lens === winRide ? Math.min(n, beginsAt(take, 'tube') - 1) : n) : null
