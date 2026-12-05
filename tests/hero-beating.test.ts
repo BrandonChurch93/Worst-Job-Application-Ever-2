@@ -239,14 +239,31 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(tip(hit - STEP).z).toBeGreaterThanOrEqual(top - 1e-6)
   })
 
-  it('first knock: in the picture of the hit he lies level at the spot, his tip brought down forty five or more in that one picture, and he lies wholly still for a beat or more', () => {
+  it('first knock: in the picture of the hit he lies level at the spot, his tip brought down forty five or more in that one picture; held there he shoves his free end up and aside six times and is pressed level six times, goes slack when the weight leaves, straightens, and no stretch of over eight pictures passes with every corner of him under four page pixels a picture', () => {
     const hit = shot(T.struck), k = keyAt(BEATING, hit)
     expect([k.h, k.up]).toEqual([HERO.flat, 0])
     expect(across(hit, SPOT.slam.x, SPOT.slam.y)).toBeLessThan(1e-6)
     expect(tip(hit - STEP).z - tip(hit).z).toBeGreaterThan(45)
     expect(T.rises - hit).toBeGreaterThanOrEqual(1)
     const a = keyAt(BEATING, hit)
-    for (let b = hit; b <= T.rises; b += STEP) expect({ ...keyAt(BEATING, b), b: 0 }).toEqual({ ...a, b: 0 })
+    const off = shot(beat(10, 4)), up = shot(T.rises)
+    let shoves = 0, pressed = 0, high = false
+    for (let b = hit + STEP; b <= up + STEP / 2; b += STEP) {
+      const now = keyAt(BEATING, b)
+      expect(across(b, SPOT.slam.x, SPOT.slam.y)).toBeLessThan(10)
+      expect(now.up).toBeLessThan(0.5)
+      expect(tip(b).z).toBeGreaterThanOrEqual(0)
+      if (!high && now.up > 0.2) { high = true; shoves++ }
+      if (high && now.up < 0.1) { high = false; pressed++ }
+      if (b > off + 3.5 * STEP) expect(now.up).toBeLessThan(0.01)
+    }
+    expect([shoves, pressed]).toEqual([6, 6])
+    expect(keyAt(BEATING, off).up).toBeGreaterThan(0.25)
+    expect(rests(hit + STEP, up + 3 * STEP)).toBeLessThanOrEqual(8)
+    const back = keyAt(BEATING, up)
+    expect(across(up, SPOT.slam.x, SPOT.slam.y)).toBeLessThan(1e-6)
+    expect(back.up).toBeLessThan(0.01)
+    expect(Math.abs(back.point - a.point)).toBeLessThan(1)
     const t = tip(hit), print = { x: [966, 1017], y: [596, 635] } as const
     expect(t.x > print.x[1] || t.y < print.y[0]).toBe(true)
     expect(Math.abs(at(hit)[0] - 993)).toBeLessThan(10)

@@ -67,6 +67,12 @@ const slipped: PlainKey[] = Array.from({ length: SLIPS }, (_, k) => {
   return { b: DOWN + n / FRAMES, ...bowed(eased(n, SLIPS)), h: F + 4 * TOP * t * (1 - t) + hangs(point, up), point, up }
 })
 const REST = DOWN + SLIPS / FRAMES
+const EASED = picture(beat(10, 4), SLACK), BEARS = 6, BORNE = 0.45, WILTS = 3, RIGHTS = 3, LOLLS = -9
+const SHOVES = [[8, 0.4, 14], [7, 0.34, -10], [9, 0.45, 15], [7, 0.34, -10], [8, 0.4, 14], [6, 0.3, -9]] as const
+const strains: PlainKey[] = SHOVES.flatMap(([out, up, turn], i) => {
+  const each = (EASED - STRUCK) / BEARS, from = STRUCK + i * each, way = (LAID.point * Math.PI) / 180
+  return [{ b: from + BORNE * each, ...LAID }, { b: from + each, x: LAID.x + out * Math.cos(way), y: LAID.y - out * Math.sin(way), ...prop(up), point: LAID.point + turn }]
+})
 const tries = (n: number, up: number, turn: number): PlainKey => ({ b: REST + n / FRAMES, x: LAID.x, y: LAID.y, ...prop(up), point: LAID.point + turn, ease: 'smooth' })
 
 export const BLOW1: readonly PlainKey[] = [
@@ -94,6 +100,11 @@ export const BLOW1: readonly PlainKey[] = [
   tries(57, 0.15, -2),
   { b: STRUCK - 1 / FRAMES, x: LAID.x, y: LAID.y, ...prop(REARS), point: LAID.point, ease: 'smooth' },
   { b: STRUCK - 0.1 / FRAMES, ...LAID },
+  { b: STRUCK, ...LAID },
+  ...strains,
+  { b: EASED + WILTS / FRAMES, ...LAID, point: LAID.point + SHOVES[BEARS - 1]![2] + LOLLS },
+  { b: WHEN.rises - (RIGHTS + 1) / FRAMES, ...LAID, point: LAID.point + SHOVES[BEARS - 1]![2] + LOLLS },
+  { b: WHEN.rises - 1 / FRAMES, ...LAID },
   { b: WHEN.rises, ...LAID }
 ]
 
