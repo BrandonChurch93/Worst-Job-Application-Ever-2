@@ -50,6 +50,7 @@ import { parts as FRAME } from '../../../table/real/frame'
 import { TUBE, line as tubeLine } from '../../../table/real/frame/loader'
 import { parts as PLAY } from '../../../table/real/play'
 import { parts as CORPORATE } from '../../../table/real/models/corporate'
+import { CASE as BEACH_CASE } from '../../../table/real/models/corporate/beach'
 import { DOOR as OLD_DOOR, buildRevolving, dropRevolving } from '../../../table/real/models/corporate/revolving'
 import { WEDGE } from '../../../table/real/models/corporate/wedges'
 import { doorOf as oldHouseDoor, parts as STREET } from '../../../table/real/models/street'
@@ -143,6 +144,23 @@ export const struckSince = (id: string, n: number): number => {
     if (s >= 0 && s < best) best = s
   }
   return best
+}
+
+// THE BOARDROOM'S PLATES DROP AND STAY (T131 en, T131 fv 10; switch platesDrop). The approved plates are the old machine's own drop plates: the
+// old drawing sinks a plate straight into its slot and keeps it there while the machine says it is down. So nothing stands in: from the frame
+// of any blow of the take whose thing is a plate of the bank `bank`, the stand-in machine says that plate is down, and the old drawing does
+// the rest in its own time. A plate once down stays down to the scene's last frame; no plate of another bank is touched (T34 b). The name may
+// be of any kind (a blow, or the plate's fall named by itself): the thing it carries is what says which plate.
+export const PLATES = { bank: 'corporate.boardroom.drop.' }
+/** The plates that are down on a frame: each one's name in the layout and the seconds since it went (absent: none). */
+export const platesDown = (n: number): [string, number][] | undefined => {
+  if (!KIT_SWITCH.platesDrop || (has('out') && n >= at('out'))) return undefined
+  const out: [string, number][] = []
+  for (const x of take.names) {
+    if (!x.id?.startsWith(PLATES.bank) || n < at(x.name) || out.some((p) => p[0] === x.id) || !table.targets.some((t) => t.kind === 'drop' && t.id === x.id)) continue
+    out.push([x.id, (n - at(x.name)) / take.fps])
+  }
+  return out.length ? out : undefined
 }
 
 // ---- sequence 1 -------------------------------------------------------------------------------------------------------------------------------------
@@ -591,8 +609,13 @@ export const WHIRL = { part: 'pinball-door', old: 'model-revolving-door', ribs: 
  *  wingBent: from the take's blow on, one wing of the revolving door stands out of square and tipped in its clamps (off: square, as approved);
  *  wingHangs: from the take's blow on, that wing has let go below and hangs from its upper clamp, swung wider by each catch (off: held);
  *  capOff: on the take's blow the cap of the revolving door's post flies off and lies on the floor (off: the post whole, as approved);
+ *  platesDrop: a plate of the boardroom's bank that a blow of the take strikes sinks into its slot and stays down (off: every plate stands);
+ *  goldDoors: the golden doors' two leaves give inward under his blow and kick outward as the striker that throws him back, then swing shut
+ *  (off: the leaves stand shut);
+ *  paneBurst: the pane of the beach's case that he goes through bursts into shards that fly, fall and lie (off: the case whole);
+ *  palmFelled: the palm in the beach's case tips over along his way and lies (off: the palm stands);
  *  sagStandIn: the same flipper's sag under his landing while the take has not measured the landing (off: it hangs as the take's track says). */
-export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false, wingBent: false, wingHangs: false, capOff: false }
+export const KIT_SWITCH = { columnRooms: true, doorSweep: true, houseDoorShuts: true, clicksStandIn: true, sweepClear: true, sagStandIn: true, slingJolt: true, doorPushed: true, plateShudder: true, wingsTorn: true, rampSnap: true, leafLeansOut: true, breakHqColumn: true, steelDark: true, houseDoorOpens: true, leafGives: true, leafClears: true, leafEndsOnCrown: true, leafKeepsFace: false, houseHammer: false, doorBats: false, pipeBulge: false, wingSolid: false, wedgeKick: false, houseEject: false, flipperSaves: false, leafKicks: false, steelGlint: false, steelRoom: false, doorEven: false, doorGlass: false, wingThin: false, bulgeOneWall: false, slamLeaf: false, leafRiseEven: false, floorsOnCrown: false, shaftFloorTorn: false, steelOwnBody: false, slingRubber: false, steelMirror: false, signLetter: false, flipperThud: false, wingBent: false, wingHangs: false, capOff: false, platesDrop: false, goldDoors: false, paneBurst: false, palmFelled: false }
 /** Radians of arc each wing is smeared over on a frame. */
 export const doorSmear = (n: number): number => {
   if (!KIT_SWITCH.doorSweep || !has('doorStrike') || n < at('doorStrike')) return 0
@@ -1013,6 +1036,27 @@ export const hqLeaves = (n: number): number => {
   const f = s * take.fps
   const swung = clamp(BLOWN.first + ((1 - BLOWN.first) * f) / (BLOWN.frames - 1))
   return BLOWN.open * swung + (swung >= 1 ? BLOWN.over * Math.exp(-BLOWN.die * s) * Math.cos(BLOWN.beat * (s - (BLOWN.frames - 1) / take.fps)) : 0)
+}
+// THE GOLDEN DOORS STRUCK AND KICKING (T131 fv 10, T131 gj a; switch goldDoors). He never goes in: the two leaves are the striker. On the take's
+// name `strike` they give inward `give` radians under him (`shares` of it on the blow's own frame and the frame after) and are held so while he
+// stands on them; on the name `kick` they are thrown OUTWARD to `out` radians (`first` of it on the kick's own frame, all of it one frame
+// after), which is what throws him, and from there they swing back through shut, each swing smaller (`die`, `beat`), and stand shut again (under `still`).
+// Outward they reach 0.68 of a ball from the doorway; the revolving door's wings come no nearer than 0.9. The leaves are the old HQ's own, in
+// the scene's part that already stands in for it; nothing is added. Shut again they stand as the approved doors stand, and the scene's last
+// frame ends it.
+export const GOLD = { strike: WEAR.gold, kick: 'goldKick', give: 0.16, shares: [0.7, 1], out: 0.8, first: 0.75, die: 8, beat: 24, still: 0.004 }
+/** Radians the golden doors' leaves stand from shut on a frame: over 0 inward, under 0 outward. */
+export const goldLeaves = (n: number): number => {
+  if (!KIT_SWITCH.goldDoors || (has('out') && n >= at('out'))) return 0
+  if (has(GOLD.kick) && n >= at(GOLD.kick)) {
+    const f = n - at(GOLD.kick)
+    if (f < 1) return -GOLD.out * GOLD.first
+    const s = (f - 1) / take.fps
+    const most = GOLD.out * Math.exp(-GOLD.die * s)
+    return most < GOLD.still ? 0 : -most * Math.cos(GOLD.beat * s)
+  }
+  if (!has(GOLD.strike) || n < at(GOLD.strike)) return 0
+  return GOLD.give * GOLD.shares[Math.min(GOLD.shares.length - 1, Math.floor(n - at(GOLD.strike)))]!
 }
 // HQ'S FRONT BLOWN OUT WHERE HE GOES THROUGH IT (T80 c, T85 d; pin_take_5's measure, 4:58 AM). The roof's burst throws him out through the MIDDLE
 // of HQ's front, over the three lowest of its four glass floors; he is a ball across and a bay is a third of a ball, so he does not fit between
@@ -1642,8 +1686,344 @@ const blown: PartMaker = {
     oldHq.drop?.(o)
   }
 }
+// THE BEACH'S PANE BURST AND ITS PALM FELLED (T131 fv 10, T131 gj a; switches paneBurst and palmFelled; each alone). A lap of the door throws
+// him through the beach: a pane of its case bursts where he goes through it and the palm goes down before him. Stand-ins, in a part of the
+// scene (pinball-beach) made by the old beach's own maker and standing in for it only from the first of the two names on.
+// THE PANE: on a name of the take whose thing is a wall of the case (`id` and one of `walls`: the one down the table, the far one, the left,
+// the right), or on the take's name `pane` (and `pane`.2, .3 and so on), where the kit picks the wall nearest him on that frame, that wall
+// goes, a wall once: its glass is cut from this part's own copy of the case and stands in pieces broken about the place he passes (`shards` wedges, each across in `rings`),
+// each bright as the case's polished edges (`edge`), thrown along his way with `share` of his pace (no more than `fast` pixels a second)
+// and apart at `spread` pixels a second, slowed at `slow` a second, falling at `fall`, tumbling, and lying where it lands: on the sand inside
+// (`sand`) when he bursts in, on the floor outside (`floor`) when he bursts out. The lid, the corner posts and the other walls stand.
+// THE PALM: on the take's name `palm`, or on the name whose thing is the case's palm (`id` and `tree`), the palm, trunk, nuts and crown, cut from this part's own copy of the scene inside the case by the old
+// model's own numbers (`lean`, `sway`, `back`, `short`: src/table/real/models/corporate/beach.ts), tips over at its foot along his way: `first`
+// radians on the blow's own frame, then faster (`push`, `pull`), down to `most` or to where its head meets the case's glass (`clear`), one
+// small bounce there (`bounce`, `die`, `beat`), and lies. Both end with the scene's last frame; the old beach is not touched.
+export const SHORE = {
+  part: 'pinball-beach', old: 'model-beach', id: 'corporate.beach', pane: 'paneBurst', palm: 'palmFelled', walls: ['wall.near', 'wall.far', 'wall.left', 'wall.right'], tree: 'palm',
+  shards: 14, rings: [0, 0.22, 0.45, 0.7, 1], edge: 0.22, share: [0.6, 0.25], fast: 700, spread: [150, 40], slow: 2.5, fall: 900, tumble: [3, 9], lead: 1, sand: 13.5, floor: 1,
+  lean: 22, sway: 5, back: 3, short: 30, at: [0.56, 0.05], trunk: 6.5, crown: 66, under: 58,
+  first: 22 * DEG, push: 2.2, pull: 9, most: 80 * DEG, clear: 8, bounce: 6 * DEG, die: 9, beat: 26
+}
+/** The beach broken on a frame (absent: whole): seconds since the palm was felled or -1 and his way then across and down the table; then for
+ *  each pane that has gone its wall (0 the one down the table, 1 the far one, 2 the left, 3 the right), seconds since, where he passed it along
+ *  the wall from its middle (balls), his way across and down the table and his pace (balls a second, as the take has it under a blow's stand). */
+export const beachBroken = (n: number): number[] | undefined => {
+  if ((!KIT_SWITCH.paneBurst && !KIT_SWITCH.palmFelled) || (has('out') && n >= at('out'))) return undefined
+  const box = table.models.find((x) => x.id === SHORE.id)?.box
+  if (!box) return undefined
+  const way = (f: number): [number, number, number] => { const b = ballAt(f); const d = Math.hypot(b.vx, b.vy); return d > 1e-6 ? [b.vx / d, b.vy / d, d] : [0, 0, 0] }
+  const out: number[] = [-1, 0, 0]
+  let any = false
+  const felled = has(SHORE.palm) ? SHORE.palm : take.names.find((x) => x.id === `${SHORE.id}.${SHORE.tree}`)?.name
+  if (KIT_SWITCH.palmFelled && felled !== undefined && n >= at(felled)) {
+    const f = Math.floor(at(felled) + 1e-6)
+    const w = way(f)
+    out.splice(0, 3, (n - f) / take.fps, w[0], w[1])
+    any = true
+  }
+  if (KIT_SWITCH.paneBurst) for (const x of take.names) {
+    const said = x.id?.startsWith(SHORE.id + '.') ? SHORE.walls.indexOf(x.id.slice(SHORE.id.length + 1)) : -1
+    if ((said < 0 && x.name !== SHORE.pane && !x.name.startsWith(SHORE.pane + '.')) || n < at(x.name)) continue
+    const f = Math.floor(at(x.name) + 1e-6)
+    const b = ballAt(f)
+    const d = [box[1] + box[3] - b.y, b.y - box[1], b.x - box[0], box[0] + box[2] - b.x]
+    const wall = said >= 0 ? said : d.reduce((best, v, i) => (Math.abs(v) < Math.abs(d[best]!) ? i : best), 0)
+    // A wall bursts once: a later name on a wall that has gone finds the hole.
+    let was = false
+    for (let i = 3; i + 5 < out.length; i += 6) if (out[i] === wall) was = true
+    if (was) continue
+    let w = way(f)
+    // Standing on the blow's frame, he goes the way the wall faces him: in from outside, out from inside.
+    if (w[2] === 0) { const s = d[wall]! < 0 ? 1 : -1; w = wall === 0 ? [0, -s, 1] : wall === 1 ? [0, s, 1] : wall === 2 ? [s, 0, 1] : [-s, 0, 1] }
+    out.push(wall, (n - f) / take.fps, wall < 2 ? b.x - (box[0] + box[2] / 2) : b.y - (box[1] + box[3] / 2), w[0], w[1], w[2])
+    any = true
+  }
+  return any ? out : undefined
+}
+const oldBeach = CORPORATE[SHORE.old]!
+interface Shard { o: THREE.Mesh; c: THREE.Vector3; out: THREE.Vector3; near: number; axis: THREE.Vector3; spin: number; yaw: number }
+interface Shore {
+  glass?: THREE.Mesh; whole?: Float32Array; walls: number[][]; gone: string; bursts: Map<string, Shard[]>; made: THREE.BufferGeometry[]
+  c: [number, number]; hw: number; hd: number; lid: number; ex: [number, number]; ey: [number, number]; like: number
+  palm?: { scene: THREE.Mesh; whole: THREE.BufferGeometry; less: THREE.BufferGeometry; off: THREE.Group; foot: THREE.Vector3; tall: number }
+}
+const shores = new WeakMap<THREE.Object3D, Shore>()
+const shoreQ = { a: new THREE.Quaternion(), b: new THREE.Quaternion(), v: new THREE.Vector3(), flat: new THREE.Vector3(0, 0, 1) }
+const shore: PartMaker = {
+  key: (s, ctx) => { const k = oldBeach.key(s, ctx); return k ? `shore-1${KIT_SWITCH.palmFelled ? 'p' : ''}|${k}` : k },
+  make(s, ctx) {
+    const o = oldBeach.make(s, ctx)
+    const m = table.models.find((x) => x.id === SHORE.id)
+    if (s.kind !== 'anchor' || !m) return o
+    const z = zoneOf(s)
+    const a = localBalls(z, m.box[0], m.box[1] + m.box[3])
+    const b = localBalls(z, m.box[0] + m.box[2], m.box[1])
+    const c: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+    const hw = (b[0] - a[0]) / 2
+    const hd = (b[1] - a[1]) / 2
+    const lid = m.h * BALL - BEACH_CASE.lid
+    const p0 = localBalls(z, m.box[0], m.box[1])
+    const px = localBalls(z, m.box[0] + 1, m.box[1])
+    const py = localBalls(z, m.box[0], m.box[1] + 1)
+    const w: Shore = { walls: [], gone: '', bursts: new Map(), made: [], c, hw, hd, lid, ex: [(px[0] - p0[0]) / BALL, (px[1] - p0[1]) / BALL], ey: [(py[0] - p0[0]) / BALL, (py[1] - p0[1]) / BALL], like: -1 }
+    let glass: THREE.Mesh | undefined
+    let scene: THREE.Mesh | undefined
+    o.traverse((x) => { if (x instanceof THREE.Mesh && !x.geometry.index) { if (x.name.startsWith('beach.case')) glass = x; else if (x.name.startsWith('beach.scene')) scene = x } })
+    if (glass) {
+      // The case is this part's own copy: the hole never reaches the old case's points.
+      glass.geometry = glass.geometry.clone()
+      w.made.push(glass.geometry)
+      w.glass = glass
+      const pos = (glass.geometry.getAttribute('position') as THREE.BufferAttribute).array as Float32Array
+      const uv = glass.geometry.getAttribute('uv')
+      w.whole = pos.slice()
+      const t = BEACH_CASE.wall
+      const e = 0.05
+      // The four walls' glass, by the old model's own boxes: down the table, the far one, the left, the right.
+      const boxes: [number, number, number, number][] = [[-hw + 1, hw - 1, -hd + 1, -hd + 1 + t], [-hw + 1, hw - 1, hd - 1 - t, hd - 1], [-hw + 1, -hw + 1 + t, -hd + 1 + t, hd - 1 - t], [hw - 1 - t, hw - 1, -hd + 1 + t, hd - 1 - t]]
+      w.walls = boxes.map((q) => {
+        const list: number[] = []
+        for (let i = 0; i + 2 < pos.length / 3; i += 3) {
+          let inside = true
+          for (let k = i; k < i + 3; k++) {
+            const x = pos[k * 3]! - c[0]
+            const y = pos[k * 3 + 1]! - c[1]
+            const zz = pos[k * 3 + 2]!
+            if (x < q[0] - e || x > q[1] + e || y < q[2] - e || y > q[3] + e || zz < BEACH_CASE.base - e || zz > lid + e) inside = false
+          }
+          if (inside) list.push(i)
+        }
+        return list
+      })
+      // A piece of the case's polished edge: the shards take its colour and finish.
+      for (let i = 0; i < uv.count && w.like < 0; i += 3) if (uv.getY(i) > 0.5) w.like = i
+    }
+    const sc = scene as THREE.Mesh | undefined
+    if (KIT_SWITCH.palmFelled && sc) {
+      const from = sc.geometry
+      const pos = from.getAttribute('position')
+      const iw = hw - BEACH_CASE.wall - 1.5
+      const id = hd - BEACH_CASE.wall - 1.5
+      const fx = c[0] - iw * SHORE.at[0]
+      const fy = c[1] - id * SHORE.at[1]
+      const tri = (i: number): [number, number, number][] => [0, 1, 2].map((k) => [pos.getX(i + k), pos.getY(i + k), pos.getZ(i + k)] as [number, number, number])
+      const steep = (p: [number, number, number][]): boolean => {
+        const ux = p[1]![0] - p[0]![0], uy = p[1]![1] - p[0]![1], uz = p[1]![2] - p[0]![2]
+        const vx = p[2]![0] - p[0]![0], vy = p[2]![1] - p[0]![1], vz = p[2]![2] - p[0]![2]
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx
+        return Math.abs(nz) < 0.7 * Math.hypot(nx, ny, nz)
+      }
+      // The trunk's foot: the lowest point of what stands upright about the palm's place.
+      let foot = Infinity
+      for (let i = 0; i + 2 < pos.count; i += 3) {
+        const p = tri(i)
+        if (steep(p) && p.every((q) => Math.hypot(q[0] - fx, q[1] - fy) < SHORE.trunk && q[2] < BEACH_CASE.base + 40)) foot = Math.min(foot, ...p.map((q) => q[2]))
+      }
+      if (Number.isFinite(foot)) {
+        const top = lid - SHORE.short
+        const tall = top - foot
+        const spine = (zz: number): [number, number] => { const u = clamp((zz - foot) / tall); return [fx + SHORE.lean * u * u + SHORE.sway * Math.sin(u * 3), fy - SHORE.back * u] }
+        const head = spine(top)
+        const keep: number[] = []
+        const cut: number[] = []
+        for (let i = 0; i + 2 < pos.count; i += 3) {
+          const p = tri(i)
+          const low = Math.min(...p.map((q) => q[2]))
+          const high = Math.max(...p.map((q) => q[2]))
+          const crown = low >= SHORE.under && high < lid - 2.5 && p.every((q) => Math.hypot(q[0] - head[0], q[1] - head[1]) < SHORE.crown && q[1] - c[1] < id - 2)
+          const trunk = low >= foot - 0.01 && high < top + 6 && (low > foot + 3 || steep(p)) && p.every((q) => { const at = spine(q[2]); return Math.hypot(q[0] - at[0], q[1] - at[1]) < SHORE.trunk })
+          ;(crown || trunk ? cut : keep).push(i, i + 1, i + 2)
+        }
+        const part = (list: number[], dx: number, dy: number, dz: number): THREE.BufferGeometry => {
+          const g = new THREE.BufferGeometry()
+          for (const name of Object.keys(from.attributes)) {
+            const at = from.getAttribute(name)
+            const to = new Float32Array(list.length * at.itemSize)
+            list.forEach((i, j) => { for (let k = 0; k < at.itemSize; k++) to[j * at.itemSize + k] = at.getComponent(i, k) - (name === 'position' ? [dx, dy, dz][k]! : 0) })
+            g.setAttribute(name, new THREE.BufferAttribute(to, at.itemSize))
+          }
+          g.computeBoundingSphere()
+          g.computeBoundingBox()
+          w.made.push(g)
+          return g
+        }
+        if (cut.length > 0) {
+          const off = new THREE.Group()
+          off.name = `${SHORE.part}.palm`
+          const piece = new THREE.Mesh(part(cut, fx, fy, foot), sc.material)
+          piece.castShadow = sc.castShadow
+          piece.receiveShadow = sc.receiveShadow
+          piece.renderOrder = sc.renderOrder
+          piece.userData = { ...sc.userData }
+          off.add(piece)
+          off.position.set(fx, fy, foot)
+          off.visible = false
+          ;(sc.parent ?? o).add(off)
+          w.palm = { scene: sc, whole: from, less: part(keep, 0, 0, 0), off, foot: new THREE.Vector3(fx, fy, foot), tall }
+        }
+      }
+    }
+    shores.set(o, w)
+    return o
+  },
+  pose(o, s, ctx) {
+    oldBeach.pose?.(o, s, ctx)
+    const w = shores.get(o)
+    if (!w) return
+    const [felled = -1, fx = 0, fy = 0, ...panes] = s.v ?? []
+    const toLocal = (x: number, y: number): [number, number] => [x * w.ex[0] + y * w.ey[0], x * w.ex[1] + y * w.ey[1]]
+    // The palm: standing in the scene until it is felled; then the scene stands without it and it tips at its foot along his way and lies.
+    if (w.palm) {
+      const down = felled >= 0
+      w.palm.scene.geometry = down ? w.palm.less : w.palm.whole
+      w.palm.off.visible = down
+      if (down) {
+        let d = toLocal(fx, fy)
+        const len = Math.hypot(d[0], d[1])
+        d = len > 1e-6 ? [d[0] / len, d[1] / len] : [1, 0]
+        // How far along his way the case's glass stands from the foot: the head comes to rest against it, or the palm lies down.
+        const iw = Math.abs(w.hw) - BEACH_CASE.wall - 1.5
+        const id = Math.abs(w.hd) - BEACH_CASE.wall - 1.5
+        const rx = w.palm.foot.x - w.c[0]
+        const ry = w.palm.foot.y - w.c[1]
+        const reach = Math.min(d[0] > 1e-6 ? (iw - rx) / d[0] : d[0] < -1e-6 ? (-iw - rx) / d[0] : Infinity, d[1] > 1e-6 ? (id - ry) / d[1] : d[1] < -1e-6 ? (-id - ry) / d[1] : Infinity)
+        const most = Math.min(SHORE.most, Math.asin(clamp((reach - SHORE.clear) / w.palm.tall)))
+        const free = SHORE.first + SHORE.push * felled + 0.5 * SHORE.pull * felled * felled
+        let a = Math.min(most, free)
+        if (free >= most) {
+          const lands = (-SHORE.push + Math.sqrt(SHORE.push * SHORE.push + 2 * SHORE.pull * Math.max(0, most - SHORE.first))) / SHORE.pull
+          const t = felled - lands
+          a = most - SHORE.bounce * Math.exp(-SHORE.die * t) * Math.abs(Math.sin(SHORE.beat * t))
+        }
+        w.palm.off.quaternion.setFromAxisAngle(shoreQ.v.set(-d[1], d[0], 0), a)
+      }
+    }
+    if (!w.glass || !w.whole) return
+    // The walls that have gone: cut from the case's glass, each standing as its shards.
+    const gone = [0, 1, 2, 3].map((k) => { for (let i = 0; i + 5 < panes.length; i += 6) if (panes[i] === k) return '1'; return '0' }).join('')
+    if (gone !== w.gone) {
+      const at = w.glass.geometry.getAttribute('position') as THREE.BufferAttribute
+      const pos = at.array as Float32Array
+      pos.set(w.whole)
+      w.walls.forEach((list, k) => { if (gone[k] === '1') for (const t of list) for (let i = t + 1; i < t + 3; i++) for (let q = 0; q < 3; q++) pos[i * 3 + q] = pos[t * 3 + q]! })
+      at.needsUpdate = true
+      w.gone = gone
+    }
+    const seen = new Set<string>()
+    for (let i = 0; i + 5 < panes.length; i += 6) {
+      const [wall = 0, since = 0, along = 0, wx = 0, wy = 0, pace = 0] = panes.slice(i, i + 6)
+      const key = `${wall}|${along.toFixed(3)}`
+      seen.add(key)
+      const t = BEACH_CASE.wall
+      const hw = Math.abs(w.hw)
+      const hd = Math.abs(w.hd)
+      // The wall's own frame: `u` along it, `n` through it toward the inside of the case.
+      const mid = wall === 0 ? -hd + 1 + t / 2 : wall === 1 ? hd - 1 - t / 2 : wall === 2 ? -hw + 1 + t / 2 : hw - 1 - t / 2
+      const half = wall < 2 ? hw - 1 : hd - 1 - t
+      const u: [number, number] = wall < 2 ? [1, 0] : [0, 1]
+      const inward: [number, number] = wall === 0 ? [0, 1] : wall === 1 ? [0, -1] : wall === 2 ? [1, 0] : [-1, 0]
+      const spot = (q: number, zz: number): THREE.Vector3 => new THREE.Vector3(w.c[0] + (wall < 2 ? q : mid), w.c[1] + (wall < 2 ? mid : q), zz)
+      let shards = w.bursts.get(key)
+      if (!shards) {
+        shards = []
+        const z0 = BEACH_CASE.base
+        const z1 = w.lid
+        const a = toLocal(wall < 2 ? along : 0, wall < 2 ? 0 : along)
+        const hit: [number, number] = [Math.max(-half + 12, Math.min(half - 12, (wall < 2 ? a[0] : a[1]) * BALL)), Math.max(z0 + 12, Math.min(z1 - 12, BALL / 2))]
+        // The wall's rim, its four corners and points between them, none placed by chance: a rule of the wall and the point's number.
+        const round = 2 * (2 * half + z1 - z0)
+        const rim: number[] = [0, 2 * half, 2 * half + z1 - z0, 4 * half + z1 - z0]
+        const extra = Math.max(0, SHORE.shards - 4)
+        for (let k = 0; k < extra; k++) rim.push(((k + 0.5 + 0.35 * Math.sin((k + 1) * 12.9898 + wall * 4.1)) / extra) * round)
+        rim.sort((p, q) => p - q)
+        const on = (p: number): [number, number] => p < 2 * half ? [-half + p, z0] : p < 2 * half + z1 - z0 ? [half, z0 + p - 2 * half] : p < 4 * half + z1 - z0 ? [half - (p - 2 * half - (z1 - z0)), z1] : [-half, z1 - (p - 4 * half - (z1 - z0))]
+        const from = w.glass.geometry
+        const far = Math.hypot(2 * half, z1 - z0)
+        let k = 0
+        const shard = (P: [number, number], Q: [number, number], R: [number, number]): void => {
+          if (Math.abs((Q[0] - P[0]) * (R[1] - P[1]) - (Q[1] - P[1]) * (R[0] - P[0])) < 1) return
+          k++
+          const pts = [spot(P[0], P[1]), spot(Q[0], Q[1]), spot(R[0], R[1])]
+          const c = pts[0]!.clone().add(pts[1]!).add(pts[2]!).multiplyScalar(1 / 3)
+          const g = new THREE.BufferGeometry()
+          for (const name of Object.keys(from.attributes)) {
+            const at = from.getAttribute(name)
+            const to = new Float32Array(6 * at.itemSize)
+            for (let j = 0; j < 6; j++) {
+              const face = j < 3 ? 1 : -1
+              const q = pts[j < 3 ? j : 5 - j]!
+              const v = name === 'position' ? [q.x - c.x, q.y - c.y, q.z - c.z] : name === 'normal' ? [-inward[0] * face, -inward[1] * face, 0] : name === 'uv' ? [at.getX(Math.max(0, w.like)), SHORE.edge] : [0, 1, 2, 3].map((x) => at.getComponent(Math.max(0, w.like), x))
+              for (let x = 0; x < at.itemSize; x++) to[j * at.itemSize + x] = v[x] ?? 0
+            }
+            g.setAttribute(name, new THREE.BufferAttribute(to, at.itemSize))
+          }
+          g.computeBoundingSphere()
+          w.made.push(g)
+          const piece = new THREE.Mesh(g, w.glass!.material)
+          piece.name = `${SHORE.part}.shard`
+          piece.renderOrder = w.glass!.renderOrder
+          piece.userData = { ...w.glass!.userData }
+          ;(w.glass!.parent ?? o).add(piece)
+          const side = (c.x - w.c[0]) * u[0] + (c.y - w.c[1]) * u[1] - hit[0]
+          const up = c.z - hit[1]
+          const d = Math.hypot(side, up)
+          const rule = Math.sin((k + 1) * 78.233 + wall * 1.7)
+          shards!.push({ o: piece, c, out: new THREE.Vector3((u[0] * side) / d, (u[1] * side) / d, up / d), near: 1 - clamp(d / far), axis: new THREE.Vector3(Math.cos(k * 2.4), Math.sin(k * 2.4), 0.4 * rule).normalize(), spin: SHORE.tumble[0]! + (SHORE.tumble[1]! - SHORE.tumble[0]!) * (0.5 + 0.5 * rule), yaw: k * 1.9 })
+        }
+        // Each wedge between two points of the rim is broken across in rings (`rings`: shares of the way out from where he passes).
+        rim.forEach((p, j) => {
+          const A = on(p)
+          const B = on(rim[(j + 1) % rim.length]!)
+          const ring = (q: [number, number], r: number): [number, number] => { const f = Math.min(1, SHORE.rings[r]! * (r > 0 && r < SHORE.rings.length - 1 ? 1 + 0.2 * Math.sin((j + 1) * 5.3 + r * 2.1 + q[0] * 0.01) : 1)); return [hit[0] + (q[0] - hit[0]) * f, hit[1] + (q[1] - hit[1]) * f] }
+          for (let r = 0; r + 1 < SHORE.rings.length; r++) {
+            if (r === 0) { shard(hit, ring(A, 1), ring(B, 1)); continue }
+            shard(ring(A, r), ring(A, r + 1), ring(B, r + 1))
+            shard(ring(A, r), ring(B, r + 1), ring(B, r))
+          }
+        })
+        w.bursts.set(key, shards)
+      }
+      let d = toLocal(wx, wy)
+      const len = Math.hypot(d[0], d[1])
+      d = len > 1e-6 ? [d[0] / len, d[1] / len] : inward
+      const into = d[0] * inward[0] + d[1] * inward[1] >= 0
+      const level = into ? SHORE.sand : SHORE.floor
+      const fast = Math.min(SHORE.fast, pace * BALL)
+      const tt = since + SHORE.lead / take.fps
+      const ix = hw - 1 - t - 3
+      const iy = hd - 1 - t - 3
+      for (const h of shards) {
+        const share = SHORE.share[1]! + (SHORE.share[0]! - SHORE.share[1]!) * h.near
+        const apart = SHORE.spread[1]! + (SHORE.spread[0]! - SHORE.spread[1]!) * h.near
+        const vx = d[0] * fast * share + h.out.x * apart
+        const vy = d[1] * fast * share + h.out.y * apart
+        const vz = h.out.z * apart
+        const lands = (vz + Math.sqrt(vz * vz + 2 * SHORE.fall * Math.max(0, h.c.z - level))) / SHORE.fall
+        const x = Math.min(tt, lands)
+        const run = (1 - Math.exp(-SHORE.slow * x)) / SHORE.slow
+        let px = h.c.x + vx * run
+        let py = h.c.y + vy * run
+        // Burst inward, a shard stays inside the case: it stops at the glass it meets.
+        if (into) { px = w.c[0] + Math.max(-ix, Math.min(ix, px - w.c[0])); py = w.c[1] + Math.max(-iy, Math.min(iy, py - w.c[1])) }
+        h.o.visible = true
+        h.o.position.set(px, py, Math.max(level, h.c.z + vz * x - 0.5 * SHORE.fall * x * x))
+        // Lying, its face is up; in the air it is turned from there about its own axis, less and less to the landing.
+        shoreQ.a.setFromUnitVectors(shoreQ.v.set(-inward[0], -inward[1], 0), shoreQ.flat)
+        shoreQ.b.setFromAxisAngle(shoreQ.flat, h.yaw)
+        h.o.quaternion.copy(shoreQ.b).multiply(shoreQ.a)
+        if (x < lands) h.o.quaternion.multiply(shoreQ.b.setFromAxisAngle(h.axis, h.spin * (lands - x)))
+      }
+    }
+    for (const [key, list] of w.bursts) if (!seen.has(key)) for (const h of list) h.o.visible = false
+  },
+  drop(o) {
+    for (const g of shores.get(o)?.made ?? []) g.dispose()
+    oldBeach.drop?.(o)
+  }
+}
 /** The makers of this kit's parts of the scene (found by the scene's page by their place). */
-const PARTS: Record<string, PartMaker> = { [WHIRL.part]: whirl, [BLOWN.part]: blown }
+const PARTS: Record<string, PartMaker> = { [WHIRL.part]: whirl, [BLOWN.part]: blown, [SHORE.part]: shore }
 
 // THE THREE CLICKS (T31 point 1; the director, 2:52 AM): the right Street flipper ANSWERS in the click's own picture. It wakes under his point, lifting
 // a hair as a button does; at click 1 it snaps up and falls back; at click 2 it rises and HOLDS him; at click 3 it winds down under him and swings. A STAND-IN until
@@ -2359,6 +2739,10 @@ export interface PartsAt {
   wings?: number[]
   // The door's marks (absent: none): the marked wing, its turn out of square, tip, droop and swing (radians), seconds since the cap flew or -1.
   wear?: number[]
+  // The drop plates that are down, by their names in the layout (absent: none).
+  down?: string[]
+  // The beach broken (absent: whole): see beachBroken.
+  beach?: number[]
   front?: boolean
   hq: number
   // HQ's panes blown out (absent: whole): seconds since, then his middle on each half frame of his way out (x, y, height, balls).
@@ -3205,7 +3589,10 @@ export const partsAt = (n: number): PartsAt => {
   for (const b of table.bumpers) since[b.id] = struckSince(b.id, n)
   const steel: PartsAt['steel'] = []
   for (const k of [1, 2, 3]) { const p = steelAt(k, n); if (p) steel.push(p) }
-  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), ...(doorGlassy(n) ? { carried: doorTurn(n) - doorTurn(Math.floor(n + 1e-6)) } : {}), ...(wingThin(n) ? { thin: true } : {}), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), wedge: wedgeKick(n), rubber: slingRubber(n), letter: signLetter(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), wear: doorWear(n), front: doorFromFront(n), since, steel }
+  const fallen = platesDown(n)
+  for (const [id, s] of fallen ?? []) since[id] = s
+  const down = fallen?.map((p) => p[0])
+  return { pull: plungerDraw(n), flippers: table.flippers.map((f) => flipperDeg(f.index, n)), door: doorTurn(n), smear: doorSmear(n), pace: doorFromFront(n) ? 0 : Math.abs(doorRate(n)) / (2 * Math.PI), ...(doorGlassy(n) ? { carried: doorTurn(n) - doorTurn(Math.floor(n + 1e-6)) } : {}), ...(wingThin(n) ? { thin: true } : {}), scatter: scatter(n), house: houseLeaf(n), ball: fromDoor(n), torn: doorTorn(n), hq: hqLeaves(n) + goldLeaves(n), lie: has('doorTorn') ? doorTurn(at('doorTorn') + doorToSill() / TORN.fly) : undefined, plate: plateShudder(n), ramp: rampSnap(n), pipe: pipeBulge(n), wedge: wedgeKick(n), rubber: slingRubber(n), letter: signLetter(n), glass: hqGlassOut(n), column: (hqColumnOut(n) ?? []).filter((v) => v >= 0).length || undefined, rooms: hqRoomsOut(n), bars: hqColumnOut(n), wings: wingsTorn(n), wear: doorWear(n), down, beach: beachBroken(n), front: doorFromFront(n), since, steel }
 }
 
 // THE PAGE'S OWN SIGNS ON THE MODELS (T78 d). The page lays each model's sign as a shape of words on its roof (sign.<the model>), and the old model
@@ -3276,7 +3663,7 @@ const signShort = (sign: Shape, since: number): Shape[] => {
 /** The old table's shapes with every moving part in a state. */
 export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   const fake = {
-    live: false, taken: 0, mom: false, frenzy: 0, on: {} as Record<string, boolean>, gate: [false, false, false], down: [] as boolean[],
+    live: false, taken: 0, mom: false, frenzy: 0, on: {} as Record<string, boolean>, gate: [false, false, false], down: (s.down ? table.targets.map((t) => s.down!.includes(t.id)) : []) as boolean[],
     since: (key: string): number => s.since[key] ?? LONG_AGO,
     flipperAngle: (): number => FLIP.rest,
     // A steel ball's place is its MIDDLE (as steelAt gives it and as a cell hands it in); the old table lays a ball by its foot.
@@ -3288,7 +3675,7 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   const wings = s.wings ?? [-1, -1, -1, -1, 0, 0, 0, 0]
   // With a mark on the door the numbers behind the pace stand at fixed places (carried or not, its turn, thin or not), the marks' six after them.
   if (s.smear > WHIRL.least || s.torn >= 0 || s.thin || s.wear || wings.slice(0, 4).some((t) => t >= 0)) stands[WHIRL.old] = { part: WHIRL.part, v: [s.door, s.smear, s.scatter, s.ball[0], s.ball[1], s.torn, SWITCH.breakHqDoors ? 1 : 0, s.lie ?? s.door, s.front === false ? 0 : 1, ...wings.slice(0, 8), s.pace ?? 0, ...(s.wear ? [s.carried !== undefined ? 1 : 0, s.carried ?? 0, s.thin ? 1 : 0, ...s.wear] : [...(s.carried !== undefined ? [1, s.carried] : s.thin ? [0, 0] : []), ...(s.thin ? [1] : [])])] }
-  if (s.hq > 0 || s.glass || s.column) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq, s.glass?.[0] ?? -1, s.column ?? 0, s.column && s.rooms ? 1 : 0, ...(s.column ? s.bars ?? s.rooms ?? [] : [])] }
+  if (s.hq !== 0 || s.glass || s.column) stands[BLOWN.old] = { part: BLOWN.part, v: [s.hq, s.glass?.[0] ?? -1, s.column ?? 0, s.column && s.rooms ? 1 : 0, ...(s.column ? s.bars ?? s.rooms ?? [] : [])] }
   const slings = [s.since['street.sling.left'] ?? LONG_AGO, s.since['street.sling.right'] ?? LONG_AGO]
   if (KIT_SWITCH.slingJolt && Math.min(...slings) < JOLT.seconds) stands[JOLT.old] = { part: JOLT.part, v: slings }
   const lamps = KIT_SWITCH.steelGlint || KIT_SWITCH.steelRoom ? [...light.levels, light.flash ?? 0] : []
@@ -3300,6 +3687,7 @@ export const tableShapes = (s: PartsAt, light: TableLight = DAY): Shape[] => {
   if (s.plate) stands[SHUDDER.old] = { part: SHUDDER.part, v: s.plate }
   if (s.pipe) stands[BULGE.old] = { part: BULGE.part, v: s.pipe }
   if (s.wedge) stands[KICK.old] = { part: KICK.part, v: s.wedge }
+  if (s.beach) stands[SHORE.old] = { part: SHORE.part, v: s.beach }
   if (Math.abs(s.house.raise - HANGS) > 1e-4 || s.house.bow > 1e-3 || s.house.eject !== undefined) stands[HOUSE.old] = { part: HOUSE.part, v: s.house.eject === undefined ? [s.house.raise, s.house.bow, s.house.skew ?? 0, s.house.lean ?? 0, s.house.long ?? 0, s.house.tilt ?? 0] : [s.house.raise, s.house.bow, s.house.skew ?? 0, s.house.lean ?? 0, s.house.long ?? 0, s.house.tilt ?? 0, s.house.eject] }
   const out: Shape[] = []
   for (const laid of [...fixedShapes(), ...movingShapes(fake, [], false, light.levels, s.pull, true, light.website)]) {
