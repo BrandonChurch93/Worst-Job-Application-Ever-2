@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { ALL_BREAK, EV, FULL, type Breaks } from '../src/scenes/pinball/kit/s05-shape'
 import { FLIGHT, S, spanTake as take, standInTake as stand } from '../src/scenes/pinball/kit/s05-standin-take'
 import { DOOR, hero } from '../src/scenes/pinball/kit/s05-hero'
@@ -14,9 +14,20 @@ const end = take.frameOf(EV.cutPage)
 const all = (n: number, breaks: Breaks = ALL_BREAK) => ({ hero: hero(n, take), machine: machine(n, take, breaks), fx: fx(n, take, breaks), room: room(n, take) })
 const finite = (v: unknown): boolean => (typeof v === 'number' ? Number.isFinite(v) : v === null || typeof v !== 'object' ? true : Object.values(v as object).every(finite))
 
-// The stand-in's own laws (its paces, its order) are proved only while the stand-in carries him: once the builder's take holds the span, the take's
-// own tests prove the lawful way.
+// Once the builder's take holds the span the take's own tests prove the lawful way, and the stand-in no longer carries him.
 const lawful = take !== stand
+// The stand-in's own laws (its paces, its order) hang on the names of the take it stands in for, so they are proved on the take it last carried
+// him on, kept beside the tests: the stand-in is built anew over that file, on every run, and the scene's own take is given back after.
+const KEPT = ['tests', 'takes', 'take.adee39da.json'] as const
+const kept = async () => {
+  vi.resetModules()
+  vi.doMock('../src/scenes/pinball/take.json', () => ({ default: JSON.parse(fs.readFileSync(path.join(process.cwd(), ...KEPT), 'utf8')) }))
+  const shape = await import('../src/scenes/pinball/kit/s05-shape')
+  const own = await import('../src/scenes/pinball/kit/s05-standin-take')
+  vi.doUnmock('../src/scenes/pinball/take.json')
+  vi.resetModules()
+  return { stand: own.standInTake, S: own.S, FLIGHT: own.FLIGHT, EV: shape.EV, FULL: shape.FULL }
+}
 
 describe('pinball scene, sequence 5, on the stand-in take', () => {
   it('gives every layer at every frame of its span, in finite numbers', () => {
@@ -80,10 +91,11 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
     for (let n = first; n < take.frameOf(EV.cutPage); n++) expect(hero(n, take).seen, `at ${n}`).toBe(true)
   })
 
-  it.skipIf(lawful)('never cuts him from one place to another but on the cut into the pipe, never stands, and HQ carries him at 2 to 3 of 10', () => {
+  it('never cuts him from one place to another but on the cut into the pipe, never stands, and HQ carries him at 2 to 3 of 10', async () => {
+    const { stand, S, FLIGHT, EV, FULL } = await kept()
     const step = (n: number): number => { const a = stand.ballAt(n - 1); const b = stand.ballAt(n); return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) }
     const ten = FULL / S.fps
-    for (let n = first + 1; n < stand.frameOf(EV.cutPage); n++) {
+    for (let n = stand.frameOf(EV.in) + 1; n < stand.frameOf(EV.cutPage); n++) {
       if (n === stand.frameOf(EV.cutRide)) continue
       expect(step(n), `at ${n}`).toBeLessThan(0.8)
       if (n > stand.frameOf(EV.window) && n <= stand.frameOf(EV.roof)) {
@@ -96,7 +108,8 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
     for (const n of [stand.frameOf(EV.cutRide) - 1, stand.frameOf(EV.cutRide)]) expect(stand.ballAt(n).speed).toBeLessThan(FULL * 1.01)
   })
 
-  it.skipIf(lawful)('throws him from the ramp at 10 of 10 under the win`s one pull, to HQ`s door out of the air at 8 of 10 or more', () => {
+  it('throws him from the ramp at 10 of 10 under the win`s one pull, to HQ`s door out of the air at 8 of 10 or more', async () => {
+    const { stand, S, FLIGHT, EV, FULL } = await kept()
     expect(FLIGHT.pull).toBe(S.pull)
     const off = stand.ballAt(stand.frameOf(EV.throw) + 1)
     expect(off.st).toBe('air')
@@ -111,7 +124,8 @@ describe('pinball scene, sequence 5, on the stand-in take', () => {
     }
   })
 
-  it.skipIf(lawful)('orders the burst, the cut and the blow as ruled: the one cut lies on Corporate`s burst`s own frame, well before the blow; the Office bursts after the throw`s flash; he goes in at 8 or more and the lift takes 4 frames a floor', () => {
+  it('orders the burst, the cut and the blow as ruled: the one cut lies on Corporate`s burst`s own frame, well before the blow; the Office bursts after the throw`s flash; he goes in at 8 or more and the lift takes 4 frames a floor', async () => {
+    const { stand, S, FLIGHT, EV, FULL } = await kept()
     const corp = stand.frameOf(EV.corporate)
     const cut = stand.frameOf(EV.cutLow)
     const blow = stand.frameOf(EV.blow)
