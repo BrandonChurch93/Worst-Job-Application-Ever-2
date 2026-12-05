@@ -61,6 +61,7 @@ const SPRING: Glass = { on: 'arena', at: [680, 900], lift: 115, az: -42, el: 32,
 const BARREL: Glass = { on: 'arena', at: [660, 704], lift: 320, az: -50, el: 30, tall: 460, fov: 40, open: 0 }
 const STOOD: Glass = { on: 'arena', at: [660, 704], lift: 210, az: -80, el: 25, tall: 350, fov: 40, open: 0 }
 const EAST: Glass = { on: 'arena', at: [1592, 600], lift: 140, az: 175, free: true, el: 12, tall: 500, fov: 44, open: 0 }
+const OVER: Glass = { on: 'arena', at: [1592, 550], lift: 40, az: -174, el: 26.5, tall: 960, fov: 52, open: 0 }
 
 export const ROWS53: readonly Row53[] = [
   { id: 'B1-click', from: '9.1', until: '9.3', a: FLING },
@@ -98,7 +99,7 @@ export const ROWS53: readonly Row53[] = [
   { id: 'V4-run', from: '34.1', until: '34.2', a: { ...COIL, over: [0.18, 0.855], ease: [0, 1] }, b: SPRING },
   { id: 'V4-deck', from: '34.2', until: '34.3+', a: { ...SPRING, over: [0, 0.28], ease: [0, 1] }, b: BARREL },
   { id: 'V4-throw', from: '34.3+', until: '34.3a', a: BARREL },
-  { id: 'V4-pane', from: '34.3a', until: '35.1', a: EAST },
+  { id: 'V4-pane', from: '34.3a', until: '35.1', a: OVER },
   { id: 'S1-lies', from: '42.1e', until: '43.1', a: LIES },
   { id: 'S2-bores', from: '43.1', until: '44.1', a: BORES },
   { id: 'S3-kneel', from: '44.1', until: '45.1', a: KNEEL },
@@ -112,12 +113,15 @@ export const ROWS53: readonly Row53[] = [
   { id: 'E1-far', from: '50.1', until: '51.3', a: FAR }
 ]
 
-// Rows kept beside the plan: drawn only while the switch is on, and then ahead of the plan's own rows.
-export const SHELF53: readonly Row53[] = [{ id: 'V4-stood', from: '34.3a', until: '35.1', a: STOOD }]
-export const LENS53 = { shelf: false }
+// Rows kept beside the plan: one is drawn only while the switch names its id, and then ahead of the plan's own rows.
+export const SHELF53: readonly Row53[] = [
+  { id: 'V4-stood', from: '34.3a', until: '35.1', a: STOOD },
+  { id: 'V4-near', from: '34.3a', until: '35.1', a: EAST }
+]
+export const LENS53: { shelf: string | null } = { shelf: null }
 
 export function rowAt53(n: number): Row53 | null {
-  if (LENS53.shelf) for (const r of SHELF53) if (n >= frameOf(r.from) && n < frameOf(r.until)) return r
+  if (LENS53.shelf) for (const r of SHELF53) if (r.id === LENS53.shelf && n >= frameOf(r.from) && n < frameOf(r.until)) return r
   for (const r of ROWS53) if (n >= frameOf(r.from) && n < frameOf(r.until)) return r
   return null
 }
