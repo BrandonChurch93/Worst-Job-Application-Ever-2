@@ -735,10 +735,11 @@ const RISES = 16, PACE = [35, 18] as const // the frames of his rise to the barr
 // stands clear of the stamping foot; where the stamp has thrown him on its own frame and where his reeling ends; where he coils on the bar
 // line, before the nose; and the way he runs from there, round the outside of the left forefoot and before pillar 3, to the free floor between
 // the left legs, where he leaves the floor.
-const CLEAR = [282, -108] as const, SHOVED = [294.6, -80.8] as const
-// The stamp throws him off the floor and over the crater that lies down the page of him: where he comes down beyond its far rim (the hull's
-// measures, as above), the frames he is in the air, how high his feet's place rides at the top, and his shape on five frames of it: frames
-// after the stamp, hip, lean, his two hands, his two shoes with their lift, and their pitch.
+const CLEAR = [282, -108] as const, SHOVED = [294.6, -80.8] as const, REELS = [300.5, -68] as const
+// A TRIAL behind a switch (the last argument of `heroEvenAt`; off unless asked, and off he reels back on his shoes as above): the stamp throws
+// him off the floor and over the crater that lies down the page of him. Where he comes down beyond its far rim (the hull's measures, as
+// above), the frames he is in the air, how high his feet's place rides at the top, and his shape on five frames of it: frames after the
+// stamp, hip, lean, his two hands, his two shoes with their lift, and their pitch.
 const THROWN_OVER = { lands: [269, 70], flies: 11, high: 60 } as const
 const OVER = [
   [0, -2, 28, 0.22, -10, 50, 14, 56, -22, 0, 18, 0, 0, 0], [2, -2, 29, 0.4, -26, 58, 6, 66, -18, 6, 16, 10, 0.4, 0.5], [5, 0, 24, -0.2, -14, 40, 22, 44, -12, 12, 10, 10, 0.6, 0.4],
@@ -812,24 +813,19 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
   // back, his shoes scraping, many times the pace he had the frame before; he reels on, shorter on every frame, into a skid.
   const from: readonly [number, number] = [kn[0], kn[1] - 6], planted = at('33.4+')
   const floor = (q: readonly [number, number]): P2 => { const v = evenHull(planted, q[0], q[1], 0); return [v[0], v[1]] }
-  const clear = floor(CLEAR), shoved = floor(SHOVED), lands = floor(THROWN_OVER.lands), way = ROUND.map(floor), coils = way[0]!
+  const clear = floor(CLEAR), shoved = floor(SHOVED), reels = floor(REELS), way = ROUND.map(floor), coils = way[0]!
   k.put(['33.4', 3], 'kneel', from[0], from[1], 0, 1, 'out', { ...ACROSS, hands: [[6, 34, 54], [20, 28, 56]], lean: -0.04 })
   k.put(['33.4', 6], 'crouch', from[0] + (clear[0] - from[0]) * 0.2, from[1] + (clear[1] - from[1]) * 0.2, 0, 1, 'line', { lean: 0.1, hands: [[-8, 40, 6], [16, 44, 8]] })
   k.put(['33.4+', -BRACES - 3], 'runA', from[0] + (clear[0] - from[0]) * 0.6, from[1] + (clear[1] - from[1]) * 0.6, 0, 1, 'line')
   k.put(['33.4+', -BRACES], 'guard', clear[0], clear[1], 0, 1, 'out')
   k.put(['33.4+', -1], 'guard', clear[0], clear[1], 0, 1, 'line', { hip: [MOVES.guard.hip[0], MOVES.guard.hip[1] - 3], lean: -0.12 })
   k.put('33.4+', 'guard', shoved[0], shoved[1], 0, 1, 'line', { hip: [MOVES.guard.hip[0] - 2, MOVES.guard.hip[1] + 2], lean: 0.22, hands: [[-10, 50, 6], [14, 56, 8]] })
-  // From the frame after, he is in the air: thrown up and down the page in one arc over the crater of the third rocket, both shoes off the
-  // floor, slower on every frame to the top of it; reared back, then drawn up, then reaching down with his shoes. He comes down beyond the
-  // crater's far rim in a skid and is down in a crouch on the beat of 34.1, there, facing the hull; he sinks and runs on, round the outside of
-  // the left forefoot and before pillar 3, to the free floor between the left legs.
-  const beat = at('34.1')
-  for (let j = 1; j <= THROWN_OVER.flies; j++) {
-    const u = j / THROWN_OVER.flies, i = Math.max(1, OVER.findIndex((r) => r[0] >= j)), a = OVER[i - 1]!, b = OVER[i]!, t = (j - a[0]) / (b[0] - a[0]), m = (c: number): number => a[c]! + (b[c]! - a[c]!) * t
-    k.put(['33.4+', j], 'guard', shoved[0] + (lands[0] - shoved[0]) * u, shoved[1] + (lands[1] - shoved[1]) * u, 4 * THROWN_OVER.high * u * (1 - u), 1, 'line',
-      { hip: [m(1), m(2)], lean: m(3), hands: [[m(4), m(5), 6], [m(6), m(7), 8]], feet: [[m(8), m(9)], [m(10), m(11)]], pitch: [m(12), m(13)] })
-  }
-  k.put('34.1', 'crouch', coils[0], coils[1], 0, 1, 'out', { lean: -0.5 })
+  k.put(['33.4+', 3], 'skid', reels[0], reels[1], 0, 1, 'out')
+  // He turns and runs down the page before the nose. 34.1 he is down in a crouch on the beat, there, facing the hull; he sinks and runs on,
+  // round the outside of the left forefoot and before pillar 3, to the free floor between the left legs.
+  const gets = planted + 3, beat = at('34.1'), legs = beat - gets
+  for (const [j, move] of [[4, 'runB'], [8, 'runA']] as const) k.put(['33.4+', 3 + j], move, reels[0] + (coils[0] - reels[0]) * (j / legs), reels[1] + (coils[1] - reels[1]) * (j / legs), 0, 1, 'line')
+  k.put('34.1', 'crouch', coils[0], coils[1], 0, 1, 'line', { lean: -0.5 })
   // He leaves the floor RISES frames before the barrel and rises in one line over the flank and the rail to the place over the deck where
   // the barrel comes down, fastest off the floor and slower on every frame, so that it finds him still climbing: its underside on his chest on 34.2+.
   const c = at('34.2+'), meets = evenBarrelOn(c), f0 = chestFeet(k, 'catchBoth', 1, meets, HANG)
@@ -886,8 +882,22 @@ function bars33and34(k: Laid, p: readonly [number, number]): void {
 }
 
 const KEYS: readonly Key[] = lay(evenHull, (k) => bars33and34(k, bars31and32(k, bars29and30(k))), at).map((key) => ({ ...key, p: kitArms(key.p) }))
-// A frame between two keys: its arms are held to the same length.
-const posedAt = (n: number): StandPose | null => { const p = sample(KEYS, n, evenHull); return p ? kitArms(p) : null }
+// The trial's keys, from the stamp's frame to the beat of 34.1: the stamp's own key, then from the frame after he is in the air, thrown up and
+// down the page in one arc over the crater of the third rocket, both shoes off the floor, slower on every frame to the top of it; reared back,
+// then drawn up, then reaching down with his shoes. He comes down beyond the crater's far rim in a skid and is down in the same crouch on the beat.
+const OVER_KEYS: readonly Key[] = lay(evenHull, (k) => {
+  const planted = at('33.4+'), floor = (q: readonly [number, number]): P2 => { const v = evenHull(planted, q[0], q[1], 0); return [v[0], v[1]] }
+  const shoved = floor(SHOVED), lands = floor(THROWN_OVER.lands), coils = floor(ROUND[0]!)
+  k.put('33.4+', 'guard', shoved[0], shoved[1], 0, 1, 'line', { hip: [MOVES.guard.hip[0] - 2, MOVES.guard.hip[1] + 2], lean: 0.22, hands: [[-10, 50, 6], [14, 56, 8]] })
+  for (let j = 1; j <= THROWN_OVER.flies; j++) {
+    const u = j / THROWN_OVER.flies, i = Math.max(1, OVER.findIndex((r) => r[0] >= j)), a = OVER[i - 1]!, b = OVER[i]!, t = (j - a[0]) / (b[0] - a[0]), m = (c: number): number => a[c]! + (b[c]! - a[c]!) * t
+    k.put(['33.4+', j], 'guard', shoved[0] + (lands[0] - shoved[0]) * u, shoved[1] + (lands[1] - shoved[1]) * u, 4 * THROWN_OVER.high * u * (1 - u), 1, 'line',
+      { hip: [m(1), m(2)], lean: m(3), hands: [[m(4), m(5), 6], [m(6), m(7), 8]], feet: [[m(8), m(9)], [m(10), m(11)]], pitch: [m(12), m(13)] })
+  }
+  k.put('34.1', 'crouch', coils[0], coils[1], 0, 1, 'out', { lean: -0.5 })
+}, at).map((key) => ({ ...key, p: kitArms(key.p) }))
+// A frame between two keys: its arms are held to the same length. `thrown`: the trial's keys are read on the frames they cover.
+const posedAt = (n: number, thrown = false): StandPose | null => { const p = sample(thrown && n >= OVER_KEYS[0]!.f && n <= OVER_KEYS[OVER_KEYS.length - 1]!.f ? OVER_KEYS : KEYS, n, evenHull); return p ? kitArms(p) : null }
 
 // ---- THE STIRS of bars 24 to 26 (a TRIAL behind a switch: the second argument of `heroEvenAt`, `stirs` of the cells' argument) ----
 // Off (as it is unless asked), every frame of bars 21 to 28 is the carried keys' frame and nothing here is read. On, three stretches of the plain
@@ -970,26 +980,27 @@ export const EVEN_SPAN = { from: at('29.1'), to: at('35.1') } as const
 export const EVEN_LEAP = LEAP
 
 /** His pose and place at a scene frame of the 53-bar cut (fractions allowed): bars 21 to 28 from the carried keys up to his leap of 28.4+, the
- *  leap and bars 29 to 34 from the new ones; null outside them. */
-export function heroEvenAt(n: number, stirs = false): HeroState | null {
+ *  leap and bars 29 to 34 from the new ones; null outside them. `thrown` (a trial, off unless asked): the stamp of 33.4+ throws him over the
+ *  crater; off, he reels back from it on his shoes. Every frame outside 33.4+ to 34.1 is the same either way. */
+export function heroEvenAt(n: number, stirs = false, thrown = false): HeroState | null {
   if (n < at('21.1') || n >= EVEN_SPAN.to) return null
   if (n <= LEAP) {
     const t = today(n), old = t ? heroAt(t.frame) : null
     return stirs && old ? stirred(n, old) : old
   }
-  const pose = posedAt(n)
+  const pose = posedAt(n, thrown)
   return pose ? { pose, plain: null, limbs: 1, crater: true, wear: 3, lowArm: false, spent: false } : null
 }
 
 /** Where he is: the middle of his body on the page and how high it is over the floor. */
-export function heroEvenSpot(n: number, stirs = false): { x: number; y: number; z: number } | null {
-  const s = heroEvenAt(n, stirs)
+export function heroEvenSpot(n: number, stirs = false, thrown = false): { x: number; y: number; z: number } | null {
+  const s = heroEvenAt(n, stirs, thrown)
   if (!s) return null
   const m = points(s.pose).middle
   return { x: m[0], y: m[1], z: m[2] }
 }
 /** More points on him: middle, chest, head, guard, feet, hands. */
-export const heroEvenPoints = (n: number): ReturnType<typeof points> | null => { const s = heroEvenAt(n); return s ? points(s.pose) : null }
+export const heroEvenPoints = (n: number, thrown = false): ReturnType<typeof points> | null => { const s = heroEvenAt(n, false, thrown); return s ? points(s.pose) : null }
 /** The rim of a pose's body on the page (x, y, pixels over the floor): the corners of the arrow as it is turned and stretched about its
  *  pivot, in the outline's own order, with `between` more points on each side. His arms, legs and shoes are not in it. */
 export function rimOf(p: StandPose, between = 0): V3[] {
@@ -998,9 +1009,9 @@ export function rimOf(p: StandPose, between = 0): V3[] {
   return OUTLINE.flatMap((a, i) => { const b = OUTLINE[(i + 1) % OUTLINE.length]!; return Array.from({ length: between + 1 }, (_, j) => { const u = j / (between + 1); return placed(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u) }) })
 }
 /** The rim of his body on the page at a frame (see `rimOf`); null where he is not. */
-export const heroEvenRim = (n: number, between = 0): V3[] | null => { const s = heroEvenAt(n); return s ? rimOf(s.pose, between) : null }
+export const heroEvenRim = (n: number, between = 0, thrown = false): V3[] | null => { const s = heroEvenAt(n, false, thrown); return s ? rimOf(s.pose, between) : null }
 /** A limb of his on the page at a frame: the fist or shoe furthest along the blow, the highest hand, and so on (page x, page y, height). */
-export const heroEvenLimb = (n: number, limb: Limb): V3 | null => { const s = heroEvenAt(n); return s ? limbOf(s.pose, 1, limb) : null }
+export const heroEvenLimb = (n: number, limb: Limb, thrown = false): V3 | null => { const s = heroEvenAt(n, false, thrown); return s ? limbOf(s.pose, 1, limb) : null }
 
 /** The ball of his palms in flight at a frame: where it is on the page (x, y, pixels over the floor), how far it has come (0 to 1) and the
  *  frame it lands. It leaves the place between his two palms and lands on the thigh plate on 33.4. Empty on every other frame. */

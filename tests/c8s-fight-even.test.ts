@@ -624,21 +624,25 @@ describe('the hero under the second clock of the fight scene, bars 21 to 34', ()
     expect(p3(heroEvenPoints(at('33.4+'))!.feet)[2]).toBeCloseTo(0, 6)
   })
 
-  it('the stamp of 33.4+ throws him over the crater of the third rocket: both shoes are off the floor from the frame after it to the frame before he lands, high over the hole and its rim, and he lands beyond it and is in his crouch on 34.1', () => {
+  it('with the trial\'s switch on, the stamp of 33.4+ throws him over the crater of the third rocket: both shoes are off the floor from the frame after it to the frame before he lands, high over the hole and its rim, and he lands beyond it and is in his crouch on 34.1', () => {
     const st = at('33.4+'), l = at('34.1'), lands = st + 11
     const hole = [...evenFalls()].sort((a, b) => Math.hypot(a.x - 408, a.y - 674) - Math.hypot(b.x - 408, b.y - 674))[0]!
     expect(Math.hypot(hole.x - 408, hole.y - 674)).toBeLessThan(1)
-    const shoes = (n: number): { far: number; up: number }[] => { const s = heroEvenAt(n)!.pose; return s.feet.map((f) => ({ far: Math.hypot(s.x + f[0] * SCALE - hole.x, s.y - hole.y), up: s.ground + f[1] * SCALE })) }
+    const shoes = (n: number): { far: number; up: number }[] => { const s = heroEvenAt(n, false, true)!.pose; return s.feet.map((f) => ({ far: Math.hypot(s.x + f[0] * SCALE - hole.x, s.y - hole.y), up: s.ground + f[1] * SCALE })) }
     // in the air: neither shoe on the floor, and a shoe within 85 of the hole's middle (the hole and the plates lifted round it) is over 22 up
     for (let n = st + 1; n < lands; n++) for (const f of shoes(n)) { expect(f.up, `frame ${n}`).toBeGreaterThan(15); if (f.far < 85) expect(f.up, `frame ${n}`).toBeGreaterThan(22) }
     // he rises to the sixth frame and falls from it
-    const high = (n: number): number => p3(heroEvenPoints(n)!.middle)[2]
+    const high = (n: number): number => p3(heroEvenPoints(n, true)!.middle)[2]
     for (let n = st + 1; n <= st + 5; n++) expect(high(n), `frame ${n}`).toBeGreaterThan(high(n - 1))
     for (let n = st + 7; n <= lands; n++) expect(high(n), `frame ${n}`).toBeLessThan(high(n - 1))
     // down beyond it: from the frame he lands to the beat both shoes are on the floor, 95 or more from the hole's middle, and he is where the crouch of 34.1 has him
     for (let n = lands; n <= l; n++) for (const f of shoes(n)) { expect(f.up, `frame ${n}`).toBe(0); expect(f.far, `frame ${n}`).toBeGreaterThan(95) }
     const coils = evenHull(st, 265, 96, 0)
-    expect(Math.hypot(heroEvenAt(l)!.pose.x - coils[0], heroEvenAt(l)!.pose.y - coils[1])).toBeLessThan(1e-6)
+    expect(Math.hypot(heroEvenAt(l, false, true)!.pose.x - coils[0], heroEvenAt(l, false, true)!.pose.y - coils[1])).toBeLessThan(1e-6)
+    // the switch touches nothing else: on and off he is the same on every frame up to the stamp's and from the beat on
+    for (let n = at('21.1'); n < at('35.1'); n++) if (n <= st || n >= l) expect(heroEvenAt(n, false, true), `frame ${n}`).toEqual(heroEvenAt(n))
+    // off, he is not thrown: from the stamp to the beat his feet's place stays on the floor, and on every frame one of his shoes is lower than a thrown shoe ever is
+    for (let n = st; n <= l; n++) { const s = heroEvenAt(n)!.pose; expect(s.ground, `frame ${n}`).toBe(0); expect(Math.min(...s.feet.map((f) => f[1] * SCALE)), `frame ${n}`).toBeLessThan(15) }
   })
 
   it('bar 34: the leap for the deck, the barrel on his chest in the air on 34.2+, three frames down onto the crest, the heave, the turn with the loose piece and its flight at the right glass', () => {
