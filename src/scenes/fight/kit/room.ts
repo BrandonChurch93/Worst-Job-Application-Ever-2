@@ -1095,6 +1095,11 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   ...footfalls('it sets itself, first step', '30.1', 14, [[532, 711], [907, 369]]),
   ...footfalls('it sets itself, second step', '30.1+', 0, [[533, 426]]),
   ...footfalls('it sets itself, third step', '30.1+', 21, [[582, 711], [957, 369]]),
+  // Kicked back, it staggers on from its skid in four steps (frames counted from 30.3 and 30.3+).
+  ...footfalls('after the kick, first step', '30.3', 6, [[695, 426], [1069, 767]]),
+  ...footfalls('after the kick, second step', '30.3', 10, [[742, 711], [1117, 369]]),
+  ...footfalls('after the kick, third step', '30.3+', 6, [[694, 711], [1068, 369]]),
+  ...footfalls('after the kick, fourth step', '30.3+', 10, [[645, 426], [1020, 767]]),
   // His jump back off the third fist: he touches the floor at (427.7,572.9) nine frames after 29.4+ and slides on (a ride below). Low dust, no rock.
   { name: 'he touches down', on: true, at: '29.4+', after: 9, x: 427.7, y: 572.9, deep: 0, turn: 0, holds: '30.1', back: '30.1+', blow: { dust: { reach: 90 }, rocks: false } },
   // BAR 30, his own falls. He leaves the floor from (232.7,567) on the frame after 30.2; kicked back, he comes down in a skid at (458,567) on 30.3
@@ -1141,8 +1146,8 @@ export const ROOM_DRIVES: readonly RoomDrive[] = two<readonly RoomDrive[]>([], [
   { name: 'heaved off', on: true, at: '33.2+', x: 444, y: 561, deep: 0, turn: 0, holds: '33.3', back: '33.3+', blow: { dust: { reach: 150 }, rocks: false } },
   { name: 'plate lands', on: true, at: '33.4', after: 18, x: 680, y: 1010, deep: 0, turn: 0, holds: '34.1', back: '34.2', blow: { dust: { reach: 60 }, rocks: false } },
   { name: 'stamp', on: true, at: '33.4+', x: 484, y: 561, deep: 14, turn: 0.5, holds: '34.1', back: '34.2' },
-  // He runs in and leaves the floor at (523,690) on 34.2: a small puff.
-  { name: 'he leaves the floor', on: true, at: '34.2', x: 523, y: 690, deep: 0, turn: 0, holds: '34.2+', back: '34.3', blow: { dust: { reach: 50 }, rocks: false } },
+  // He runs round and leaves the floor at (680,924) on 34.2: a small puff.
+  { name: 'he leaves the floor', on: true, at: '34.2', x: 680, y: 924, deep: 0, turn: 0, holds: '34.2+', back: '34.3', blow: { dust: { reach: 50 }, rocks: false } },
   // BAR 37. Struck on 37.3 the machine is driven back on its feet from (800,694) to (1200,722) (the ride below) and its back end goes through pillar 6 on 37.4: dust
   // and small rocks at the pillar's foot. The pillar sets it one foothold forward, to (1160,722); on 37.4+ each hind foot stands on its own slab,
   // and each is driven down and held tilted until 38.1. The hind prints are the machine's own spread, measured on its form standing level, about
@@ -1205,6 +1210,8 @@ export const ROOM_RIDES: readonly RoomRide[] = two<readonly RoomRide[]>([], [
   { name: 'his slide back', on: true, from: '30.3', to: '30.3+', frames: 5, a: { x: 458, y: 567 }, b: { x: 409.5, y: 567 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
   // The blast of 33.4 drives the hull one foothold back on three feet, twelve frames from the frame after: dust round it, no rock.
   { name: 'blasted back', on: true, from: '33.4', to: '33.4+', after: 1, frames: 12, a: { x: 660, y: 704 }, b: { x: 700, y: 704 }, every: 3, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
+  // He skids clear on 33.4+, three frames, from (418,596) to (408,606): low dust with him.
+  { name: 'his skid clear', on: true, from: '33.4+', to: '34.1', frames: 3, a: { x: 418, y: 596 }, b: { x: 408, y: 606 }, every: 2, blow: { dust: { reach: 60, lasts: 1 }, rocks: false } },
   // The straight left of 37.3 drives it back ten footholds along y 722 in footfalls, from the frame after: dust at each, no rock.
   { name: 'driven back', on: true, from: '37.3', to: '37.4+', after: 1, frames: 34, a: { x: 800, y: 694 }, b: { x: 1200, y: 722 }, every: 3.4, blow: { dust: { reach: 240, lasts: 1 }, rocks: false } },
   // His slide of 42.1: from his first touch to the cleared ring where he rose.

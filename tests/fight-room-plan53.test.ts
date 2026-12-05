@@ -288,10 +288,13 @@ describe('the room on the cut of 53 bars', () => {
     // His touch-down off the third fist and the slide that follows it.
     expect([at(2851, 427.7, 572.9), at(2852, 427.7, 572.9), at(2857, 393.7, 572.9)]).toEqual([false, true, true])
     expect(rings(2855).some((r) => r.y === 572.9 && r.x > 393.7 && r.x < 427.7)).toBe(true)
-    expect([at(3342, 523, 690), at(3343, 523, 690)]).toEqual([false, true])
-    // The machine's footfalls at its two bucks, under the second and third fists and on to the kick: dust on each footfall's own frame.
+    expect([at(3342, 680, 924), at(3343, 680, 924)]).toEqual([false, true])
+    // His skid clear on 33.4+: dust with him from its first frame to its last.
+    expect([at(3299, 418, 596), at(3300, 418, 596), at(3303, 408, 606)]).toEqual([false, true, true])
+    // The machine's footfalls at its two bucks, under the second and third fists, on to the kick and in its stagger after it: dust on each footfall's own frame.
     const steps: [number, number, number][] = [[2782, 581, 669], [2782, 956, 328], [2794, 527, 387], [2794, 901, 728], [2831, 581, 719], [2831, 956, 378], [2836, 527, 427], [2836, 901, 768], [2845, 581, 759], [2845, 956, 417], [2848, 527, 467], [2848, 901, 808],
-      [2854, 527, 419], [2854, 901, 760], [2857, 581, 710], [2857, 956, 369], [2871, 532, 711], [2871, 907, 369], [2872, 533, 426], [2893, 582, 711], [2893, 957, 369]]
+      [2854, 527, 419], [2854, 901, 760], [2857, 581, 710], [2857, 956, 369], [2871, 532, 711], [2871, 907, 369], [2872, 533, 426], [2893, 582, 711], [2893, 957, 369],
+      [2921, 695, 426], [2921, 1069, 767], [2925, 742, 711], [2925, 1117, 369], [2935, 694, 711], [2935, 1068, 369], [2939, 645, 426], [2939, 1020, 767]]
     for (const [frame, x, y] of steps) expect([at(frame - 1, x, y), at(frame, x, y)], `footfall ${frame} at ${x},${y}`).toEqual([false, true])
     // The lighter paw after the bucks comes down where the first buck did: a second ring there from its own frame.
     const there = (frame: number) => rings(frame).filter((r) => r.x === 581 && r.y === 669).length
@@ -344,7 +347,7 @@ describe('the room on the cut of 53 bars', () => {
   })
 
   it('the beam of 13.1 and the pin: rocks and dust along the run within the eighth, then dust at the foot of pillar 1 on each kick', () => {
-    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['his slide on', true], ['his skid turn', true], ['his slide back', true], ['blasted back', true], ['driven back', true], ['his slide', true]])
+    expect(room.ROOM_RIDES.map((r) => [r.name, r.on])).toEqual([['beam run', true], ['his flight', true], ['knocked along', true], ['recoil', true], ['skid', true], ['his slide on', true], ['his skid turn', true], ['his slide back', true], ['blasted back', true], ['his skid clear', true], ['driven back', true], ['his slide', true]])
     const n = first('13.1')
     expect((room.roomRocksAt(n + 3) ?? []).length).toBeGreaterThan(0)
     expect((room.roomDustAt(n + 3)?.rings ?? []).length).toBeGreaterThan(0)
