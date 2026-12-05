@@ -307,6 +307,7 @@ export const SEESAW: readonly PlainKey[] = [
   { b: CUT + CUTS / FRAMES, ...ran(CUT + CUTS / FRAMES), ...DARTS },
   { b: TIPPED, ...FAR, ...DARTS },
   { b: TIPPED + FLOPS2 / FRAMES, x: mix(FAR.x, E.x, KNOCKED), y: mix(FAR.y, E.y, KNOCKED), ...FLAT, h: F + 10, point: AROUND + TOWARD - 180 },
+  { b: TIPPED + (FLOPS2 + SLACK) / FRAMES, x: mix(FAR.x, E.x, KNOCKED), y: mix(FAR.y, E.y, KNOCKED), ...FLAT, h: F + 10, point: AROUND + TOWARD + 180 },
   { b: TIPPED + SLIDES + LINGERS / FRAMES, x: E.x, y: E.y, ...FLAT, point: AROUND + TOWARD, ease: 'out' },
   { b: WHEN.looks - 0.25, x: E.x, y: E.y, ...FLAT, point: AROUND + TOWARD },
   { b: WHEN.looks, ...STEADY, ease: 'smooth' },

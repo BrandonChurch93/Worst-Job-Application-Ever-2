@@ -743,8 +743,14 @@ describe('his plain-arrow keys for the longer fight, all five knocks', () => {
     expect(down.up).toBeLessThan(0.2)
     for (let b = T.thump; b <= shot(T.tossed); b += STEP) expect(tip(b).z).toBeGreaterThanOrEqual(0)
     expect([lies.x, lies.y, lies.h, lies.up]).toEqual([SPOT.seesaw.x, SPOT.seesaw.y, HERO.flat, 0])
-    expect(lies.point - keyAt(BEATING, hit + 3 * STEP + STEP / 10).point).toBeGreaterThan(175)
-    expect(lies.point - keyAt(BEATING, hit + 3 * STEP + STEP / 10).point).toBeLessThanOrEqual(180)
+    expect(keyAt(BEATING, hit + 3 * STEP + STEP / 10).point - lies.point).toBeGreaterThan(175)
+    expect(keyAt(BEATING, hit + 3 * STEP + STEP / 10).point - lies.point).toBeLessThanOrEqual(180)
+    const FOOT = [[1153.3, 473.4], [1147.4, 493.4], [1136.7, 505.9], [1100.9, 508.1]] as const
+    const clear = (c: { x: number; y: number }): number => Math.min(...FOOT.slice(1).map(([bx, by], i) => {
+      const [ax, ay] = FOOT[i] ?? [bx, by], dx = bx - ax, dy = by - ay, u = Math.min(1, Math.max(0, ((c.x - ax) * dx + (c.y - ay) * dy) / (dx * dx + dy * dy)))
+      return Math.hypot(c.x - ax - u * dx, c.y - ay - u * dy)
+    }))
+    for (let b = hit + 4 * STEP; b <= shot(lain, 1); b += STEP) for (const c of edges(heroBeating(b).state.pose)) if (c.z < 40) expect(clear(c), `picture ${Math.round(b * FRAMES)}`).toBeGreaterThanOrEqual(10)
     const t = tip(lain)
     const aim = Math.atan2(t.y - lies.y, t.x - lies.x) - Math.atan2(SPOT.near.y - lies.y, SPOT.near.x - lies.x)
     expect(Math.abs((aim * 180) / Math.PI)).toBeLessThan(1)
