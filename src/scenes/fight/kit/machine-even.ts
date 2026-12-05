@@ -529,6 +529,55 @@ export function evenLid(c: Beats, n: number, x: number, y: number): { high: numb
   return { high: whole(high), fore: whole(fore), left: whole(left), rest: whole(DECK.high + CAP.lid - DECK.slope * fore), word: lettered(fore, left) }
 }
 
+// ---- THE HELM: is a point of the room inside it, and how far under its skin ----
+// The helm is a shell of two mirrored halves, rigid with the hull, the same in section all along its length; its length runs ahead and a
+// little down. `at` is the rear end of the line the halves stand on (ahead of the hull's middle, over the floor, at rest) and `slope` the
+// angle its length dips below level; `long` its length. The section, across that length: `outer` is the skin of one half, a row of corners
+// [aside of the middle line, up from that line] from the foot of the side wall over the shoulder to the ridge on the middle line; `inner` is
+// the hollow under the roof, from the foot of the inner wall up to the middle line; the hollow runs through from end to end and is open at
+// both. The shell stands `skin` out of that outline on its length and its two ends reach as far past it, chamfered. The crown's blades and
+// the lamps on its face are not of it. (All read off the posed figure; the test holds the law to the figure's own shell.)
+const HELM = {
+  at: [95.7, 122.6], slope: 0.1305, long: 65.1, skin: 2.3,
+  outer: [[57.5, 0], [65.1, 36.4], [54.4, 71.6], [30.6, 94.6], [0, 102.3]],
+  inner: [[38.3, 0], [38.3, 36.4], [26.8, 57.1], [0, 64.7]]
+} as const
+// How far a point of a section lies inside a row of corners that turns to the left as it goes: the least of its distances inside the edges.
+const within = (row: readonly (readonly [number, number])[], a: number, w: number): number => {
+  let least = Infinity
+  for (let i = 0; i + 1 < row.length; i++) {
+    const [ax, ay] = row[i]!, [bx, by] = row[i + 1]!, long = Math.hypot(bx - ax, by - ay)
+    least = Math.min(least, ((bx - ax) * (w - ay) - (by - ay) * (a - ax)) / long)
+  }
+  return least
+}
+// The same of a point given in the hull's measures at rest: how far under the skin (below nought: outside it), and whether in the shell.
+function helmAt(fore: number, left: number, up: number): { deep: number; shell: boolean } {
+  const c = Math.cos(HELM.slope), s = Math.sin(HELM.slope), a = Math.abs(left)
+  const u = (fore - HELM.at[0]) * c - (up - HELM.at[1]) * s, w = (fore - HELM.at[0]) * s + (up - HELM.at[1]) * c
+  const roof = within(HELM.outer, a, w), ends = Math.min(u, HELM.long - u)
+  // under the roof and the side wall; behind the front face and ahead of the rear one; inside the chamfer between them; over its foot
+  const deep = w < -HELM.skin ? -1 : Math.min(roof + HELM.skin, ends + HELM.skin, (roof + ends + HELM.skin) / Math.SQRT2)
+  return { deep, shell: within(HELM.inner, a, w) <= HELM.skin }
+}
+// IS A PLACE OF THE ROOM UNDER THE HELM'S SKIN ON A FRAME, AND HOW DEEP: a page place and a height over the floor are asked. Null: the place
+// is outside the helm (or under its foot, in the hull). Else `deep` is how far the place lies under the skin: its least distance to the
+// roof, to a side wall, or to the plane of the front or the rear end (not to the hollow's own faces, and not to the foot); `shell` says
+// whether it is in the steel of the shell or in the hollow under the roof; `fore`, `left` and `rest` name the place in the hull's measures
+// at rest. The helm's halves stand shut on all but the frames on which the slamming foot is off the floor or pinned up on a body; there the
+// figure parts them a little about their feet (the ridge opens along the middle line) and `shut` is false: the answer is then of the shut
+// helm, and is not held to the figure.
+export function evenHelm(c: Beats, n: number, x: number, y: number, z: number): { deep: number; shell: boolean; shut: boolean; fore: number; left: number; rest: number } | null {
+  // the hull is moved whole, so its law is linear in the three measures of a point: four of its points give the way back from the room
+  const o = evenHull(c, n, 0, 0, 0), cols = ([[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const).map((e) => { const p = evenHull(c, n, e[0], e[1], e[2]); return [p[0] - o[0], p[1] - o[1], p[2] - o[2]] as V3 })
+  const [p, q, r] = cols as [V3, V3, V3], d: V3 = [x - o[0], y - o[1], z - o[2]]
+  const cross = (i: V3, j: V3): V3 => [i[1] * j[2] - i[2] * j[1], i[2] * j[0] - i[0] * j[2], i[0] * j[1] - i[1] * j[0]], dot = (i: V3, j: V3): number => i[0] * j[0] + i[1] * j[1] + i[2] * j[2]
+  const all = dot(p, cross(q, r)), fore = dot(d, cross(q, r)) / all, left = dot(p, cross(d, r)) / all, rest = dot(p, cross(q, d)) / all
+  const said = helmAt(fore, left, rest)
+  if (said.deep < 0) return null
+  return { deep: whole(said.deep), shell: said.shell, shut: heavedBy(evenBody(c, n).old) === 0, fore: whole(fore), left: whole(left), rest: whole(rest) }
+}
+
 // Where the plate sits on the leg it stands on, and, once it is off, where it sat: it rides the skid with the planted leg.
 export function evenPlate(c: Beats, n: number): V3 {
   const b = evenBody(c, n), on = pointOf({ x: b.x + b.shove.x, y: b.y + b.shove.y, heading: b.heading }, PLATE.on[0], PLATE.on[1], PLATE.on[2])

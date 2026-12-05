@@ -13,7 +13,7 @@ import { makeBoss } from '../src/boss/look1/index'
 import * as cut55 from '../src/scenes/fight/clock'
 import { atOf } from '../src/scenes/fight/contract'
 import { act, pointOf } from '../src/scenes/fight/kit/machine-acts'
-import { EVEN, EVEN_POINTS, EVEN_RIDES, EVEN_STRIKES, EVEN_STRUCK, FOOTHOLD, evenBarrel, evenBody, evenBucks, evenDeck, evenFire, evenFootfalls, evenGutters, evenHull, evenLid, evenPlate, evenRockets, evenSkids, evenSole, evenStamps, evenStance, evenStrikes, evenTorn, machineEven, type Beats, type V3 } from '../src/scenes/fight/kit/machine-even'
+import { EVEN, EVEN_POINTS, EVEN_RIDES, EVEN_STRIKES, EVEN_STRUCK, FOOTHOLD, evenBarrel, evenBody, evenBucks, evenDeck, evenFire, evenFootfalls, evenGutters, evenHelm, evenHull, evenLid, evenPlate, evenRockets, evenSkids, evenSole, evenStamps, evenStance, evenStrikes, evenTorn, machineEven, type Beats, type V3 } from '../src/scenes/fight/kit/machine-even'
 import type { Machine } from '../src/scenes/fight/kit/machine-stand'
 import { machineStates } from '../src/scenes/fight/kit/machine-states'
 import * as before from '../src/scenes/fight/s3-bars-017-024/machine'
@@ -1047,6 +1047,97 @@ describe('the machine of bars 33 and 34, pinned, blasted and clubbing: its moves
     expect(struck(solid(), b.x - 74, b.y)!).toBeCloseTo(there.high, 0)
     expect(struck(solid(), b.x - 108, b.y)!).toBeGreaterThan(there.high + 60)
   })
+
+  it('says whether a place of the room is under the skin of its helm and how deep: the shell of the posed figure is there, to a pixel, level, leaned, bucking, staggering and walking, and the halves stand shut wherever it says so', () => {
+    // the two halves of the figure's helm (each carries one square lamp bar down its front edge) and the shell of each, its first part
+    const halves: THREE.Object3D[] = []
+    machine().look.object.traverse((o) => {
+      const bar = (o as THREE.Mesh).geometry as THREE.BoxGeometry | undefined
+      if (bar?.type === 'BoxGeometry' && bar.parameters.width === 7 && bar.parameters.height === 7 && bar.parameters.depth === 90 && !halves.includes(o.parent!)) halves.push(o.parent!)
+    })
+    expect(halves).toHaveLength(2)
+    const shells = halves.map((h) => h.children[0] as THREE.Mesh)
+    for (const shell of shells) expect(shell.geometry.type).toBe('ExtrudeGeometry')
+    posed(FROM)
+    const shutAt = halves.map((h) => h.rotation.x)
+    const world = (p: readonly number[]): THREE.Vector3 => new THREE.Vector3(p[0]! - 960, 540 - p[1]!, p[2]!)
+    const ray = new THREE.Raycaster(), face = new THREE.Triangle(), nearest = new THREE.Vector3()
+    // lines through the helm, in the hull's measures at rest: down through the roof, in through each side wall, in through each end
+    const lines: [V3, V3][] = []
+    for (const fore of [100, 108, 120, 135, 150, 165, 172]) for (const left of [-62, -50, -35, -20, -8, 8, 20, 35, 50, 62]) lines.push([[fore, left, 300], [fore, left, 110]])
+    for (const fore of [102, 120, 140, 160, 170]) for (const up of [125, 140, 160, 180, 200, 215]) for (const side of [-1, 1]) lines.push([[fore, 110 * side, up - 0.1305 * (fore - 140)], [fore, 0, up - 0.1305 * (fore - 140)]])
+    for (const left of [-55, -45, -30, -10, 10, 30, 45, 55]) for (const up of [130, 150, 185, 195, 205]) { lines.push([[230, left, up - 12], [140, left, up]]); lines.push([[50, left, up + 12], [140, left, up]]) }
+    const rows: string[] = []
+    const frames = [FROM + 5, FROM + 17, clock.at('29.2') + 4, clock.at('29.2+') + 3, clock.at('29.3'), clock.at('29.3+') + 1, clock.at('29.4') + 1, clock.at('29.4+') + 1, clock.at('29.4+') + 7, clock.at('30.2+') + 5, clock.at('30.4+'), clock.at('31.3'), clock.at('32.1') + 14, TEARS + 12, END - 1]
+    for (const n of frames) {
+      posed(n)
+      halves.forEach((h, i) => expect(h.rotation.x, `frame ${n}`).toBeCloseTo(shutAt[i]!, 9))
+      // every face of the two shells in the room, save the two that lie against each other on the middle line: those are no skin
+      const faces: THREE.Vector3[][] = []
+      for (const shell of shells) {
+        const at = shell.geometry.getAttribute('position'), order = shell.geometry.getIndex(), count = order ? order.count : at.count
+        for (let k = 0; k < count; k += 3) {
+          const three = [0, 1, 2].map((j) => new THREE.Vector3().fromBufferAttribute(at, order ? order.getX(k + j) : k + j).applyMatrix4(shell.matrixWorld))
+          if (!three.every((v) => { const said = evenHelm(clock, n, v.x + 960, 540 - v.y, v.z); return said !== null && Math.abs(said.left) < 2.6 })) faces.push(three)
+        }
+      }
+      const off = (v: THREE.Vector3): number => { let least = Infinity; for (const f of faces) { face.set(f[0]!, f[1]!, f[2]!); face.closestPointToPoint(v, nearest); least = Math.min(least, nearest.distanceTo(v)) } return least }
+      const both = shells.map((m) => { const stuff = m.material as THREE.Material, was = stuff.side; stuff.side = THREE.DoubleSide; return [stuff, was] as const })
+      let worst = 0, met = 0
+      for (const [a, z] of lines) {
+        const A = world(evenHull(clock, n, a[0], a[1], a[2])), Z = world(evenHull(clock, n, z[0], z[1], z[2])), along = Z.clone().sub(A).normalize()
+        ray.set(A, along)
+        ray.far = A.distanceTo(Z)
+        const hit = ray.intersectObjects(shells, false)[0]
+        if (!hit) continue
+        met++
+        // a pixel and a half short of the figure's skin on the line: outside, it says nothing
+        const before = hit.point.clone().addScaledVector(along, -1.5)
+        expect(evenHelm(clock, n, before.x + 960, 540 - before.y, before.z), `frame ${n} line ${a.join()}`).toBeNull()
+        // one, three and five past it: in the shell, and as deep as the figure's nearest face is far
+        for (const d of [1, 3, 5]) {
+          const v = hit.point.clone().addScaledVector(along, d), real = off(v), said = evenHelm(clock, n, v.x + 960, 540 - v.y, v.z)
+          if (!said) { expect(real, `frame ${n} line ${a.join()} ${d} in`).toBeLessThan(1); continue }
+          expect(said.shell, `frame ${n} line ${a.join()} ${d} in`).toBe(true)
+          expect(said.shut, `frame ${n}`).toBe(true)
+          expect(Math.abs(said.deep - real), `frame ${n} line ${a.join()} ${d} in`).toBeLessThan(1)
+          expect(said.deep, `frame ${n} line ${a.join()} ${d} in`).toBeLessThan(d + 0.5)
+          worst = Math.max(worst, Math.abs(said.deep - real))
+        }
+      }
+      for (const [stuff, was] of both) stuff.side = was
+      expect(met, `frame ${n}`).toBeGreaterThan(150)
+      rows.push(`frame ${n}: ${met} lines meet the shell; the law is off the figure by at most ${worst.toFixed(2)}`)
+      // the brow on the middle line, where a hand may hold it, is skin: just over it nothing, five under it five deep
+      const brow = evenHull(clock, n, 140, 0, 222), under = evenHull(clock, n, 140, 0, 217), over = evenHull(clock, n, 140, 0, 224)
+      expect(evenHelm(clock, n, over[0], over[1], over[2]), `frame ${n}`).toBeNull()
+      expect(evenHelm(clock, n, brow[0], brow[1], brow[2])!.deep, `frame ${n}`).toBeLessThan(0.6)
+      expect(evenHelm(clock, n, under[0], under[1], under[2])!.deep, `frame ${n}`).toBeGreaterThan(4.4)
+      expect(evenHelm(clock, n, under[0], under[1], under[2])!.deep, `frame ${n}`).toBeLessThan(5.6)
+      // under the roof it is hollow, deep under the skin; the hollow is open to the rear on the middle line and walled beside it
+      const hollow = evenHull(clock, n, 140, 0, 150), said = evenHelm(clock, n, hollow[0], hollow[1], hollow[2])!
+      expect(said.shell, `frame ${n}`).toBe(false)
+      expect(said.deep, `frame ${n}`).toBeGreaterThan(25)
+      expect(Math.hypot(said.fore - 140, said.left, said.rest - 150), `frame ${n}`).toBeLessThan(0.001)
+      const wall = evenHull(clock, n, 140, 48, 150)
+      expect(evenHelm(clock, n, wall[0], wall[1], wall[2])!.shell, `frame ${n}`).toBe(true)
+      // and nothing beside it, behind it, ahead of it, or under its foot in the hull
+      for (const [fore, left, up] of [[140, 72, 150], [140, -72, 150], [88, 0, 200], [182, 0, 190], [140, 50, 108], [0, 0, 140]] as const) { const p = evenHull(clock, n, fore, left, up); expect(evenHelm(clock, n, p[0], p[1], p[2]), `frame ${n} at ${fore},${left},${up}`).toBeNull() }
+    }
+    // the halves of the figure stand shut on every frame it says so, and stand apart on every frame it says they do
+    let apart = 0
+    for (let n = FROM; n <= END; n++) {
+      posed(n)
+      const inside = evenHull(clock, n, 140, 0, 215), said = evenHelm(clock, n, inside[0], inside[1], inside[2])!
+      const open = halves.some((h, i) => Math.abs(h.rotation.x - shutAt[i]!) > 1e-9)
+      expect(said.shut, `frame ${n}`).toBe(!open)
+      if (open) apart++
+    }
+    expect(evenHelm(clock, clock.at('32.3'), ...evenHull(clock, clock.at('32.3'), 140, 0, 215))!.shut).toBe(true)
+    expect(evenHelm(clock, clock.at('32.3') + 1, ...evenHull(clock, clock.at('32.3') + 1, 140, 0, 215))!.shut).toBe(false)
+    expect(evenHelm(clock, clock.at('33.4+') + 14, ...evenHull(clock, clock.at('33.4+') + 14, 140, 0, 215))!.shut).toBe(true)
+    out([...rows, `the helm's halves stand apart on ${apart} frames, from the frame after 32.3 to the thirteenth after 33.4+; shut on every other frame of bars 29 to 34`])
+  }, 240000)
 
   it('has the cannon on its seat on the frame it is torn and nowhere on the next: the bay shut, the number nought, the lamps of the hull low and the eye dim', () => {
     const torn = evenTorn(clock)
