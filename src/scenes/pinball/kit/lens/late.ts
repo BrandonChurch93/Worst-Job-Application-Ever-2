@@ -535,7 +535,7 @@ export const MOUTH = {
 // ground (T131 cj; ONE word for four things laid before the words were: the dark hold nearer and lower with the flipper whole, the way down from the roof
 // to the mouth, the ramp's foot and the trestle's legs in the picture on the throw, the pipe brought to rest): off, every frame's lens is the base's, read
 // from ./late-base, and no other word is read; on, the lens is this file's. Every other word stands on it.
-export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false, boutStands: false, returnByTop: false, pipeOnDrain: false, streetStands: false, jarStands: false }
+export const LAYS = { ground: false, arcTravels: false, towerPasses: false, crownMeets: false, catchRuns: false, slingOut: false, throwLow: false, pipeCrosses: false, sweepFromKick: false, boutHeld: false, saveWide: false, pipeLate: false, clicksHeld: false, steelNear: false, pipeByTurn: false, throwEven: false, fallSeen: false, returnGoes: false, returnHigh: false, endHeld: false, pipeSoon: false, towerHeld: false, topRoom: false, thudStill: false, tryEnd: false, tryRoom: false, tryEndLow: false, boutStands: false, returnByTop: false, pipeOnDrain: false, streetStands: false, jarStands: false, jarFromPane: false }
 // crownMeets (a second lay of towerPasses, read only while towerPasses is on; rulings T125 hh, ll, mm): the lens comes down to `level` degrees over him, `lead`
 // frames before the first window, and stays there to `out` of the way to the sixth, so the front's rail he is about to break stands over his glass's
 // top rim and not inside his disc; `low` is added to his place down the picture while it holds.
@@ -1043,7 +1043,7 @@ export const winRide = (take: Take, n: number): View => {
   if (Number.isFinite(from) && n >= from) {
     const to = boutTo(take)
     // (jarStands: on the jar's own frames the picture is the jar's standing one; before and after them the bout's picture is what it was)
-    const jar = LAYS.jarStands ? jarFrames(take) : null
+    const jar = LAYS.jarStands || LAYS.jarFromPane ? jarFrames(take) : null
     if (jar && n >= jar.from && n < jar.to) return { ...jarPicture(), sharp: ball(take, n), open: 0 }
     // (the look is the standing picture's when he is held whole to the drain's name; its direction is kept, the glass is `glass`, and from the
     //  frame after the gold strike the lens goes straight down by boutSink, its look parallel)
@@ -1062,7 +1062,14 @@ export const JAR = { side: 1.7, in: 0.5, over: 2, look: [3.29, 3.42] as [number,
 const jarFrames = (take: Take): { from: number; to: number } | null => {
   const corner = asked(take, 'jarCorner'), guide = asked(take, 'jarGuide')
   if (!(corner > boutFrom(take) && guide > corner && guide < boutTo(take))) return null
-  return { from: shownOn(corner), to: shownOn(guide) + 2 * JAR.leave + 2 }
+  const to = shownOn(guide) + 2 * JAR.leave + 2
+  // jarFromPane (read only while boutStands is on; a take that names jarPane between jarCorner and jarGuide): the jar's standing picture is cut
+  // in on the film picture the pane's blow is shown on, not the corner's: the corner's blow and his leaving it stay in the bout's own picture,
+  // and the pane's blow, his stand at it and his leaving share the jar's. The picture and its last frame are the same. The word alone lays the
+  // picture; a take without the pane's name between the two gets what jarStands gives, or nothing where that is off.
+  const pane = LAYS.jarFromPane ? asked(take, 'jarPane') : NaN
+  if (pane > corner && pane < guide) return { from: shownOn(pane), to }
+  return LAYS.jarStands ? { from: shownOn(corner), to } : null
 }
 export const jarPicture = (): View => ({ eye: [MID + JAR.side, Y0 + JAR.in, G0 + JAR.over], at: [MID + JAR.look[0], Y0 + JAR.look[1], G0 + 0.5], fov: JAR.fov })
 // The frames the standing picture holds him on. FROM: the take's mark for the carpet (shot5.4) where the take has it between the flight and
